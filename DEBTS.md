@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence. Dernière mise à jour : 2026-11-28 (`chore(ci): measure the test coverage`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence. Dernière mise à jour : 2026-11-28 (`chore(ci): analyse the pull requests with SonarQube Cloud`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -545,5 +545,11 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 - **La couverture locale diffère de celle de la CI sur les branches** 🟠 : même commit, même Node 26.13.1, `npm ci` propre : 91,47 % en local (trois runs identiques, `CI=true` sans effet), 93,27 % en CI ; l'écart vient de `error-page.ts` (branche ligne 28, la déclaration de classe : 85,71 % en local, 100 % en CI). Statements, functions et lines sont identiques (87,06 / 85,56 / 90,23). Conséquence : le seuil de branches (93,27, posé sur la CI, décision #125) fait échouer `npm test -- --coverage` en local ; la CI fait foi. Cause non élucidée. Réouverture : un rouge CI sur les branches sans changement de code, ou le besoin de lancer le seuil en local.
 - **Les templates `.html` s'affichent à 0 % ou avec des fonctions à 0 %** 🟠 : constaté dans la CI : `confirm-dialog.html` et `toast.html` à 0 % partout (lignes 1-53 et 1-7), `error-page.html` et le dialogue de thème à 0 % de fonctions. Probable limite de l'instrumentation v8 des templates compilés, non vérifiée ; ces fichiers pèsent dans les pourcentages globaux. Réouverture : si l'on veut un seuil par fichier ou exclure les templates (`coverageExclude`), après avoir confirmé la cause.
-- **Aucun rapport de couverture publié, ni format lcov** 🟠 : la CI n'affiche que le tableau texte du journal ; rien n'est conservé en artefact. `coverageReporters` n'est pas posé. Réouverture : `chore(ci): analyse the pull requests with SonarQube Cloud` (cible 3 du lot), qui a besoin de `lcov`.
 - **Le seuil ne monte pas tout seul** 🟡 : cliquet manuel (décision #125) ; une couverture qui monte sans relèvement du seuil peut ensuite redescendre jusqu'à l'ancien niveau sans rouge. Réouverture : si l'oubli arrive, relever à chaque PR qui ajoute des tests, ou un contrôle automatique.
+
+## Mesurées pendant `chore(ci): analyse the pull requests with SonarQube Cloud`
+
+- **Les pull requests de forks et de Dependabot ne sont pas analysées** 🟠 : GitHub ne leur donne pas `SONAR_TOKEN` ; l'étape est sautée avec un `::notice::` (décision #126), la CI reste verte, la porte qualité ne les juge pas. Chemin « sauté » non exécuté (aucune PR de fork ni de Dependabot à ce jour). Réouverture : la session Dependabot (fin du lot), où `@vitest/coverage-v8` devra être groupé avec `vitest` (versions identiques exigées, décision #125), ou la première PR de fork.
+- **Constats existants de SonarQube Cloud non relevés** 🟠 : l'analyse d'une PR ne porte que sur les fichiers modifiés (12 fichiers sur 42 analysés, journal du run vert) ; l'état de `main` n'apparaît qu'à la première analyse après fusion, et `sonarcloud.io` est injoignable depuis l'environnement de Claude. Réouverture : la première analyse de `main` ; un constat existant à corriger = un pas séparé.
+- **Porte qualité et réglages SonarQube Cloud non versionnés** 🟠 : la porte utilisée, son profil (`Sonar way core`) et les seuils vivent côté SonarQube Cloud, non relus d'ici ; un changement de porte change le verdict de la CI sans commit. Réouverture : un rouge ou un vert inattendu de l'étape Sonar.
+- **Analyse d'un `push` sur `main` non exercée** 🟡 : l'étape est la même, mais seule la PR a tourné (run vert sur `pull_request`). Réouverture : le run `push` suivant la fusion.

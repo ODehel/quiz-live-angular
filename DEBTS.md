@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-11-28 (`chore(ci): analyse the pull requests with SonarQube Cloud`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-11-28 (`chore(ci): fail the build on unused exports, files and dependencies`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -560,3 +560,9 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **`fetch-depth: 0` s'applique à tous les événements, même quand Sonar est sauté** 🟡 : PR de forks et de Dependabot comprises, qui ne profitent pas de l'historique. Non mesuré. Réouverture : si la durée du checkout compte.
 - **Avertissement Sonar sur l'architecture** 🟡 : le journal du run vert porte `Architecture analysis of ts did not run: no UDG was found for its 42 main file(s)`. Cause non élucidée, sans effet sur la porte. Réouverture : si l'analyse d'architecture est voulue.
 - **`lcov` écrit aussi un rapport HTML inutilisé** 🟡 : `coverage/quiz-live-angular/lcov-report/` est produit à chaque run, sans consommateur ; `lcovonly` suffirait. Réouverture : un pas séparé qui change le reporter.
+
+## Mesurées pendant `chore(ci): fail the build on unused exports, files and dependencies`
+
+- **knip ne voit pas les fichiers lancés hors code** 🟡 : `scripts/fake-hub.mjs` n'est importé nulle part ; il est déclaré à la main dans `knip.json` (décision #127). Tout nouveau script lancé à la main (ou par un autre outil que le code) sera signalé comme inutilisé tant qu'il n'est pas déclaré, et la déclaration est un oubli possible. Réouverture : le prochain script hors code, ou un script qui n'est plus lancé et reste déclaré.
+- **La montée de version de knip peut rougir la CI sans changement de code** 🟡 : `^6.49.0` accepte les mineures, et chacune peut ajouter des détections. Non observé en CI à ce jour. Réouverture : un rouge de l'étape knip après une montée de version ; la session Dependabot (fin du lot) peut ranger `knip` dans le groupe « le reste ».
+- **knip sans `--production` laisse passer du code de production mort gardé en vie par ses specs** 🟡 : le passage par défaut compte les specs comme points d'entrée, donc un export ou un fichier utilisé seulement par un spec est tenu pour utilisé. Constaté en revue avec `npx knip --production` : `src/app/shared/domain/player-avatar/player-avatar.ts` (importé par son seul spec) et `ContextRow` (`confirm-dialog.ts`, utilisé par `confirm-dialog.spec.ts` seulement). Non corrigés ici (choix de conception, hors cible). Réouverture : passer l'étape en `--production`, ou ajouter un second passage, avec le traitement de ces deux constats.

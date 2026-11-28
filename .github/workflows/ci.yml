@@ -39,6 +39,9 @@ jobs:
       - name: Type-check the specs
         run: npx tsc -p tsconfig.spec.json --noEmit
 
+      - name: Check for unused files, exports and dependencies
+        run: npm run knip
+
       - name: Build the application for production
         run: npx ng build
 

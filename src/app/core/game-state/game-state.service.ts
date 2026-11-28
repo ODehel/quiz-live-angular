@@ -13,7 +13,7 @@ export type GameStatus =
     | 'COMPLETED'
     | 'IN_ERROR';
 
-export interface ParticipantState {
+interface ParticipantState {
     order: number;
     name: string;
     cumulative_score: number;

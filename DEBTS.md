@@ -96,7 +96,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **Aucune garde permanente sur `fileReplacements`** 🟠 (`environment.development.ts`).
 - **`environment.ts` de production = `set-by-ci`** 🟠 : sans injection par la CI, tout démarrage échoue en 401.
 - **Écrasement silencieux possible du `environment.ts` local** 🟠.
-- **Build de production couvert par la CI, mais dépendant du réseau (polices Google)** 🟠 : `ng build` télécharge les polices pour les inliner ; une indisponibilité de fonts.googleapis.com ferait rougir la CI sans rapport avec le code (risque intermittent, non observé : runs rouge et vert de la PR passés). Réouverture : premier rouge de ce type ; piste, un pas séparé qui désactive `optimization.fonts` ou héberge les polices (décision #124).
+- **Build de production couvert par la CI, mais dépendant du réseau (polices Google)** 🟠 : `ng build` télécharge les polices pour les inliner ; une indisponibilité de fonts.googleapis.com ferait rougir la CI sans rapport avec le code (risque intermittent, non observé : runs rouge et vert de la PR passés) ; `ng build` n'est pas exécutable en local dans l'environnement de Claude (403 sur les polices Google), la CI fait foi. Réouverture : premier rouge de ce type ; piste, un pas séparé qui désactive `optimization.fonts` ou héberge les polices (décision #124).
 - **`engines` racine non discriminant** 🟠.
 - ~~Code de fermeture `4004` hors critères d'acceptation~~ : formalisé en CA-26 de `US-ANG-001` (décision #45).
 - **Fixture d'auth en camelCase** 🟠 : format du hub (`expires_in`, `token_type`) à confronter à la spec.
@@ -539,4 +539,4 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 ## Mesurées pendant `chore(ci): build the application for production`
 
 - **Deux feuilles de style dépassent l'avertissement `anyComponentStyle`** 🟠 : `error-page.scss` (5,52 kB) et `confirm-dialog.scss` (5,79 kB) dépassent 4 kB (erreur à 8 kB) ; la CI reste verte avec ces deux warnings (décision #124). Réouverture : seuil d'avertissement relevé ou styles factorisés, avec « Styles de la modale dupliqués avec `confirm-dialog.scss` ».
-- **Mutation non essayée** 🟠 : `ng test` passe par le builder Angular alors que Stryker attend une config Vitest autonome ; spike à faire seulement si besoin.
+- **Outillage de mutation (Stryker) non essayé pour Angular** 🟠 : hypothèse, non vérifiée : `ng test` passe par le builder Angular, et Stryker pourrait demander une config Vitest autonome ; aucun spike fait. Réouverture : quand le cliquet de couverture (session 2 du lot) est en place et qu'on veut mesurer la qualité des tests Angular, ou dès qu'un bug passe malgré une couverture élevée.

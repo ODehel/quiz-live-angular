@@ -81,6 +81,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
+            "coverageReporters": ["text", "lcov"],
             "coverageThresholds": {
               "statements": 87.06,
               "branches": 93.27,

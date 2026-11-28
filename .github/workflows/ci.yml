@@ -38,5 +38,8 @@ jobs:
       - name: Type-check the specs
         run: npx tsc -p tsconfig.spec.json --noEmit
 
+      - name: Build the application for production
+        run: npx ng build
+
       - name: Run the tests
         run: npm test -- --no-watch

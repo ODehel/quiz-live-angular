@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence. Dernière mise à jour : 2026-11-28 (`chore(ci): build the application for production`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence. Dernière mise à jour : 2026-11-28 (`chore(ci): measure the test coverage`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -539,4 +539,11 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 ## Mesurées pendant `chore(ci): build the application for production`
 
 - **Deux feuilles de style dépassent l'avertissement `anyComponentStyle`** 🟠 : `error-page.scss` (5,52 kB) et `confirm-dialog.scss` (5,79 kB) dépassent 4 kB (erreur à 8 kB) ; la CI reste verte avec ces deux warnings (décision #124). Réouverture : seuil d'avertissement relevé ou styles factorisés, avec « Styles de la modale dupliqués avec `confirm-dialog.scss` ».
-- **Outillage de mutation (Stryker) non essayé pour Angular** 🟠 : hypothèse, non vérifiée : `ng test` passe par le builder Angular, et Stryker pourrait demander une config Vitest autonome ; aucun spike fait. Réouverture : quand le cliquet de couverture (session 2 du lot) est en place et qu'on veut mesurer la qualité des tests Angular, ou dès qu'un bug passe malgré une couverture élevée.
+- **Outillage de mutation (Stryker) non essayé pour Angular** 🟠 : hypothèse, non vérifiée : `ng test` passe par le builder Angular, et Stryker pourrait demander une config Vitest autonome ; aucun spike fait. Réouverture : le cliquet de couverture est en place (décision #125) ; dès qu'on veut mesurer la qualité des tests Angular, ou dès qu'un bug passe malgré une couverture élevée.
+
+## Mesurées pendant `chore(ci): measure the test coverage`
+
+- **La couverture locale diffère de celle de la CI sur les branches** 🟠 : même commit, même Node 26.13.1, `npm ci` propre : 91,47 % en local (trois runs identiques, `CI=true` sans effet), 93,27 % en CI ; l'écart vient de `error-page.ts` (branche ligne 28, la déclaration de classe : 85,71 % en local, 100 % en CI). Statements, functions et lines sont identiques (87,06 / 85,56 / 90,23). Conséquence : le seuil de branches (93,27, posé sur la CI, décision #125) fait échouer `npm test -- --coverage` en local ; la CI fait foi. Cause non élucidée. Réouverture : un rouge CI sur les branches sans changement de code, ou le besoin de lancer le seuil en local.
+- **Les templates `.html` s'affichent à 0 % ou avec des fonctions à 0 %** 🟠 : constaté dans la CI : `confirm-dialog.html` et `toast.html` à 0 % partout (lignes 1-53 et 1-7), `error-page.html` et le dialogue de thème à 0 % de fonctions. Probable limite de l'instrumentation v8 des templates compilés, non vérifiée ; ces fichiers pèsent dans les pourcentages globaux. Réouverture : si l'on veut un seuil par fichier ou exclure les templates (`coverageExclude`), après avoir confirmé la cause.
+- **Aucun rapport de couverture publié, ni format lcov** 🟠 : la CI n'affiche que le tableau texte du journal ; rien n'est conservé en artefact. `coverageReporters` n'est pas posé. Réouverture : `chore(ci): analyse the pull requests with SonarQube Cloud` (cible 3 du lot), qui a besoin de `lcov`.
+- **Le seuil ne monte pas tout seul** 🟡 : cliquet manuel (décision #125) ; une couverture qui monte sans relèvement du seuil peut ensuite redescendre jusqu'à l'ancien niveau sans rouge. Réouverture : si l'oubli arrive, relever à chaque PR qui ajoute des tests, ou un contrôle automatique.

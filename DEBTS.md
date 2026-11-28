@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence. Dernière mise à jour : 2026-11-26 (`feat(questions): list the questions with their total`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence. Dernière mise à jour : 2026-11-28 (`chore(ci): build the application for production`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -96,7 +96,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **Aucune garde permanente sur `fileReplacements`** 🟠 (`environment.development.ts`).
 - **`environment.ts` de production = `set-by-ci`** 🟠 : sans injection par la CI, tout démarrage échoue en 401.
 - **Écrasement silencieux possible du `environment.ts` local** 🟠.
-- **Build de production dépendant du réseau (fonts), non couvert par la CI** 🟠.
+- **Build de production couvert par la CI, mais dépendant du réseau (polices Google)** 🟠 : `ng build` télécharge les polices pour les inliner ; une indisponibilité de fonts.googleapis.com ferait rougir la CI sans rapport avec le code (risque intermittent, non observé : runs rouge et vert de la PR passés). Réouverture : premier rouge de ce type ; piste, un pas séparé qui désactive `optimization.fonts` ou héberge les polices (décision #124).
 - **`engines` racine non discriminant** 🟠.
 - ~~Code de fermeture `4004` hors critères d'acceptation~~ : formalisé en CA-26 de `US-ANG-001` (décision #45).
 - **Fixture d'auth en camelCase** 🟠 : format du hub (`expires_in`, `token_type`) à confronter à la spec.
@@ -116,7 +116,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 ## Mesurées pendant `feat(websocket): connect to the hub once the session is ready`
 
 - **Le code de fermeture `4002` n'a jamais été observé sur un vrai hub** 🟡 : le smoke test du 2026-11-07 a couvert l'ouverture, la coupure et la reprise, pas l'expiration du token (le hub n'émet `4002` qu'à l'authentification initiale, voir « Le hub n'implémente pas US-021 »). `4004` : observé le 2026-11-08 (voir « Levées »).
-- **Le build de production n'a pas été exécuté** 🟡 : le téléchargement des polices Google est refusé (403) depuis l'environnement de session ; la valeur de production de `wsUrl` n'est vérifiée que par `tsc`.
+- **La valeur de production de `wsUrl` n'est pas vérifiée par le build** 🟡 : la CI compile désormais le build de production, mais rien n'asserte la valeur de `environment.ts` (`wss://set-by-ci.invalid/ws`) ; elle reste neutre tant que la CI/CD n'injecte pas les valeurs réelles.
 
 ## Mesurées pendant `docs(websocket): specify what happens when the hub address is invalid`
 
@@ -163,7 +163,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **Styles de la métrique et de la carte sans test, jamais vus dans un navigateur** 🟠 : `dashboard.scss` reprend en version simplifiée `.metric-card`, `.metric-label`, `.metric-value`, `.dash-card`, `.buzzer-row` de `docs/quiz-buzzer-dashboard.html` ; positionnement provisoire (cartes empilées, `max-width: 420px`), sans la grille de quatre métriques ni la disposition en deux colonnes. Aucune mise en page vérifiable en jsdom, aucun navigateur ici.
 - **Les tests du dashboard passent par un `GameStateService` réel et un hub doublé** 🟡 : le service est construit avec `{ messages$: Subject, send }` ; les messages sont ceux du hub (`game_state_sync`, `buzzer_connected`, `buzzer_disconnected`). Pas de doublure de `GameStateService`, donc la règle « inconnue » est prouvée de bout en bout du composant, au prix de dépendre du parsing du service. Depuis `feat(dashboard): hide the buzzers while disconnected`, `WebSocketService` y est une doublure minimale `{ isDisconnected }` (signal en lecture seule piloté par le test), et la même dans `app.routes.spec.ts` : la lecture du vrai signal par le dashboard n'est pas prouvée, ni le câblage `appConfig` → `Dashboard` (aucun test ne rend le dashboard sur la socket câblée).
 - **Les usernames de la carte ne sont pas triés ni dédoublonnés au rendu** 🟡 : l'ordre est celui de `connectedBuzzers()` (ordre d'arrivée, CA-28) ; `track username` suppose l'unicité, or un sync peut porter des doublons (dette « Les doublons d'un sync sont rangés tels quels ») : Angular pourrait alors signaler une clé dupliquée en mode développement (NG0955, non vérifié) et le rendu des lignes identiques n'est pas spécifié. Non testé.
-- **Le build de production n'a pas été exécuté pour cette session** 🟡 : `ng build` échoue sur le téléchargement des polices (403, voir « Le build de production n'a pas été exécuté ») ; `ng build --configuration development` passe.
 
 
 ## Mesurées pendant `chore(websocket): expose the connection state of the hub socket`
@@ -536,3 +535,8 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **`Image` de `lucide-angular` masque le constructeur global `Image` dans `app.config.ts`** 🟡 : seul moyen d'enregistrer l'icône `image` par `LucideAngularModule.pick` (la clé donne le nom de l'icône) ; sans conséquence dans ce fichier, qui n'utilise pas `Image`, mais piège si un jour il en a besoin.
 - **La carte de question n'est pas un lien** 🟡 : la maquette met `cursor: pointer` sur `.q-card` (clic de carte = édition, CA-10) ; non repris tant que la page d'édition n'existe pas (la carte ne promet pas une action absente, même précédent que #99 et #103).
 - **Compteur « Questions » de la sidebar de la maquette non repris** 🟡 : voir « Compteurs de la barre latérale (…) toujours dans la maquette » ; la page affiche le total dans son en-tête (CA-3), la sidebar n'a aucun compteur (décision #108).
+
+## Mesurées pendant `chore(ci): build the application for production`
+
+- **Deux feuilles de style dépassent l'avertissement `anyComponentStyle`** 🟠 : `error-page.scss` (5,52 kB) et `confirm-dialog.scss` (5,79 kB) dépassent 4 kB (erreur à 8 kB) ; la CI reste verte avec ces deux warnings (décision #124). Réouverture : seuil d'avertissement relevé ou styles factorisés, avec « Styles de la modale dupliqués avec `confirm-dialog.scss` ».
+- **Mutation non essayée** 🟠 : `ng test` passe par le builder Angular alors que Stryker attend une config Vitest autonome ; spike à faire seulement si besoin.

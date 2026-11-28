@@ -7,7 +7,7 @@ export interface TokenProvider {
   refresh(): Promise<void>;
 }
 
-export type ErrorCause = 'session-replaced' | 'connection-lost';
+type ErrorCause = 'session-replaced' | 'connection-lost';
 
 export interface ErrorNavigator {
   goToError(cause: ErrorCause): void;

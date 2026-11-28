@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 
-export type QuestionType = 'MCQ' | 'SPEED';
+type QuestionType = 'MCQ' | 'SPEED';
 
 export interface Question {
     id: string;

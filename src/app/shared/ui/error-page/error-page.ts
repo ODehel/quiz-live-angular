@@ -6,7 +6,7 @@ import { VariantConfigurationService } from "./variant-configuration.service";
 import { AuthService } from "../../../core/authentication/auth.service";
 import { PAGE_RELOADER } from "../../../core/page/page-reloader";
 
-export interface TitleSegment {
+interface TitleSegment {
     content: string;
     colored?: boolean;
 }

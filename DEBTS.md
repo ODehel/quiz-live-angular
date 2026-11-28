@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-11-28 (`chore(ci): fail the build on unused exports, files and dependencies`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-11-28 (`chore(lint): enforce complexity 8 and template accessibility rules`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -85,7 +85,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 - **`tsc` racine sans effet** 🔴 : `tsconfig.json` est un fichier « solution » (`files: []`), `tsc --noEmit` ne compile rien. Garde-fou : `ngc -p tsconfig.app.json` et `-p tsconfig.spec.json`.
 - **`npm audit` : 67 vulnérabilités** 🟠 (2 low, 40 moderate, 22 high, 3 critical), identiques runner et poste ; 16 moderate attribués aux dépendances de lint. Non triées.
-- **Configuration lint minimale** 🟠 : `recommended` seulement, aucun formateur vérifié, couverture HTML et templates inline démontrée en session 4 (M1 à M3).
+- **Lint sans formateur vérifié** 🟠 : `recommended`, `complexity` 8 et l'accessibilité des templates sont posés (`chore(lint): enforce complexity 8 and template accessibility rules`), mais aucun formateur n'est vérifié par la CI. Réouverture : un pas séparé qui choisit un formateur et le vérifie en CI.
 - **Durée de `npm ci`** 🟠 : 49 à 54 s sur le runner (≈ 19 s après la PR #5), 2 min sur le poste d'Olivier, cache npm désactivé, non tranché.
 - **Actions GitHub épinglées par étiquette `@v7`** 🟠 : SHA relevés dans les journaux (`checkout` `3d3c42e5aac5ba805825da76410c181273ba90b1`, `setup-node` `949feb2413d6458794dcd2491c4babbbce0c15c1`), aucun Dependabot.
 - **Image `ubuntu-24.04` épinglée à la main** 🟠.
@@ -566,3 +566,11 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **knip ne voit pas les fichiers lancés hors code** 🟡 : `scripts/fake-hub.mjs` n'est importé nulle part ; il est déclaré à la main dans `knip.json` (décision #127). Tout nouveau script lancé à la main (ou par un autre outil que le code) sera signalé comme inutilisé tant qu'il n'est pas déclaré, et la déclaration est un oubli possible. Réouverture : le prochain script hors code, ou un script qui n'est plus lancé et reste déclaré.
 - **La montée de version de knip peut rougir la CI sans changement de code** 🟡 : `^6.49.0` accepte les mineures, et chacune peut ajouter des détections. Non observé en CI à ce jour. Réouverture : un rouge de l'étape knip après une montée de version ; la session Dependabot (fin du lot) peut ranger `knip` dans le groupe « le reste ».
 - **knip sans `--production` laisse passer du code de production mort gardé en vie par ses specs** 🟡 : le passage par défaut compte les specs comme points d'entrée, donc un export ou un fichier utilisé seulement par un spec est tenu pour utilisé. Constaté en revue avec `npx knip --production` : `src/app/shared/domain/player-avatar/player-avatar.ts` (importé par son seul spec) et `ContextRow` (`confirm-dialog.ts`, utilisé par `confirm-dialog.spec.ts` seulement). Non corrigés ici (choix de conception, hors cible). Réouverture : passer l'étape en `--production`, ou ajouter un second passage, avec le traitement de ces deux constats.
+
+## Mesurées pendant `chore(lint): enforce complexity 8 and template accessibility rules`
+
+- **`complexity` d'ESLint n'est pas la complexité cognitive de Sonar** 🟡 : la règle compte les chemins (complexité cyclomatique), pas la lisibilité ; une fonction sous 8 peut quand même être signalée par Sonar, et inversement. Réouverture : un constat Sonar de complexité cognitive sur du code touché, ou le choix d'une règle ESLint de complexité cognitive.
+- **`isFullSync` est à la limite** 🟡 : `src/app/core/game-state/game-state.service.ts` (complexité 8, relevée avec la limite à 7) ; toute branche ajoutée fait rougir le lint. Non refactorée ici (hors cible). Réouverture : la prochaine session qui touche cette fonction.
+- **Les règles d'accessibilité des templates sont statiques** 🟠 : elles vérifient la structure (étiquette associée, contenu des boutons, etc.), pas le contraste, le focus, le clavier ni le rendu réel ; aucun test axe ni Lighthouse n'existe. Réouverture : le premier formulaire ou composant interactif livré à d'autres personnes qu'Olivier, ou un pas séparé qui ajoute un contrôle automatisé.
+- **Les interrupteurs des maquettes ont un nom mais pas d'état** 🟡 : `docs/quiz-buzzer-game-setup.html` porte `aria-label` sur les quatre `button.switch`, sans `aria-pressed` : un lecteur d'écran n'en annonce pas l'état. La règle n'exige pas l'état. Réouverture : la session qui implémente ces écrans en Angular, où l'état se lie au signal.
+- **Le préréglage `templateAccessibility` évolue avec angular-eslint** 🟡 : `~21.4.0` accepte les correctifs, et une montée de version peut ajouter ou durcir des règles et rougir la CI sans changement de code. Réouverture : la prochaine montée de version d'`angular-eslint` (Dependabot).

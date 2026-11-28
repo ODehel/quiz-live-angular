@@ -1587,17 +1587,17 @@ body {
             </div>
 
             <div class="field">
-              <label class="field-label">
+              <label for="question-title" class="field-label">
                 Titre de la question <span class="required">*</span>
                 <span class="field-label-hint">35 / 200 caractères</span>
               </label>
-              <textarea class="field-textarea" placeholder="Saisissez l'énoncé de la question...">Quelle est la capitale de l'Australie ?</textarea>
+              <textarea id="question-title" class="field-textarea" placeholder="Saisissez l'énoncé de la question...">Quelle est la capitale de l'Australie ?</textarea>
             </div>
 
             <div class="field-row cols-mixed">
               <div class="field">
-                <label class="field-label">Thème <span class="required">*</span></label>
-                <select class="field-select">
+                <label for="question-theme" class="field-label">Thème <span class="required">*</span></label>
+                <select id="question-theme" class="field-select">
                   <option>Géographie</option>
                   <option>Histoire</option>
                   <option>Musique</option>
@@ -1607,27 +1607,27 @@ body {
                 </select>
               </div>
               <div class="field">
-                <label class="field-label">Durée</label>
+                <label for="question-duration" class="field-label">Durée</label>
                 <div class="field-input-group">
-                  <input type="number" class="field-input" value="30" min="5" max="120">
+                  <input id="question-duration" type="number" class="field-input" value="30" min="5" max="120">
                   <span class="field-input-suffix">sec</span>
                 </div>
               </div>
               <div class="field">
-                <label class="field-label">Points</label>
+                <label for="question-points" class="field-label">Points</label>
                 <div class="field-input-group">
-                  <input type="number" class="field-input" value="200" min="50" max="500" step="50">
+                  <input id="question-points" type="number" class="field-input" value="200" min="50" max="500" step="50">
                   <span class="field-input-suffix">pts</span>
                 </div>
               </div>
             </div>
 
             <div class="field">
-              <label class="field-label">
+              <span id="question-level-label" class="field-label">
                 Niveau de difficulté
                 <span class="field-label-hint">Influence l'estimation de durée et le scoring</span>
-              </label>
-              <div class="level-picker">
+              </span>
+              <div class="level-picker" role="group" aria-labelledby="question-level-label">
                 <div class="level-picker-dots">
                   <span class="level-picker-dot filled"></span>
                   <span class="level-picker-dot filled"></span>

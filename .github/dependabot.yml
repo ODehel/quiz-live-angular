@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      angular:
+        patterns:
+          - "@angular/*"
+          - "angular-eslint"
+          - "typescript"
+          - "rxjs"
+          - "lucide-angular"
+          - "vitest"
+          - "@vitest/coverage-v8"
+      rest:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "@angular/*"
+          - "angular-eslint"
+          - "typescript"
+          - "rxjs"
+          - "lucide-angular"
+          - "vitest"
+          - "@vitest/coverage-v8"

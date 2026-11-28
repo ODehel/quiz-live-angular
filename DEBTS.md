@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence. Dernière mise à jour : 2026-11-28 (`chore(ci): analyse the pull requests with SonarQube Cloud`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-11-28 (`chore(ci): analyse the pull requests with SonarQube Cloud`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -553,3 +553,10 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **Constats existants de SonarQube Cloud non relevés** 🟠 : l'analyse d'une PR ne porte que sur les fichiers modifiés (12 fichiers sur 42 analysés, journal du run vert) ; l'état de `main` n'apparaît qu'à la première analyse après fusion, et `sonarcloud.io` est injoignable depuis l'environnement de Claude. Réouverture : la première analyse de `main` ; un constat existant à corriger = un pas séparé.
 - **Porte qualité et réglages SonarQube Cloud non versionnés** 🟠 : la porte utilisée, son profil (`Sonar way core`) et les seuils vivent côté SonarQube Cloud, non relus d'ici ; un changement de porte change le verdict de la CI sans commit. Réouverture : un rouge ou un vert inattendu de l'étape Sonar.
 - **Analyse d'un `push` sur `main` non exercée** 🟡 : l'étape est la même, mais seule la PR a tourné (run vert sur `pull_request`). Réouverture : le run `push` suivant la fusion.
+- **Porte qualité rouge non prouvée** 🟠 : le rouge de la session est une configuration invalide (`sonar.sources` absent), le vert a 0 nouveau constat ; qu'une porte rouge fasse échouer l'étape, donc la CI (`sonar.qualitygate.wait=true`), n'est pas constaté. Réouverture : la première porte rouge réelle, ou un pas séparé qui en provoque une sur une PR jetable.
+- **Le chemin du lcov est écrit à deux endroits sans lien déclaré** 🟡 : `sonar-project.properties` (`coverage/quiz-live-angular/lcov.info`) dépend du nom du projet Angular et du dossier de sortie par défaut du builder ; renommer l'un casse l'autre sans rouge net (Sonar prévient seulement). Réouverture : renommage du projet ou changement de sortie.
+- **La condition de saut suit l'auteur de la PR, la restriction de secrets suit l'acteur** 🟡 : la condition lit `pull_request.user.login` (`dependabot[bot]`), alors que GitHub retire les secrets selon l'acteur du déclenchement ; et `head.repo` est nul si le fork est supprimé, d'où une analyse tentée sans jeton. Aucun des deux cas n'a été observé.
+- **`workflow_dispatch` hors `main` : comportement non décidé** 🟡 : `analyse=true` (ni fork ni auteur), l'analyse part sur une branche qui n'est ni `main` ni une PR ; le comportement de SonarQube Cloud (branche longue ou non) n'est ni décidé ni constaté. Réouverture : premier lancement manuel hors `main`.
+- **`fetch-depth: 0` s'applique à tous les événements, même quand Sonar est sauté** 🟡 : PR de forks et de Dependabot comprises, qui ne profitent pas de l'historique. Non mesuré. Réouverture : si la durée du checkout compte.
+- **Avertissement Sonar sur l'architecture** 🟡 : le journal du run vert porte `Architecture analysis of ts did not run: no UDG was found for its 42 main file(s)`. Cause non élucidée, sans effet sur la porte. Réouverture : si l'analyse d'architecture est voulue.
+- **`lcov` écrit aussi un rapport HTML inutilisé** 🟡 : `coverage/quiz-live-angular/lcov-report/` est produit à chaque run, sans consommateur ; `lcovonly` suffirait. Réouverture : un pas séparé qui change le reporter.

@@ -79,7 +79,15 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "coverageThresholds": {
+              "statements": 87.06,
+              "branches": 93.27,
+              "functions": 85.56,
+              "lines": 90.23
+            }
+          }
         }
       }
     }

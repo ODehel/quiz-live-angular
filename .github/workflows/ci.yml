@@ -41,5 +41,5 @@ jobs:
       - name: Build the application for production
         run: npx ng build
 
-      - name: Run the tests
-        run: npm test -- --no-watch
+      - name: Run the tests and measure their coverage
+        run: npm test -- --no-watch --coverage

@@ -17,6 +17,7 @@ export default defineConfig(
     ],
     processor: angular.processInlineTemplates,
     rules: {
+      complexity: ["error", 8],
       "@angular-eslint/directive-selector": [
         "error",
         { type: "attribute", prefix: "app", style: "camelCase" },
@@ -29,7 +30,10 @@ export default defineConfig(
   },
   {
     files: ["**/*.html"],
-    extends: [angular.configs.templateRecommended],
+    extends: [
+      angular.configs.templateRecommended,
+      angular.configs.templateAccessibility,
+    ],
     rules: {},
   },
 );

@@ -66,4 +66,13 @@ export class Lobby {
             variant: 'info',
         });
     }
+
+    protected async onCancelClick(): Promise<void> {
+        await this.confirmation.ask({
+            title: 'Supprimer la partie en attente ?',
+            confirmLabel: 'Supprimer',
+            cancelLabel: 'Garder la partie',
+            variant: 'destructive',
+        });
+    }
 }

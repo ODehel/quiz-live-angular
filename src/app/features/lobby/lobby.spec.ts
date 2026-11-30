@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
@@ -236,6 +236,17 @@ describe('Lobby', () => {
       expect(state().status).toBe('OPEN');
       expect(state().participants.map(participant => participant.buzzer_username))
         .toEqual(['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03']);
+    });
+
+    it('goes to the play page once the hub has answered the start, not because of a sync (decision #130)', async () => {
+      const fixture = render();
+      connectAll();
+      start.mockResolvedValue({ participants: [] });
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
     });
   });
 });

@@ -466,6 +466,17 @@ describe('Lobby', () => {
       expect(TestBed.inject(Router).url).toBe('/dashboard');
     });
 
+    it('tells the maître de jeu that the game could not be cancelled, when the hub does not answer (CA-22)', async () => {
+      const fixture = render();
+      remove.mockRejectedValue(new HttpErrorResponse({ status: 503 }));
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(TestBed.inject(ToastService).notifications())
+        .toEqual([{ message: 'La partie n\'a pas pu être annulée', type: 'error', duration: 4000 }]);
+    });
+
     it('keeps the game when the maître de jeu does not confirm (CA-20)', async () => {
       const fixture = render();
       ask.mockResolvedValue(false);

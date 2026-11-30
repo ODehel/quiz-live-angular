@@ -1,8 +1,22 @@
 import { TestBed } from '@angular/core/testing';
+import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
+import { TIMER } from '../../core/timer/timer';
 import { Chrono } from './chrono';
 
 describe('Chrono', () => {
+  let nowMs: number;
+  let scheduled: { callback: () => void; delay: number }[];
+
+  // Le temps ne passe que par l'horloge posée ici ; chaque `schedule` du `Timer` attend d'être déclenché par le test.
   const render = (seconds: number) => {
+    nowMs = 5000;
+    scheduled = [];
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: MONOTONIC_CLOCK, useValue: { now: () => nowMs } },
+        { provide: TIMER, useValue: { schedule: (callback: () => void, delay: number) => scheduled.push({ callback, delay }) } },
+      ],
+    });
     const fixture = TestBed.createComponent(Chrono);
     fixture.componentRef.setInput('seconds', seconds);
     fixture.detectChanges();
@@ -10,8 +24,22 @@ describe('Chrono', () => {
   };
   const textOf = (fixture: ReturnType<typeof render>) =>
     (fixture.nativeElement as HTMLElement).querySelector('[data-testid="chrono"]')?.textContent?.trim();
+  // Le temps passe de `ms`, puis le dernier rendez-vous du `Timer` est tenu.
+  const elapse = (fixture: ReturnType<typeof render>, ms: number) => {
+    nowMs += ms;
+    scheduled.pop()?.callback();
+    fixture.detectChanges();
+  };
 
   it('shows the whole time limit when the question opens', () => {
     expect(textOf(render(30))).toBe('30 s');
+  });
+
+  it('counts down by the seconds that passed on the clock', () => {
+    const fixture = render(30);
+
+    elapse(fixture, 1000);
+
+    expect(textOf(fixture)).toBe('29 s');
   });
 });

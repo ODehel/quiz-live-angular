@@ -220,6 +220,16 @@ describe('GameCreate', () => {
       expect(errorsOf(fixture)).toEqual(['50 caractères maximum']);
     });
 
+    it('tells "Ce nom est déjà utilisé" under the later of two names that differ only by their case, and under that one only', async () => {
+      const fixture = render();
+      await click(fixture, 'add-participant');
+      await typeIn(fixture, 0, 'Léa');
+
+      await typeIn(fixture, 1, 'léA');
+
+      expect(errorsOf(fixture)).toEqual([null, 'Ce nom est déjà utilisé']);
+    });
+
     it('lets "+ Ajouter" add up to the tenth field, then disables it', async () => {
       const fixture = render();
       for (let added = 1; added < 9; added++) await click(fixture, 'add-participant');

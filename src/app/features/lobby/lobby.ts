@@ -13,5 +13,6 @@ export class Lobby {
     private readonly gameState = inject(GameStateService);
 
     protected readonly participants = computed(() => this.gameState.state().participants);
+    protected readonly buzzers = this.gameState.connectedBuzzers;
     protected readonly participantCount = computed(() => `${this.participants().length} participant${plural(this.participants().length)}`);
 }

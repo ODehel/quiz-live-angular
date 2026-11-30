@@ -7,3 +7,10 @@
         </li>
     }
 </ul>
+<ul data-testid="buzzers">
+    @for (username of buzzers(); track username) {
+        <li data-testid="buzzer-row">
+            <span data-testid="buzzer-name">{{username}}</span>
+        </li>
+    }
+</ul>

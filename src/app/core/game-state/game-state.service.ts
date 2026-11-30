@@ -187,6 +187,7 @@ export class GameStateService {
             allAnswered: false,
             timerEnded: false,
             lastSummaryMcq: null,
+            nextQuestionRequested: false,
         }));
     }
 

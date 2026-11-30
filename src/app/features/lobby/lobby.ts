@@ -41,16 +41,14 @@ export class Lobby {
     protected async onStartClick(): Promise<void> {
         const gameId = this.gameState.state().gameId;
         if (gameId === null) return;
-        if (!this.isReady()) {
-            await this.confirmation.ask({
+        if (!this.isReady() && !await this.confirmation.ask({
                 title: 'Lancer la partie maintenant ?',
                 message: 'Le hub fige l\'association des buzzers au démarrage : un buzzer qui se connecte ensuite n\'a pas de place, et un participant sans buzzer ne peut pas jouer.',
                 contextRows: [{ key: 'Buzzers connectés', value: `${this.buzzers().length} / ${this.participants().length}`, tone: 'warning' }],
                 confirmLabel: 'Lancer maintenant',
                 cancelLabel: 'Attendre encore',
                 variant: 'info',
-            });
-        }
+            })) return;
         this.starting.set(true);
         try {
             this.gameState.applyStart(await this.games.start(gameId));

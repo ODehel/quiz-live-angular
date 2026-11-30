@@ -9,7 +9,7 @@ import { QuizService, QuizSummary } from '../quizzes/quiz.service';
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class GameCreate {
-    protected readonly quizzes = signal<QuizSummary[]>([]);
+    protected readonly quizzes = signal<QuizSummary[] | null>(null);
 
     constructor() {
         inject(QuizService).list()

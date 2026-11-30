@@ -5,6 +5,6 @@
         <option [value]="quiz.id">{{quiz.name}}</option>
     }
 </select>
-@if (quizzes().length === 0) {
+@if (quizzes()?.length === 0) {
     <p data-testid="no-quiz">Aucun quiz disponible</p>
 }

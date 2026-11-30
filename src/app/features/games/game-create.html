@@ -12,4 +12,4 @@
 @for (name of participants(); track $index) {
     <input data-testid="participant-input" [attr.aria-label]="'Nom du participant ' + ($index + 1)" [value]="name" />
 }
-<button type="button" data-testid="add-participant" (click)="onAddClick()">+ Ajouter</button>
+<button type="button" data-testid="add-participant" [disabled]="!canAdd()" (click)="onAddClick()">+ Ajouter</button>

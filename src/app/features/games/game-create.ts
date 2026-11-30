@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { MAX_PARTICIPANTS } from './participant-names';
@@ -13,6 +13,7 @@ export class GameCreate {
     protected readonly quizzes = signal<QuizSummary[] | null>(null);
     protected readonly participants = signal<string[]>(['']);
     protected readonly maxParticipants = MAX_PARTICIPANTS;
+    protected readonly canAdd = computed(() => this.participants().length < MAX_PARTICIPANTS);
 
     constructor() {
         inject(QuizService).list()

@@ -429,6 +429,18 @@ describe('GameCreate', () => {
       expect(TestBed.inject(GameStateService).state().gameId).toBeNull();
     });
 
+    it('asks the hub only once when the button is clicked again before the hub has answered', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillForm(fixture, 'quiz-2', ['Léa']);
+
+      await clickCreate(fixture);
+      await clickCreate(fixture);
+
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(createButton(fixture)?.disabled).toBe(true);
+    });
+
     it('sends the names without the spaces around them (decision #150)', async () => {
       const fixture = render();
       await fixture.whenStable();

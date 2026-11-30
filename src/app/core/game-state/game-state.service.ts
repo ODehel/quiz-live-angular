@@ -99,23 +99,26 @@ export class GameStateService {
     private readonly known = signal(false);
     readonly buzzersKnown = this.known.asReadonly();
 
+    // Un message de plus se traite en ajoutant une entrée ici : le type du message est la clé, rien d'autre ne change.
+    private readonly handlers = new Map<unknown, (data: string) => void>([
+        ['auth_success', () => this.requestSync()],
+        ['game_state_sync', data => this.dispatch(JSON.parse(data))],
+        ['buzzer_connected', data => this.onBuzzerEvent(data, username => this.addBuzzer(username))],
+        ['buzzer_disconnected', data => this.onBuzzerEvent(data, username => this.removeBuzzer(username))],
+        ['question_title', data => this.openTitle(JSON.parse(data))],
+        ['question_choices', data => this.openChoices(JSON.parse(data))],
+        ['player_answered', data => this.recordAnswer(JSON.parse(data))],
+        ['all_answered', () => this.state.update(state => ({ ...state, allAnswered: true }))],
+        ['timer_end', () => this.state.update(state => ({ ...state, timerEnded: true }))],
+    ]);
+
     constructor(private readonly hub: HubChannel) {
-        hub.messages$.subscribe(data => {
-            const type = messageType(data);
-            if (type === 'auth_success') this.requestSync();
-            if (type === 'game_state_sync') this.dispatch(JSON.parse(data));
-            if (type === 'question_title') this.openTitle(JSON.parse(data));
-            if (type === 'question_choices') this.openChoices(JSON.parse(data));
-            if (type === 'player_answered') this.recordAnswer(JSON.parse(data));
-            if (type === 'all_answered') this.state.update(state => ({ ...state, allAnswered: true }));
-            if (type === 'timer_end') this.state.update(state => ({ ...state, timerEnded: true }));
-            if (type === 'buzzer_connected' || type === 'buzzer_disconnected') {
-                const username = usernameOf(data);
-                if (username === undefined) return;
-                if (type === 'buzzer_connected') this.addBuzzer(username);
-                else this.removeBuzzer(username);
-            }
-        });
+        hub.messages$.subscribe(data => this.handlers.get(messageType(data))?.(data));
+    }
+
+    private onBuzzerEvent(data: string, apply: (username: string) => void): void {
+        const username = usernameOf(data);
+        if (username !== undefined) apply(username);
     }
 
     private dispatch(sync: Record<string, unknown>): void {

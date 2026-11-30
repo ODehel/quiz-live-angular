@@ -1,6 +1,5 @@
 import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
-import { OutboundMessage } from '../websocket/websocket.service';
 import { playerAnswered, questionChoices, questionTitle } from './game-state.test-helpers';
 
 describe('GameStateService, MCQ question', () => {
@@ -11,7 +10,7 @@ describe('GameStateService, MCQ question', () => {
 
     beforeEach(() => {
         incoming = new Subject<string>();
-        service = new GameStateService({ messages$: incoming, send: (_message: OutboundMessage) => {} });
+        service = new GameStateService({ messages$: incoming, send: () => {} });
     });
 
     describe('question_title', () => {

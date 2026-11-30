@@ -20,6 +20,10 @@ describe('participantNameProblems', () => {
     expect(participantNameProblems([`  ${'a'.repeat(50)}  `, `  ${'a'.repeat(51)}  `])).toEqual([null, 'TOO_LONG']);
   });
 
+  it('flags as DUPLICATE the later of two names that differ only by their case, and not the first', () => {
+    expect(participantNameProblems(['Léa', 'Tom', 'léA'])).toEqual([null, null, 'DUPLICATE']);
+  });
+
   it('flags nothing on a name that is filled in', () => {
     expect(participantNameProblems(['Léa'])).toEqual([null]);
   });

@@ -43,7 +43,7 @@ export class GameCreate {
     }
 
     protected onCreateClick(): void {
-        void this.games.create(this.selectedQuizId() as string, this.rows().map(row => row.name));
+        void this.games.create(this.selectedQuizId() as string, this.rows().map(row => row.name.trim()));
     }
 
     protected onQuizChange(event: Event): void {

@@ -49,6 +49,16 @@ Les six CA repoussés par lecture stricte du jalon (006 CA-14 et CA-16, 007 CA-2
 | ARCHITECTURE `RankingEntry` | Pas de `participant_order` : le hub n'en envoie pas (`games/ranking.ts`). Les scores se rapprochent par `participant_name`. |
 | US-ANG-001 CA-30 | Attend le fix hub `connected_buzzers` (décision #131). |
 
+### Précisions posées par la tranche 2 (`feat(lobby): see the connected buzzers and start the game`)
+
+Trous du CDC hors partie jouée, comblés par le comportement le plus simple, sans choix d'Olivier (détail : `docs/decisions/DECISIONS.md`).
+
+| Sujet | Ce que la tranche applique |
+|---|---|
+| 007 CA-18 et CA-22 (décision #152) | Toute erreur de `/start` ou de `DELETE` (réseau, `5xx`, `422`, `404`) : toast générique, état inchangé, pas de navigation, boutons réactivés. |
+| 007 CA-7, CA-20 et toasts (décision #153) | Sous-titre au singulier pour 0 et 1 ; « Supprimer la partie en attente ? » en titre du dialogue ; « Partie annulée » en `success`, les erreurs en `error`, 4 s ; les deux boutons désactivés pendant un appel et après un démarrage réussi. |
+| 007 CA-9 et décompte (décision #154) | Le `buzzer_connected` de l'admin pour sa propre connexion n'est pas filtré : il n'entre dans la liste que le temps d'un aller-retour, jusqu'au sync de réponse. |
+
 ## 3. Décisions du jalon
 
 Détail, variantes écartées et contreparties : `docs/decisions/DECISIONS.md`. Les décisions #130 à #133 sont celles d'Olivier du 2026-11-29, #134 à #144 et #146 à #148 du 2026-11-30 (toutes sur la recommandation de l'agent), #145 reporte des constats d'office.

@@ -270,4 +270,30 @@ describe('GameStateService, MCQ question', () => {
             expect(service.status()).toBe('QUESTION_OPEN');
         });
     });
+
+    describe('hubErrors$, every error the hub sends (decision #139)', () => {
+        it('gives the code of each error, in the order of arrival', () => {
+            const codes: string[] = [];
+            service.hubErrors$.subscribe(code => codes.push(code));
+
+            receive({ type: 'error', code: 'ANSWERS_PENDING', message: 'Some players have not answered yet.' });
+            receive({ type: 'error', code: 'INVALID_STATE', message: 'This action is not allowed in the current game state.' });
+            receive({ type: 'error', code: 'ANSWERS_PENDING', message: 'Some players have not answered yet.' });
+
+            expect(codes).toEqual(['ANSWERS_PENDING', 'INVALID_STATE', 'ANSWERS_PENDING']);
+        });
+
+        it('gives it once the state is back to QUESTION_CLOSED', () => {
+            receive(questionTitle());
+            receive(questionChoices());
+            receive(questionResultSummary());
+            service.beginNextQuestion();
+            let statusSeen: string | null = null;
+            service.hubErrors$.subscribe(() => (statusSeen = service.status()));
+
+            receive({ type: 'error', code: 'INVALID_STATE', message: 'This action is not allowed in the current game state.' });
+
+            expect(statusSeen).toBe('QUESTION_CLOSED');
+        });
+    });
 });

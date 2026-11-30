@@ -50,5 +50,15 @@ describe('GameCreate', () => {
       expect(optionsOf(fixture).map(option => option.textContent?.trim()))
         .toEqual(['— Sélectionner un quiz —', 'Géographie', 'Cinéma']);
     });
+
+    it('shows the placeholder, which cannot be picked, until a quiz is chosen', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const select = element(fixture).querySelector<HTMLSelectElement>('[data-testid="quiz-select"]');
+      expect(optionsOf(fixture)[0].disabled).toBe(true);
+      expect(select?.selectedIndex).toBe(0);
+    });
   });
 });

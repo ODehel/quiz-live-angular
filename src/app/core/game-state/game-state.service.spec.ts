@@ -500,5 +500,13 @@ describe('GameStateService', () => {
 
             expect(service.state()).toMatchObject({ gameId: 'game-9', quizId: 'quiz-9', status: 'PENDING' });
         });
+        it('should give each participant its order, its name and no point yet', () => {
+            service.initFromGame(createdGame);
+
+            expect(service.state().participants).toEqual([
+                { order: 1, name: 'Léa', cumulative_score: 0 },
+                { order: 2, name: 'Tom', cumulative_score: 0 },
+            ]);
+        });
     });
 });

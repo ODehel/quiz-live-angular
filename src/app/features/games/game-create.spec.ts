@@ -482,6 +482,17 @@ describe('GameCreate', () => {
       expect(create).toHaveBeenCalledTimes(1);
     });
 
+    it('asks nothing of the hub when the handler is reached while the form is invalid', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      const page = fixture.componentInstance as unknown as { onCreateClick(): Promise<void> };
+
+      await page.onCreateClick();
+
+      expect(create).not.toHaveBeenCalled();
+      expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+    });
+
     it('enables the button again after a refusal, so that the master can try again', async () => {
       const fixture = render();
 

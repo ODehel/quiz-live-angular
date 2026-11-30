@@ -13,12 +13,8 @@
   <div data-testid="participant-row">
     <input data-testid="participant-input" [attr.aria-label]="'Nom du participant ' + ($index + 1)" [value]="row.name" (input)="onNameInput($index, $event)" />
     <button type="button" data-testid="remove-participant" [disabled]="!canRemove()" [attr.aria-label]="'Retirer le participant ' + ($index + 1)" (click)="onRemoveClick($index)">×</button>
-    @if (shownProblems()[$index] === 'EMPTY') {
-        <p data-testid="participant-error">Le nom est obligatoire</p>
-    } @else if (shownProblems()[$index] === 'TOO_LONG') {
-        <p data-testid="participant-error">50 caractères maximum</p>
-    } @else if (shownProblems()[$index] === 'DUPLICATE') {
-        <p data-testid="participant-error">Ce nom est déjà utilisé</p>
+    @if (messages()[$index]; as message) {
+        <p data-testid="participant-error">{{message}}</p>
     }
   </div>
 }

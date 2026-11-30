@@ -138,5 +138,14 @@ describe('Lobby', () => {
 
       expect(readinessOf(fixture)).toBe('false');
     });
+
+    it('says how many buzzers are connected out of the participants expected', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'readiness-subtitle')).toEqual(['2 buzzers connectés sur 3 attendus']);
+    });
   });
 });

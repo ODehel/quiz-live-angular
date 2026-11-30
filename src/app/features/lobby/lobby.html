@@ -4,7 +4,7 @@
         <li data-testid="participant-row">
             <span data-testid="participant-order">{{participant.order}}</span>
             <span data-testid="participant-name">{{participant.name}}</span>
-            <span data-testid="participant-buzzer">{{participant.buzzer ?? 'Non connecté'}}</span>
+            <span data-testid="participant-buzzer" [class.absent]="participant.buzzer === undefined">{{participant.buzzer ?? 'Non connecté'}}</span>
         </li>
     }
 </ul>

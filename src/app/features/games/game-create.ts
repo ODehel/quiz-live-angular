@@ -24,4 +24,13 @@ export class GameCreate {
     protected onAddClick(): void {
         this.participants.update(names => [...names, '']);
     }
+
+    protected onNameInput(index: number, event: Event): void {
+        const { value } = event.target as HTMLInputElement;
+        this.participants.update(names => names.map((name, position) => (position === index ? value : name)));
+    }
+
+    protected onRemoveClick(index: number): void {
+        this.participants.update(names => names.filter((_, position) => position !== index));
+    }
 }

@@ -10,6 +10,7 @@
 }
 <span data-testid="participant-count">{{participants().length}} / {{maxParticipants}}</span>
 @for (name of participants(); track $index) {
-    <input data-testid="participant-input" [attr.aria-label]="'Nom du participant ' + ($index + 1)" [value]="name" />
+    <input data-testid="participant-input" [attr.aria-label]="'Nom du participant ' + ($index + 1)" [value]="name" (input)="onNameInput($index, $event)" />
+    <button type="button" data-testid="remove-participant" [attr.aria-label]="'Retirer le participant ' + ($index + 1)" (click)="onRemoveClick($index)">×</button>
 }
 <button type="button" data-testid="add-participant" [disabled]="!canAdd()" (click)="onAddClick()">+ Ajouter</button>

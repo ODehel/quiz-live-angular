@@ -477,6 +477,17 @@ describe('Lobby', () => {
         .toEqual([{ message: 'La partie n\'a pas pu être annulée', type: 'error', duration: 4000 }]);
     });
 
+    it('disables both buttons while the hub has not answered the delete, so that nothing starts a game being deleted', async () => {
+      const fixture = render();
+      connectAll();
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(buttonOf(fixture, 'cancel-game')?.disabled).toBe(true);
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(true);
+    });
+
     it('keeps the game when the maître de jeu does not confirm (CA-20)', async () => {
       const fixture = render();
       ask.mockResolvedValue(false);

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { GameService } from './game.service';
-import { MAX_PARTICIPANTS, MIN_PARTICIPANTS, ParticipantNameProblem, participantNameProblems } from './participant-names';
+import { cleanedName, MAX_PARTICIPANTS, MIN_PARTICIPANTS, ParticipantNameProblem, participantNameProblems } from './participant-names';
 
 const PROBLEM_MESSAGES: Record<ParticipantNameProblem, string> = {
     EMPTY: 'Le nom est obligatoire',
@@ -32,7 +32,12 @@ export class GameCreate {
     protected readonly messages = computed(() =>
         this.problems()
             .map((problem, index) => (problem !== null && this.rows()[index].touched ? PROBLEM_MESSAGES[problem] : null)));
-    protected readonly canCreate = computed(() => this.selectedQuizId() !== null && this.problems().every(problem => problem === null));
+    private readonly request = computed(() => {
+        const quizId = this.selectedQuizId();
+        const valid = this.problems().every(problem => problem === null);
+        return quizId !== null && valid ? { quizId, names: this.rows().map(row => cleanedName(row.name)) } : null;
+    });
+    protected readonly canCreate = computed(() => this.request() !== null);
     protected readonly canAdd = computed(() => this.rows().length < MAX_PARTICIPANTS);
     protected readonly canRemove = computed(() => this.rows().length > MIN_PARTICIPANTS);
 
@@ -43,7 +48,8 @@ export class GameCreate {
     }
 
     protected onCreateClick(): void {
-        void this.games.create(this.selectedQuizId() as string, this.rows().map(row => row.name.trim()));
+        const request = this.request();
+        if (request !== null) void this.games.create(request.quizId, request.names);
     }
 
     protected onQuizChange(event: Event): void {

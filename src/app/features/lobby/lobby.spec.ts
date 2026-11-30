@@ -45,6 +45,9 @@ describe('Lobby', () => {
   const textsOf = (fixture: ComponentFixture<Lobby>, testId: string) =>
     Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
 
+  const connect = (...usernames: string[]) =>
+    usernames.forEach(username => incoming.next(JSON.stringify({ type: 'buzzer_connected', username })));
+
   describe('the participants', () => {
     it('lists them with their order and their name, in the order of the game', async () => {
       const fixture = render();
@@ -71,6 +74,17 @@ describe('Lobby', () => {
       await fixture.whenStable();
 
       expect(textsOf(fixture, 'participant-count')).toEqual(['1 participant']);
+    });
+  });
+
+  describe('the connected buzzers', () => {
+    it('lists the username of each, in the order of their connection', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_02', 'quiz_buzzer_01');
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_02', 'quiz_buzzer_01']);
     });
   });
 });

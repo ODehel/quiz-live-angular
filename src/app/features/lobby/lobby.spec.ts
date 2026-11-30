@@ -425,5 +425,14 @@ describe('Lobby', () => {
         variant: 'destructive',
       }));
     });
+
+    it('asks the hub to delete the game, whose id the game state gives, once confirmed (CA-21)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(remove).toHaveBeenCalledExactlyOnceWith('game-1');
+    });
   });
 });

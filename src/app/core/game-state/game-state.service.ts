@@ -362,12 +362,7 @@ function sameList(left: string[], right: string[]): boolean {
 }
 
 function isQuestionTitle(message: unknown): message is { question_index: number; title: string; time_limit: number } {
-    return (
-        isRecord(message) &&
-        typeof message['question_index'] === 'number' &&
-        typeof message['title'] === 'string' &&
-        typeof message['time_limit'] === 'number'
-    );
+    return hasFieldsOf(message, { question_index: 'number', title: 'string', time_limit: 'number' });
 }
 
 function isQuestionChoices(message: unknown): message is { choices: string[] } {
@@ -375,13 +370,7 @@ function isQuestionChoices(message: unknown): message is { choices: string[] } {
 }
 
 function isPlayerAnswer(message: unknown): message is PlayerAnswer {
-    return (
-        isRecord(message) &&
-        typeof message['participant_order'] === 'number' &&
-        typeof message['participant_name'] === 'string' &&
-        typeof message['answer'] === 'string' &&
-        typeof message['time_ms'] === 'number'
-    );
+    return hasFieldsOf(message, { participant_order: 'number', participant_name: 'string', answer: 'string', time_ms: 'number' });
 }
 
 function isMcqCorrection(message: unknown): message is McqSummary & { ranking: RankingEntry[] } {
@@ -409,7 +398,7 @@ function isListOf<Item>(value: unknown, isItem: (item: unknown) => item is Item)
 }
 
 function isHubError(message: unknown): message is { code: string } {
-    return isRecord(message) && typeof message['code'] === 'string';
+    return hasFieldsOf(message, { code: 'string' });
 }
 
 // Un objet dont chacun des champs nommés a le type donné ; les autres champs ne sont pas regardés.

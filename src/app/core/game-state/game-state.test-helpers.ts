@@ -12,3 +12,13 @@ export const fullSync = (changes: Record<string, unknown> = {}): Record<string, 
   connected_buzzers: ['quiz_buzzer_01'],
   ...changes,
 });
+
+/** `question_title` du hub pour une question MCQ (`announceTitle`, `ws-route.ts`) : la première question, 30 s. */
+export const questionTitle = (changes: Record<string, unknown> = {}): Record<string, unknown> => ({
+  type: 'question_title',
+  question_index: 0,
+  question_type: 'MCQ',
+  title: 'Quelle est la capitale de la France ?',
+  time_limit: 30,
+  ...changes,
+});

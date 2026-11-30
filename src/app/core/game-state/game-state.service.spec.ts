@@ -508,5 +508,12 @@ describe('GameStateService', () => {
                 { order: 2, name: 'Tom', cumulative_score: 0 },
             ]);
         });
+        it('should forget the question, the start time and the time limit of the previous game', () => {
+            incoming.next(fullSyncJson({ status: 'COMPLETED', question_index: 9, started_at: '2026-11-23T10:00:00.000Z', time_limit: 30 }));
+
+            service.initFromGame(createdGame);
+
+            expect(service.state()).toMatchObject({ questionIndex: null, startedAt: null, timeLimit: null });
+        });
     });
 });

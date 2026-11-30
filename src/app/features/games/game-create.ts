@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
+import { Icon } from '../../shared/ui/icon/icon';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { GameService } from './game.service';
@@ -30,6 +31,7 @@ interface ParticipantRow {
     selector: 'app-game-create',
     templateUrl: './game-create.html',
     styleUrl: './game-create.scss',
+    imports: [Icon],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class GameCreate {

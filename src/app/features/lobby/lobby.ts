@@ -20,5 +20,10 @@ export class Lobby {
         return this.participants().map((participant, index) => ({ ...participant, buzzer: buzzers[index] }));
     });
     protected readonly isReady = computed(() => this.buzzers().length >= this.participants().length);
+    protected readonly readinessSubtitle = computed(() => {
+        const connected = this.buzzers().length;
+        const expected = this.participants().length;
+        return `${connected} buzzer${plural(connected)} connecté${plural(connected)} sur ${expected} attendu${plural(expected)}`;
+    });
     protected readonly participantCount = computed(() => `${this.participants().length} participant${plural(this.participants().length)}`);
 }

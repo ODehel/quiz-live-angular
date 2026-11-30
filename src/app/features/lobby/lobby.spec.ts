@@ -240,6 +240,19 @@ describe('Lobby', () => {
       expect(start).toHaveBeenCalledExactlyOnceWith('game-1');
     });
 
+    it('does not call the hub when the maître de jeu waits for the buzzers, and is enabled again', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01');
+      ask.mockResolvedValue(false);
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(start).not.toHaveBeenCalled();
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(false);
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
     it('opens the game locally and keeps the buzzer that the hub gave to each participant, when the hub answers 200 (decision #130)', async () => {
       const fixture = render();
       connectAll();

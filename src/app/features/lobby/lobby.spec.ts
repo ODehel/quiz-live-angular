@@ -66,6 +66,15 @@ describe('Lobby', () => {
 
       expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_03', 'quiz_buzzer_01', 'quiz_buzzer_02']);
     });
+
+    it('says "Non connecté" next to the participants that have no buzzer yet', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01');
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'Non connecté', 'Non connecté']);
+    });
   });
 
   describe('the header', () => {

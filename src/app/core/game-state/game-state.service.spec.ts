@@ -561,6 +561,13 @@ describe('GameStateService', () => {
             expect(service.state().participants.map(({ name, buzzer_username }) => [name, buzzer_username]))
                 .toEqual([['Léa', 'quiz_buzzer_01'], ['Tom', 'quiz_buzzer_02']]);
         });
+        it('should give no buzzer to a participant that the hub does not list, as the hub does for a participant without buzzer', () => {
+            service.initFromGame(createdGame);
+
+            service.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }] });
+
+            expect(service.state().participants.map(({ buzzer_username }) => buzzer_username)).toEqual(['quiz_buzzer_01', null]);
+        });
     });
 
     describe('reset', () => {

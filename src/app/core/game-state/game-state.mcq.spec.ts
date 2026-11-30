@@ -258,5 +258,16 @@ describe('GameStateService, MCQ question', () => {
 
             expect(service.status()).toBe('OPEN');
         });
+
+        it('does not go back to QUESTION_CLOSED once the hub has opened the next question, whatever it refuses later', () => {
+            closeQuestion();
+            service.beginNextQuestion();
+            receive(questionTitle({ question_index: 1 }));
+            receive(questionChoices({ question_index: 1 }));
+
+            receive({ type: 'error', code: 'INVALID_STATE', message: 'This action is not allowed in the current game state.' });
+
+            expect(service.status()).toBe('QUESTION_OPEN');
+        });
     });
 });

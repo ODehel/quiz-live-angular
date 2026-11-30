@@ -215,4 +215,20 @@ describe('GameStateService, MCQ question', () => {
             expect(service.answeredCount()).toBe(2);
         });
     });
+
+    describe('beginNextQuestion, at the click on "Question suivante" (decision #135)', () => {
+        const closeQuestion = () => {
+            receive(questionTitle());
+            receive(questionChoices());
+            receive(questionResultSummary());
+        };
+
+        it('moves the game to OPEN without waiting for the hub, which sends nothing when it accepts', () => {
+            closeQuestion();
+
+            service.beginNextQuestion();
+
+            expect(service.status()).toBe('OPEN');
+        });
+    });
 });

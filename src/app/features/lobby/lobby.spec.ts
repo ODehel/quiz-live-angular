@@ -223,6 +223,23 @@ describe('Lobby', () => {
       expect(start).toHaveBeenCalledExactlyOnceWith('game-1');
     });
 
+    it('asks for a confirmation first when fewer buzzers are connected than participants are expected (decision #143)', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(ask).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        title: 'Lancer la partie maintenant ?',
+        confirmLabel: 'Lancer maintenant',
+        cancelLabel: 'Attendre encore',
+        variant: 'info',
+        contextRows: [{ key: 'Buzzers connectés', value: '2 / 3', tone: 'warning' }],
+      }));
+      expect(start).toHaveBeenCalledExactlyOnceWith('game-1');
+    });
+
     it('opens the game locally and keeps the buzzer that the hub gave to each participant, when the hub answers 200 (decision #130)', async () => {
       const fixture = render();
       connectAll();

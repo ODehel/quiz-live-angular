@@ -434,5 +434,16 @@ describe('Lobby', () => {
 
       expect(remove).toHaveBeenCalledExactlyOnceWith('game-1');
     });
+
+    it('keeps the game when the maître de jeu does not confirm (CA-20)', async () => {
+      const fixture = render();
+      ask.mockResolvedValue(false);
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(remove).not.toHaveBeenCalled();
+      expect(TestBed.inject(GameStateService).status()).toBe('PENDING');
+    });
   });
 });

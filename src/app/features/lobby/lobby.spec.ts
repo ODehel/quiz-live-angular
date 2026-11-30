@@ -130,6 +130,17 @@ describe('Lobby', () => {
       expect(readinessOf(fixture)).toBe('true');
     });
 
+    it('stays ready when more buzzers are connected than participants are expected, the extra ones being only listed', async () => {
+      const fixture = render(['Léa']);
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+
+      await fixture.whenStable();
+
+      expect(readinessOf(fixture)).toBe('true');
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01']);
+      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
+    });
+
     it('is not ready when one buzzer is missing', async () => {
       const fixture = render();
       connect('quiz_buzzer_01', 'quiz_buzzer_02');
@@ -151,13 +162,44 @@ describe('Lobby', () => {
     it.each([
       [['Léa', 'Tom', 'Zoé'], ['quiz_buzzer_01'], '1 buzzer connecté sur 3 attendus'],
       [['Léa'], [], '0 buzzer connecté sur 1 attendu'],
-    ])('uses the singular for 0 and 1, as in "%j" with "%j"', async (names, usernames, expected) => {
+    ])('uses the singular for 0 and 1 (%#)', async (names, usernames, expected) => {
       const fixture = render(names);
       connect(...usernames);
 
       await fixture.whenStable();
 
       expect(textsOf(fixture, 'readiness-subtitle')).toEqual([expected]);
+    });
+  });
+
+  describe('when the hub reports buzzers while the lobby is open', () => {
+    it('follows a buzzer that connects, then one that disconnects, without reload', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
+      await fixture.whenStable();
+      expect(readinessOf(fixture)).toBe('true');
+      incoming.next(JSON.stringify({ type: 'buzzer_disconnected', username: 'quiz_buzzer_02' }));
+      await fixture.whenStable();
+
+      expect(readinessOf(fixture)).toBe('false');
+      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_03']);
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_03', 'Non connecté']);
+      expect(textsOf(fixture, 'readiness-subtitle')).toEqual(['2 buzzers connectés sur 3 attendus']);
+    });
+
+    it('takes the buzzers of the partial sync that answers a reconnection, and keeps the participants (CA-23)', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
+      await fixture.whenStable();
+
+      incoming.next('{"type":"game_state_sync","connected_buzzers":["quiz_buzzer_02"]}');
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_02']);
+      expect(textsOf(fixture, 'participant-name')).toEqual(['Léa', 'Tom', 'Zoé']);
+      expect(readinessOf(fixture)).toBe('false');
     });
   });
 });

@@ -3,6 +3,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { MAX_PARTICIPANTS, MIN_PARTICIPANTS, participantNameProblems } from './participant-names';
 
+interface ParticipantRow {
+    name: string;
+    touched: boolean;
+}
+
 @Component({
     selector: 'app-game-create',
     templateUrl: './game-create.html',
@@ -11,11 +16,13 @@ import { MAX_PARTICIPANTS, MIN_PARTICIPANTS, participantNameProblems } from './p
 })
 export class GameCreate {
     protected readonly quizzes = signal<QuizSummary[] | null>(null);
-    protected readonly participants = signal<string[]>(['']);
+    protected readonly rows = signal<ParticipantRow[]>([{ name: '', touched: false }]);
     protected readonly maxParticipants = MAX_PARTICIPANTS;
-    protected readonly problems = computed(() => participantNameProblems(this.participants()));
-    protected readonly canAdd = computed(() => this.participants().length < MAX_PARTICIPANTS);
-    protected readonly canRemove = computed(() => this.participants().length > MIN_PARTICIPANTS);
+    // Un champ n'affiche son problème qu'une fois saisi : une ligne vide neuve ou intacte reste sans message.
+    protected readonly shownProblems = computed(() =>
+        participantNameProblems(this.rows().map(row => row.name)).map((problem, index) => (this.rows()[index].touched ? problem : null)));
+    protected readonly canAdd = computed(() => this.rows().length < MAX_PARTICIPANTS);
+    protected readonly canRemove = computed(() => this.rows().length > MIN_PARTICIPANTS);
 
     constructor() {
         inject(QuizService).list()
@@ -24,15 +31,15 @@ export class GameCreate {
     }
 
     protected onAddClick(): void {
-        this.participants.update(names => [...names, '']);
+        this.rows.update(rows => [...rows, { name: '', touched: false }]);
     }
 
     protected onNameInput(index: number, event: Event): void {
         const { value } = event.target as HTMLInputElement;
-        this.participants.update(names => names.map((name, position) => (position === index ? value : name)));
+        this.rows.update(rows => rows.map((row, position) => (position === index ? { name: value, touched: true } : row)));
     }
 
     protected onRemoveClick(index: number): void {
-        this.participants.update(names => names.filter((_, position) => position !== index));
+        this.rows.update(rows => rows.filter((_, position) => position !== index));
     }
 }

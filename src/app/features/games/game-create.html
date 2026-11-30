@@ -8,12 +8,12 @@
 @if (quizzes()?.length === 0) {
     <p data-testid="no-quiz">Aucun quiz disponible</p>
 }
-<span data-testid="participant-count">{{participants().length}} / {{maxParticipants}}</span>
-@for (name of participants(); track $index) {
+<span data-testid="participant-count">{{rows().length}} / {{maxParticipants}}</span>
+@for (row of rows(); track $index) {
   <div data-testid="participant-row">
-    <input data-testid="participant-input" [attr.aria-label]="'Nom du participant ' + ($index + 1)" [value]="name" (input)="onNameInput($index, $event)" />
+    <input data-testid="participant-input" [attr.aria-label]="'Nom du participant ' + ($index + 1)" [value]="row.name" (input)="onNameInput($index, $event)" />
     <button type="button" data-testid="remove-participant" [disabled]="!canRemove()" [attr.aria-label]="'Retirer le participant ' + ($index + 1)" (click)="onRemoveClick($index)">×</button>
-    @if (problems()[$index] === 'EMPTY') {
+    @if (shownProblems()[$index] === 'EMPTY') {
         <p data-testid="participant-error">Le nom est obligatoire</p>
     }
   </div>

@@ -44,6 +44,7 @@ export class Lobby {
             this.gameState.applyStart(await this.games.start(gameId));
         } catch {
             this.toast.add({ message: 'Impossible de démarrer la partie', type: 'error', duration: TOAST_DURATION });
+            this.starting.set(false);
             return;
         }
         void this.router.navigate(['/pilot/play']);

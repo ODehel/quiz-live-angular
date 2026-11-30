@@ -279,6 +279,15 @@ describe('GameCreate', () => {
       expect(createButton(fixture)?.disabled).toBe(false);
     });
 
+    it('stays disabled with valid participants but no quiz chosen', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await typeName(fixture, 0, 'Léa');
+
+      expect(createButton(fixture)?.disabled).toBe(true);
+    });
+
     it.each<[string, string[]]>([
       ['a field never typed in', []],
       ['a name of spaces only', ['   ']],

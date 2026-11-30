@@ -82,6 +82,7 @@ $Questions = @(
 
 $script:Lines = New-Object System.Collections.Generic.List[string]
 $script:Fail = 0
+$script:LastWasCreated = $false
 
 function Log([string]$Text, [string]$Color = 'Gray') {
     $script:Lines.Add($Text)
@@ -100,15 +101,23 @@ function Invoke-Api {
         [System.IO.File]::WriteAllText($bodyIn, $Body, $utf8)
         $curlArgs += @('-H', 'Content-Type: application/json', '--data-binary', "@$bodyIn")
     }
-    $code = & curl.exe @curlArgs
-    if ($LASTEXITCODE -ne 0) { throw "Le hub ne répond pas sur $BaseUrl (curl.exe code $LASTEXITCODE) : est-il lancé ?" }
-    $json = $null
-    if (Test-Path $bodyOut) {
-        $raw = [System.IO.File]::ReadAllText($bodyOut, $utf8)
-        Remove-Item $bodyOut -Force
-        if ($raw) { $json = $raw | ConvertFrom-Json }
+    try {
+        $code = & curl.exe @curlArgs
+        if ($LASTEXITCODE -ne 0) { throw "Le hub ne répond pas sur $BaseUrl (curl.exe code $LASTEXITCODE) : est-il lancé ?" }
+        $json = $null
+        if (Test-Path $bodyOut) {
+            $raw = [System.IO.File]::ReadAllText($bodyOut, $utf8)
+            if ($raw) {
+                try { $json = $raw | ConvertFrom-Json }
+                catch { throw "Ce n'est pas le hub qui répond sur $BaseUrl (réponse inattendue, statut $code) : vérifie l'adresse et le port avec -BaseUrl." }
+            }
+        }
     }
-    if (Test-Path $bodyIn) { Remove-Item $bodyIn -Force }
+    finally {
+        # Les fichiers temporaires sont supprimes dans tous les cas : succes, curl en echec, reponse non JSON.
+        if (Test-Path $bodyOut) { Remove-Item $bodyOut -Force }
+        if (Test-Path $bodyIn) { Remove-Item $bodyIn -Force }
+    }
     return [pscustomobject]@{ Status = [int]$code; Json = $json }
 }
 
@@ -134,6 +143,7 @@ function Find-InList([string]$Path, [string]$Field, [string]$Value, [string]$Tok
 function Ensure-Item([string]$Label, [string]$Path, [string]$Field, [string]$Value, [hashtable]$Body, [string]$Token) {
     $json = $Body | ConvertTo-Json -Compress
     $created = Invoke-Api -Method POST -Path $Path -Body $json -Token $Token
+    $script:LastWasCreated = ($created.Status -eq 201)
     if ($created.Status -eq 201) {
         Log "[créé]         $Label" 'Green'
         return $created.Json.id
@@ -172,13 +182,12 @@ try {
 
     Log ''
     Log '== Quiz' 'Cyan'
-    $quizId = Ensure-Item "Quiz : $QuizName" '/api/v1/quizzes' 'name' $QuizName @{ name = $QuizName; question_ids = $questionIds } $token
-    $quiz = Invoke-Api -Method GET -Path "/api/v1/quizzes/$quizId" -Token $token
-    if ($quiz.Status -ne 200) { throw "Lecture du quiz impossible : $(Get-ErrorText $quiz)" }
+    [void](Ensure-Item "Quiz : $QuizName" '/api/v1/quizzes' 'name' $QuizName @{ name = $QuizName; question_ids = $questionIds } $token)
 
     Log ''
     Log '== Résumé' 'Cyan'
-    Log "Le quiz « $($quiz.Json.name) » est prêt dans le hub : $(@($quiz.Json.question_ids).Count) questions, thème « $ThemeName »."
+    if ($script:LastWasCreated) { Log "Le quiz « $QuizName » est créé avec les $($questionIds.Count) questions ci-dessus." }
+    else { Log "Le quiz « $QuizName » était déjà présent : son contenu n'est pas vérifié (le script ne compare pas ses questions)." }
     Log 'Tu peux le choisir dans Angular pour créer la partie.'
 }
 catch {

@@ -33,6 +33,8 @@ export interface GameState {
     questionTitle: string | null;
     choices: string[];
     playerAnswers: PlayerAnswer[];
+    allAnswered: boolean;
+    timerEnded: boolean;
 }
 
 export interface PlayerAnswer {
@@ -72,6 +74,8 @@ const INITIAL_STATE: GameState = {
     questionTitle: null,
     choices: [],
     playerAnswers: [],
+    allAnswered: false,
+    timerEnded: false,
 };
 
 export class GameStateService {
@@ -103,6 +107,8 @@ export class GameStateService {
             if (type === 'question_title') this.openTitle(JSON.parse(data));
             if (type === 'question_choices') this.openChoices(JSON.parse(data));
             if (type === 'player_answered') this.recordAnswer(JSON.parse(data));
+            if (type === 'all_answered') this.state.update(state => ({ ...state, allAnswered: true }));
+            if (type === 'timer_end') this.state.update(state => ({ ...state, timerEnded: true }));
             if (type === 'buzzer_connected' || type === 'buzzer_disconnected') {
                 const username = usernameOf(data);
                 if (username === undefined) return;

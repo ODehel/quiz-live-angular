@@ -488,4 +488,17 @@ describe('GameStateService', () => {
     it('should not be piloting before any game is known', () => {
         expect(service.isPiloting()).toBe(false);
     });
+    describe('initFromGame', () => {
+        const createdGame = {
+            id: 'game-9',
+            quizId: 'quiz-9',
+            participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }],
+        };
+
+        it('should know the game, its quiz and its status PENDING once the hub has created it', () => {
+            service.initFromGame(createdGame);
+
+            expect(service.state()).toMatchObject({ gameId: 'game-9', quizId: 'quiz-9', status: 'PENDING' });
+        });
+    });
 });

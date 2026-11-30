@@ -12,6 +12,10 @@ describe('participantNameProblems', () => {
     },
   );
 
+  it('flags a name of 51 characters as TOO_LONG', () => {
+    expect(participantNameProblems(['a'.repeat(51)])).toEqual(['TOO_LONG']);
+  });
+
   it('flags nothing on a name that is filled in', () => {
     expect(participantNameProblems(['Léa'])).toEqual([null]);
   });

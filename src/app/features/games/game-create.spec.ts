@@ -413,6 +413,26 @@ describe('GameCreate', () => {
     });
 
     it.each<[string, number, string]>([
+      ['409 ACTIVE_GAME_EXISTS', 409, 'ACTIVE_GAME_EXISTS'],
+      ['404 QUIZ_NOT_FOUND', 404, 'QUIZ_NOT_FOUND'],
+    ])('goes nowhere and leaves the game state alone on a %s', async (_label, status, code) => {
+      const fixture = render();
+
+      await refusedWith(fixture, status, code);
+
+      expect(TestBed.inject(Router).url).toBe('/');
+      expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: null, status: null, participants: [] });
+    });
+
+    it('does not reload the quizzes on a 409 ACTIVE_GAME_EXISTS: the quiz is still there', async () => {
+      const fixture = render();
+
+      await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+
+      expect(list).toHaveBeenCalledTimes(1);
+    });
+
+    it.each<[string, number, string]>([
       ['a 500', 500, 'INTERNAL_SERVER_ERROR'],
       ['a lost connection', 0, 'UNKNOWN'],
       ['a 400 VALIDATION_ERROR, which this screen cannot cause (decision #151)', 400, 'VALIDATION_ERROR'],

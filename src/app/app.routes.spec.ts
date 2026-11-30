@@ -2,21 +2,17 @@ import { TestBed } from '@angular/core/testing';
 import { NavigationError, Router, provideRouter, withRouterConfig } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
-import { ErrorPage } from './shared/ui/error-page/error-page';
 import { ErrorService } from './core/error/error.service';
 import { AuthService } from './core/authentication/auth.service';
-import { stubIconIn } from './shared/ui/icon/icon.test-helpers';
+import { AppWindow, House, LucideAngularModule, MapPinOff, OctagonAlert, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree } from 'lucide-angular';
 import { ThemeService } from './features/themes/theme.service';
 import { QuestionService } from './features/questions/question.service';
 import { QuizService } from './features/quizzes/quiz.service';
 import { GameService } from './features/games/game.service';
-import { GameCreate } from './features/games/game-create';
-import { ThemeList } from './features/themes/theme-list';
-import { QuestionList } from './features/questions/question-list';
 import { GameStateService } from './core/game-state/game-state.service';
 import { WebSocketService } from './core/websocket/websocket.service';
 import { SERVER_ADDRESS } from './core/websocket/websocket.providers';
-import { signal } from '@angular/core';
+import { importProvidersFrom, signal } from '@angular/core';
 import { Subject, of } from 'rxjs';
 import { fullSync } from './core/game-state/game-state.test-helpers';
 
@@ -34,6 +30,7 @@ describe('routes', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
+        importProvidersFrom(LucideAngularModule.pick({ AppWindow, House, MapPinOff, OctagonAlert, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree })),
         { provide: AuthService, useValue: fakeAuthService },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: hubMessages, send: () => {} }) },
         {
@@ -51,10 +48,6 @@ describe('routes', () => {
         { provide: GameService, useValue: { create: () => new Promise(() => {}) } }
       ],
     });
-    stubIconIn(ErrorPage);
-    stubIconIn(ThemeList);
-    stubIconIn(QuestionList);
-    stubIconIn(GameCreate);
   });
 
   it('renders the dashboard on /dashboard when the session is ready', async () => {

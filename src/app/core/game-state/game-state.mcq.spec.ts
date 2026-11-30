@@ -296,4 +296,32 @@ describe('GameStateService, MCQ question', () => {
             expect(statusSeen).toBe('QUESTION_CLOSED');
         });
     });
+
+    describe('a message of the hub with a wrong field', () => {
+        const without = (message: Record<string, unknown>, field: string) =>
+            Object.fromEntries(Object.entries(message).filter(([name]) => name !== field));
+
+        it.each([
+            ['question_title without a title', without(questionTitle(), 'title')],
+            ['question_title with a title that is not text', questionTitle({ title: 42 })],
+            ['question_title with an index that is not a number', questionTitle({ question_index: '3' })],
+            ['question_title without a time limit', without(questionTitle(), 'time_limit')],
+            ['question_choices whose choices are not a list', questionChoices({ choices: 'A,B,C,D' })],
+            ['question_choices whose choices are not all text', questionChoices({ choices: ['Berlin', 2, 'Rome', 'Madrid'] })],
+            ['player_answered without a participant name', without(playerAnswered(), 'participant_name')],
+            ['player_answered with an answer that is not text', playerAnswered({ answer: 2 })],
+            ['player_answered with a time that is not a number', playerAnswered({ time_ms: '4200' })],
+            ['error without a code', { type: 'error', message: 'Some players have not answered yet.' }],
+            ['error with a code that is not text', { type: 'error', code: 7 }],
+        ])('is ignored: %s', (_name, message) => {
+            const before = service.state();
+            const codes: string[] = [];
+            service.hubErrors$.subscribe(code => codes.push(code));
+
+            receive(message);
+
+            expect(service.state()).toEqual(before);
+            expect(codes).toEqual([]);
+        });
+    });
 });

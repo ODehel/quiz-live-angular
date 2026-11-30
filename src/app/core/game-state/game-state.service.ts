@@ -32,6 +32,14 @@ export interface GameState {
     questionType: 'MCQ' | null;
     questionTitle: string | null;
     choices: string[];
+    playerAnswers: PlayerAnswer[];
+}
+
+export interface PlayerAnswer {
+    participant_order: number;
+    participant_name: string;
+    answer: string;
+    time_ms: number;
 }
 
 export interface CreatedGame {
@@ -63,6 +71,7 @@ const INITIAL_STATE: GameState = {
     questionType: null,
     questionTitle: null,
     choices: [],
+    playerAnswers: [],
 };
 
 export class GameStateService {
@@ -93,6 +102,7 @@ export class GameStateService {
             if (type === 'game_state_sync') this.dispatch(JSON.parse(data));
             if (type === 'question_title') this.openTitle(JSON.parse(data));
             if (type === 'question_choices') this.openChoices(JSON.parse(data));
+            if (type === 'player_answered') this.recordAnswer(JSON.parse(data));
             if (type === 'buzzer_connected' || type === 'buzzer_disconnected') {
                 const username = usernameOf(data);
                 if (username === undefined) return;
@@ -134,6 +144,10 @@ export class GameStateService {
 
     private openChoices(message: { choices: string[] }): void {
         this.state.update(state => ({ ...state, status: 'QUESTION_OPEN', choices: message.choices }));
+    }
+
+    private recordAnswer(message: PlayerAnswer): void {
+        this.state.update(state => ({ ...state, playerAnswers: [...state.playerAnswers, message] }));
     }
 
     private addBuzzer(username: string): void {

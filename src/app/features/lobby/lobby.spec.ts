@@ -253,6 +253,19 @@ describe('Lobby', () => {
       expect(TestBed.inject(Router).url).toBe('/');
     });
 
+    it('opens one confirmation only, however many times it is clicked while the dialog is open', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01');
+      ask.mockReturnValue(new Promise<never>(() => {}));
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+      await click(fixture, 'start-game');
+
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(true);
+    });
+
     it('opens the game locally and keeps the buzzer that the hub gave to each participant, when the hub answers 200 (decision #130)', async () => {
       const fixture = render();
       connectAll();

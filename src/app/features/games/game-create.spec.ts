@@ -455,6 +455,7 @@ describe('GameCreate', () => {
       expect(toastsOf()).toEqual([{ message: 'La partie n\'a pas pu être créée', type: 'error' }]);
       expect(TestBed.inject(Router).url).toBe('/');
       expect(TestBed.inject(GameStateService).state().gameId).toBeNull();
+      expect(list).toHaveBeenCalledTimes(1);
     });
 
     it('asks the hub only once when the button is clicked again before the hub has answered', async () => {

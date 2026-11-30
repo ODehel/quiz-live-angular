@@ -55,6 +55,8 @@ describe('Lobby', () => {
     element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.click();
     await fixture.whenStable();
   };
+  const buttonOf = (fixture: ComponentFixture<Lobby>, testId: string) =>
+    element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
   const connectAll = () => connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
 
   describe('the participants', () => {
@@ -236,6 +238,16 @@ describe('Lobby', () => {
       expect(state().status).toBe('OPEN');
       expect(state().participants.map(participant => participant.buzzer_username))
         .toEqual(['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03']);
+    });
+
+    it('is disabled while the hub has not answered, so that a double click does not start twice', async () => {
+      const fixture = render();
+      connectAll();
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(true);
     });
 
     it('goes to the play page once the hub has answered the start, not because of a sync (decision #130)', async () => {

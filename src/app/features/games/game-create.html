@@ -15,6 +15,8 @@
     <button type="button" data-testid="remove-participant" [disabled]="!canRemove()" [attr.aria-label]="'Retirer le participant ' + ($index + 1)" (click)="onRemoveClick($index)">×</button>
     @if (shownProblems()[$index] === 'EMPTY') {
         <p data-testid="participant-error">Le nom est obligatoire</p>
+    } @else if (shownProblems()[$index] === 'TOO_LONG') {
+        <p data-testid="participant-error">50 caractères maximum</p>
     }
   </div>
 }

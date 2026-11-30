@@ -82,4 +82,37 @@ describe('GameStateService, MCQ question', () => {
             expect(service.state()).toMatchObject({ timerEnded: true });
         });
     });
+
+    describe('canCorrect', () => {
+        const openQuestion = () => {
+            receive(questionTitle());
+            receive(questionChoices());
+        };
+
+        it('is false while the question is open and neither every player has answered nor the time is over', () => {
+            openQuestion();
+            receive(playerAnswered());
+
+            expect(service.canCorrect()).toBe(false);
+        });
+
+        it.each([
+            ['every player has answered', { type: 'all_answered' }],
+            ['the time is over', { type: 'timer_end' }],
+        ])('is true once %s', (_reason, message) => {
+            openQuestion();
+
+            receive(message);
+
+            expect(service.canCorrect()).toBe(true);
+        });
+
+        it('is false before the choices are shown, even when the hub says that every player has answered', () => {
+            receive(questionTitle());
+
+            receive({ type: 'all_answered' });
+
+            expect(service.canCorrect()).toBe(false);
+        });
+    });
 });

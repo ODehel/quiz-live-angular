@@ -58,4 +58,29 @@ describe('GameStateService, MCQ question', () => {
             });
         });
     });
+
+    describe('all_answered', () => {
+        it('does not deduce it from the answers received, only from the message of the hub (decision #140)', () => {
+            receive(playerAnswered({ participant_order: 1 }));
+            receive(playerAnswered({ participant_order: 2 }));
+
+            expect(service.state()).toMatchObject({ allAnswered: false });
+        });
+
+        it('flags that every player has answered', () => {
+            receive({ type: 'all_answered' });
+
+            expect(service.state()).toMatchObject({ allAnswered: true });
+        });
+    });
+
+    describe('timer_end', () => {
+        it('flags that the time is over', () => {
+            expect(service.state()).toMatchObject({ timerEnded: false });
+
+            receive({ type: 'timer_end' });
+
+            expect(service.state()).toMatchObject({ timerEnded: true });
+        });
+    });
 });

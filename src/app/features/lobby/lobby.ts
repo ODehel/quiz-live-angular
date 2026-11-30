@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
 
+// En français, 0 et 1 sont au singulier.
+const plural = (count: number): string => (count > 1 ? 's' : '');
+
 @Component({
     selector: 'app-lobby',
     templateUrl: './lobby.html',
@@ -10,4 +13,5 @@ export class Lobby {
     private readonly gameState = inject(GameStateService);
 
     protected readonly participants = computed(() => this.gameState.state().participants);
+    protected readonly participantCount = computed(() => `${this.participants().length} participant${plural(this.participants().length)}`);
 }

@@ -46,5 +46,18 @@ describe('GameService', () => {
         participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }],
       });
     });
+
+    it('rejects with the refusal of the hub, status and code included, so that the page can tell them apart', async () => {
+      const created = service.create('quiz-1', ['Léa']);
+
+      httpMock.expectOne('/api/v1/games').flush(
+        { status: 409, error: 'ACTIVE_GAME_EXISTS', message: 'A game is already active.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+      const refusal = await created.catch((error: unknown) => error);
+      expect(refusal).toBeInstanceOf(HttpErrorResponse);
+      expect(refusal).toMatchObject({ status: 409, error: { error: 'ACTIVE_GAME_EXISTS' } });
+    });
   });
 });

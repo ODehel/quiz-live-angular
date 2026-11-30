@@ -25,11 +25,12 @@ export class GameCreate {
     protected readonly selectedQuizId = signal<string | null>(null);
     protected readonly rows = signal<ParticipantRow[]>([{ name: '', touched: false }]);
     protected readonly maxParticipants = MAX_PARTICIPANTS;
+    private readonly problems = computed(() => participantNameProblems(this.rows().map(row => row.name)));
     // Un champ n'affiche son problème qu'une fois saisi : une ligne vide neuve ou intacte reste sans message.
     protected readonly messages = computed(() =>
-        participantNameProblems(this.rows().map(row => row.name))
+        this.problems()
             .map((problem, index) => (problem !== null && this.rows()[index].touched ? PROBLEM_MESSAGES[problem] : null)));
-    protected readonly canCreate = computed(() => this.selectedQuizId() !== null);
+    protected readonly canCreate = computed(() => this.selectedQuizId() !== null && this.problems().every(problem => problem === null));
     protected readonly canAdd = computed(() => this.rows().length < MAX_PARTICIPANTS);
     protected readonly canRemove = computed(() => this.rows().length > MIN_PARTICIPANTS);
 

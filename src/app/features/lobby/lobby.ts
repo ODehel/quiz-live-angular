@@ -68,11 +68,14 @@ export class Lobby {
     }
 
     protected async onCancelClick(): Promise<void> {
+        const gameId = this.gameState.state().gameId;
+        if (gameId === null) return;
         await this.confirmation.ask({
             title: 'Supprimer la partie en attente ?',
             confirmLabel: 'Supprimer',
             cancelLabel: 'Garder la partie',
             variant: 'destructive',
         });
+        await this.games.delete(gameId);
     }
 }

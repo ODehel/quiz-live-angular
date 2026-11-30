@@ -140,17 +140,23 @@ export class GameStateService {
         ['game_state_sync', data => this.dispatch(JSON.parse(data))],
         ['buzzer_connected', data => this.onBuzzerEvent(data, username => this.addBuzzer(username))],
         ['buzzer_disconnected', data => this.onBuzzerEvent(data, username => this.removeBuzzer(username))],
-        ['question_title', data => this.openTitle(JSON.parse(data))],
-        ['question_choices', data => this.openChoices(JSON.parse(data))],
-        ['player_answered', data => this.recordAnswer(JSON.parse(data))],
+        ['question_title', data => this.when(data, isQuestionTitle, message => this.openTitle(message))],
+        ['question_choices', data => this.when(data, isQuestionChoices, message => this.openChoices(message))],
+        ['player_answered', data => this.when(data, isPlayerAnswer, message => this.recordAnswer(message))],
         ['all_answered', () => this.state.update(state => ({ ...state, allAnswered: true }))],
         ['timer_end', () => this.state.update(state => ({ ...state, timerEnded: true }))],
         ['question_result_summary', data => this.closeQuestion(JSON.parse(data))],
-        ['error', data => this.onHubError(JSON.parse(data))],
+        ['error', data => this.when(data, isHubError, message => this.onHubError(message))],
     ]);
 
     constructor(private readonly hub: HubChannel) {
         hub.messages$.subscribe(data => this.handlers.get(messageType(data))?.(data));
+    }
+
+    // Un message dont un champ est mal typé est ignoré, comme un `game_state_sync` incomplet : le hub n'en envoie pas, et l'état ne se corrompt pas.
+    private when<Message>(data: string, isValid: (message: unknown) => message is Message, apply: (message: Message) => void): void {
+        const message: unknown = JSON.parse(data);
+        if (isValid(message)) apply(message);
     }
 
     private onBuzzerEvent(data: string, apply: (username: string) => void): void {
@@ -353,4 +359,35 @@ function isStringList(value: unknown): value is string[] {
 
 function sameList(left: string[], right: string[]): boolean {
     return left.length === right.length && left.every((item, index) => item === right[index]);
+}
+
+function isQuestionTitle(message: unknown): message is { question_index: number; title: string; time_limit: number } {
+    return (
+        isRecord(message) &&
+        typeof message['question_index'] === 'number' &&
+        typeof message['title'] === 'string' &&
+        typeof message['time_limit'] === 'number'
+    );
+}
+
+function isQuestionChoices(message: unknown): message is { choices: string[] } {
+    return isRecord(message) && isStringList(message['choices']);
+}
+
+function isPlayerAnswer(message: unknown): message is PlayerAnswer {
+    return (
+        isRecord(message) &&
+        typeof message['participant_order'] === 'number' &&
+        typeof message['participant_name'] === 'string' &&
+        typeof message['answer'] === 'string' &&
+        typeof message['time_ms'] === 'number'
+    );
+}
+
+function isHubError(message: unknown): message is { code: string } {
+    return isRecord(message) && typeof message['code'] === 'string';
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null;
 }

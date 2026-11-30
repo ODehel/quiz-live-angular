@@ -219,5 +219,23 @@ describe('Lobby', () => {
 
       expect(start).toHaveBeenCalledExactlyOnceWith('game-1');
     });
+
+    it('opens the game locally and keeps the buzzer that the hub gave to each participant, when the hub answers 200 (decision #130)', async () => {
+      const fixture = render();
+      connectAll();
+      start.mockResolvedValue({ participants: [
+        { order: 1, buzzer_username: 'quiz_buzzer_01' },
+        { order: 2, buzzer_username: 'quiz_buzzer_02' },
+        { order: 3, buzzer_username: 'quiz_buzzer_03' },
+      ] });
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      const { state } = TestBed.inject(GameStateService);
+      expect(state().status).toBe('OPEN');
+      expect(state().participants.map(participant => participant.buzzer_username))
+        .toEqual(['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03']);
+    });
   });
 });

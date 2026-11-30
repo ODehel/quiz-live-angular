@@ -515,5 +515,18 @@ describe('GameStateService', () => {
 
             expect(service.state()).toMatchObject({ questionIndex: null, startedAt: null, timeLimit: null });
         });
+        it('should count as a game being piloted, so that the content pages are closed', () => {
+            service.initFromGame(createdGame);
+
+            expect(service.isPiloting()).toBe(true);
+        });
+        it('should keep the connected buzzers that the lobby will list', () => {
+            incoming.next('{"type":"game_state_sync","connected_buzzers":["quiz_buzzer_01","quiz_buzzer_02"]}');
+
+            service.initFromGame(createdGame);
+
+            expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
+            expect(service.buzzersKnown()).toBe(true);
+        });
     });
 });

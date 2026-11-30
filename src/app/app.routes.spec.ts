@@ -134,6 +134,12 @@ describe('routes', () => {
 
       expect((harness.fixture.nativeElement as HTMLElement).querySelector('app-lobby')).not.toBeNull();
     });
+
+    it('sends /pilot/lobby to the dashboard when no game is known (CA-1)', async () => {
+      await RouterTestingHarness.create('/pilot/lobby');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
   });
 
   it('no longer serves the themes page on /themes', async () => {

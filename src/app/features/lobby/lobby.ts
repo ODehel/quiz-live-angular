@@ -78,5 +78,6 @@ export class Lobby {
         });
         if (!confirmed) return;
         await this.games.delete(gameId);
+        this.gameState.reset();
     }
 }

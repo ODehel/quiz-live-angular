@@ -85,6 +85,7 @@ export class GameCreate {
                 break;
             case 'QUIZ_NOT_FOUND':
                 this.toast.add({ message: 'Le quiz sélectionné n\'existe plus', type: 'error', duration: TOAST_DURATION });
+                this.selectedQuizId.set(null);
                 this.loadQuizzes();
                 break;
             default:

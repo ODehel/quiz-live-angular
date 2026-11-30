@@ -1,6 +1,6 @@
 <label for="quiz-select">Quiz</label>
 <select id="quiz-select" data-testid="quiz-select" (change)="onQuizChange($event)">
-    <option value="" disabled selected>— Sélectionner un quiz —</option>
+    <option value="" disabled [selected]="selectedQuizId() === null">— Sélectionner un quiz —</option>
     @for (quiz of quizzes(); track quiz.id) {
         <option [value]="quiz.id">{{quiz.name}}</option>
     }

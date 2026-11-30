@@ -184,6 +184,14 @@ describe('GameCreate', () => {
       Array.from(element(fixture).querySelectorAll('[data-testid="participant-row"]'))
         .map(row => row.querySelector('[data-testid="participant-error"]')?.textContent?.trim() ?? null);
 
+    it('tells nothing before anyone types', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(errorsOf(fixture)).toEqual([null]);
+    });
+
     it('tells under a field that its name is required once the name has been cleared', async () => {
       const fixture = render();
       await fixture.whenStable();
@@ -192,6 +200,15 @@ describe('GameCreate', () => {
       await typeIn(fixture, 0, '');
 
       expect(errorsOf(fixture)).toEqual(['Le nom est obligatoire']);
+    });
+
+    it('tells nothing under a field that nobody has typed in yet, the first one or one just added', async () => {
+      const fixture = render();
+      await click(fixture, 'add-participant');
+      await typeIn(fixture, 0, 'Léa');
+      await typeIn(fixture, 0, '');
+
+      expect(errorsOf(fixture)).toEqual(['Le nom est obligatoire', null]);
     });
 
     it('lets "+ Ajouter" add up to the tenth field, then disables it', async () => {

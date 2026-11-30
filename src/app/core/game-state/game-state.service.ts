@@ -36,6 +36,7 @@ export interface GameState {
     allAnswered: boolean;
     timerEnded: boolean;
     lastSummaryMcq: McqSummary | null;
+    nextQuestionRequested: boolean;
 }
 
 export interface PlayerAnswer {
@@ -100,6 +101,7 @@ const INITIAL_STATE: GameState = {
     allAnswered: false,
     timerEnded: false,
     lastSummaryMcq: null,
+    nextQuestionRequested: false,
 };
 
 export class GameStateService {
@@ -141,6 +143,7 @@ export class GameStateService {
         ['all_answered', () => this.state.update(state => ({ ...state, allAnswered: true }))],
         ['timer_end', () => this.state.update(state => ({ ...state, timerEnded: true }))],
         ['question_result_summary', data => this.closeQuestion(JSON.parse(data))],
+        ['error', data => this.onHubError(JSON.parse(data))],
     ]);
 
     constructor(private readonly hub: HubChannel) {
@@ -208,6 +211,12 @@ export class GameStateService {
         }));
     }
 
+    private onHubError(message: { code: string }): void {
+        if (message.code === 'INVALID_STATE' && this.state().nextQuestionRequested) {
+            this.state.update(state => ({ ...state, status: 'QUESTION_CLOSED', nextQuestionRequested: false }));
+        }
+    }
+
     private addBuzzer(username: string): void {
         this.buzzers.update(list => (list.includes(username) ? list : [...list, username]));
     }
@@ -253,7 +262,7 @@ export class GameStateService {
     }
 
     beginNextQuestion(): void {
-        this.state.update(state => ({ ...state, status: 'OPEN' }));
+        this.state.update(state => ({ ...state, status: 'OPEN', nextQuestionRequested: true }));
     }
 
     reset(): void {

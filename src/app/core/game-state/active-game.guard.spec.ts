@@ -40,4 +40,23 @@ describe('activeGameGuard', () => {
 
     expect(result).toEqual(TestBed.inject(Router).parseUrl('/dashboard'));
   });
+
+  it.each(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
+    'lets the navigation through when the game is %s', status => {
+      TestBed.inject(GameStateService);
+      gameIsAt(status);
+
+      const result = runGuard();
+
+      expect(result).toBe(true);
+    });
+
+  it.each(['COMPLETED', 'IN_ERROR'])('redirects to the dashboard when the game is %s', status => {
+    TestBed.inject(GameStateService);
+    gameIsAt(status);
+
+    const result = runGuard();
+
+    expect(result).toEqual(TestBed.inject(Router).parseUrl('/dashboard'));
+  });
 });

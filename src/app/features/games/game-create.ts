@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
@@ -33,6 +33,8 @@ interface ParticipantRow {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class GameCreate {
+    private readonly quizService = inject(QuizService);
+    private readonly destroyRef = inject(DestroyRef);
     private readonly games = inject(GameService);
     private readonly gameState = inject(GameStateService);
     private readonly router = inject(Router);
@@ -56,8 +58,12 @@ export class GameCreate {
     protected readonly canRemove = computed(() => this.rows().length > MIN_PARTICIPANTS);
 
     constructor() {
-        inject(QuizService).list()
-            .pipe(takeUntilDestroyed())
+        this.loadQuizzes();
+    }
+
+    private loadQuizzes(): void {
+        this.quizService.list()
+            .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe(quizzes => this.quizzes.set(quizzes));
     }
 
@@ -79,6 +85,7 @@ export class GameCreate {
                 break;
             case 'QUIZ_NOT_FOUND':
                 this.toast.add({ message: 'Le quiz sélectionné n\'existe plus', type: 'error', duration: TOAST_DURATION });
+                this.loadQuizzes();
                 break;
             default:
                 throw error;

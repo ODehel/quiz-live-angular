@@ -13,6 +13,7 @@ const TOAST_DURATION = 4000;
 @Component({
     selector: 'app-lobby',
     templateUrl: './lobby.html',
+    styleUrl: './lobby.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class Lobby {

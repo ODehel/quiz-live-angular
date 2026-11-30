@@ -41,8 +41,11 @@ export class Lobby {
     protected async onStartClick(): Promise<void> {
         const gameId = this.gameState.state().gameId;
         if (gameId === null) return;
-        if (!this.isReady() && !await this.confirmsStartWithMissingBuzzers()) return;
         this.starting.set(true);
+        if (!this.isReady() && !await this.confirmsStartWithMissingBuzzers()) {
+            this.starting.set(false);
+            return;
+        }
         try {
             this.gameState.applyStart(await this.games.start(gameId));
         } catch {

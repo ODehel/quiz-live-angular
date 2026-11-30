@@ -470,6 +470,18 @@ describe('GameCreate', () => {
       expect(createButton(fixture)?.disabled).toBe(true);
     });
 
+    it('asks the hub only once when two clicks reach the handler before the page renders again', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillForm(fixture, 'quiz-2', ['Léa']);
+      const page = fixture.componentInstance as unknown as { onCreateClick(): Promise<void> };
+
+      void page.onCreateClick();
+      void page.onCreateClick();
+
+      expect(create).toHaveBeenCalledTimes(1);
+    });
+
     it('enables the button again after a refusal, so that the master can try again', async () => {
       const fixture = render();
 

@@ -51,7 +51,7 @@ export class Lobby {
         try {
             this.gameState.applyStart(await this.games.start(gameId));
         } catch {
-            this.toast.add({ message: 'Impossible de démarrer la partie', type: 'error', duration: TOAST_DURATION });
+            this.showError('Impossible de démarrer la partie');
             this.starting.set(false);
             return;
         }
@@ -86,12 +86,16 @@ export class Lobby {
         try {
             await this.games.delete(gameId);
         } catch {
-            this.toast.add({ message: 'La partie n\'a pas pu être annulée', type: 'error', duration: TOAST_DURATION });
+            this.showError('La partie n\'a pas pu être annulée');
             this.deleting.set(false);
             return;
         }
         this.gameState.reset();
         this.toast.add({ message: 'Partie annulée', type: 'success', duration: TOAST_DURATION });
         void this.router.navigate(['/dashboard']);
+    }
+
+    private showError(message: string): void {
+        this.toast.add({ message, type: 'error', duration: TOAST_DURATION });
     }
 }

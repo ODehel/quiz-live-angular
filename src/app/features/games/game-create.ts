@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
+import { GameStateService } from '../../core/game-state/game-state.service';
 import { GameService } from './game.service';
 import { cleanedName, MAX_PARTICIPANTS, MIN_PARTICIPANTS, ParticipantNameProblem, participantNameProblems } from './participant-names';
 
@@ -23,6 +24,7 @@ interface ParticipantRow {
 })
 export class GameCreate {
     private readonly games = inject(GameService);
+    private readonly gameState = inject(GameStateService);
     protected readonly quizzes = signal<QuizSummary[] | null>(null);
     protected readonly selectedQuizId = signal<string | null>(null);
     protected readonly rows = signal<ParticipantRow[]>([{ name: '', touched: false }]);
@@ -47,9 +49,10 @@ export class GameCreate {
             .subscribe(quizzes => this.quizzes.set(quizzes));
     }
 
-    protected onCreateClick(): void {
+    protected async onCreateClick(): Promise<void> {
         const request = this.request();
-        if (request !== null) void this.games.create(request.quizId, request.names);
+        if (request === null) return;
+        this.gameState.initFromGame(await this.games.create(request.quizId, request.names));
     }
 
     protected onQuizChange(event: Event): void {

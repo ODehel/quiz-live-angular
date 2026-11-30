@@ -548,5 +548,14 @@ describe('GameStateService', () => {
 
             expect(service.isPiloting()).toBe(false);
         });
+        it('should keep the connected buzzers, which are a fact of the hub and not of the game', () => {
+            incoming.next('{"type":"game_state_sync","connected_buzzers":["quiz_buzzer_01","quiz_buzzer_02"]}');
+            service.initFromGame(createdGame);
+
+            service.reset();
+
+            expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
+            expect(service.buzzersKnown()).toBe(true);
+        });
     });
 });

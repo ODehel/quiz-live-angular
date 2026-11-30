@@ -1,11 +1,16 @@
 const MAX_NAME_LENGTH = 50;
 
-export type ParticipantNameProblem = 'EMPTY' | 'TOO_LONG';
+export type ParticipantNameProblem = 'EMPTY' | 'TOO_LONG' | 'DUPLICATE';
 
 export function participantNameProblems(names: readonly string[]): (ParticipantNameProblem | null)[] {
+    const seen = new Set<string>();
     return names.map(name => {
         const cleaned = name.trim();
         if (cleaned === '') return 'EMPTY';
-        return cleaned.length > MAX_NAME_LENGTH ? 'TOO_LONG' : null;
+        if (cleaned.length > MAX_NAME_LENGTH) return 'TOO_LONG';
+        const key = cleaned.toLowerCase();
+        if (seen.has(key)) return 'DUPLICATE';
+        seen.add(key);
+        return null;
     });
 }

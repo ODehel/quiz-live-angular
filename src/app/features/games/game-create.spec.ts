@@ -382,6 +382,14 @@ describe('GameCreate', () => {
       expect(toastsOf()).toEqual([{ message: 'Une partie est déjà en cours', type: 'error' }]);
     });
 
+    it('warns with an error toast "Le quiz sélectionné n\'existe plus" when the hub refuses with 404 QUIZ_NOT_FOUND', async () => {
+      const fixture = render();
+
+      await refusedWith(fixture, 404, 'QUIZ_NOT_FOUND');
+
+      expect(toastsOf()).toEqual([{ message: 'Le quiz sélectionné n\'existe plus', type: 'error' }]);
+    });
+
     it('sends the names without the spaces around them (decision #150)', async () => {
       const fixture = render();
       await fixture.whenStable();

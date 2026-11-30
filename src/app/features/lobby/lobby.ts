@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { GameService } from '../games/game.service';
@@ -16,6 +16,7 @@ export class Lobby {
     private readonly games = inject(GameService);
     private readonly router = inject(Router);
 
+    protected readonly starting = signal(false);
     protected readonly buzzers = this.gameState.connectedBuzzers;
     protected readonly participants = computed(() => this.gameState.state().participants);
     // Le N-ième participant est associé au N-ième buzzer connecté : affichage informatif, le hub fige l'association au démarrage (CA-9).
@@ -34,6 +35,7 @@ export class Lobby {
     protected async onStartClick(): Promise<void> {
         const gameId = this.gameState.state().gameId;
         if (gameId === null) return;
+        this.starting.set(true);
         this.gameState.applyStart(await this.games.start(gameId));
         void this.router.navigate(['/pilot/play']);
     }

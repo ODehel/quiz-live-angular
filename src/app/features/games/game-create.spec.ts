@@ -355,6 +355,14 @@ describe('GameCreate', () => {
       });
     });
 
+    it('goes to the lobby once the game is created', async () => {
+      const fixture = render();
+
+      await createdWith(fixture);
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
+    });
+
     it('sends the names without the spaces around them (decision #150)', async () => {
       const fixture = render();
       await fixture.whenStable();

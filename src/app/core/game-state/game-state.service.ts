@@ -1,5 +1,5 @@
 import { computed, signal } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 import { messageType } from '../websocket/message-type';
 import { OutboundMessage } from '../websocket/websocket.service';
 
@@ -121,6 +121,9 @@ export class GameStateService {
     });
     readonly isPiloting = computed(() => this.isActive() || this.status() === 'PENDING');
     readonly canCorrect = computed(() => this.status() === 'QUESTION_OPEN' && (this.state().allAnswered || this.state().timerEnded));
+    private readonly hubErrors = new Subject<string>();
+    // Le code de chaque `error` du hub : l'écran en tire un toast et réactive son bouton (décision #139).
+    readonly hubErrors$ = this.hubErrors.asObservable();
     private readonly buzzers = signal<string[]>([]);
     readonly connectedBuzzers = this.buzzers.asReadonly();
     readonly answeredCount = computed(() => this.state().playerAnswers.length);
@@ -216,6 +219,7 @@ export class GameStateService {
         if (message.code === 'INVALID_STATE' && this.state().nextQuestionRequested) {
             this.state.update(state => ({ ...state, status: 'QUESTION_CLOSED', nextQuestionRequested: false }));
         }
+        this.hubErrors.next(message.code);
     }
 
     private addBuzzer(username: string): void {

@@ -82,5 +82,14 @@ describe('QuizService', () => {
 
       expect(result).toEqual({ question_ids: ['question-3', 'question-1', 'question-2'] });
     });
+
+    it('fails when the hub fails, so that the screen can tell an unknown total from a total of zero', () => {
+      let failed = false;
+      service.getById('quiz-1').subscribe({ error: () => failed = true });
+
+      httpMock.expectOne('/api/v1/quizzes/quiz-1').flush('boom', { status: 404, statusText: 'Not Found' });
+
+      expect(failed).toBe(true);
+    });
   });
 });

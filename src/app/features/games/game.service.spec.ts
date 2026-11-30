@@ -60,4 +60,73 @@ describe('GameService', () => {
       expect(refusal).toMatchObject({ status: 409, error: { error: 'ACTIVE_GAME_EXISTS' } });
     });
   });
+
+  describe('start', () => {
+    it('POSTs to the start of the game, whose id is in the address', () => {
+      void service.start('game-1');
+
+      const req = httpMock.expectOne('/api/v1/games/game-1/start');
+      expect(req.request.method).toBe('POST');
+    });
+
+    it('resolves with the order and the buzzer that the hub gave to each participant, null when it gave none', async () => {
+      const started = service.start('game-1');
+
+      httpMock.expectOne('/api/v1/games/game-1/start').flush({
+        id: 'game-1',
+        quiz_id: 'quiz-1',
+        status: 'OPEN',
+        created_at: '2026-11-30T10:00:00.000Z',
+        last_updated_at: '2026-11-30T10:05:00.000Z',
+        participants: [
+          { order: 1, name: 'Léa', buzzer_username: 'quiz_buzzer_01' },
+          { order: 2, name: 'Tom', buzzer_username: null },
+        ],
+      });
+
+      await expect(started).resolves.toMatchObject({
+        participants: [
+          { order: 1, buzzer_username: 'quiz_buzzer_01' },
+          { order: 2, buzzer_username: null },
+        ],
+      });
+    });
+
+    it('rejects with the refusal of the hub, status and code included, as it does for the creation', async () => {
+      const started = service.start('game-1');
+
+      httpMock.expectOne('/api/v1/games/game-1/start').flush(
+        { status: 422, error: 'INVALID_TRANSITION', message: 'The game cannot go from OPEN to OPEN.' },
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
+
+      const refusal = await started.catch((error: unknown) => error);
+      expect(refusal).toBeInstanceOf(HttpErrorResponse);
+      expect(refusal).toMatchObject({ status: 422, error: { error: 'INVALID_TRANSITION' } });
+    });
+  });
+
+  describe('delete', () => {
+    it('sends a DELETE to the game, whose id is in the address, and resolves when the hub answers 204', async () => {
+      const deleted = service.delete('game-1');
+
+      const req = httpMock.expectOne('/api/v1/games/game-1');
+      expect(req.request.method).toBe('DELETE');
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await expect(deleted).resolves.toBeUndefined();
+    });
+
+    it('rejects with the refusal of the hub, so that the lobby does not take a refused delete for a deleted game', async () => {
+      const deleted = service.delete('game-1');
+
+      httpMock.expectOne('/api/v1/games/game-1').flush(
+        { status: 404, error: 'NOT_FOUND', message: 'The requested game was not found.' },
+        { status: 404, statusText: 'Not Found' },
+      );
+
+      const refusal = await deleted.catch((error: unknown) => error);
+      expect(refusal).toBeInstanceOf(HttpErrorResponse);
+      expect(refusal).toMatchObject({ status: 404, error: { error: 'NOT_FOUND' } });
+    });
+  });
 });

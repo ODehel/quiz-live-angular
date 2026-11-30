@@ -254,6 +254,6 @@ L'association entre le N-ième participant et le N-ième buzzer est une conventi
 
 ---
 
-**Dernière mise à jour** : 2026-11-24
-**Statut** : Spécifiée, non implémentée (vérifié dans `src/app` le 2026-11-24, `aef383d`) : ni `LobbyComponent`, `PilotShellComponent`, `activeGameGuard`, `QuizService` ni `GameService`, aucune route `/pilot/*`. Existe sans écran, dans `GameStateService` (`src/app/core/game-state/game-state.service.ts`, testé par `game-state.service.spec.ts` et `app.config.websocket.spec.ts`) : la liste des buzzers connectés (`connectedBuzzers()`) et la restauration de `state()` par un `game_state_sync` complet. `status()`, `isPiloting()`, `reset()`, `addConnectedBuzzer()` et `removeConnectedBuzzer()`, cités par la spec, n'y existent pas sous ces noms.
+**Dernière mise à jour** : 2026-11-30
+**Statut** : Partiellement implémentée par `feat(lobby): see the connected buzzers and start the game`. Livrés : CA-1, CA-3, CA-5 à CA-11, CA-13 à CA-15, CA-18 à CA-20 et CA-22 ; CA-16, CA-17 et CA-21 selon le jalon (la réponse `200` de `/start` pose `OPEN` et la navigation, le retour va au dashboard) ; CA-23 par `GameStateService` et la réactivité du lobby. Non implémentés (décision #148) : CA-2, CA-4, CA-12 et CA-24. Le code est dans `src/app/features/lobby/`, `core/game-state/active-game.guard.ts`, `GameService.start()` et `delete()`, `GameStateService.applyStart()` et `reset()`. Les textes et comportements que ce document ne fixe pas sont dans les décisions #152 à #155.
 **Sprint** : 5

@@ -17,6 +17,7 @@ interface ParticipantState {
     order: number;
     name: string;
     cumulative_score: number;
+    buzzer_username?: string | null;
 }
 
 export interface GameState {
@@ -36,6 +37,10 @@ export interface CreatedGame {
     participants: { order: number; name: string }[];
 }
 
+export interface StartedGame {
+    participants: { order: number; buzzer_username: string | null }[];
+}
+
 export type Phase = 'setup' | 'lobby' | 'playing' | 'results' | 'error';
 
 export interface HubChannel {
@@ -43,17 +48,19 @@ export interface HubChannel {
     send(message: OutboundMessage): void;
 }
 
+const INITIAL_STATE: GameState = {
+    phase: 'setup',
+    gameId: null,
+    status: null,
+    questionIndex: null,
+    quizId: null,
+    participants: [],
+    startedAt: null,
+    timeLimit: null,
+};
+
 export class GameStateService {
-    readonly state = signal<GameState>({
-        phase: 'setup',
-        gameId: null,
-        status: null,
-        questionIndex: null,
-        quizId: null,
-        participants: [],
-        startedAt: null,
-        timeLimit: null,
-    });
+    readonly state = signal<GameState>(INITIAL_STATE);
     readonly status = computed(() => this.state().status);
     readonly isActive = computed(() => {
         switch (this.status()) {
@@ -137,6 +144,21 @@ export class GameStateService {
             startedAt: null,
             timeLimit: null,
         }));
+    }
+
+    applyStart(game: StartedGame): void {
+        this.state.update(state => ({
+            ...state,
+            status: 'OPEN',
+            participants: state.participants.map(participant => ({
+                ...participant,
+                buzzer_username: game.participants.find(started => started.order === participant.order)?.buzzer_username ?? null,
+            })),
+        }));
+    }
+
+    reset(): void {
+        this.state.set(INITIAL_STATE);
     }
 
     transitionTo(phase: Phase): void {

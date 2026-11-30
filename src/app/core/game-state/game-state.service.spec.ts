@@ -529,4 +529,74 @@ describe('GameStateService', () => {
             expect(service.buzzersKnown()).toBe(true);
         });
     });
+    describe('applyStart', () => {
+        const createdGame = {
+            id: 'game-9',
+            quizId: 'quiz-9',
+            participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }],
+        };
+
+        it('should open the game that the hub has started, without touching which game it is', () => {
+            service.initFromGame(createdGame);
+
+            service.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: null }] });
+
+            expect(service.state()).toMatchObject({ gameId: 'game-9', quizId: 'quiz-9', status: 'OPEN' });
+        });
+        it('should keep the buzzer that the hub gave to each participant, with its name and its score', () => {
+            service.initFromGame(createdGame);
+
+            service.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
+
+            expect(service.state().participants).toEqual([
+                { order: 1, name: 'Léa', cumulative_score: 0, buzzer_username: 'quiz_buzzer_01' },
+                { order: 2, name: 'Tom', cumulative_score: 0, buzzer_username: 'quiz_buzzer_02' },
+            ]);
+        });
+        it('should match the buzzers to the participants by order, whatever the order of the hub list', () => {
+            service.initFromGame(createdGame);
+
+            service.applyStart({ participants: [{ order: 2, buzzer_username: 'quiz_buzzer_02' }, { order: 1, buzzer_username: 'quiz_buzzer_01' }] });
+
+            expect(service.state().participants.map(({ name, buzzer_username }) => [name, buzzer_username]))
+                .toEqual([['Léa', 'quiz_buzzer_01'], ['Tom', 'quiz_buzzer_02']]);
+        });
+        it('should give no buzzer to a participant that the hub does not list, as the hub does for a participant without buzzer', () => {
+            service.initFromGame(createdGame);
+
+            service.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }] });
+
+            expect(service.state().participants.map(({ buzzer_username }) => buzzer_username)).toEqual(['quiz_buzzer_01', null]);
+        });
+    });
+
+    describe('reset', () => {
+        const createdGame = { id: 'game-9', quizId: 'quiz-9', participants: [{ order: 1, name: 'Léa' }] };
+
+        it('should forget the game, so that no game is known any more', () => {
+            service.initFromGame(createdGame);
+
+            service.reset();
+
+            expect(service.state()).toMatchObject({
+                gameId: null, quizId: null, status: null, questionIndex: null, participants: [], startedAt: null, timeLimit: null,
+            });
+        });
+        it('should stop counting as a game being piloted, so that the content pages open again', () => {
+            service.initFromGame(createdGame);
+
+            service.reset();
+
+            expect(service.isPiloting()).toBe(false);
+        });
+        it('should keep the connected buzzers, which are a fact of the hub and not of the game', () => {
+            incoming.next('{"type":"game_state_sync","connected_buzzers":["quiz_buzzer_01","quiz_buzzer_02"]}');
+            service.initFromGame(createdGame);
+
+            service.reset();
+
+            expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
+            expect(service.buzzersKnown()).toBe(true);
+        });
+    });
 });

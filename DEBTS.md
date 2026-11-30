@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-11-30 (`docs(specs): frame the first real game on the Angular side`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-11-30 (`chore(scripts): create a theme, ten questions and a quiz on the local hub`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -593,3 +593,8 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **Routes cibles absentes entre deux tranches** 🟠 : la création (006 CA-25) navigue vers `/pilot/lobby`, absente jusqu'à la tranche `feat(lobby)` (précédent #99) ; l'annulation du lobby mène au dashboard (décision #146), donc `/games` n'est plus visé. Réouverture : la tranche `feat(lobby)`.
 - **Aucun CA pour `400`, `422` et `404` de la création et du démarrage** 🟡 : le hub peut répondre `400 VALIDATION_ERROR`, `422 INVALID_TRANSITION` ou `404 NOT_FOUND` (`game-route.ts`), 006 CA-27 et CA-28 et 007 CA-18 ne les couvrent pas ; noms comparés tels que reçus par le hub, `trim()` non spécifié. Réouverture : la tranche `feat(games)`, qui doit les trancher.
 - **Pas de « Reprendre la partie » après `409 ACTIVE_GAME_EXISTS`** 🟠 : le hub ne rend pas l'id de la partie active et n'a pas de liste ; après un rechargement Angular ignore la partie (006 CA-26 sans lien). Réouverture : `GET /games` livré, ou un sync complet (US-019).
+
+## Mesurées pendant `chore(scripts): create a theme, ten questions and a quiz on the local hub`
+
+- **Aides de scripts PowerShell recopiées dans trois scripts** 🟡 : `Log`, `Invoke-Api`, `$utf8` et le bloc d'en-tête (paramètres, encodage, `curl.exe`) de `scripts/seed-first-quiz.ps1` viennent de `smoke-themes-list.ps1` et `smoke-themes-empty-state.ps1` ; `Invoke-Api` a déjà divergé (nettoyage des fichiers temporaires, message sur réponse non JSON). Duplication assumée : scripts autonomes, lancés seuls. Réouverture : un quatrième script qui en a besoin, ou un module de scripts partagé ; pas séparé : extraire un `scripts/lib/hub-api.ps1` chargé par chacun.
+- **`seed-first-quiz.ps1` ne vérifie pas le contenu d'un élément déjà présent** 🟡 : un thème, une question ou un quiz repris (`409`) peut avoir été modifié ; le résumé le dit pour le quiz (« contenu non vérifié »), sans comparer les `question_ids` (décision #149). Réouverture : un quiz réutilisé qui ne contient pas les dix questions attendues pendant une partie ; pas séparé : comparer `GET /quizzes/:id` à la liste des ids.

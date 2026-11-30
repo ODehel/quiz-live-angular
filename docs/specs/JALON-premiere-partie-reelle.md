@@ -100,6 +100,7 @@ Une ligne par tranche, une PR chacune. Titres indicatifs. « Smoke » : `oui` = 
 | 0 | `docs(specs): frame the first real game on the Angular side` | docs | ce document, #130 à #148 | non | (cette PR) |
 | H1 | hub : corriger `connected_buzzers` (usernames) | fix (hub) | US-ANG-001 CA-30 | oui | 0 |
 | H2 | hub : `DELETE /games/:id` | feat (hub) | US-010 CA-47 à 51 | oui | 0 |
+| S | `chore(scripts): create a theme, ten questions and a quiz on the local hub` | chore | aucun (outillage, #133 et #149) : `scripts/seed-first-quiz.ps1` | non | aucune |
 | 1 | `feat(games): create a game for a chosen quiz and its participants` | feat | 006 CA-13, 15, 17 à 28 ; `GameService`, `QuizService` (liste), `initFromGame()`, route `/games/new` | oui | H2 |
 | 2 | `feat(lobby): see the connected buzzers and start the game` | feat | 007 CA-1, 3, 5 à 11, 13 à 23 réécrits ; `activeGameGuard`, routes `/pilot/*` (lobby), `reset()` | oui | 1, H1, H2 |
 | 3 | `feat(pilot): play an MCQ question from its title to its correction` | feat | 008 CA-1, 2, 4, 5, 8 à 21 ; messages `error`, `QuizService.getById` | oui | 2 |

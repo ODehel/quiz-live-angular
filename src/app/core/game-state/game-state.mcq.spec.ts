@@ -240,5 +240,23 @@ describe('GameStateService, MCQ question', () => {
             expect(service.status()).toBe('QUESTION_CLOSED');
             expect(service.state().lastSummaryMcq).not.toBeNull();
         });
+
+        it('stays OPEN when the hub refuses for another reason', () => {
+            closeQuestion();
+            service.beginNextQuestion();
+
+            receive({ type: 'error', code: 'ANSWERS_PENDING', message: 'Some players have not answered yet.' });
+
+            expect(service.status()).toBe('OPEN');
+        });
+
+        it('does not go back to QUESTION_CLOSED when INVALID_STATE answers another command than the next question', () => {
+            service.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }] });
+            service.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }] });
+
+            receive({ type: 'error', code: 'INVALID_STATE', message: 'This action is not allowed in the current game state.' });
+
+            expect(service.status()).toBe('OPEN');
+        });
     });
 });

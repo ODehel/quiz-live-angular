@@ -117,6 +117,9 @@ describe('GameCreate', () => {
       await fixture.whenStable();
     };
 
+    const buttonOf = (fixture: ComponentFixture<GameCreate>, testId: string, index = 0) =>
+      element(fixture).querySelectorAll<HTMLButtonElement>(`[data-testid="${testId}"]`)[index];
+
     it('starts with one empty field', async () => {
       const fixture = render();
 
@@ -140,6 +143,19 @@ describe('GameCreate', () => {
 
       expect(inputsOf(fixture).map(input => input.value)).toEqual(['', '']);
       expect(textOf(fixture, 'participant-count')).toBe('2 / 10');
+    });
+
+    it('lets "+ Ajouter" add up to the tenth field, then disables it', async () => {
+      const fixture = render();
+      for (let added = 1; added < 9; added++) await click(fixture, 'add-participant');
+      expect(inputsOf(fixture)).toHaveLength(9);
+      expect(buttonOf(fixture, 'add-participant').disabled).toBe(false);
+
+      await click(fixture, 'add-participant');
+
+      expect(inputsOf(fixture)).toHaveLength(10);
+      expect(textOf(fixture, 'participant-count')).toBe('10 / 10');
+      expect(buttonOf(fixture, 'add-participant').disabled).toBe(true);
     });
   });
 });

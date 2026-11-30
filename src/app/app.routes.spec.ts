@@ -135,6 +135,33 @@ describe('routes', () => {
       expect((harness.fixture.nativeElement as HTMLElement).querySelector('app-lobby')).not.toBeNull();
     });
 
+    it('shows the top bar and the sidebar around the lobby', async () => {
+      gameIsAt('PENDING');
+
+      const harness = await RouterTestingHarness.create('/pilot/lobby');
+
+      const root = harness.fixture.nativeElement as HTMLElement;
+      expect(root.querySelector('[data-testid="top-bar"]')).not.toBeNull();
+      expect(root.querySelector('[data-testid="sidebar"]')).not.toBeNull();
+    });
+
+    it('redirects /pilot/lobby to the error page when the session is not ready', async () => {
+      sessionReady = false;
+      gameIsAt('PENDING');
+
+      await RouterTestingHarness.create('/pilot/lobby');
+
+      expect(TestBed.inject(Router).url).toBe('/error');
+    });
+
+    it.each(['COMPLETED', 'IN_ERROR'])('sends /pilot/lobby to the dashboard when the game is %s (CA-1)', async status => {
+      gameIsAt(status);
+
+      await RouterTestingHarness.create('/pilot/lobby');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
     it('sends /pilot/lobby to the dashboard when no game is known (CA-1)', async () => {
       await RouterTestingHarness.create('/pilot/lobby');
 

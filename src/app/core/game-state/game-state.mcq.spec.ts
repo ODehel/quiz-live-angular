@@ -230,5 +230,15 @@ describe('GameStateService, MCQ question', () => {
 
             expect(service.status()).toBe('OPEN');
         });
+
+        it('goes back to QUESTION_CLOSED, with its correction, when the hub refuses with INVALID_STATE', () => {
+            closeQuestion();
+            service.beginNextQuestion();
+
+            receive({ type: 'error', code: 'INVALID_STATE', message: 'This action is not allowed in the current game state.' });
+
+            expect(service.status()).toBe('QUESTION_CLOSED');
+            expect(service.state().lastSummaryMcq).not.toBeNull();
+        });
     });
 });

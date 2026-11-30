@@ -1,10 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { ToastService } from '../../core/toast/toast.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { GameService } from '../games/game.service';
 
 // En français, 0 et 1 sont au singulier.
 const plural = (count: number): string => (count > 1 ? 's' : '');
+
+const TOAST_DURATION = 4000;
 
 @Component({
     selector: 'app-lobby',
@@ -15,6 +18,7 @@ export class Lobby {
     private readonly gameState = inject(GameStateService);
     private readonly games = inject(GameService);
     private readonly router = inject(Router);
+    private readonly toast = inject(ToastService);
 
     protected readonly starting = signal(false);
     protected readonly buzzers = this.gameState.connectedBuzzers;
@@ -36,7 +40,12 @@ export class Lobby {
         const gameId = this.gameState.state().gameId;
         if (gameId === null) return;
         this.starting.set(true);
-        this.gameState.applyStart(await this.games.start(gameId));
+        try {
+            this.gameState.applyStart(await this.games.start(gameId));
+        } catch {
+            this.toast.add({ message: 'Impossible de démarrer la partie', type: 'error', duration: TOAST_DURATION });
+            return;
+        }
         void this.router.navigate(['/pilot/play']);
     }
 }

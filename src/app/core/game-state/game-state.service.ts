@@ -252,6 +252,10 @@ export class GameStateService {
         }));
     }
 
+    beginNextQuestion(): void {
+        this.state.update(state => ({ ...state, status: 'OPEN' }));
+    }
+
     reset(): void {
         this.state.set(INITIAL_STATE);
     }

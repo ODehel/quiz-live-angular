@@ -146,8 +146,15 @@ export class GameStateService {
         }));
     }
 
-    applyStart(_game: StartedGame): void {
-        this.state.update(state => ({ ...state, status: 'OPEN' }));
+    applyStart(game: StartedGame): void {
+        this.state.update(state => ({
+            ...state,
+            status: 'OPEN',
+            participants: state.participants.map((participant, index) => ({
+                ...participant,
+                buzzer_username: game.participants[index].buzzer_username,
+            })),
+        }));
     }
 
     reset(): void {

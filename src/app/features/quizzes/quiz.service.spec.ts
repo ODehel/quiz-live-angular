@@ -48,5 +48,14 @@ describe('QuizService', () => {
         { id: 'quiz-1', name: 'Géographie' },
       ]);
     });
+
+    it('fails when the hub fails, so that the page can tell an unknown list from an empty one', () => {
+      let failed = false;
+      service.list().subscribe({ error: () => failed = true });
+
+      httpMock.expectOne('/api/v1/quizzes?limit=100').flush('boom', { status: 500, statusText: 'Server Error' });
+
+      expect(failed).toBe(true);
+    });
   });
 });

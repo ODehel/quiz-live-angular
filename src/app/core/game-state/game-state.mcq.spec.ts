@@ -1,7 +1,7 @@
 import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
 import { OutboundMessage } from '../websocket/websocket.service';
-import { questionChoices, questionTitle } from './game-state.test-helpers';
+import { playerAnswered, questionChoices, questionTitle } from './game-state.test-helpers';
 
 describe('GameStateService, MCQ question', () => {
     let incoming: Subject<string>;
@@ -42,6 +42,20 @@ describe('GameStateService, MCQ question', () => {
             receive(questionChoices({ started_at: '2026-11-30T10:00:00.000Z' }));
 
             expect(service.state().startedAt).toBeNull();
+        });
+    });
+
+    describe('player_answered', () => {
+        it('keeps the answers received, in the order of arrival', () => {
+            receive(playerAnswered({ participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 6100 }));
+            receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200 }));
+
+            expect(service.state()).toMatchObject({
+                playerAnswers: [
+                    { participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 6100 },
+                    { participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200 },
+                ],
+            });
         });
     });
 });

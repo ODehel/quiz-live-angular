@@ -32,3 +32,13 @@ export const questionChoices = (changes: Record<string, unknown> = {}): Record<s
   time_limit: 30,
   ...changes,
 });
+
+/** `player_answered` du hub (`recordAnswer`, `ws-route.ts`), envoyé à l'admin seul : la lettre choisie et le temps de réponse. */
+export const playerAnswered = (changes: Record<string, unknown> = {}): Record<string, unknown> => ({
+  type: 'player_answered',
+  participant_order: 1,
+  participant_name: 'Léa',
+  answer: 'B',
+  time_ms: 4200,
+  ...changes,
+});

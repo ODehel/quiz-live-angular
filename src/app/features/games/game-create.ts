@@ -89,7 +89,7 @@ export class GameCreate {
                 this.loadQuizzes();
                 break;
             default:
-                throw error;
+                this.toast.add({ message: 'La partie n\'a pas pu être créée', type: 'error', duration: TOAST_DURATION });
         }
     }
 

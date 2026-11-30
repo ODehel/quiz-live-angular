@@ -412,6 +412,23 @@ describe('GameCreate', () => {
       expect(createButton(fixture)?.disabled).toBe(true);
     });
 
+    it.each<[string, number, string]>([
+      ['a 500', 500, 'INTERNAL_SERVER_ERROR'],
+      ['a lost connection', 0, 'UNKNOWN'],
+      ['a 400 VALIDATION_ERROR, which this screen cannot cause (decision #151)', 400, 'VALIDATION_ERROR'],
+      ['a 422, which a creation never gets (decision #151)', 422, 'INVALID_TRANSITION'],
+      ['a 404 other than QUIZ_NOT_FOUND', 404, 'NOT_FOUND'],
+      ['a 409 other than ACTIVE_GAME_EXISTS', 409, 'CONFLICT_ERROR'],
+    ])('warns with a generic error toast on %s, and goes nowhere', async (_label, status, code) => {
+      const fixture = render();
+
+      await refusedWith(fixture, status, code);
+
+      expect(toastsOf()).toEqual([{ message: 'La partie n\'a pas pu être créée', type: 'error' }]);
+      expect(TestBed.inject(Router).url).toBe('/');
+      expect(TestBed.inject(GameStateService).state().gameId).toBeNull();
+    });
+
     it('sends the names without the spaces around them (decision #150)', async () => {
       const fixture = render();
       await fixture.whenStable();

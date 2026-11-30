@@ -119,5 +119,13 @@ describe('GameCreate', () => {
 
       expect(inputsOf(fixture).map(input => input.value)).toEqual(['']);
     });
+
+    it('counts them next to the label, out of 10', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'participant-count')).toBe('1 / 10');
+    });
   });
 });

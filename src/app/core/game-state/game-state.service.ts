@@ -149,6 +149,10 @@ export class GameStateService {
             questionType: 'MCQ',
             questionTitle: message.title,
             timeLimit: message.time_limit,
+            choices: [],
+            playerAnswers: [],
+            allAnswered: false,
+            timerEnded: false,
         }));
     }
 

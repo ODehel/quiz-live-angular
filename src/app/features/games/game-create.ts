@@ -41,10 +41,13 @@ export class GameCreate {
     private readonly gameState = inject(GameStateService);
     private readonly router = inject(Router);
     private readonly toast = inject(ToastService);
+
+    protected readonly maxParticipants = MAX_PARTICIPANTS;
     protected readonly quizzes = signal<QuizSummary[] | null>(null);
     protected readonly selectedQuizId = signal<string | null>(null);
     protected readonly rows = signal<ParticipantRow[]>([{ name: '', touched: false }]);
-    protected readonly maxParticipants = MAX_PARTICIPANTS;
+    private readonly submitting = signal(false);
+
     private readonly problems = computed(() => participantNameProblems(this.rows().map(row => row.name)));
     // Un champ n'affiche son problème qu'une fois saisi : une ligne vide neuve ou intacte reste sans message.
     protected readonly messages = computed(() =>
@@ -55,7 +58,6 @@ export class GameCreate {
         const valid = this.problems().every(problem => problem === null);
         return quizId !== null && valid ? { quizId, names: this.rows().map(row => cleanedName(row.name)) } : null;
     });
-    private readonly submitting = signal(false);
     protected readonly canCreate = computed(() => this.request() !== null && !this.submitting());
     protected readonly canAdd = computed(() => this.rows().length < MAX_PARTICIPANTS);
     protected readonly canRemove = computed(() => this.rows().length > MIN_PARTICIPANTS);

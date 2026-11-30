@@ -152,7 +152,7 @@ export class GameStateService {
             status: 'OPEN',
             participants: state.participants.map(participant => ({
                 ...participant,
-                buzzer_username: game.participants.find(started => started.order === participant.order)?.buzzer_username,
+                buzzer_username: game.participants.find(started => started.order === participant.order)?.buzzer_username ?? null,
             })),
         }));
     }

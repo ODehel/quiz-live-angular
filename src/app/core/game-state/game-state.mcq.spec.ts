@@ -28,16 +28,17 @@ describe('GameStateService, MCQ question', () => {
     });
 
     describe('question_title after another question', () => {
-        it('forgets what the previous question left: choices, answers, and the two flags', () => {
+        it('forgets what the previous question left: choices, answers, the two flags and the correction', () => {
             receive(questionTitle());
             receive(questionChoices());
             receive(playerAnswered());
             receive({ type: 'all_answered' });
             receive({ type: 'timer_end' });
+            receive(questionResultSummary());
 
             receive(questionTitle({ question_index: 1 }));
 
-            expect(service.state()).toMatchObject({ choices: [], playerAnswers: [], allAnswered: false, timerEnded: false });
+            expect(service.state()).toMatchObject({ choices: [], playerAnswers: [], allAnswered: false, timerEnded: false, lastSummaryMcq: null });
         });
     });
 

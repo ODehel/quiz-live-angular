@@ -121,6 +121,21 @@ describe('routes', () => {
     expect(TestBed.inject(Router).url).toBe('/error');
   });
 
+  describe('the lobby', () => {
+    const gameIsAt = (status: string) => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify(fullSync({ status })));
+    };
+
+    it('renders the lobby on /pilot/lobby when a game is pending', async () => {
+      gameIsAt('PENDING');
+
+      const harness = await RouterTestingHarness.create('/pilot/lobby');
+
+      expect((harness.fixture.nativeElement as HTMLElement).querySelector('app-lobby')).not.toBeNull();
+    });
+  });
+
   it('no longer serves the themes page on /themes', async () => {
     await expect(RouterTestingHarness.create('/themes')).rejects.toThrow();
   });
@@ -310,7 +325,7 @@ describe('routes', () => {
   });
 
   describe('the content pages while a game is in progress', () => {
-    // /pilot/lobby et /pilot/play n'existent pas encore : la navigation de redirection échoue (décision #114).
+    // /pilot/play n'existe pas encore : la navigation de redirection échoue (décision #114) ; /pilot/lobby existe.
     // La promesse se résout au lieu de rejeter, et `failedNavigations` garde l'adresse tentée.
     let failedNavigations: string[];
 
@@ -334,7 +349,8 @@ describe('routes', () => {
 
       await RouterTestingHarness.create('/content/themes');
 
-      expect(failedNavigations).toEqual(['/pilot/lobby']);
+      expect(failedNavigations).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
     });
 
     it('sends /content/themes to the play page when the game is open', async () => {
@@ -350,7 +366,8 @@ describe('routes', () => {
 
       await RouterTestingHarness.create('/content/questions');
 
-      expect(failedNavigations).toEqual(['/pilot/lobby']);
+      expect(failedNavigations).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
     });
 
     it('sends /content/questions to the play page when the game is open', async () => {
@@ -364,14 +381,14 @@ describe('routes', () => {
     it.each([
       ['/content/themes', '/content/questions'],
       ['/content/questions', '/content/themes'],
-    ])('sends the navigation from %s to %s to the game in progress, once the game has started', async (from, to) => {
+    ])('sends the navigation from %s to %s to the lobby, once the game has been created', async (from, to) => {
       const harness = await RouterTestingHarness.create(from);
       gameIsAt('PENDING');
 
       await harness.navigateByUrl(to);
 
-      expect(failedNavigations).toEqual(['/pilot/lobby']);
-      expect(TestBed.inject(Router).url).toBe(from);
+      expect(failedNavigations).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
     });
 
     it('lets the navigation from /content/themes to /content/questions through when no game is in progress', async () => {

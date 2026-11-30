@@ -278,5 +278,23 @@ describe('GameCreate', () => {
 
       expect(createButton(fixture)?.disabled).toBe(false);
     });
+
+    it.each<[string, string[]]>([
+      ['a field never typed in', []],
+      ['a name of spaces only', ['   ']],
+      ['a name of 51 characters', ['a'.repeat(51)]],
+      ['two names that differ only by their case', ['Léa', 'léa']],
+    ])('stays disabled with a quiz chosen but %s', async (_label, names) => {
+      const fixture = render();
+      await fixture.whenStable();
+      await chooseQuiz(fixture, 'quiz-1');
+      for (const [index, name] of names.entries()) {
+        if (index > 0) element(fixture).querySelector<HTMLButtonElement>('[data-testid="add-participant"]')?.click();
+        await fixture.whenStable();
+        await typeName(fixture, index, name);
+      }
+
+      expect(createButton(fixture)?.disabled).toBe(true);
+    });
   });
 });

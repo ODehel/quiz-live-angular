@@ -115,5 +115,18 @@ describe('GameService', () => {
       req.flush(null, { status: 204, statusText: 'No Content' });
       await expect(deleted).resolves.toBeUndefined();
     });
+
+    it('rejects with the refusal of the hub, so that the lobby does not take a refused delete for a deleted game', async () => {
+      const deleted = service.delete('game-1');
+
+      httpMock.expectOne('/api/v1/games/game-1').flush(
+        { status: 404, error: 'NOT_FOUND', message: 'The requested game was not found.' },
+        { status: 404, statusText: 'Not Found' },
+      );
+
+      const refusal = await deleted.catch((error: unknown) => error);
+      expect(refusal).toBeInstanceOf(HttpErrorResponse);
+      expect(refusal).toMatchObject({ status: 404, error: { error: 'NOT_FOUND' } });
+    });
   });
 });

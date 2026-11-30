@@ -19,9 +19,9 @@ export const routes: Routes = [
         canActivate: [authGuard],
         children: [
             { path: 'dashboard', component: Dashboard },
-            // Groupe Contenu (décision #101) : `noActiveGameGuard` est joué à chaque navigation vers un enfant de `content`, d'une page de contenu à une autre aussi (CA-22, décisions #117 et #118) ; `authGuard` reste sur `Shell`.
             // Création d'une partie (US-ANG-006 CA-13 à CA-28) : sans `noActiveGameGuard`, le hub refuse une seconde partie active (`409`, CA-26 ; CA-14 repoussé, décision #148).
             { path: 'games/new', component: GameCreate },
+            // Groupe Contenu (décision #101) : `noActiveGameGuard` est joué à chaque navigation vers un enfant de `content`, d'une page de contenu à une autre aussi (CA-22, décisions #117 et #118) ; `authGuard` reste sur `Shell`.
             { path: 'content', canActivateChild: [noActiveGameGuard], children: [{ path: 'themes', component: ThemeList }, { path: 'questions', component: QuestionList }] }
         ]
     },

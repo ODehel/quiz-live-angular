@@ -390,6 +390,17 @@ describe('GameCreate', () => {
       expect(toastsOf()).toEqual([{ message: 'Le quiz sélectionné n\'existe plus', type: 'error' }]);
     });
 
+    it('asks the hub for the quizzes again after a 404 QUIZ_NOT_FOUND, and offers the new list', async () => {
+      const fixture = render();
+      list.mockReturnValue(of([{ id: 'quiz-1', name: 'Géographie' }]));
+
+      await refusedWith(fixture, 404, 'QUIZ_NOT_FOUND');
+
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(optionsOf(fixture).map(option => option.textContent?.trim()))
+        .toEqual(['— Sélectionner un quiz —', 'Géographie']);
+    });
+
     it('sends the names without the spaces around them (decision #150)', async () => {
       const fixture = render();
       await fixture.whenStable();

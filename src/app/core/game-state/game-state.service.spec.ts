@@ -488,4 +488,45 @@ describe('GameStateService', () => {
     it('should not be piloting before any game is known', () => {
         expect(service.isPiloting()).toBe(false);
     });
+    describe('initFromGame', () => {
+        const createdGame = {
+            id: 'game-9',
+            quizId: 'quiz-9',
+            participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }],
+        };
+
+        it('should know the game, its quiz and its status PENDING once the hub has created it', () => {
+            service.initFromGame(createdGame);
+
+            expect(service.state()).toMatchObject({ gameId: 'game-9', quizId: 'quiz-9', status: 'PENDING' });
+        });
+        it('should give each participant its order, its name and no point yet', () => {
+            service.initFromGame(createdGame);
+
+            expect(service.state().participants).toEqual([
+                { order: 1, name: 'Léa', cumulative_score: 0 },
+                { order: 2, name: 'Tom', cumulative_score: 0 },
+            ]);
+        });
+        it('should forget the question, the start time and the time limit of the previous game', () => {
+            incoming.next(fullSyncJson({ status: 'COMPLETED', question_index: 9, started_at: '2026-11-23T10:00:00.000Z', time_limit: 30 }));
+
+            service.initFromGame(createdGame);
+
+            expect(service.state()).toMatchObject({ questionIndex: null, startedAt: null, timeLimit: null });
+        });
+        it('should count as a game being piloted, so that the content pages are closed', () => {
+            service.initFromGame(createdGame);
+
+            expect(service.isPiloting()).toBe(true);
+        });
+        it('should keep the connected buzzers that the lobby will list', () => {
+            incoming.next('{"type":"game_state_sync","connected_buzzers":["quiz_buzzer_01","quiz_buzzer_02"]}');
+
+            service.initFromGame(createdGame);
+
+            expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
+            expect(service.buzzersKnown()).toBe(true);
+        });
+    });
 });

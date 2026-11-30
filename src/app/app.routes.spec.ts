@@ -8,6 +8,9 @@ import { AuthService } from './core/authentication/auth.service';
 import { stubIconIn } from './shared/ui/icon/icon.test-helpers';
 import { ThemeService } from './features/themes/theme.service';
 import { QuestionService } from './features/questions/question.service';
+import { QuizService } from './features/quizzes/quiz.service';
+import { GameService } from './features/games/game.service';
+import { GameCreate } from './features/games/game-create';
 import { ThemeList } from './features/themes/theme-list';
 import { QuestionList } from './features/questions/question-list';
 import { GameStateService } from './core/game-state/game-state.service';
@@ -43,12 +46,15 @@ describe('routes', () => {
         },
         { provide: SERVER_ADDRESS, useValue: 'localhost:3000' },
         { provide: ThemeService, useValue: { list: () => of({ themes: [], total: 0 }) } },
-        { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }) } }
+        { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }) } },
+        { provide: QuizService, useValue: { list: () => of([]) } },
+        { provide: GameService, useValue: { create: () => new Promise(() => {}) } }
       ],
     });
     stubIconIn(ErrorPage);
     stubIconIn(ThemeList);
     stubIconIn(QuestionList);
+    stubIconIn(GameCreate);
   });
 
   it('renders the dashboard on /dashboard when the session is ready', async () => {
@@ -95,6 +101,22 @@ describe('routes', () => {
     sessionReady = false;
 
     await RouterTestingHarness.create('/content/questions');
+
+    expect(TestBed.inject(Router).url).toBe('/error');
+  });
+
+  it('renders the game creation page on /games/new when the session is ready', async () => {
+    const harness = await RouterTestingHarness.create('/games/new');
+
+    const page = (harness.fixture.nativeElement as HTMLElement)
+      .querySelector('[data-testid="game-create-title"]');
+    expect(page).not.toBeNull();
+  });
+
+  it('redirects /games/new to the error page when the session is not ready', async () => {
+    sessionReady = false;
+
+    await RouterTestingHarness.create('/games/new');
 
     expect(TestBed.inject(Router).url).toBe('/error');
   });

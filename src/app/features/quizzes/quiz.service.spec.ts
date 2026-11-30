@@ -1,0 +1,61 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { QuizService } from './quiz.service';
+
+describe('QuizService', () => {
+  let service: QuizService;
+  let httpMock: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    service = TestBed.inject(QuizService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+  });
+
+  describe('list', () => {
+    it('GETs the quizzes with a limit of 100, without a page', () => {
+      service.list().subscribe();
+
+      const req = httpMock.expectOne('/api/v1/quizzes?limit=100');
+      expect(req.request.method).toBe('GET');
+      req.flush({ data: [], page: 1, limit: 100, total: 0, total_pages: 0 });
+    });
+
+    it('gives the id and the name of each quiz, in the order of the hub', () => {
+      let result: unknown;
+      service.list().subscribe(quizzes => result = quizzes);
+
+      httpMock.expectOne('/api/v1/quizzes?limit=100').flush({
+        data: [
+          { id: 'quiz-2', name: 'Cinéma', created_at: '2026-11-02T10:00:00.000Z', last_updated_at: null, question_summary: { total: 10, by_level: {} } },
+          { id: 'quiz-1', name: 'Géographie', created_at: '2026-11-01T10:00:00.000Z', last_updated_at: null, question_summary: { total: 12, by_level: {} } },
+        ],
+        page: 1,
+        limit: 100,
+        total: 2,
+        total_pages: 1,
+      });
+
+      expect(result).toEqual([
+        { id: 'quiz-2', name: 'Cinéma' },
+        { id: 'quiz-1', name: 'Géographie' },
+      ]);
+    });
+
+    it('fails when the hub fails, so that the page can tell an unknown list from an empty one', () => {
+      let failed = false;
+      service.list().subscribe({ error: () => failed = true });
+
+      httpMock.expectOne('/api/v1/quizzes?limit=100').flush('boom', { status: 500, statusText: 'Server Error' });
+
+      expect(failed).toBe(true);
+    });
+  });
+});

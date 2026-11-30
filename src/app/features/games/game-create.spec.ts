@@ -1,0 +1,514 @@
+import { Component, importProvidersFrom } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { LucideAngularModule, Plus, X } from 'lucide-angular';
+import { provideRouter, Router } from '@angular/router';
+import { config as rxjsConfig, NEVER, Observable, of, throwError } from 'rxjs';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { TIMER } from '../../core/timer/timer';
+import { ToastService } from '../../core/toast/toast.service';
+import { QuizService, QuizSummary } from '../quizzes/quiz.service';
+import { GameCreate } from './game-create';
+import { GameService } from './game.service';
+
+@Component({ template: '' })
+class LobbyPage {}
+
+describe('GameCreate', () => {
+  const quizzes: QuizSummary[] = [
+    { id: 'quiz-1', name: 'Géographie' },
+    { id: 'quiz-2', name: 'Cinéma' },
+  ];
+  let list: ReturnType<typeof vi.fn<() => Observable<QuizSummary[]>>>;
+  let create: ReturnType<typeof vi.fn<GameService['create']>>;
+
+  const render = (answer: Observable<QuizSummary[]> = of(quizzes)) => {
+    list = vi.fn(() => answer);
+    create = vi.fn<GameService['create']>(() => new Promise<never>(() => {}));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'pilot/lobby', component: LobbyPage }]),
+        importProvidersFrom(LucideAngularModule.pick({ Plus, X })),
+        { provide: TIMER, useValue: { schedule: vi.fn() } },
+        { provide: QuizService, useValue: { list } },
+        { provide: GameService, useValue: { create } },
+        { provide: GameStateService, useFactory: () => new GameStateService({ messages$: NEVER, send: () => {} }) },
+      ],
+    });
+    return TestBed.createComponent(GameCreate);
+  };
+
+  const element = (fixture: ComponentFixture<GameCreate>) => fixture.nativeElement as HTMLElement;
+  const textOf = (fixture: ComponentFixture<GameCreate>, testId: string) =>
+    element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+  const optionsOf = (fixture: ComponentFixture<GameCreate>) =>
+    Array.from(element(fixture).querySelectorAll<HTMLOptionElement>('[data-testid="quiz-select"] option'));
+
+  const chooseQuiz = async (fixture: ComponentFixture<GameCreate>, id: string) => {
+    const select = element(fixture).querySelector<HTMLSelectElement>('[data-testid="quiz-select"]') as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  };
+  const typeName = async (fixture: ComponentFixture<GameCreate>, index: number, text: string) => {
+    const input = element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="participant-input"]')[index];
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  };
+  const fillForm = async (fixture: ComponentFixture<GameCreate>, quizId: string, names: string[]) => {
+    await chooseQuiz(fixture, quizId);
+    for (const [index, name] of names.entries()) {
+      if (index > 0) {
+        element(fixture).querySelector<HTMLButtonElement>('[data-testid="add-participant"]')?.click();
+        await fixture.whenStable();
+      }
+      await typeName(fixture, index, name);
+    }
+  };
+  const clickCreate = async (fixture: ComponentFixture<GameCreate>) => {
+    createButton(fixture)?.click();
+    await fixture.whenStable();
+  };
+  const createButton = (fixture: ComponentFixture<GameCreate>) =>
+    element(fixture).querySelector<HTMLButtonElement>('[data-testid="create-game"]');
+
+  describe('the quiz select', () => {
+    it('asks the hub for the quizzes once, and offers the name of each after the placeholder', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(list).toHaveBeenCalledTimes(1);
+      expect(optionsOf(fixture).map(option => option.textContent?.trim()))
+        .toEqual(['— Sélectionner un quiz —', 'Géographie', 'Cinéma']);
+    });
+
+    it('does not say that no quiz is available when the hub has quizzes', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="no-quiz"]')).toBeNull();
+    });
+
+    it('shows the placeholder, which cannot be picked, until a quiz is chosen', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const select = element(fixture).querySelector<HTMLSelectElement>('[data-testid="quiz-select"]');
+      expect(optionsOf(fixture)[0].disabled).toBe(true);
+      expect(select?.selectedIndex).toBe(0);
+    });
+  });
+
+  describe('when the hub has no quiz', () => {
+    it('says "Aucun quiz disponible"', async () => {
+      const fixture = render(of([]));
+
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'no-quiz')).toBe('Aucun quiz disponible');
+    });
+
+    it('offers no link to create a quiz: the route /content/quizzes/new does not exist (decision #133)', async () => {
+      const fixture = render(of([]));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="no-quiz"] a, [data-testid="no-quiz"] [routerLink]')).toBeNull();
+    });
+
+    it('does not claim there is no quiz when the list fails to load, the failure being left to RxJS like the other lists', async () => {
+      const reported: unknown[] = [];
+      const previous = rxjsConfig.onUnhandledError;
+      rxjsConfig.onUnhandledError = error => reported.push(error);
+      try {
+        const fixture = render(throwError(() => new Error('hub unreachable')));
+
+        await fixture.whenStable();
+        await new Promise(resolve => setTimeout(resolve));
+
+        expect(reported).toHaveLength(1);
+        expect(element(fixture).querySelector('[data-testid="no-quiz"]')).toBeNull();
+        expect(optionsOf(fixture).map(option => option.textContent?.trim())).toEqual(['— Sélectionner un quiz —']);
+      } finally {
+        rxjsConfig.onUnhandledError = previous;
+      }
+    });
+
+    it('does not say it before the hub has answered', async () => {
+      const fixture = render(NEVER);
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="no-quiz"]')).toBeNull();
+    });
+  });
+
+  describe('the participants', () => {
+    const inputsOf = (fixture: ComponentFixture<GameCreate>) =>
+      Array.from(element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="participant-input"]'));
+
+    const click = async (fixture: ComponentFixture<GameCreate>, testId: string, index = 0) => {
+      element(fixture).querySelectorAll<HTMLButtonElement>(`[data-testid="${testId}"]`)[index].click();
+      await fixture.whenStable();
+    };
+
+    const buttonOf = (fixture: ComponentFixture<GameCreate>, testId: string, index = 0) =>
+      element(fixture).querySelectorAll<HTMLButtonElement>(`[data-testid="${testId}"]`)[index];
+
+    const typeIn = async (fixture: ComponentFixture<GameCreate>, index: number, text: string) => {
+      const input = inputsOf(fixture)[index];
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+
+    it('starts with one empty field', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(inputsOf(fixture).map(input => input.value)).toEqual(['']);
+    });
+
+    it('counts them next to the label, out of 10', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'participant-count')).toBe('1 / 10');
+    });
+
+    it('adds an empty field at the end when "+ Ajouter" is clicked, and counts it', async () => {
+      const fixture = render();
+
+      await click(fixture, 'add-participant');
+
+      expect(inputsOf(fixture).map(input => input.value)).toEqual(['', '']);
+      expect(textOf(fixture, 'participant-count')).toBe('2 / 10');
+    });
+
+    it('removes the field whose "×" is clicked, keeps what was typed in the others, and counts again', async () => {
+      const fixture = render();
+      await click(fixture, 'add-participant');
+      await click(fixture, 'add-participant');
+      await typeIn(fixture, 0, 'Léa');
+      await typeIn(fixture, 1, 'Tom');
+      await typeIn(fixture, 2, 'Zoé');
+      expect(element(fixture).querySelectorAll('[data-testid="remove-participant"]')).toHaveLength(3);
+
+      await click(fixture, 'remove-participant', 0);
+
+      expect(inputsOf(fixture).map(input => input.value)).toEqual(['Tom', 'Zoé']);
+      expect(textOf(fixture, 'participant-count')).toBe('2 / 10');
+    });
+
+    it('disables "×" while a single participant is left, and enables it again with two', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      expect(buttonOf(fixture, 'remove-participant').disabled).toBe(true);
+
+      await click(fixture, 'add-participant');
+      expect(Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="remove-participant"]')).map(button => button.disabled))
+        .toEqual([false, false]);
+
+      await click(fixture, 'remove-participant', 1);
+      expect(buttonOf(fixture, 'remove-participant').disabled).toBe(true);
+    });
+
+    const errorsOf = (fixture: ComponentFixture<GameCreate>) =>
+      Array.from(element(fixture).querySelectorAll('[data-testid="participant-row"]'))
+        .map(row => row.querySelector('[data-testid="participant-error"]')?.textContent?.trim() ?? null);
+
+    it('tells nothing before anyone types', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(errorsOf(fixture)).toEqual([null]);
+    });
+
+    it('tells under a field that its name is required once the name has been cleared', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await typeIn(fixture, 0, 'Léa');
+
+      await typeIn(fixture, 0, '');
+
+      expect(errorsOf(fixture)).toEqual(['Le nom est obligatoire']);
+    });
+
+    it('tells nothing under a field that nobody has typed in yet, the first one or one just added', async () => {
+      const fixture = render();
+      await click(fixture, 'add-participant');
+      await typeIn(fixture, 0, 'Léa');
+      await typeIn(fixture, 0, '');
+
+      expect(errorsOf(fixture)).toEqual(['Le nom est obligatoire', null]);
+    });
+
+    it('tells under a field that its name is longer than 50 characters', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await typeIn(fixture, 0, 'a'.repeat(51));
+
+      expect(errorsOf(fixture)).toEqual(['50 caractères maximum']);
+    });
+
+    it('tells "Ce nom est déjà utilisé" under the later of two names that differ only by their case, and under that one only', async () => {
+      const fixture = render();
+      await click(fixture, 'add-participant');
+      await typeIn(fixture, 0, 'Léa');
+
+      await typeIn(fixture, 1, 'léA');
+
+      expect(errorsOf(fixture)).toEqual([null, 'Ce nom est déjà utilisé']);
+    });
+
+    it('lets "+ Ajouter" add up to the tenth field, then disables it', async () => {
+      const fixture = render();
+      for (let added = 1; added < 9; added++) await click(fixture, 'add-participant');
+      expect(inputsOf(fixture)).toHaveLength(9);
+      expect(buttonOf(fixture, 'add-participant').disabled).toBe(false);
+
+      await click(fixture, 'add-participant');
+
+      expect(inputsOf(fixture)).toHaveLength(10);
+      expect(textOf(fixture, 'participant-count')).toBe('10 / 10');
+      expect(buttonOf(fixture, 'add-participant').disabled).toBe(true);
+    });
+  });
+
+  describe('the "Créer la partie" button', () => {
+    it('is disabled when nothing has been chosen or typed yet', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(createButton(fixture)?.textContent?.trim()).toBe('Créer la partie');
+      expect(createButton(fixture)?.disabled).toBe(true);
+    });
+
+    it('is enabled once a quiz is chosen and the participants are valid', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await chooseQuiz(fixture, 'quiz-2');
+      await typeName(fixture, 0, 'Léa');
+
+      expect(createButton(fixture)?.disabled).toBe(false);
+    });
+
+    it('stays disabled with valid participants but no quiz chosen', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await typeName(fixture, 0, 'Léa');
+
+      expect(createButton(fixture)?.disabled).toBe(true);
+    });
+
+    it.each<[string, string[]]>([
+      ['a field never typed in', []],
+      ['a name of spaces only', ['   ']],
+      ['a name of 51 characters', ['a'.repeat(51)]],
+      ['two names that differ only by their case', ['Léa', 'léa']],
+    ])('stays disabled with a quiz chosen but %s', async (_label, names) => {
+      const fixture = render();
+      await fixture.whenStable();
+      await chooseQuiz(fixture, 'quiz-1');
+      for (const [index, name] of names.entries()) {
+        if (index > 0) element(fixture).querySelector<HTMLButtonElement>('[data-testid="add-participant"]')?.click();
+        await fixture.whenStable();
+        await typeName(fixture, index, name);
+      }
+
+      expect(createButton(fixture)?.disabled).toBe(true);
+    });
+  });
+
+  describe('creating the game', () => {
+    const createdGame = { id: 'game-1', quizId: 'quiz-2', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] };
+
+    const createdWith = async (fixture: ComponentFixture<GameCreate>) => {
+      create.mockResolvedValue(createdGame);
+      await fixture.whenStable();
+      await fillForm(fixture, 'quiz-2', ['Léa', 'Tom']);
+      await clickCreate(fixture);
+    };
+
+    it('asks the hub for a game with the chosen quiz and the participants, in the order typed', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillForm(fixture, 'quiz-2', ['Léa', 'Tom']);
+
+      await clickCreate(fixture);
+
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(create).toHaveBeenCalledWith('quiz-2', ['Léa', 'Tom']);
+    });
+
+    const refusedWith = async (fixture: ComponentFixture<GameCreate>, status: number, code: string) => {
+      create.mockRejectedValue(new HttpErrorResponse({ status, error: { status, error: code, message: 'refused' } }));
+      await fixture.whenStable();
+      await fillForm(fixture, 'quiz-2', ['Léa', 'Tom']);
+      await clickCreate(fixture);
+    };
+    const toastsOf = () =>
+      TestBed.inject(ToastService).notifications().map(({ message, type }) => ({ message, type }));
+
+    it('makes the game created by the hub the game in progress, PENDING, its participants at 0 point', async () => {
+      const fixture = render();
+
+      await createdWith(fixture);
+
+      expect(TestBed.inject(GameStateService).state()).toMatchObject({
+        gameId: 'game-1',
+        quizId: 'quiz-2',
+        status: 'PENDING',
+        participants: [{ order: 1, name: 'Léa', cumulative_score: 0 }, { order: 2, name: 'Tom', cumulative_score: 0 }],
+      });
+    });
+
+    it('goes to the lobby once the game is created', async () => {
+      const fixture = render();
+
+      await createdWith(fixture);
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
+    });
+
+    it('warns with an error toast "Une partie est déjà en cours" when the hub refuses with 409 ACTIVE_GAME_EXISTS', async () => {
+      const fixture = render();
+
+      await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+
+      expect(toastsOf()).toEqual([{ message: 'Une partie est déjà en cours', type: 'error' }]);
+    });
+
+    it('warns with an error toast "Le quiz sélectionné n\'existe plus" when the hub refuses with 404 QUIZ_NOT_FOUND', async () => {
+      const fixture = render();
+
+      await refusedWith(fixture, 404, 'QUIZ_NOT_FOUND');
+
+      expect(toastsOf()).toEqual([{ message: 'Le quiz sélectionné n\'existe plus', type: 'error' }]);
+    });
+
+    it('asks the hub for the quizzes again after a 404 QUIZ_NOT_FOUND, and offers the new list', async () => {
+      const fixture = render();
+      list.mockReturnValue(of([{ id: 'quiz-1', name: 'Géographie' }]));
+
+      await refusedWith(fixture, 404, 'QUIZ_NOT_FOUND');
+
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(optionsOf(fixture).map(option => option.textContent?.trim()))
+        .toEqual(['— Sélectionner un quiz —', 'Géographie']);
+    });
+
+    it('forgets the quiz that no longer exists: the placeholder is back and nothing can be created until another is chosen', async () => {
+      const fixture = render();
+      list.mockReturnValue(of([{ id: 'quiz-1', name: 'Géographie' }]));
+
+      await refusedWith(fixture, 404, 'QUIZ_NOT_FOUND');
+
+      const select = element(fixture).querySelector<HTMLSelectElement>('[data-testid="quiz-select"]');
+      expect(select?.selectedIndex).toBe(0);
+      expect(createButton(fixture)?.disabled).toBe(true);
+    });
+
+    it.each<[string, number, string]>([
+      ['409 ACTIVE_GAME_EXISTS', 409, 'ACTIVE_GAME_EXISTS'],
+      ['404 QUIZ_NOT_FOUND', 404, 'QUIZ_NOT_FOUND'],
+    ])('goes nowhere and leaves the game state alone on a %s', async (_label, status, code) => {
+      const fixture = render();
+
+      await refusedWith(fixture, status, code);
+
+      expect(TestBed.inject(Router).url).toBe('/');
+      expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: null, status: null, participants: [] });
+    });
+
+    it('does not reload the quizzes on a 409 ACTIVE_GAME_EXISTS: the quiz is still there', async () => {
+      const fixture = render();
+
+      await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+
+      expect(list).toHaveBeenCalledTimes(1);
+    });
+
+    it.each<[string, number, string]>([
+      ['a 500', 500, 'INTERNAL_SERVER_ERROR'],
+      ['a lost connection', 0, 'UNKNOWN'],
+      ['a 400 VALIDATION_ERROR, which this screen cannot cause (decision #151)', 400, 'VALIDATION_ERROR'],
+      ['a 422, which a creation never gets (decision #151)', 422, 'INVALID_TRANSITION'],
+      ['a 404 other than QUIZ_NOT_FOUND', 404, 'NOT_FOUND'],
+      ['a 409 other than ACTIVE_GAME_EXISTS', 409, 'CONFLICT_ERROR'],
+    ])('warns with a generic error toast on %s, and goes nowhere', async (_label, status, code) => {
+      const fixture = render();
+
+      await refusedWith(fixture, status, code);
+
+      expect(toastsOf()).toEqual([{ message: 'La partie n\'a pas pu être créée', type: 'error' }]);
+      expect(TestBed.inject(Router).url).toBe('/');
+      expect(TestBed.inject(GameStateService).state().gameId).toBeNull();
+      expect(list).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks the hub only once when the button is clicked again before the hub has answered', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillForm(fixture, 'quiz-2', ['Léa']);
+
+      await clickCreate(fixture);
+      await clickCreate(fixture);
+
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(createButton(fixture)?.disabled).toBe(true);
+    });
+
+    it('asks the hub only once when two clicks reach the handler before the page renders again', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillForm(fixture, 'quiz-2', ['Léa']);
+      const page = fixture.componentInstance as unknown as { onCreateClick(): Promise<void> };
+
+      void page.onCreateClick();
+      void page.onCreateClick();
+
+      expect(create).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks nothing of the hub when the handler is reached while the form is invalid', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      const page = fixture.componentInstance as unknown as { onCreateClick(): Promise<void> };
+
+      await page.onCreateClick();
+
+      expect(create).not.toHaveBeenCalled();
+      expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+    });
+
+    it('enables the button again after a refusal, so that the master can try again', async () => {
+      const fixture = render();
+
+      await refusedWith(fixture, 500, 'INTERNAL_SERVER_ERROR');
+
+      expect(createButton(fixture)?.disabled).toBe(false);
+    });
+
+    it('sends the names without the spaces around them (decision #150)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillForm(fixture, 'quiz-1', ['  Léa ', '\tTom']);
+
+      await clickCreate(fixture);
+
+      expect(create).toHaveBeenCalledWith('quiz-1', ['Léa', 'Tom']);
+    });
+  });
+});

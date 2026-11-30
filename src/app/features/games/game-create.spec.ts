@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { NEVER, Observable, of } from 'rxjs';
+import { config as rxjsConfig, NEVER, Observable, of, throwError } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { TIMER } from '../../core/timer/timer';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
@@ -71,6 +71,32 @@ describe('GameCreate', () => {
       await fixture.whenStable();
 
       expect(textOf(fixture, 'no-quiz')).toBe('Aucun quiz disponible');
+    });
+
+    it('offers no link to create a quiz: the route /content/quizzes/new does not exist (decision #133)', async () => {
+      const fixture = render(of([]));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="no-quiz"] a, [data-testid="no-quiz"] [routerLink]')).toBeNull();
+    });
+
+    it('does not claim there is no quiz when the list fails to load, the failure being left to RxJS like the other lists', async () => {
+      const reported: unknown[] = [];
+      const previous = rxjsConfig.onUnhandledError;
+      rxjsConfig.onUnhandledError = error => reported.push(error);
+      try {
+        const fixture = render(throwError(() => new Error('hub unreachable')));
+
+        await fixture.whenStable();
+        await new Promise(resolve => setTimeout(resolve));
+
+        expect(reported).toHaveLength(1);
+        expect(element(fixture).querySelector('[data-testid="no-quiz"]')).toBeNull();
+        expect(optionsOf(fixture).map(option => option.textContent?.trim())).toEqual(['— Sélectionner un quiz —']);
+      } finally {
+        rxjsConfig.onUnhandledError = previous;
+      }
     });
 
     it('does not say it before the hub has answered', async () => {

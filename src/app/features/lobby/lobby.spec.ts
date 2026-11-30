@@ -435,6 +435,16 @@ describe('Lobby', () => {
       expect(remove).toHaveBeenCalledExactlyOnceWith('game-1');
     });
 
+    it('forgets the game once the hub has deleted it (CA-21)', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: null, status: null, participants: [] });
+    });
+
     it('keeps the game when the maître de jeu does not confirm (CA-20)', async () => {
       const fixture = render();
       ask.mockResolvedValue(false);

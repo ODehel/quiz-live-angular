@@ -410,4 +410,20 @@ describe('Lobby', () => {
       expect(TestBed.inject(Router).url).toBe('/pilot/play');
     });
   });
+
+  describe('the cancel button', () => {
+    it('asks for a confirmation before deleting the pending game (CA-20)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(ask).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        title: 'Supprimer la partie en attente ?',
+        confirmLabel: 'Supprimer',
+        cancelLabel: 'Garder la partie',
+        variant: 'destructive',
+      }));
+    });
+  });
 });

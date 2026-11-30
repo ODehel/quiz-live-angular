@@ -51,6 +51,12 @@ describe('Lobby', () => {
   const readinessOf = (fixture: ComponentFixture<Lobby>) =>
     element(fixture).querySelector('[data-testid="readiness"]')?.getAttribute('data-ready');
 
+  const click = async (fixture: ComponentFixture<Lobby>, testId: string) => {
+    element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.click();
+    await fixture.whenStable();
+  };
+  const connectAll = () => connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
+
   describe('the participants', () => {
     it('lists them with their order and their name, in the order of the game', async () => {
       const fixture = render();
@@ -200,6 +206,18 @@ describe('Lobby', () => {
       expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_02']);
       expect(textsOf(fixture, 'participant-name')).toEqual(['Léa', 'Tom', 'Zoé']);
       expect(readinessOf(fixture)).toBe('false');
+    });
+  });
+
+  describe('the start button', () => {
+    it('asks the hub to start the game, whose id the game state gives, when all the buzzers are connected', async () => {
+      const fixture = render();
+      connectAll();
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(start).toHaveBeenCalledExactlyOnceWith('game-1');
     });
   });
 });

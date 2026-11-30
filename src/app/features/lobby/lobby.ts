@@ -77,7 +77,12 @@ export class Lobby {
             variant: 'destructive',
         });
         if (!confirmed) return;
-        await this.games.delete(gameId);
+        try {
+            await this.games.delete(gameId);
+        } catch {
+            this.toast.add({ message: 'La partie n\'a pas pu être annulée', type: 'error', duration: TOAST_DURATION });
+            return;
+        }
         this.gameState.reset();
         this.toast.add({ message: 'Partie annulée', type: 'success', duration: TOAST_DURATION });
         void this.router.navigate(['/dashboard']);

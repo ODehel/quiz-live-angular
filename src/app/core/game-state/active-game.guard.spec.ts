@@ -32,4 +32,12 @@ describe('activeGameGuard', () => {
 
     expect(result).toBe(true);
   });
+
+  it('redirects to the dashboard when no game is known', () => {
+    TestBed.inject(GameStateService);
+
+    const result = runGuard();
+
+    expect(result).toEqual(TestBed.inject(Router).parseUrl('/dashboard'));
+  });
 });

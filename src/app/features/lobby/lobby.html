@@ -1,4 +1,4 @@
-<div data-testid="readiness" data-ready="true"></div>
+<div data-testid="readiness" [attr.data-ready]="isReady()"></div>
 <p data-testid="participant-count">{{participantCount()}}</p>
 <ul data-testid="participants">
     @for (participant of rows(); track participant.order) {

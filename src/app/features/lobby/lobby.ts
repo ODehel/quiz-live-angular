@@ -19,5 +19,6 @@ export class Lobby {
         const buzzers = this.buzzers();
         return this.participants().map((participant, index) => ({ ...participant, buzzer: buzzers[index] }));
     });
+    protected readonly isReady = computed(() => this.buzzers().length >= this.participants().length);
     protected readonly participantCount = computed(() => `${this.participants().length} participant${plural(this.participants().length)}`);
 }

@@ -60,4 +60,13 @@ describe('GameService', () => {
       expect(refusal).toMatchObject({ status: 409, error: { error: 'ACTIVE_GAME_EXISTS' } });
     });
   });
+
+  describe('start', () => {
+    it('POSTs to the start of the game, whose id is in the address', () => {
+      void service.start('game-1');
+
+      const req = httpMock.expectOne('/api/v1/games/game-1/start');
+      expect(req.request.method).toBe('POST');
+    });
+  });
 });

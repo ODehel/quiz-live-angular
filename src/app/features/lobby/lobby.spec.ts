@@ -510,6 +510,68 @@ describe('Lobby', () => {
       expect(buttonOf(fixture, 'start-game')?.disabled).toBe(false);
     });
 
+    it.each([
+      ['a network failure', new HttpErrorResponse({ status: 0 })],
+      ['a 5xx', new HttpErrorResponse({ status: 500 })],
+      ['a 404 NOT_FOUND, which no criterion covers (decision #152)', new HttpErrorResponse({ status: 404, error: { status: 404, error: 'NOT_FOUND' } })],
+    ])('keeps the game and stays in the lobby after %s (CA-22)', async (_label, failure) => {
+      const fixture = render();
+      connectAll();
+      remove.mockRejectedValue(failure);
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(TestBed.inject(GameStateService).status()).toBe('PENDING');
+      expect(TestBed.inject(GameStateService).state().gameId).toBe('game-1');
+      expect(TestBed.inject(Router).url).toBe('/');
+      expect(TestBed.inject(ToastService).notifications().map(toast => toast.message)).toEqual(['La partie n\'a pas pu être annulée']);
+    });
+
+    it('forgets nothing, says nothing and goes nowhere as long as the hub has not answered the delete', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(TestBed.inject(GameStateService).status()).toBe('PENDING');
+      expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it('opens one confirmation only, however many times it is clicked while the dialog is open', async () => {
+      const fixture = render();
+      ask.mockReturnValue(new Promise<never>(() => {}));
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+      await click(fixture, 'cancel-game');
+
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(true);
+    });
+
+    it('is disabled while the hub has not answered the start, so that the game is not deleted under it', async () => {
+      const fixture = render();
+      connectAll();
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(buttonOf(fixture, 'cancel-game')?.disabled).toBe(true);
+    });
+
+    it('does nothing when the game state knows no game id', async () => {
+      const fixture = render();
+      TestBed.inject(GameStateService).state.update(state => ({ ...state, gameId: null }));
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(ask).not.toHaveBeenCalled();
+      expect(remove).not.toHaveBeenCalled();
+    });
+
     it('keeps the game when the maître de jeu does not confirm (CA-20)', async () => {
       const fixture = render();
       ask.mockResolvedValue(false);

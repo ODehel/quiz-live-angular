@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { GameService } from '../games/game.service';
 
@@ -13,6 +14,7 @@ const plural = (count: number): string => (count > 1 ? 's' : '');
 export class Lobby {
     private readonly gameState = inject(GameStateService);
     private readonly games = inject(GameService);
+    private readonly router = inject(Router);
 
     protected readonly buzzers = this.gameState.connectedBuzzers;
     protected readonly participants = computed(() => this.gameState.state().participants);
@@ -33,5 +35,6 @@ export class Lobby {
         const gameId = this.gameState.state().gameId;
         if (gameId === null) return;
         this.gameState.applyStart(await this.games.start(gameId));
+        void this.router.navigate(['/pilot/play']);
     }
 }

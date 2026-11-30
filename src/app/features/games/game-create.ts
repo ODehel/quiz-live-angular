@@ -53,7 +53,8 @@ export class GameCreate {
         const valid = this.problems().every(problem => problem === null);
         return quizId !== null && valid ? { quizId, names: this.rows().map(row => cleanedName(row.name)) } : null;
     });
-    protected readonly canCreate = computed(() => this.request() !== null);
+    private readonly submitting = signal(false);
+    protected readonly canCreate = computed(() => this.request() !== null && !this.submitting());
     protected readonly canAdd = computed(() => this.rows().length < MAX_PARTICIPANTS);
     protected readonly canRemove = computed(() => this.rows().length > MIN_PARTICIPANTS);
 
@@ -70,6 +71,7 @@ export class GameCreate {
     protected async onCreateClick(): Promise<void> {
         const request = this.request();
         if (request === null) return;
+        this.submitting.set(true);
         try {
             this.gameState.initFromGame(await this.games.create(request.quizId, request.names));
             void this.router.navigate(['/pilot/lobby']);

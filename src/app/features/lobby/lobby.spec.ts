@@ -263,6 +263,17 @@ describe('Lobby', () => {
         .toEqual([{ message: 'Impossible de démarrer la partie', type: 'error', duration: 4000 }]);
     });
 
+    it('is enabled again after a failure, so that the maître de jeu can try again (CA-18)', async () => {
+      const fixture = render();
+      connectAll();
+      start.mockRejectedValue(new HttpErrorResponse({ status: 503 }));
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(false);
+    });
+
     it('goes to the play page once the hub has answered the start, not because of a sync (decision #130)', async () => {
       const fixture = render();
       connectAll();

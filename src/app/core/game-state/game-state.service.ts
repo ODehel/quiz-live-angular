@@ -139,6 +139,19 @@ export class GameStateService {
         }));
     }
 
+    reset(): void {
+        this.state.set({
+            phase: 'setup',
+            gameId: null,
+            status: null,
+            questionIndex: null,
+            quizId: null,
+            participants: [],
+            startedAt: null,
+            timeLimit: null,
+        });
+    }
+
     transitionTo(phase: Phase): void {
         this.state.update(state => ({ ...state, phase }));
     }

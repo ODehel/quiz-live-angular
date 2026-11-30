@@ -120,6 +120,13 @@ describe('GameCreate', () => {
     const buttonOf = (fixture: ComponentFixture<GameCreate>, testId: string, index = 0) =>
       element(fixture).querySelectorAll<HTMLButtonElement>(`[data-testid="${testId}"]`)[index];
 
+    const typeIn = async (fixture: ComponentFixture<GameCreate>, index: number, text: string) => {
+      const input = inputsOf(fixture)[index];
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+
     it('starts with one empty field', async () => {
       const fixture = render();
 
@@ -142,6 +149,21 @@ describe('GameCreate', () => {
       await click(fixture, 'add-participant');
 
       expect(inputsOf(fixture).map(input => input.value)).toEqual(['', '']);
+      expect(textOf(fixture, 'participant-count')).toBe('2 / 10');
+    });
+
+    it('removes the field whose "×" is clicked, keeps what was typed in the others, and counts again', async () => {
+      const fixture = render();
+      await click(fixture, 'add-participant');
+      await click(fixture, 'add-participant');
+      await typeIn(fixture, 0, 'Léa');
+      await typeIn(fixture, 1, 'Tom');
+      await typeIn(fixture, 2, 'Zoé');
+      expect(element(fixture).querySelectorAll('[data-testid="remove-participant"]')).toHaveLength(3);
+
+      await click(fixture, 'remove-participant', 0);
+
+      expect(inputsOf(fixture).map(input => input.value)).toEqual(['Tom', 'Zoé']);
       expect(textOf(fixture, 'participant-count')).toBe('2 / 10');
     });
 

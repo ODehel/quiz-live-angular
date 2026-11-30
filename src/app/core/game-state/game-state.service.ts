@@ -30,6 +30,12 @@ export interface GameState {
     timeLimit: number | null;
 }
 
+export interface CreatedGame {
+    id: string;
+    quizId: string;
+    participants: { order: number; name: string }[];
+}
+
 export type Phase = 'setup' | 'lobby' | 'playing' | 'results' | 'error';
 
 export interface HubChannel {
@@ -118,6 +124,10 @@ export class GameStateService {
 
     requestSync(): void {
         this.hub.send({ type: 'request_game_state' });
+    }
+
+    initFromGame(game: CreatedGame): void {
+        this.state.update(state => ({ ...state, gameId: game.id, quizId: game.quizId, status: 'PENDING' }));
     }
 
     transitionTo(phase: Phase): void {

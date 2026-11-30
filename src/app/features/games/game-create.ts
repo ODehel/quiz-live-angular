@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
+import { MAX_PARTICIPANTS } from './participant-names';
 
 @Component({
     selector: 'app-game-create',
@@ -10,10 +11,16 @@ import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 })
 export class GameCreate {
     protected readonly quizzes = signal<QuizSummary[] | null>(null);
+    protected readonly participants = signal<string[]>(['']);
+    protected readonly maxParticipants = MAX_PARTICIPANTS;
 
     constructor() {
         inject(QuizService).list()
             .pipe(takeUntilDestroyed())
             .subscribe(quizzes => this.quizzes.set(quizzes));
+    }
+
+    protected onAddClick(): void {
+        this.participants.update(names => [...names, '']);
     }
 }

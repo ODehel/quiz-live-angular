@@ -8,5 +8,8 @@
 @if (quizzes()?.length === 0) {
     <p data-testid="no-quiz">Aucun quiz disponible</p>
 }
-<input data-testid="participant-input" aria-label="Nom du participant 1" />
-<span data-testid="participant-count">1 / 10</span>
+<span data-testid="participant-count">{{participants().length}} / {{maxParticipants}}</span>
+@for (name of participants(); track $index) {
+    <input data-testid="participant-input" [attr.aria-label]="'Nom du participant ' + ($index + 1)" [value]="name" />
+}
+<button type="button" data-testid="add-participant" (click)="onAddClick()">+ Ajouter</button>

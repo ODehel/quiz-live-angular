@@ -1,3 +1,4 @@
+export const MAX_PARTICIPANTS = 10;
 const MAX_NAME_LENGTH = 50;
 
 export type ParticipantNameProblem = 'EMPTY' | 'TOO_LONG' | 'DUPLICATE';

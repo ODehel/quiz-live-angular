@@ -85,16 +85,20 @@ export class GameCreate {
     private onCreateFailed(error: unknown): void {
         switch (hubCodeOf(error)) {
             case 'ACTIVE_GAME_EXISTS':
-                this.toast.add({ message: 'Une partie est déjà en cours', type: 'error', duration: TOAST_DURATION });
+                this.showError('Une partie est déjà en cours');
                 break;
             case 'QUIZ_NOT_FOUND':
-                this.toast.add({ message: 'Le quiz sélectionné n\'existe plus', type: 'error', duration: TOAST_DURATION });
+                this.showError('Le quiz sélectionné n\'existe plus');
                 this.selectedQuizId.set(null);
                 this.loadQuizzes();
                 break;
             default:
-                this.toast.add({ message: 'La partie n\'a pas pu être créée', type: 'error', duration: TOAST_DURATION });
+                this.showError('La partie n\'a pas pu être créée');
         }
+    }
+
+    private showError(message: string): void {
+        this.toast.add({ message, type: 'error', duration: TOAST_DURATION });
     }
 
     protected onQuizChange(event: Event): void {

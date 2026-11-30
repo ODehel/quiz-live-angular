@@ -64,5 +64,13 @@ describe('Lobby', () => {
 
       expect(textsOf(fixture, 'participant-count')).toEqual(['3 participants']);
     });
+
+    it('says "1 participant" in the singular, as a game may have a single one', async () => {
+      const fixture = render(['Léa']);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'participant-count')).toEqual(['1 participant']);
+    });
   });
 });

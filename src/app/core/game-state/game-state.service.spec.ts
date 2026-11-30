@@ -543,6 +543,16 @@ describe('GameStateService', () => {
 
             expect(service.state()).toMatchObject({ gameId: 'game-9', quizId: 'quiz-9', status: 'OPEN' });
         });
+        it('should keep the buzzer that the hub gave to each participant, with its name and its score', () => {
+            service.initFromGame(createdGame);
+
+            service.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
+
+            expect(service.state().participants).toEqual([
+                { order: 1, name: 'Léa', cumulative_score: 0, buzzer_username: 'quiz_buzzer_01' },
+                { order: 2, name: 'Tom', cumulative_score: 0, buzzer_username: 'quiz_buzzer_02' },
+            ]);
+        });
     });
     describe('reset', () => {
         const createdGame = { id: 'game-9', quizId: 'quiz-9', participants: [{ order: 1, name: 'Léa' }] };

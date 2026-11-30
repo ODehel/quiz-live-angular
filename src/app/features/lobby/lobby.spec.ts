@@ -456,6 +456,16 @@ describe('Lobby', () => {
         .toEqual([{ message: 'Partie annulée', type: 'success', duration: 4000 }]);
     });
 
+    it('goes back to the dashboard, not to the list of the games, which does not exist (decision #146)', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
     it('keeps the game when the maître de jeu does not confirm (CA-20)', async () => {
       const fixture = render();
       ask.mockResolvedValue(false);

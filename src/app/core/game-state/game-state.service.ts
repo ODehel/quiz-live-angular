@@ -178,6 +178,7 @@ export class GameStateService {
             playerAnswers: [],
             allAnswered: false,
             timerEnded: false,
+            lastSummaryMcq: null,
         }));
     }
 

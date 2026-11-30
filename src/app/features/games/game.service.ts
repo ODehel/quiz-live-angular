@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom, map } from 'rxjs';
-import { CreatedGame } from '../../core/game-state/game-state.service';
+import { CreatedGame, StartedGame } from '../../core/game-state/game-state.service';
 
 interface CreatedGameResponse {
     id: string;
@@ -19,5 +19,9 @@ export class GameService {
                 .post<CreatedGameResponse>('/api/v1/games', { quiz_id: quizId, participants })
                 .pipe(map(({ id, quiz_id, participants }) => ({ id, quizId: quiz_id, participants }))),
         );
+    }
+
+    start(id: string): Promise<StartedGame> {
+        return firstValueFrom(this.http.post<StartedGame>(`/api/v1/games/${id}/start`, {}));
     }
 }

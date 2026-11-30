@@ -55,4 +55,14 @@ describe('Lobby', () => {
       expect(textsOf(fixture, 'participant-name')).toEqual(['Léa', 'Tom', 'Zoé']);
     });
   });
+
+  describe('the header', () => {
+    it('says how many participants the game expects', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'participant-count')).toEqual(['3 participants']);
+    });
+  });
 });

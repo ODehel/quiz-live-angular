@@ -121,6 +121,11 @@ export class GameStateService {
     readonly canCorrect = computed(() => this.status() === 'QUESTION_OPEN' && (this.state().allAnswered || this.state().timerEnded));
     private readonly buzzers = signal<string[]>([]);
     readonly connectedBuzzers = this.buzzers.asReadonly();
+    readonly answeredCount = computed(() => this.state().playerAnswers.length);
+    // Les joueurs que le hub attend : un buzzer assigné au démarrage et connecté maintenant (décision #140).
+    readonly expectedAnswerCount = computed(
+        () => this.state().participants.filter(({ buzzer_username }) => buzzer_username != null && this.buzzers().includes(buzzer_username)).length,
+    );
     private readonly known = signal(false);
     readonly buzzersKnown = this.known.asReadonly();
 

@@ -12,7 +12,12 @@ const plural = (count: number): string => (count > 1 ? 's' : '');
 export class Lobby {
     private readonly gameState = inject(GameStateService);
 
-    protected readonly participants = computed(() => this.gameState.state().participants);
     protected readonly buzzers = this.gameState.connectedBuzzers;
+    protected readonly participants = computed(() => this.gameState.state().participants);
+    // Le N-ième participant est associé au N-ième buzzer connecté : affichage informatif, le hub fige l'association au démarrage (CA-9).
+    protected readonly rows = computed(() => {
+        const buzzers = this.buzzers();
+        return this.participants().map((participant, index) => ({ ...participant, buzzer: buzzers[index] }));
+    });
     protected readonly participantCount = computed(() => `${this.participants().length} participant${plural(this.participants().length)}`);
 }

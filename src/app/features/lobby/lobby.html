@@ -1,9 +1,10 @@
 <p data-testid="participant-count">{{participantCount()}}</p>
 <ul data-testid="participants">
-    @for (participant of participants(); track participant.order) {
+    @for (participant of rows(); track participant.order) {
         <li data-testid="participant-row">
             <span data-testid="participant-order">{{participant.order}}</span>
             <span data-testid="participant-name">{{participant.name}}</span>
+            <span data-testid="participant-buzzer">{{participant.buzzer}}</span>
         </li>
     }
 </ul>

@@ -43,17 +43,19 @@ export interface HubChannel {
     send(message: OutboundMessage): void;
 }
 
+const INITIAL_STATE: GameState = {
+    phase: 'setup',
+    gameId: null,
+    status: null,
+    questionIndex: null,
+    quizId: null,
+    participants: [],
+    startedAt: null,
+    timeLimit: null,
+};
+
 export class GameStateService {
-    readonly state = signal<GameState>({
-        phase: 'setup',
-        gameId: null,
-        status: null,
-        questionIndex: null,
-        quizId: null,
-        participants: [],
-        startedAt: null,
-        timeLimit: null,
-    });
+    readonly state = signal<GameState>(INITIAL_STATE);
     readonly status = computed(() => this.state().status);
     readonly isActive = computed(() => {
         switch (this.status()) {
@@ -140,16 +142,7 @@ export class GameStateService {
     }
 
     reset(): void {
-        this.state.set({
-            phase: 'setup',
-            gameId: null,
-            status: null,
-            questionIndex: null,
-            quizId: null,
-            participants: [],
-            startedAt: null,
-            timeLimit: null,
-        });
+        this.state.set(INITIAL_STATE);
     }
 
     transitionTo(phase: Phase): void {

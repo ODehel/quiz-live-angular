@@ -17,6 +17,7 @@ interface ParticipantState {
     order: number;
     name: string;
     cumulative_score: number;
+    buzzer_username?: string | null;
 }
 
 export interface GameState {
@@ -34,6 +35,10 @@ export interface CreatedGame {
     id: string;
     quizId: string;
     participants: { order: number; name: string }[];
+}
+
+export interface StartedGame {
+    participants: { order: number; buzzer_username: string | null }[];
 }
 
 export type Phase = 'setup' | 'lobby' | 'playing' | 'results' | 'error';
@@ -139,6 +144,10 @@ export class GameStateService {
             startedAt: null,
             timeLimit: null,
         }));
+    }
+
+    applyStart(_game: StartedGame): void {
+        this.state.update(state => ({ ...state, status: 'OPEN' }));
     }
 
     reset(): void {

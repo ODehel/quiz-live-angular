@@ -14,17 +14,17 @@ Le maître de jeu, depuis Angular : choisit un quiz existant, crée une partie a
 - **Angular** : `GameStateService` (`core/game-state/game-state.service.ts`) porte `state`, `status`, `isActive`, `isPiloting`, `connectedBuzzers`, `buzzersKnown`, `requestSync`. Il n'a ni `initFromGame()`, ni `reset()`, ni traitement des messages de question ni des messages `error` ; `OutboundMessage` ne contient que `request_game_state`. `noActiveGameGuard` existe, `activeGameGuard` non. Aucun `GameService`, `QuizService`, `StatusBadge`, `Paginator`. `app.routes.ts` n'a aucune route `games/*` ni `pilot/*`. `ConfirmationService` et `ToastService` existent.
 - **Hub** : `POST /games`, `GET /games/:id`, `POST /games/:id/start`, `GET /quizzes` et `GET /quizzes/:id`, `GET /questions/:id` ; messages de pilotage jusqu'à `game_completed`. `GET /games` répond `405`, `DELETE /games/:id` n'existe pas, aucun `game_state_sync` complet n'est émis, `connected_buzzers` part en objets `{ username }`.
 
-## 1. Tableau par US (provisoire jusqu'à la relecture d'Olivier)
+## 1. Tableau par US
 
-Les CA marqués ‡ sont un choix de rédaction de l'agent (lecture stricte du jalon), non tranché par Olivier : points à challenger de la PR.
+Les six CA repoussés par lecture stricte du jalon (006 CA-14 et CA-16, 007 CA-2, CA-4 et CA-12, 010 CA-29) sont validés par Olivier le 2026-11-30 (décision #148).
 
 | US | CA nécessaires | CA repoussés | Raison | Condition de réouverture |
 |---|---|---|---|---|
-| **006** création | 13, 15, 17 (réécrit), 18 à 25, 26 (réécrit), 27, 28 | 1 à 9 (liste), 10 à 12 (en-tête de la liste), 14 ‡, 16 ‡ | `GET /games` répond `405`. L'équivalent de 10 à 12 existe déjà sur le dashboard (décision #98). 14 : une création pendant une partie active est refusée par le hub (`409`, CA-26). 16 : l'aperçu n'est pas requis pour jouer. | Hub : `GET /games` livré. 14 et 16 : à la demande d'Olivier. |
-| **007** lobby | 1, 3, 5 à 11, 13 à 15, 18 à 20, 22 ; 16, 17 et 21 réécrits ; 23 en partie | 2 ‡, 4 ‡, 12 ‡, 24 | 24 : le hub n'émet aucun `game_state_sync` à l'ouverture. 2 : la navigation vers `/pilot/play` est faite par la réponse de `/start` et par les guards. 4 et 12 : affichage seul. | 24 : hub émet un sync complet (US-019 CA-11). 2, 4, 12 : à la demande d'Olivier ; 4 se rouvre avec `QuizService` de la tranche 3. |
+| **006** création | 13, 15, 17 (réécrit), 18 à 25, 26 (réécrit), 27, 28 | 1 à 9 (liste), 10 à 12 (en-tête de la liste), 14, 16 | `GET /games` répond `405`. L'équivalent de 10 à 12 existe déjà sur le dashboard (décision #98). 14 : une création pendant une partie active est refusée par le hub (`409`, CA-26). 16 : l'aperçu n'est pas requis pour jouer. | Hub : `GET /games` livré. 14 et 16 (validés par Olivier) : à la demande d'Olivier. |
+| **007** lobby | 1, 3, 5 à 11, 13 à 15, 18 à 20, 22 ; 16, 17 et 21 réécrits ; 23 en partie | 2, 4, 12, 24 | 24 : le hub n'émet aucun `game_state_sync` à l'ouverture. 2 : la navigation vers `/pilot/play` est faite par la réponse de `/start` et par les guards. 4 et 12 : affichage seul. | 24 : hub émet un sync complet (US-019 CA-11). 2, 4, 12 (validés par Olivier) : à sa demande ; 4 se rouvre avec `QuizService` de la tranche 3. |
 | **008** pilotage | 1, 2, 4 (`PlayerList` seul), 5, 8 à 10, 11 (réécrit), 12 à 20, 21 (réécrit), 22 (réécrit), 6 (réécrit), 23 à 30, 32 à 34, 41 (part `/pilot/results`), 42 (réécrit), 44 (réécrit), 47 | 3, 4 (part `SoundPanel`), 7, 31, 35 à 40, 41 (part historique), 43, 45, 46, 48 à 50 | Classement à la demande, sons, `IN_ERROR`, résultats REST et reprise : hors jalon. 31 : le hub n'émet jamais `timer_end` en `QUESTION_BUZZED`. 45 et 46 : le détail par question est en dette (décision #136). | Voir `DEBTS.md`. |
 | **001** init | 20 et 27 à 33 déjà livrés ; 30 attend le fix hub | 17 à 19 | `GET /games` répond `405` ; la reprise après rechargement est hors jalon. | Hub : `GET /games` livré. |
-| **010** robustesse | 27 (`activeGameGuard`) ; 28 déjà livré | 14 à 26, 29 ‡, 31 à 33 | Sync complet inobservable ; `IN_ERROR` inatteignable ; recalcul du chrono inutile (décision #141). Les scénarios mockés 31 à 33 relèvent de la méthode TDD, pas d'une tranche. | Voir `DEBTS.md`. |
+| **010** robustesse | 27 (`activeGameGuard`) ; 28 déjà livré | 14 à 26, 29 (validé par Olivier), 31 à 33 | Sync complet inobservable ; `IN_ERROR` inatteignable ; recalcul du chrono inutile (décision #141). Les scénarios mockés 31 à 33 relèvent de la méthode TDD, pas d'une tranche. | Voir `DEBTS.md`. |
 
 ## 2. Réécritures nécessaires (le jalon les écrit, les US restent intactes)
 
@@ -36,7 +36,7 @@ Les CA marqués ‡ sont un choix de rédaction de l'agent (lecture stricte du j
 | 006 CA-27 et 28 | `400`, `422` et `404 NOT_FOUND` ne sont couverts par aucun CA : comportement non spécifié (voir section 4). |
 | 007 CA-16 et 17 (et 24) | La réponse `200` de `POST /start` pose `OPEN` localement et range le `buzzer_username` de chaque participant ; la navigation vers `/pilot/play` suit cette réponse, pas un `game_state_sync` (décision #130). |
 | 007 CA-14 et 15 | Si les buzzers connectés sont moins nombreux que les participants, un `ConfirmDialog` demande confirmation avant l'appel (décision #143). Sinon le démarrage est immédiat. |
-| 007 CA-21 | Après `204`, `reset()`, toast « Partie annulée », puis navigation vers `/games` : route absente (liste repoussée), NG04002 comme #99. Destination à challenger. |
+| 007 CA-21 | Après `204`, `reset()`, toast « Partie annulée », puis retour au dashboard, même destination que l'abandon (décision #146). `/games` n'est pas visé : la liste est repoussée. |
 | 007 périmètre | « Annulation depuis l'écran de pilotage » (exclu) est levé : un bouton « Abandonner la partie » existe dans `/pilot/play` (décision #137). |
 | 008 CA-5 et 21 | Au clic sur `trigger_next_question`, passage local à `OPEN` ; retour à `QUESTION_CLOSED` si `error INVALID_STATE` revient (décision #135). |
 | 008 CA-6 et 22 (et 010 CA-18) | La fin vient de `game_completed { ranking }` : `COMPLETED` est posé localement, navigation vers `/pilot/results` (décision #136). |
@@ -51,7 +51,7 @@ Les CA marqués ‡ sont un choix de rédaction de l'agent (lecture stricte du j
 
 ## 3. Décisions du jalon
 
-Détail, variantes écartées et contreparties : `docs/decisions/DECISIONS.md`. Les décisions #130 à #133 sont celles d'Olivier du 2026-11-29, #134 à #144 du 2026-11-30 (toutes sur la recommandation de l'agent), #145 reporte des constats d'office.
+Détail, variantes écartées et contreparties : `docs/decisions/DECISIONS.md`. Les décisions #130 à #133 sont celles d'Olivier du 2026-11-29, #134 à #144 et #146 à #148 du 2026-11-30 (toutes sur la recommandation de l'agent), #145 reporte des constats d'office.
 
 | # | Décision |
 |---|---|
@@ -62,7 +62,7 @@ Détail, variantes écartées et contreparties : `docs/decisions/DECISIONS.md`. 
 | #134 | Périmètre « strict » : création, lobby, pilotage MCQ et SPEED, classement final par `game_completed` |
 | #135 | Passage local à `OPEN` à l'envoi de `trigger_next_question` (hub sans accusé) |
 | #136 | Écran final : podium et classement de `game_completed` ; détail par question en dette |
-| #137 | « Abandonner la partie » dans `/pilot/play` (`ConfirmDialog`, `DELETE`, `reset()`, retour au dashboard) |
+| #137 | « Abandonner la partie » dans `/pilot/play` (`ConfirmDialog`, `DELETE`, `reset()`, retour au dashboard), livré juste après le MCQ (#147) |
 | #138 | Réponse attendue d'une SPEED affichée au maître, chargée en arrière-plan |
 | #139 | Tout `error` du hub : toast adapté et bouton cliqué réactivé |
 | #140 | `allAnswered` par le seul `all_answered` ; total = participants assignés et connectés |
@@ -71,6 +71,9 @@ Détail, variantes écartées et contreparties : `docs/decisions/DECISIONS.md`. 
 | #143 | `ConfirmDialog` au démarrage seulement si buzzers connectés < participants |
 | #144 | Podium : participants de rang ≤ 3, médaille selon `rank` |
 | #145 | Constats du hub reportés d'office (section 4) |
+| #146 | Annulation du lobby : retour au dashboard avec le toast « Partie annulée » |
+| #147 | Ordre des tranches : « abandon » juste après le MCQ, avant le SPEED |
+| #148 | Les six CA repoussés par lecture stricte sont validés |
 
 ## 4. Constats du hub inscrits tels quels (décision #145)
 
@@ -94,20 +97,20 @@ Une ligne par tranche, une PR chacune. Titres indicatifs. « Smoke » : `oui` = 
 
 | # | Titre de commit | Type | CA visés | Smoke | Dépend de |
 |---|---|---|---|---|---|
-| 0 | `docs(specs): frame the first real game on the Angular side` | docs | ce document, #130 à #145 | non | (cette PR) |
+| 0 | `docs(specs): frame the first real game on the Angular side` | docs | ce document, #130 à #148 | non | (cette PR) |
 | H1 | hub : corriger `connected_buzzers` (usernames) | fix (hub) | US-ANG-001 CA-30 | oui | 0 |
 | H2 | hub : `DELETE /games/:id` | feat (hub) | US-010 CA-47 à 51 | oui | 0 |
 | 1 | `feat(games): create a game for a chosen quiz and its participants` | feat | 006 CA-13, 15, 17 à 28 ; `GameService`, `QuizService` (liste), `initFromGame()`, route `/games/new` | oui | H2 |
 | 2 | `feat(lobby): see the connected buzzers and start the game` | feat | 007 CA-1, 3, 5 à 11, 13 à 23 réécrits ; `activeGameGuard`, routes `/pilot/*` (lobby), `reset()` | oui | 1, H1, H2 |
 | 3 | `feat(pilot): play an MCQ question from its title to its correction` | feat | 008 CA-1, 2, 4, 5, 8 à 21 ; messages `error`, `QuizService.getById` | oui | 2 |
-| 4 | `feat(pilot): play a SPEED question from the buzz to the decision` | feat | 008 CA-23 à 30, 32 à 34 ; réponse attendue (#138) | oui | 3 |
-| 5 | `feat(pilot): show the final ranking when the game completes` | feat | 008 CA-6, 22, 41, 42, 44, 47 réécrits | oui | 4 |
-| 6 | `feat(pilot): abandon a game in progress` | feat | #137 | oui | 3, H2 |
+| 4 | `feat(pilot): abandon a game in progress` | feat | #137, retour au dashboard (#146) | oui | 3, H2 |
+| 5 | `feat(pilot): play a SPEED question from the buzz to the decision` | feat | 008 CA-23 à 30, 32 à 34 ; réponse attendue (#138) | oui | 3 |
+| 6 | `feat(pilot): show the final ranking when the game completes` | feat | 008 CA-6, 22, 41, 42, 44, 47 réécrits | oui | 5 |
 | 7 | `test(pilot): play a whole game on the real hub` | test | parcours complet jusqu'à `game_completed` | oui | 1 à 6 |
 
 Remarques :
 - La tranche 1 navigue vers `/pilot/lobby`, absente jusqu'à la tranche 2 : NG04002 d'ici là (précédent #99), consigné en dette.
-- Entre les tranches 3 et 6, une partie bloquée en jeu n'a pas encore de sortie par l'interface : à challenger (la tranche 6 peut précéder la 4).
+- « Abandonner la partie » (tranche 4) suit le MCQ (#147). Le SPEED (tranche 5) dépend du MCQ seul, pas de l'abandon : c'est le plus simple, les deux tranches ne partagent aucun code. Entre le démarrage (tranche 2) et l'abandon (tranche 4), une partie bloquée n'a pas de sortie par l'interface.
 - Le hub fait suivre H2 d'une note : le chrono et la mémoire du pilote ne sont pas rattachés à la partie (`ws-route.ts:45`) ; un `timer_end` tardif peut survivre à la suppression.
 - Les CA de couverture ne se livrent pas par tranche : la couverture relève de la méthode TDD.
 - Aucun CA n'est supprimé ni renuméroté : les CA repoussés sont inscrits dans `DEBTS.md` avec leur condition de réouverture.

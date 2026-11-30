@@ -42,6 +42,9 @@ describe('GameCreate', () => {
   const optionsOf = (fixture: ComponentFixture<GameCreate>) =>
     Array.from(element(fixture).querySelectorAll<HTMLOptionElement>('[data-testid="quiz-select"] option'));
 
+  const createButton = (fixture: ComponentFixture<GameCreate>) =>
+    element(fixture).querySelector<HTMLButtonElement>('[data-testid="create-game"]');
+
   describe('the quiz select', () => {
     it('asks the hub for the quizzes once, and offers the name of each after the placeholder', async () => {
       const fixture = render();
@@ -241,6 +244,17 @@ describe('GameCreate', () => {
       expect(inputsOf(fixture)).toHaveLength(10);
       expect(textOf(fixture, 'participant-count')).toBe('10 / 10');
       expect(buttonOf(fixture, 'add-participant').disabled).toBe(true);
+    });
+  });
+
+  describe('the "Créer la partie" button', () => {
+    it('is disabled when nothing has been chosen or typed yet', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(createButton(fixture)?.textContent?.trim()).toBe('Créer la partie');
+      expect(createButton(fixture)?.disabled).toBe(true);
     });
   });
 });

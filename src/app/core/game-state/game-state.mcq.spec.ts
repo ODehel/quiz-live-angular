@@ -27,6 +27,20 @@ describe('GameStateService, MCQ question', () => {
         });
     });
 
+    describe('question_title after another question', () => {
+        it('forgets what the previous question left: choices, answers, and the two flags', () => {
+            receive(questionTitle());
+            receive(questionChoices());
+            receive(playerAnswered());
+            receive({ type: 'all_answered' });
+            receive({ type: 'timer_end' });
+
+            receive(questionTitle({ question_index: 1 }));
+
+            expect(service.state()).toMatchObject({ choices: [], playerAnswers: [], allAnswered: false, timerEnded: false });
+        });
+    });
+
     describe('question_choices', () => {
         it('opens the question with its four choices', () => {
             receive(questionTitle());

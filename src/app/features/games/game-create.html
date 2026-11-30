@@ -1,5 +1,5 @@
 <label for="quiz-select">Quiz</label>
-<select id="quiz-select" data-testid="quiz-select">
+<select id="quiz-select" data-testid="quiz-select" (change)="onQuizChange($event)">
     <option value="" disabled selected>— Sélectionner un quiz —</option>
     @for (quiz of quizzes(); track quiz.id) {
         <option [value]="quiz.id">{{quiz.name}}</option>
@@ -19,4 +19,4 @@
   </div>
 }
 <button type="button" data-testid="add-participant" [disabled]="!canAdd()" (click)="onAddClick()">+ Ajouter</button>
-<button type="button" data-testid="create-game" disabled>Créer la partie</button>
+<button type="button" data-testid="create-game" [disabled]="!canCreate()">Créer la partie</button>

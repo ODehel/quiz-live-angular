@@ -22,12 +22,14 @@ interface ParticipantRow {
 })
 export class GameCreate {
     protected readonly quizzes = signal<QuizSummary[] | null>(null);
+    protected readonly selectedQuizId = signal<string | null>(null);
     protected readonly rows = signal<ParticipantRow[]>([{ name: '', touched: false }]);
     protected readonly maxParticipants = MAX_PARTICIPANTS;
     // Un champ n'affiche son problème qu'une fois saisi : une ligne vide neuve ou intacte reste sans message.
     protected readonly messages = computed(() =>
         participantNameProblems(this.rows().map(row => row.name))
             .map((problem, index) => (problem !== null && this.rows()[index].touched ? PROBLEM_MESSAGES[problem] : null)));
+    protected readonly canCreate = computed(() => this.selectedQuizId() !== null);
     protected readonly canAdd = computed(() => this.rows().length < MAX_PARTICIPANTS);
     protected readonly canRemove = computed(() => this.rows().length > MIN_PARTICIPANTS);
 
@@ -35,6 +37,10 @@ export class GameCreate {
         inject(QuizService).list()
             .pipe(takeUntilDestroyed())
             .subscribe(quizzes => this.quizzes.set(quizzes));
+    }
+
+    protected onQuizChange(event: Event): void {
+        this.selectedQuizId.set((event.target as HTMLSelectElement).value);
     }
 
     protected onAddClick(): void {

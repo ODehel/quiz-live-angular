@@ -145,7 +145,7 @@ export class GameStateService {
         ['player_answered', data => this.when(data, isPlayerAnswer, message => this.recordAnswer(message))],
         ['all_answered', () => this.state.update(state => ({ ...state, allAnswered: true }))],
         ['timer_end', () => this.state.update(state => ({ ...state, timerEnded: true }))],
-        ['question_result_summary', data => this.closeQuestion(JSON.parse(data))],
+        ['question_result_summary', data => this.when(data, isMcqCorrection, message => this.closeQuestion(message))],
         ['error', data => this.when(data, isHubError, message => this.onHubError(message))],
     ]);
 
@@ -384,8 +384,37 @@ function isPlayerAnswer(message: unknown): message is PlayerAnswer {
     );
 }
 
+function isMcqCorrection(message: unknown): message is McqSummary & { ranking: RankingEntry[] } {
+    return (
+        isRecord(message) &&
+        (typeof message['correct_answer'] === 'string' || message['correct_answer'] === null) &&
+        isListOf(message['results'], isMcqResult) &&
+        isListOf(message['ranking'], isRankingEntry)
+    );
+}
+
+function isMcqResult(value: unknown): value is McqResult {
+    return (
+        hasFieldsOf(value, { participant_order: 'number', participant_name: 'string', time_ms: 'number', correct: 'boolean', points_earned: 'number', cumulative_score: 'number' }) &&
+        (typeof value['answer'] === 'string' || value['answer'] === null)
+    );
+}
+
+function isRankingEntry(value: unknown): value is RankingEntry {
+    return hasFieldsOf(value, { rank: 'number', participant_name: 'string', cumulative_score: 'number', total_time_ms: 'number' });
+}
+
+function isListOf<Item>(value: unknown, isItem: (item: unknown) => item is Item): value is Item[] {
+    return Array.isArray(value) && value.every(isItem);
+}
+
 function isHubError(message: unknown): message is { code: string } {
     return isRecord(message) && typeof message['code'] === 'string';
+}
+
+// Un objet dont chacun des champs nommés a le type donné ; les autres champs ne sont pas regardés.
+function hasFieldsOf(value: unknown, fields: Record<string, 'string' | 'number' | 'boolean'>): value is Record<string, unknown> {
+    return isRecord(value) && Object.entries(fields).every(([name, type]) => typeof value[name] === type);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

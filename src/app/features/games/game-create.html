@@ -17,6 +17,8 @@
         <p data-testid="participant-error">Le nom est obligatoire</p>
     } @else if (shownProblems()[$index] === 'TOO_LONG') {
         <p data-testid="participant-error">50 caractères maximum</p>
+    } @else if (shownProblems()[$index] === 'DUPLICATE') {
+        <p data-testid="participant-error">Ce nom est déjà utilisé</p>
     }
   </div>
 }

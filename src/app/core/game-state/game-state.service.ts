@@ -94,6 +94,7 @@ export class GameStateService {
         }
     });
     readonly isPiloting = computed(() => this.isActive() || this.status() === 'PENDING');
+    readonly canCorrect = computed(() => this.status() === 'QUESTION_OPEN' && (this.state().allAnswered || this.state().timerEnded));
     private readonly buzzers = signal<string[]>([]);
     readonly connectedBuzzers = this.buzzers.asReadonly();
     private readonly known = signal(false);

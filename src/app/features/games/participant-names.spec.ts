@@ -16,6 +16,10 @@ describe('participantNameProblems', () => {
     expect(participantNameProblems(['a'.repeat(51)])).toEqual(['TOO_LONG']);
   });
 
+  it('counts the characters once the spaces around the name are removed (decision #150)', () => {
+    expect(participantNameProblems([`  ${'a'.repeat(50)}  `, `  ${'a'.repeat(51)}  `])).toEqual([null, 'TOO_LONG']);
+  });
+
   it('flags nothing on a name that is filled in', () => {
     expect(participantNameProblems(['Léa'])).toEqual([null]);
   });

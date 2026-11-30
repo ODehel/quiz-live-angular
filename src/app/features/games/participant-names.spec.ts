@@ -24,6 +24,16 @@ describe('participantNameProblems', () => {
     expect(participantNameProblems(['Léa', 'Tom', 'léA'])).toEqual([null, null, 'DUPLICATE']);
   });
 
+  it('compares the names without the spaces around them, so that "Léa" and "Léa  " are one name (decision #150)', () => {
+    expect(participantNameProblems(['Léa', ' Léa  '])).toEqual([null, 'DUPLICATE']);
+  });
+
+  it('never calls an empty name or a name that is too long a DUPLICATE: one message per field, the first rule wins', () => {
+    const tooLong = 'a'.repeat(51);
+
+    expect(participantNameProblems(['', ' ', tooLong, tooLong])).toEqual(['EMPTY', 'EMPTY', 'TOO_LONG', 'TOO_LONG']);
+  });
+
   it('flags nothing on a name that is filled in', () => {
     expect(participantNameProblems(['Léa'])).toEqual([null]);
   });

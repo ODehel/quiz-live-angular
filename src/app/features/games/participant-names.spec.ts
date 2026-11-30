@@ -5,6 +5,13 @@ describe('participantNameProblems', () => {
     expect(participantNameProblems([''])).toEqual(['EMPTY']);
   });
 
+  it.each([['two spaces', '  '], ['a tab and a space', '\t '], ['a non-breaking space', '\u00a0']])(
+    'flags a name made of %s as EMPTY, the hub accepting it but the screen not (decision #150)',
+    (_label, name) => {
+      expect(participantNameProblems([name])).toEqual(['EMPTY']);
+    },
+  );
+
   it('flags nothing on a name that is filled in', () => {
     expect(participantNameProblems(['Léa'])).toEqual([null]);
   });

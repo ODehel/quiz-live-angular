@@ -129,5 +129,14 @@ describe('Lobby', () => {
 
       expect(readinessOf(fixture)).toBe('true');
     });
+
+    it('is not ready when one buzzer is missing', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+
+      await fixture.whenStable();
+
+      expect(readinessOf(fixture)).toBe('false');
+    });
   });
 });

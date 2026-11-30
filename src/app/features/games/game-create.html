@@ -1,0 +1,7 @@
+<label for="quiz-select">Quiz</label>
+<select id="quiz-select" data-testid="quiz-select">
+    <option value="">— Sélectionner un quiz —</option>
+    @for (quiz of quizzes(); track quiz.id) {
+        <option [value]="quiz.id">{{quiz.name}}</option>
+    }
+</select>

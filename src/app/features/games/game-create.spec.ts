@@ -180,6 +180,20 @@ describe('GameCreate', () => {
       expect(buttonOf(fixture, 'remove-participant').disabled).toBe(true);
     });
 
+    const errorsOf = (fixture: ComponentFixture<GameCreate>) =>
+      Array.from(element(fixture).querySelectorAll('[data-testid="participant-row"]'))
+        .map(row => row.querySelector('[data-testid="participant-error"]')?.textContent?.trim() ?? null);
+
+    it('tells under a field that its name is required once the name has been cleared', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await typeIn(fixture, 0, 'Léa');
+
+      await typeIn(fixture, 0, '');
+
+      expect(errorsOf(fixture)).toEqual(['Le nom est obligatoire']);
+    });
+
     it('lets "+ Ajouter" add up to the tenth field, then disables it', async () => {
       const fixture = render();
       for (let added = 1; added < 9; added++) await click(fixture, 'add-participant');

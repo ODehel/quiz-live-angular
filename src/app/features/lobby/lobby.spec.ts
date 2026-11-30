@@ -445,6 +445,17 @@ describe('Lobby', () => {
       expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: null, status: null, participants: [] });
     });
 
+    it('tells the maître de jeu that the game is cancelled (CA-21)', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(TestBed.inject(ToastService).notifications())
+        .toEqual([{ message: 'Partie annulée', type: 'success', duration: 4000 }]);
+    });
+
     it('keeps the game when the maître de jeu does not confirm (CA-20)', async () => {
       const fixture = render();
       ask.mockResolvedValue(false);

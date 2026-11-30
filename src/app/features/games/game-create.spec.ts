@@ -1,9 +1,11 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
 import { config as rxjsConfig, NEVER, Observable, of, throwError } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { TIMER } from '../../core/timer/timer';
+import { ToastService } from '../../core/toast/toast.service';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { GameCreate } from './game-create';
@@ -342,6 +344,15 @@ describe('GameCreate', () => {
       expect(create).toHaveBeenCalledWith('quiz-2', ['Léa', 'Tom']);
     });
 
+    const refusedWith = async (fixture: ComponentFixture<GameCreate>, status: number, code: string) => {
+      create.mockRejectedValue(new HttpErrorResponse({ status, error: { status, error: code, message: 'refused' } }));
+      await fixture.whenStable();
+      await fillForm(fixture, 'quiz-2', ['Léa', 'Tom']);
+      await clickCreate(fixture);
+    };
+    const toastsOf = () =>
+      TestBed.inject(ToastService).notifications().map(({ message, type }) => ({ message, type }));
+
     it('makes the game created by the hub the game in progress, PENDING, its participants at 0 point', async () => {
       const fixture = render();
 
@@ -361,6 +372,14 @@ describe('GameCreate', () => {
       await createdWith(fixture);
 
       expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
+    });
+
+    it('warns with an error toast "Une partie est déjà en cours" when the hub refuses with 409 ACTIVE_GAME_EXISTS', async () => {
+      const fixture = render();
+
+      await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+
+      expect(toastsOf()).toEqual([{ message: 'Une partie est déjà en cours', type: 'error' }]);
     });
 
     it('sends the names without the spaces around them (decision #150)', async () => {

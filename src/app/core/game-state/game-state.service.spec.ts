@@ -553,7 +553,16 @@ describe('GameStateService', () => {
                 { order: 2, name: 'Tom', cumulative_score: 0, buzzer_username: 'quiz_buzzer_02' },
             ]);
         });
+        it('should match the buzzers to the participants by order, whatever the order of the hub list', () => {
+            service.initFromGame(createdGame);
+
+            service.applyStart({ participants: [{ order: 2, buzzer_username: 'quiz_buzzer_02' }, { order: 1, buzzer_username: 'quiz_buzzer_01' }] });
+
+            expect(service.state().participants.map(({ name, buzzer_username }) => [name, buzzer_username]))
+                .toEqual([['Léa', 'quiz_buzzer_01'], ['Tom', 'quiz_buzzer_02']]);
+        });
     });
+
     describe('reset', () => {
         const createdGame = { id: 'game-9', quizId: 'quiz-9', participants: [{ order: 1, name: 'Léa' }] };
 

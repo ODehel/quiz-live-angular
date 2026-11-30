@@ -150,9 +150,9 @@ export class GameStateService {
         this.state.update(state => ({
             ...state,
             status: 'OPEN',
-            participants: state.participants.map((participant, index) => ({
+            participants: state.participants.map(participant => ({
                 ...participant,
-                buzzer_username: game.participants[index].buzzer_username,
+                buzzer_username: game.participants.find(started => started.order === participant.order)?.buzzer_username,
             })),
         }));
     }

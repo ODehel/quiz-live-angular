@@ -79,5 +79,6 @@ export class Lobby {
         if (!confirmed) return;
         await this.games.delete(gameId);
         this.gameState.reset();
+        this.toast.add({ message: 'Partie annulée', type: 'success', duration: TOAST_DURATION });
     }
 }

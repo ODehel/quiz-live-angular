@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { GameService } from '../games/game.service';
 
 // En français, 0 et 1 sont au singulier.
 const plural = (count: number): string => (count > 1 ? 's' : '');
@@ -11,6 +12,7 @@ const plural = (count: number): string => (count > 1 ? 's' : '');
 })
 export class Lobby {
     private readonly gameState = inject(GameStateService);
+    private readonly games = inject(GameService);
 
     protected readonly buzzers = this.gameState.connectedBuzzers;
     protected readonly participants = computed(() => this.gameState.state().participants);
@@ -26,4 +28,10 @@ export class Lobby {
         return `${connected} buzzer${plural(connected)} connecté${plural(connected)} sur ${expected} attendu${plural(expected)}`;
     });
     protected readonly participantCount = computed(() => `${this.participants().length} participant${plural(this.participants().length)}`);
+
+    protected async onStartClick(): Promise<void> {
+        const gameId = this.gameState.state().gameId;
+        if (gameId === null) return;
+        await this.games.start(gameId);
+    }
 }

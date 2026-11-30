@@ -75,6 +75,17 @@ describe('Lobby', () => {
 
       expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'Non connecté', 'Non connecté']);
     });
+
+    it('greys only the participants that have no buzzer', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01');
+
+      await fixture.whenStable();
+
+      const greyed = Array.from(element(fixture).querySelectorAll('[data-testid="participant-buzzer"]'))
+        .map(node => node.classList.contains('absent'));
+      expect(greyed).toEqual([false, true, true]);
+    });
   });
 
   describe('the header', () => {

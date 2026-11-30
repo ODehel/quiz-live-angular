@@ -167,6 +167,19 @@ describe('GameCreate', () => {
       expect(textOf(fixture, 'participant-count')).toBe('2 / 10');
     });
 
+    it('disables "×" while a single participant is left, and enables it again with two', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      expect(buttonOf(fixture, 'remove-participant').disabled).toBe(true);
+
+      await click(fixture, 'add-participant');
+      expect(Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="remove-participant"]')).map(button => button.disabled))
+        .toEqual([false, false]);
+
+      await click(fixture, 'remove-participant', 1);
+      expect(buttonOf(fixture, 'remove-participant').disabled).toBe(true);
+    });
+
     it('lets "+ Ajouter" add up to the tenth field, then disables it', async () => {
       const fixture = render();
       for (let added = 1; added < 9; added++) await click(fixture, 'add-participant');

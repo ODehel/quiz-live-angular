@@ -332,5 +332,15 @@ describe('GameCreate', () => {
       expect(create).toHaveBeenCalledTimes(1);
       expect(create).toHaveBeenCalledWith('quiz-2', ['Léa', 'Tom']);
     });
+
+    it('sends the names without the spaces around them (decision #150)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillForm(fixture, 'quiz-1', ['  Léa ', '\tTom']);
+
+      await clickCreate(fixture);
+
+      expect(create).toHaveBeenCalledWith('quiz-1', ['Léa', 'Tom']);
+    });
   });
 });

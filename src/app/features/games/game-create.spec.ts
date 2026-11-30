@@ -104,6 +104,14 @@ describe('GameCreate', () => {
       expect(textOf(fixture, 'no-quiz')).toBe('Aucun quiz disponible');
     });
 
+    it('does not say it when the hub has quizzes', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="no-quiz"]')).toBeNull();
+    });
+
     it('offers no link to create a quiz: the route /content/quizzes/new does not exist (decision #133)', async () => {
       const fixture = render(of([]));
 

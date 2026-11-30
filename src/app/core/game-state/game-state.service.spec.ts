@@ -290,6 +290,7 @@ describe('GameStateService', () => {
             timeLimit: null,
             questionType: null,
             questionTitle: null,
+            choices: [],
         });
     });
     it('should take the start time and the time limit of a full game_state_sync that carries them', () => {

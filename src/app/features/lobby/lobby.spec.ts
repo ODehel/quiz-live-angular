@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { fullSync } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
 import { GameService } from '../games/game.service';
@@ -264,6 +265,87 @@ describe('Lobby', () => {
 
       expect(ask).toHaveBeenCalledTimes(1);
       expect(buttonOf(fixture, 'start-game')?.disabled).toBe(true);
+    });
+
+    it.each([
+      ['as many buzzers as participants', ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03']],
+      ['more buzzers than participants', ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03', 'quiz_buzzer_04']],
+    ])('starts at once, without confirmation, with %s (decision #143)', async (_label, usernames) => {
+      const fixture = render();
+      connect(...usernames);
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(ask).not.toHaveBeenCalled();
+      expect(start).toHaveBeenCalledTimes(1);
+    });
+
+    it('starts without any buzzer when the maître de jeu confirms, the hub leaving every participant without buzzer', async () => {
+      const fixture = render();
+      start.mockResolvedValue({ participants: [{ order: 1, buzzer_username: null }, { order: 2, buzzer_username: null }, { order: 3, buzzer_username: null }] });
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(TestBed.inject(GameStateService).state().status).toBe('OPEN');
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
+    });
+
+    it('does not go to the play page, nor open the game, as long as the hub has not answered, even when a sync says OPEN (decision #130)', async () => {
+      const fixture = render();
+      connectAll();
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+      incoming.next(JSON.stringify(fullSync({ status: 'OPEN', participants: [{ order: 1, name: 'Léa', cumulative_score: 0 }] })));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it.each([
+      ['a network failure', new HttpErrorResponse({ status: 0 })],
+      ['a 5xx', new HttpErrorResponse({ status: 500 })],
+      ['a 422 INVALID_TRANSITION, which no criterion covers (decision #152)', new HttpErrorResponse({ status: 422, error: { status: 422, error: 'INVALID_TRANSITION' } })],
+      ['a 404 NOT_FOUND, which no criterion covers (decision #152)', new HttpErrorResponse({ status: 404, error: { status: 404, error: 'NOT_FOUND' } })],
+    ])('leaves the game pending and stays in the lobby after %s', async (_label, failure) => {
+      const fixture = render();
+      connectAll();
+      start.mockRejectedValue(failure);
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      const { state } = TestBed.inject(GameStateService);
+      expect(state().status).toBe('PENDING');
+      expect(state().participants.map(participant => participant.buzzer_username)).toEqual([undefined, undefined, undefined]);
+      expect(TestBed.inject(Router).url).toBe('/');
+      expect(TestBed.inject(ToastService).notifications().map(toast => toast.message)).toEqual(['Impossible de démarrer la partie']);
+    });
+
+    it('stays disabled once the game is open, the hub refusing a second start', async () => {
+      const fixture = render();
+      connectAll();
+      start.mockResolvedValue({ participants: [] });
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(true);
+    });
+
+    it('does nothing when the game state knows no game id', async () => {
+      const fixture = render();
+      connectAll();
+      TestBed.inject(GameStateService).state.update(state => ({ ...state, gameId: null }));
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(start).not.toHaveBeenCalled();
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(false);
     });
 
     it('opens the game locally and keeps the buzzer that the hub gave to each participant, when the hub answers 200 (decision #130)', async () => {

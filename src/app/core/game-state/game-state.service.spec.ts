@@ -529,6 +529,21 @@ describe('GameStateService', () => {
             expect(service.buzzersKnown()).toBe(true);
         });
     });
+    describe('applyStart', () => {
+        const createdGame = {
+            id: 'game-9',
+            quizId: 'quiz-9',
+            participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }],
+        };
+
+        it('should open the game that the hub has started, without touching which game it is', () => {
+            service.initFromGame(createdGame);
+
+            service.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: null }] });
+
+            expect(service.state()).toMatchObject({ gameId: 'game-9', quizId: 'quiz-9', status: 'OPEN' });
+        });
+    });
     describe('reset', () => {
         const createdGame = { id: 'game-9', quizId: 'quiz-9', participants: [{ order: 1, name: 'Léa' }] };
 

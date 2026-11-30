@@ -1,0 +1,58 @@
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Subject } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { TIMER } from '../../core/timer/timer';
+import { ToastService } from '../../core/toast/toast.service';
+import { GameService } from '../games/game.service';
+import { Lobby } from './lobby';
+
+@Component({ template: '' })
+class AnotherPage {}
+
+describe('Lobby', () => {
+  let incoming: Subject<string>;
+  let start: ReturnType<typeof vi.fn<GameService['start']>>;
+  let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
+  let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
+
+  // Une partie en attente de trois participants, comme celle que la création vient de poser.
+  const render = (names = ['Léa', 'Tom', 'Zoé']) => {
+    incoming = new Subject<string>();
+    start = vi.fn<GameService['start']>(() => new Promise<never>(() => {}));
+    remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
+    ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'pilot/play', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
+        { provide: TIMER, useValue: { schedule: vi.fn() } },
+        { provide: GameService, useValue: { start, delete: remove } },
+        { provide: ConfirmationService, useValue: { ask } },
+        { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
+      ],
+    });
+    TestBed.inject(GameStateService).initFromGame({
+      id: 'game-1',
+      quizId: 'quiz-1',
+      participants: names.map((name, index) => ({ order: index + 1, name })),
+    });
+    return TestBed.createComponent(Lobby);
+  };
+
+  const element = (fixture: ComponentFixture<Lobby>) => fixture.nativeElement as HTMLElement;
+  const textsOf = (fixture: ComponentFixture<Lobby>, testId: string) =>
+    Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
+
+  describe('the participants', () => {
+    it('lists them with their order and their name, in the order of the game', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'participant-order')).toEqual(['1', '2', '3']);
+      expect(textsOf(fixture, 'participant-name')).toEqual(['Léa', 'Tom', 'Zoé']);
+    });
+  });
+});

@@ -1,7 +1,7 @@
 import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
 import { OutboundMessage } from '../websocket/websocket.service';
-import { questionTitle } from './game-state.test-helpers';
+import { questionChoices, questionTitle } from './game-state.test-helpers';
 
 describe('GameStateService, MCQ question', () => {
     let incoming: Subject<string>;
@@ -25,6 +25,16 @@ describe('GameStateService, MCQ question', () => {
                 questionTitle: 'Capitale de la France ?',
                 timeLimit: 20,
             });
+        });
+    });
+
+    describe('question_choices', () => {
+        it('opens the question with its four choices', () => {
+            receive(questionTitle());
+            receive(questionChoices({ choices: ['Berlin', 'Paris', 'Rome', 'Madrid'] }));
+
+            expect(service.status()).toBe('QUESTION_OPEN');
+            expect(service.state()).toMatchObject({ choices: ['Berlin', 'Paris', 'Rome', 'Madrid'] });
         });
     });
 });

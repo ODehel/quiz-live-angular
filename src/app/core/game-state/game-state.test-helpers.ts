@@ -22,3 +22,13 @@ export const questionTitle = (changes: Record<string, unknown> = {}): Record<str
   time_limit: 30,
   ...changes,
 });
+
+/** `question_choices` du hub (`revealChoices`, `ws-route.ts`) : les quatre propositions A à D, dans l'ordre de la question. */
+export const questionChoices = (changes: Record<string, unknown> = {}): Record<string, unknown> => ({
+  type: 'question_choices',
+  question_index: 0,
+  choices: ['Berlin', 'Paris', 'Rome', 'Madrid'],
+  started_at: '2026-11-30T10:00:00.000Z',
+  time_limit: 30,
+  ...changes,
+});

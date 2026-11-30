@@ -72,5 +72,13 @@ describe('GameCreate', () => {
 
       expect(textOf(fixture, 'no-quiz')).toBe('Aucun quiz disponible');
     });
+
+    it('does not say it before the hub has answered', async () => {
+      const fixture = render(NEVER);
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="no-quiz"]')).toBeNull();
+    });
   });
 });

@@ -294,6 +294,7 @@ describe('GameStateService', () => {
             playerAnswers: [],
             allAnswered: false,
             timerEnded: false,
+            lastSummaryMcq: null,
         });
     });
     it('should take the start time and the time limit of a full game_state_sync that carries them', () => {

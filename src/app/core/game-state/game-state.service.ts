@@ -35,6 +35,7 @@ export interface GameState {
     playerAnswers: PlayerAnswer[];
     allAnswered: boolean;
     timerEnded: boolean;
+    lastSummaryMcq: McqSummary | null;
 }
 
 export interface PlayerAnswer {
@@ -42,6 +43,28 @@ export interface PlayerAnswer {
     participant_name: string;
     answer: string;
     time_ms: number;
+}
+
+export interface McqResult {
+    participant_order: number;
+    participant_name: string;
+    answer: string | null;
+    time_ms: number;
+    correct: boolean;
+    points_earned: number;
+    cumulative_score: number;
+}
+
+export interface McqSummary {
+    correct_answer: string | null;
+    results: McqResult[];
+}
+
+interface RankingEntry {
+    rank: number;
+    participant_name: string;
+    cumulative_score: number;
+    total_time_ms: number;
 }
 
 export interface CreatedGame {
@@ -76,6 +99,7 @@ const INITIAL_STATE: GameState = {
     playerAnswers: [],
     allAnswered: false,
     timerEnded: false,
+    lastSummaryMcq: null,
 };
 
 export class GameStateService {
@@ -111,6 +135,7 @@ export class GameStateService {
         ['player_answered', data => this.recordAnswer(JSON.parse(data))],
         ['all_answered', () => this.state.update(state => ({ ...state, allAnswered: true }))],
         ['timer_end', () => this.state.update(state => ({ ...state, timerEnded: true }))],
+        ['question_result_summary', data => this.closeQuestion(JSON.parse(data))],
     ]);
 
     constructor(private readonly hub: HubChannel) {
@@ -162,6 +187,19 @@ export class GameStateService {
 
     private recordAnswer(message: PlayerAnswer): void {
         this.state.update(state => ({ ...state, playerAnswers: [...state.playerAnswers, message] }));
+    }
+
+    private closeQuestion(message: McqSummary & { ranking: RankingEntry[] }): void {
+        this.state.update(state => ({
+            ...state,
+            status: 'QUESTION_CLOSED',
+            lastSummaryMcq: { correct_answer: message.correct_answer, results: message.results },
+            participants: state.participants.map(participant => ({
+                ...participant,
+                cumulative_score:
+                    message.ranking.find(entry => entry.participant_name === participant.name)?.cumulative_score ?? participant.cumulative_score,
+            })),
+        }));
     }
 
     private addBuzzer(username: string): void {

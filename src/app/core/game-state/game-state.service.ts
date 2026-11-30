@@ -132,7 +132,10 @@ export class GameStateService {
             gameId: game.id,
             quizId: game.quizId,
             status: 'PENDING',
+            questionIndex: null,
             participants: game.participants.map(({ order, name }) => ({ order, name, cumulative_score: 0 })),
+            startedAt: null,
+            timeLimit: null,
         }));
     }
 

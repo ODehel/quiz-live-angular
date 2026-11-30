@@ -77,6 +77,8 @@ export class GameCreate {
             void this.router.navigate(['/pilot/lobby']);
         } catch (error) {
             this.onCreateFailed(error);
+        } finally {
+            this.submitting.set(false);
         }
     }
 

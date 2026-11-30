@@ -74,7 +74,7 @@ export class GameCreate {
 
     protected async onCreateClick(): Promise<void> {
         const request = this.request();
-        if (request === null) return;
+        if (request === null || this.submitting()) return;
         this.submitting.set(true);
         try {
             this.gameState.initFromGame(await this.games.create(request.quizId, request.names));

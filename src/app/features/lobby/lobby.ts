@@ -70,12 +70,13 @@ export class Lobby {
     protected async onCancelClick(): Promise<void> {
         const gameId = this.gameState.state().gameId;
         if (gameId === null) return;
-        await this.confirmation.ask({
+        const confirmed = await this.confirmation.ask({
             title: 'Supprimer la partie en attente ?',
             confirmLabel: 'Supprimer',
             cancelLabel: 'Garder la partie',
             variant: 'destructive',
         });
+        if (!confirmed) return;
         await this.games.delete(gameId);
     }
 }

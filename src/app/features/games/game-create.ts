@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
+import { GameService } from './game.service';
 import { MAX_PARTICIPANTS, MIN_PARTICIPANTS, ParticipantNameProblem, participantNameProblems } from './participant-names';
 
 const PROBLEM_MESSAGES: Record<ParticipantNameProblem, string> = {
@@ -21,6 +22,7 @@ interface ParticipantRow {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class GameCreate {
+    private readonly games = inject(GameService);
     protected readonly quizzes = signal<QuizSummary[] | null>(null);
     protected readonly selectedQuizId = signal<string | null>(null);
     protected readonly rows = signal<ParticipantRow[]>([{ name: '', touched: false }]);
@@ -38,6 +40,10 @@ export class GameCreate {
         inject(QuizService).list()
             .pipe(takeUntilDestroyed())
             .subscribe(quizzes => this.quizzes.set(quizzes));
+    }
+
+    protected onCreateClick(): void {
+        void this.games.create(this.selectedQuizId() as string, this.rows().map(row => row.name));
     }
 
     protected onQuizChange(event: Event): void {

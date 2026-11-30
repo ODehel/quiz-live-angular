@@ -19,4 +19,4 @@
   </div>
 }
 <button type="button" data-testid="add-participant" [disabled]="!canAdd()" (click)="onAddClick()">+ Ajouter</button>
-<button type="button" data-testid="create-game" [disabled]="!canCreate()">Créer la partie</button>
+<button type="button" data-testid="create-game" [disabled]="!canCreate()" (click)="onCreateClick()">Créer la partie</button>

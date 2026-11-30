@@ -105,4 +105,15 @@ describe('GameService', () => {
       expect(refusal).toMatchObject({ status: 422, error: { error: 'INVALID_TRANSITION' } });
     });
   });
+
+  describe('delete', () => {
+    it('sends a DELETE to the game, whose id is in the address, and resolves when the hub answers 204', async () => {
+      const deleted = service.delete('game-1');
+
+      const req = httpMock.expectOne('/api/v1/games/game-1');
+      expect(req.request.method).toBe('DELETE');
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await expect(deleted).resolves.toBeUndefined();
+    });
+  });
 });

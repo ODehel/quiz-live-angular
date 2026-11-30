@@ -57,6 +57,15 @@ describe('Lobby', () => {
       expect(textsOf(fixture, 'participant-order')).toEqual(['1', '2', '3']);
       expect(textsOf(fixture, 'participant-name')).toEqual(['Léa', 'Tom', 'Zoé']);
     });
+
+    it('shows next to each the buzzer of the same rank in the order of connection, not in the order of the usernames', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_03', 'quiz_buzzer_01', 'quiz_buzzer_02');
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_03', 'quiz_buzzer_01', 'quiz_buzzer_02']);
+    });
   });
 
   describe('the header', () => {

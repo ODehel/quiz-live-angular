@@ -1,12 +1,12 @@
-import { Component } from '@angular/core';
+import { Component, importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
+import { LucideAngularModule, Plus, X } from 'lucide-angular';
 import { provideRouter, Router } from '@angular/router';
 import { config as rxjsConfig, NEVER, Observable, of, throwError } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
-import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { GameCreate } from './game-create';
 import { GameService } from './game.service';
@@ -28,13 +28,13 @@ describe('GameCreate', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'pilot/lobby', component: LobbyPage }]),
+        importProvidersFrom(LucideAngularModule.pick({ Plus, X })),
         { provide: TIMER, useValue: { schedule: vi.fn() } },
         { provide: QuizService, useValue: { list } },
         { provide: GameService, useValue: { create } },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: NEVER, send: () => {} }) },
       ],
     });
-    stubIconIn(GameCreate);
     return TestBed.createComponent(GameCreate);
   };
 

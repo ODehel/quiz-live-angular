@@ -323,5 +323,23 @@ describe('GameStateService, MCQ question', () => {
             expect(service.state()).toEqual(before);
             expect(codes).toEqual([]);
         });
+
+        it.each([
+            ['a SPEED summary, which has a winner and no results', { type: 'question_result_summary', winner: null, buzzers: [], ranking: questionResultSummary()['ranking'] }],
+            ['a summary whose results are not a list', questionResultSummary({ results: 'none' })],
+            ['a summary with a result without a participant name', questionResultSummary({ results: [{ participant_order: 1, answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 10 }] })],
+            ['a summary with a result whose answer is a number', questionResultSummary({ results: [{ participant_order: 1, participant_name: 'Léa', answer: 2, time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 10 }] })],
+            ['a summary whose ranking is not a list', questionResultSummary({ ranking: null })],
+            ['a summary with a ranking entry without a score', questionResultSummary({ ranking: [{ rank: 1, participant_name: 'Tom', total_time_ms: 15000 }] })],
+            ['a summary whose correct answer is a number', questionResultSummary({ correct_answer: 3 })],
+        ])('is ignored: %s', (_name, message) => {
+            receive(questionTitle());
+            receive(questionChoices());
+            const before = service.state();
+
+            receive(message);
+
+            expect(service.state()).toEqual(before);
+        });
     });
 });

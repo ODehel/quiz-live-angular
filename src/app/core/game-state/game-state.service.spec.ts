@@ -529,4 +529,24 @@ describe('GameStateService', () => {
             expect(service.buzzersKnown()).toBe(true);
         });
     });
+    describe('reset', () => {
+        const createdGame = { id: 'game-9', quizId: 'quiz-9', participants: [{ order: 1, name: 'Léa' }] };
+
+        it('should forget the game, so that no game is known any more', () => {
+            service.initFromGame(createdGame);
+
+            service.reset();
+
+            expect(service.state()).toMatchObject({
+                gameId: null, quizId: null, status: null, questionIndex: null, participants: [], startedAt: null, timeLimit: null,
+            });
+        });
+        it('should stop counting as a game being piloted, so that the content pages open again', () => {
+            service.initFromGame(createdGame);
+
+            service.reset();
+
+            expect(service.isPiloting()).toBe(false);
+        });
+    });
 });

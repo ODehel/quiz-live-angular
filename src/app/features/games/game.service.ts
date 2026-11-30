@@ -24,4 +24,8 @@ export class GameService {
     start(id: string): Promise<StartedGame> {
         return firstValueFrom(this.http.post<StartedGame>(`/api/v1/games/${id}/start`, {}));
     }
+
+    delete(id: string): Promise<void> {
+        return firstValueFrom(this.http.delete<void>(`/api/v1/games/${id}`).pipe(map(() => undefined)));
+    }
 }

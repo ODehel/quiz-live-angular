@@ -441,6 +441,14 @@ describe('GameCreate', () => {
       expect(createButton(fixture)?.disabled).toBe(true);
     });
 
+    it('enables the button again after a refusal, so that the master can try again', async () => {
+      const fixture = render();
+
+      await refusedWith(fixture, 500, 'INTERNAL_SERVER_ERROR');
+
+      expect(createButton(fixture)?.disabled).toBe(false);
+    });
+
     it('sends the names without the spaces around them (decision #150)', async () => {
       const fixture = render();
       await fixture.whenStable();

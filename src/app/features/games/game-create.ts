@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { GameService } from './game.service';
@@ -25,6 +26,7 @@ interface ParticipantRow {
 export class GameCreate {
     private readonly games = inject(GameService);
     private readonly gameState = inject(GameStateService);
+    private readonly router = inject(Router);
     protected readonly quizzes = signal<QuizSummary[] | null>(null);
     protected readonly selectedQuizId = signal<string | null>(null);
     protected readonly rows = signal<ParticipantRow[]>([{ name: '', touched: false }]);
@@ -53,6 +55,7 @@ export class GameCreate {
         const request = this.request();
         if (request === null) return;
         this.gameState.initFromGame(await this.games.create(request.quizId, request.names));
+        void this.router.navigate(['/pilot/lobby']);
     }
 
     protected onQuizChange(event: Event): void {

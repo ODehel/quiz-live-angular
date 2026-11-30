@@ -27,5 +27,26 @@ describe('QuizService', () => {
       expect(req.request.method).toBe('GET');
       req.flush({ data: [], page: 1, limit: 100, total: 0, total_pages: 0 });
     });
+
+    it('gives the id and the name of each quiz, in the order of the hub', () => {
+      let result: unknown;
+      service.list().subscribe(quizzes => result = quizzes);
+
+      httpMock.expectOne('/api/v1/quizzes?limit=100').flush({
+        data: [
+          { id: 'quiz-2', name: 'Cinéma', created_at: '2026-11-02T10:00:00.000Z', last_updated_at: null, question_summary: { total: 10, by_level: {} } },
+          { id: 'quiz-1', name: 'Géographie', created_at: '2026-11-01T10:00:00.000Z', last_updated_at: null, question_summary: { total: 12, by_level: {} } },
+        ],
+        page: 1,
+        limit: 100,
+        total: 2,
+        total_pages: 1,
+      });
+
+      expect(result).toEqual([
+        { id: 'quiz-2', name: 'Cinéma' },
+        { id: 'quiz-1', name: 'Géographie' },
+      ]);
+    });
   });
 });

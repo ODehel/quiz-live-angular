@@ -107,4 +107,17 @@ describe('GameCreate', () => {
       expect(element(fixture).querySelector('[data-testid="no-quiz"]')).toBeNull();
     });
   });
+
+  describe('the participants', () => {
+    const inputsOf = (fixture: ComponentFixture<GameCreate>) =>
+      Array.from(element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="participant-input"]'));
+
+    it('starts with one empty field', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(inputsOf(fixture).map(input => input.value)).toEqual(['']);
+    });
+  });
 });

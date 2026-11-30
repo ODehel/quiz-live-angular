@@ -36,5 +36,12 @@ describe('GameStateService, MCQ question', () => {
             expect(service.status()).toBe('QUESTION_OPEN');
             expect(service.state()).toMatchObject({ choices: ['Berlin', 'Paris', 'Rome', 'Madrid'] });
         });
+
+        it('ignores the start date of the hub, whose clock is not the one of the master (decision #141)', () => {
+            receive(questionTitle());
+            receive(questionChoices({ started_at: '2026-11-30T10:00:00.000Z' }));
+
+            expect(service.state().startedAt).toBeNull();
+        });
     });
 });

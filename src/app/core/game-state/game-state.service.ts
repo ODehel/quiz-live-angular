@@ -127,7 +127,13 @@ export class GameStateService {
     }
 
     initFromGame(game: CreatedGame): void {
-        this.state.update(state => ({ ...state, gameId: game.id, quizId: game.quizId, status: 'PENDING' }));
+        this.state.update(state => ({
+            ...state,
+            gameId: game.id,
+            quizId: game.quizId,
+            status: 'PENDING',
+            participants: game.participants.map(({ order, name }) => ({ order, name, cumulative_score: 0 })),
+        }));
     }
 
     transitionTo(phase: Phase): void {

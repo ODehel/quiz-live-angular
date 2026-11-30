@@ -42,3 +42,21 @@ export const playerAnswered = (changes: Record<string, unknown> = {}): Record<st
   time_ms: 4200,
   ...changes,
 });
+
+/**
+ * `question_result_summary` d'un MCQ (`sendResults`, `ws-route.ts`) : Tom (2) a juste en 5 s, Léa (1) a répondu faux en 4 s.
+ * `ranking` suit le classement du hub (rang, nom, score, temps cumulé), sans `participant_order`.
+ */
+export const questionResultSummary = (changes: Record<string, unknown> = {}): Record<string, unknown> => ({
+  type: 'question_result_summary',
+  correct_answer: 'C',
+  results: [
+    { participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 10 },
+    { participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 5000, correct: true, points_earned: 100, cumulative_score: 120 },
+  ],
+  ranking: [
+    { rank: 1, participant_name: 'Tom', cumulative_score: 120, total_time_ms: 15000 },
+    { rank: 2, participant_name: 'Léa', cumulative_score: 10, total_time_ms: 9000 },
+  ],
+  ...changes,
+});

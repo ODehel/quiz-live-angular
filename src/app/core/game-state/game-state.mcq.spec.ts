@@ -1,6 +1,6 @@
 import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
-import { playerAnswered, questionChoices, questionTitle } from './game-state.test-helpers';
+import { playerAnswered, questionChoices, questionResultSummary, questionTitle } from './game-state.test-helpers';
 
 describe('GameStateService, MCQ question', () => {
     let incoming: Subject<string>;
@@ -127,6 +127,40 @@ describe('GameStateService, MCQ question', () => {
             receive({ type: 'all_answered' });
 
             expect(service.canCorrect()).toBe(false);
+        });
+    });
+
+    describe('question_result_summary', () => {
+        const startGame = () =>
+            service.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
+
+        it('closes the question and keeps the correct answer and the result of each participant', () => {
+            receive(questionTitle());
+            receive(questionChoices());
+
+            receive(questionResultSummary());
+
+            expect(service.status()).toBe('QUESTION_CLOSED');
+            expect(service.state()).toMatchObject({
+                lastSummaryMcq: {
+                    correct_answer: 'C',
+                    results: [
+                        { participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200, correct: false, points_earned: 0 },
+                        { participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 5000, correct: true, points_earned: 100 },
+                    ],
+                },
+            });
+        });
+
+        it('updates the cumulative score of each participant from the ranking, matched by name', () => {
+            startGame();
+
+            receive(questionResultSummary());
+
+            expect(service.state().participants).toMatchObject([
+                { order: 1, name: 'Léa', cumulative_score: 10 },
+                { order: 2, name: 'Tom', cumulative_score: 120 },
+            ]);
         });
     });
 });

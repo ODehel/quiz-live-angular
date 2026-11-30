@@ -42,6 +42,18 @@ describe('GameCreate', () => {
   const optionsOf = (fixture: ComponentFixture<GameCreate>) =>
     Array.from(element(fixture).querySelectorAll<HTMLOptionElement>('[data-testid="quiz-select"] option'));
 
+  const chooseQuiz = async (fixture: ComponentFixture<GameCreate>, id: string) => {
+    const select = element(fixture).querySelector<HTMLSelectElement>('[data-testid="quiz-select"]') as HTMLSelectElement;
+    select.value = id;
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  };
+  const typeName = async (fixture: ComponentFixture<GameCreate>, index: number, text: string) => {
+    const input = element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="participant-input"]')[index];
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  };
   const createButton = (fixture: ComponentFixture<GameCreate>) =>
     element(fixture).querySelector<HTMLButtonElement>('[data-testid="create-game"]');
 
@@ -255,6 +267,16 @@ describe('GameCreate', () => {
 
       expect(createButton(fixture)?.textContent?.trim()).toBe('Créer la partie');
       expect(createButton(fixture)?.disabled).toBe(true);
+    });
+
+    it('is enabled once a quiz is chosen and the participants are valid', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await chooseQuiz(fixture, 'quiz-2');
+      await typeName(fixture, 0, 'Léa');
+
+      expect(createButton(fixture)?.disabled).toBe(false);
     });
   });
 });

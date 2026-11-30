@@ -54,6 +54,20 @@ describe('GameCreate', () => {
     input.dispatchEvent(new Event('input'));
     await fixture.whenStable();
   };
+  const fillForm = async (fixture: ComponentFixture<GameCreate>, quizId: string, names: string[]) => {
+    await chooseQuiz(fixture, quizId);
+    for (const [index, name] of names.entries()) {
+      if (index > 0) {
+        element(fixture).querySelector<HTMLButtonElement>('[data-testid="add-participant"]')?.click();
+        await fixture.whenStable();
+      }
+      await typeName(fixture, index, name);
+    }
+  };
+  const clickCreate = async (fixture: ComponentFixture<GameCreate>) => {
+    createButton(fixture)?.click();
+    await fixture.whenStable();
+  };
   const createButton = (fixture: ComponentFixture<GameCreate>) =>
     element(fixture).querySelector<HTMLButtonElement>('[data-testid="create-game"]');
 
@@ -304,6 +318,19 @@ describe('GameCreate', () => {
       }
 
       expect(createButton(fixture)?.disabled).toBe(true);
+    });
+  });
+
+  describe('creating the game', () => {
+    it('asks the hub for a game with the chosen quiz and the participants, in the order typed', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillForm(fixture, 'quiz-2', ['Léa', 'Tom']);
+
+      await clickCreate(fixture);
+
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(create).toHaveBeenCalledWith('quiz-2', ['Léa', 'Tom']);
     });
   });
 });

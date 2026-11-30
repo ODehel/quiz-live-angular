@@ -288,6 +288,8 @@ describe('GameStateService', () => {
             participants: [],
             startedAt: null,
             timeLimit: null,
+            questionType: null,
+            questionTitle: null,
         });
     });
     it('should take the start time and the time limit of a full game_state_sync that carries them', () => {

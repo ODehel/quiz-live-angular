@@ -37,6 +37,8 @@ describe('GameCreate', () => {
   };
 
   const element = (fixture: ComponentFixture<GameCreate>) => fixture.nativeElement as HTMLElement;
+  const textOf = (fixture: ComponentFixture<GameCreate>, testId: string) =>
+    element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
   const optionsOf = (fixture: ComponentFixture<GameCreate>) =>
     Array.from(element(fixture).querySelectorAll<HTMLOptionElement>('[data-testid="quiz-select"] option'));
 
@@ -59,6 +61,16 @@ describe('GameCreate', () => {
       const select = element(fixture).querySelector<HTMLSelectElement>('[data-testid="quiz-select"]');
       expect(optionsOf(fixture)[0].disabled).toBe(true);
       expect(select?.selectedIndex).toBe(0);
+    });
+  });
+
+  describe('when the hub has no quiz', () => {
+    it('says "Aucun quiz disponible"', async () => {
+      const fixture = render(of([]));
+
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'no-quiz')).toBe('Aucun quiz disponible');
     });
   });
 });

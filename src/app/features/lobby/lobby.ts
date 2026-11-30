@@ -22,7 +22,9 @@ export class Lobby {
     private readonly toast = inject(ToastService);
     private readonly confirmation = inject(ConfirmationService);
 
-    protected readonly starting = signal(false);
+    private readonly starting = signal(false);
+    private readonly deleting = signal(false);
+    protected readonly busy = computed(() => this.starting() || this.deleting());
     protected readonly buzzers = this.gameState.connectedBuzzers;
     protected readonly participants = computed(() => this.gameState.state().participants);
     // Le N-ième participant est associé au N-ième buzzer connecté : affichage informatif, le hub fige l'association au démarrage (CA-9).
@@ -70,6 +72,7 @@ export class Lobby {
     protected async onCancelClick(): Promise<void> {
         const gameId = this.gameState.state().gameId;
         if (gameId === null) return;
+        this.deleting.set(true);
         const confirmed = await this.confirmation.ask({
             title: 'Supprimer la partie en attente ?',
             confirmLabel: 'Supprimer',

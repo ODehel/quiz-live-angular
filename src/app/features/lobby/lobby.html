@@ -18,5 +18,5 @@
         </li>
     }
 </ul>
-<button type="button" data-testid="start-game" [disabled]="starting()" (click)="onStartClick()">Démarrer la partie</button>
-<button type="button" data-testid="cancel-game" (click)="onCancelClick()">Annuler la partie</button>
+<button type="button" data-testid="start-game" [disabled]="busy()" (click)="onStartClick()">Démarrer la partie</button>
+<button type="button" data-testid="cancel-game" [disabled]="busy()" (click)="onCancelClick()">Annuler la partie</button>

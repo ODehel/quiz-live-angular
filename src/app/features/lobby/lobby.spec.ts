@@ -488,6 +488,28 @@ describe('Lobby', () => {
       expect(buttonOf(fixture, 'start-game')?.disabled).toBe(true);
     });
 
+    it('enables the buttons again when the maître de jeu does not confirm', async () => {
+      const fixture = render();
+      ask.mockResolvedValue(false);
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(buttonOf(fixture, 'cancel-game')?.disabled).toBe(false);
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(false);
+    });
+
+    it('enables the buttons again when the delete fails, the game staying in the lobby (CA-22)', async () => {
+      const fixture = render();
+      remove.mockRejectedValue(new HttpErrorResponse({ status: 503 }));
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(buttonOf(fixture, 'cancel-game')?.disabled).toBe(false);
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(false);
+    });
+
     it('keeps the game when the maître de jeu does not confirm (CA-20)', async () => {
       const fixture = render();
       ask.mockResolvedValue(false);

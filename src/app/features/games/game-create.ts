@@ -1,8 +1,10 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { GameService } from './game.service';
 import { cleanedName, MAX_PARTICIPANTS, MIN_PARTICIPANTS, ParticipantNameProblem, participantNameProblems } from './participant-names';
 
@@ -11,6 +13,13 @@ const PROBLEM_MESSAGES: Record<ParticipantNameProblem, string> = {
     TOO_LONG: '50 caractères maximum',
     DUPLICATE: 'Ce nom est déjà utilisé',
 };
+
+const TOAST_DURATION = 4000;
+
+// Le code d'erreur que le hub met dans le corps de son refus (`{ status, error, message }`).
+function hubCodeOf(error: unknown): unknown {
+    return error instanceof HttpErrorResponse ? error.error?.error : undefined;
+}
 
 interface ParticipantRow {
     name: string;
@@ -27,6 +36,7 @@ export class GameCreate {
     private readonly games = inject(GameService);
     private readonly gameState = inject(GameStateService);
     private readonly router = inject(Router);
+    private readonly toast = inject(ToastService);
     protected readonly quizzes = signal<QuizSummary[] | null>(null);
     protected readonly selectedQuizId = signal<string | null>(null);
     protected readonly rows = signal<ParticipantRow[]>([{ name: '', touched: false }]);
@@ -54,8 +64,17 @@ export class GameCreate {
     protected async onCreateClick(): Promise<void> {
         const request = this.request();
         if (request === null) return;
-        this.gameState.initFromGame(await this.games.create(request.quizId, request.names));
-        void this.router.navigate(['/pilot/lobby']);
+        try {
+            this.gameState.initFromGame(await this.games.create(request.quizId, request.names));
+            void this.router.navigate(['/pilot/lobby']);
+        } catch (error) {
+            this.onCreateFailed(error);
+        }
+    }
+
+    private onCreateFailed(error: unknown): void {
+        if (hubCodeOf(error) !== 'ACTIVE_GAME_EXISTS') throw error;
+        this.toast.add({ message: 'Une partie est déjà en cours', type: 'error', duration: TOAST_DURATION });
     }
 
     protected onQuizChange(event: Event): void {

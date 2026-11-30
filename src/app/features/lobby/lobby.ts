@@ -31,7 +31,7 @@ export class Lobby {
     // Le N-ième participant est associé au N-ième buzzer connecté : affichage informatif, le hub fige l'association au démarrage (CA-9).
     protected readonly rows = computed(() => {
         const buzzers = this.buzzers();
-        return this.participants().map((participant, index) => ({ ...participant, buzzer: buzzers[index] }));
+        return this.participants().map((participant, index) => ({ ...participant, buzzer: buzzers.at(index) }));
     });
     protected readonly isReady = computed(() => this.buzzers().length >= this.participants().length);
     protected readonly readinessSubtitle = computed(() => {

@@ -211,6 +211,15 @@ describe('GameCreate', () => {
       expect(errorsOf(fixture)).toEqual(['Le nom est obligatoire', null]);
     });
 
+    it('tells under a field that its name is longer than 50 characters', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await typeIn(fixture, 0, 'a'.repeat(51));
+
+      expect(errorsOf(fixture)).toEqual(['50 caractères maximum']);
+    });
+
     it('lets "+ Ajouter" add up to the tenth field, then disables it', async () => {
       const fixture = render();
       for (let added = 1; added < 9; added++) await click(fixture, 'add-participant');

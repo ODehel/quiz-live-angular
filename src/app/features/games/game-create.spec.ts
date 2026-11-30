@@ -401,6 +401,17 @@ describe('GameCreate', () => {
         .toEqual(['— Sélectionner un quiz —', 'Géographie']);
     });
 
+    it('forgets the quiz that no longer exists: the placeholder is back and nothing can be created until another is chosen', async () => {
+      const fixture = render();
+      list.mockReturnValue(of([{ id: 'quiz-1', name: 'Géographie' }]));
+
+      await refusedWith(fixture, 404, 'QUIZ_NOT_FOUND');
+
+      const select = element(fixture).querySelector<HTMLSelectElement>('[data-testid="quiz-select"]');
+      expect(select?.selectedIndex).toBe(0);
+      expect(createButton(fixture)?.disabled).toBe(true);
+    });
+
     it('sends the names without the spaces around them (decision #150)', async () => {
       const fixture = render();
       await fixture.whenStable();

@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -248,6 +249,18 @@ describe('Lobby', () => {
       await click(fixture, 'start-game');
 
       expect(buttonOf(fixture, 'start-game')?.disabled).toBe(true);
+    });
+
+    it('tells the maître de jeu that the game could not start, when the hub does not answer (CA-18)', async () => {
+      const fixture = render();
+      connectAll();
+      start.mockRejectedValue(new HttpErrorResponse({ status: 503 }));
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(TestBed.inject(ToastService).notifications())
+        .toEqual([{ message: 'Impossible de démarrer la partie', type: 'error', duration: 4000 }]);
     });
 
     it('goes to the play page once the hub has answered the start, not because of a sync (decision #130)', async () => {

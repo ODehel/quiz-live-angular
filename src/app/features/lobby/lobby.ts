@@ -32,6 +32,6 @@ export class Lobby {
     protected async onStartClick(): Promise<void> {
         const gameId = this.gameState.state().gameId;
         if (gameId === null) return;
-        await this.games.start(gameId);
+        this.gameState.applyStart(await this.games.start(gameId));
     }
 }

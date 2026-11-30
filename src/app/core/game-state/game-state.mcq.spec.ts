@@ -164,4 +164,55 @@ describe('GameStateService, MCQ question', () => {
             ]);
         });
     });
+
+    describe('the answers received over the answers expected (decision #140)', () => {
+        const connect = (username: string) => receive({ type: 'buzzer_connected', username });
+        const startGame = () => {
+            service.initFromGame({
+                id: 'game-1',
+                quizId: 'quiz-1',
+                participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }, { order: 3, name: 'Zoé' }],
+            });
+            service.applyStart({
+                participants: [
+                    { order: 1, buzzer_username: 'quiz_buzzer_01' },
+                    { order: 2, buzzer_username: 'quiz_buzzer_02' },
+                    { order: 3, buzzer_username: null },
+                ],
+            });
+        };
+
+        it('expects an answer from each participant whose buzzer is assigned and connected, and from nobody else', () => {
+            startGame();
+            expect(service.expectedAnswerCount()).toBe(0);
+
+            connect('quiz_buzzer_01');
+            connect('quiz_buzzer_02');
+            connect('quiz_buzzer_03');
+            connect('admin');
+
+            expect(service.expectedAnswerCount()).toBe(2);
+        });
+
+        it('follows the buzzers that disconnect and connect again', () => {
+            startGame();
+            connect('quiz_buzzer_01');
+            connect('quiz_buzzer_02');
+
+            receive({ type: 'buzzer_disconnected', username: 'quiz_buzzer_02' });
+            expect(service.expectedAnswerCount()).toBe(1);
+
+            connect('quiz_buzzer_02');
+            expect(service.expectedAnswerCount()).toBe(2);
+        });
+
+        it('counts the answers received', () => {
+            expect(service.answeredCount()).toBe(0);
+
+            receive(playerAnswered({ participant_order: 1 }));
+            receive(playerAnswered({ participant_order: 2 }));
+
+            expect(service.answeredCount()).toBe(2);
+        });
+    });
 });

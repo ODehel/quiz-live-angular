@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { config as rxjsConfig, NEVER, Observable, of, throwError } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { TIMER } from '../../core/timer/timer';
@@ -322,6 +322,15 @@ describe('GameCreate', () => {
   });
 
   describe('creating the game', () => {
+    const createdGame = { id: 'game-1', quizId: 'quiz-2', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] };
+
+    const createdWith = async (fixture: ComponentFixture<GameCreate>) => {
+      create.mockResolvedValue(createdGame);
+      await fixture.whenStable();
+      await fillForm(fixture, 'quiz-2', ['Léa', 'Tom']);
+      await clickCreate(fixture);
+    };
+
     it('asks the hub for a game with the chosen quiz and the participants, in the order typed', async () => {
       const fixture = render();
       await fixture.whenStable();
@@ -331,6 +340,19 @@ describe('GameCreate', () => {
 
       expect(create).toHaveBeenCalledTimes(1);
       expect(create).toHaveBeenCalledWith('quiz-2', ['Léa', 'Tom']);
+    });
+
+    it('makes the game created by the hub the game in progress, PENDING, its participants at 0 point', async () => {
+      const fixture = render();
+
+      await createdWith(fixture);
+
+      expect(TestBed.inject(GameStateService).state()).toMatchObject({
+        gameId: 'game-1',
+        quizId: 'quiz-2',
+        status: 'PENDING',
+        participants: [{ order: 1, name: 'Léa', cumulative_score: 0 }, { order: 2, name: 'Tom', cumulative_score: 0 }],
+      });
     });
 
     it('sends the names without the spaces around them (decision #150)', async () => {

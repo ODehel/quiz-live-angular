@@ -147,5 +147,17 @@ describe('Lobby', () => {
 
       expect(textsOf(fixture, 'readiness-subtitle')).toEqual(['2 buzzers connectés sur 3 attendus']);
     });
+
+    it.each([
+      [['Léa', 'Tom', 'Zoé'], ['quiz_buzzer_01'], '1 buzzer connecté sur 3 attendus'],
+      [['Léa'], [], '0 buzzer connecté sur 1 attendu'],
+    ])('uses the singular for 0 and 1, as in "%j" with "%j"', async (names, usernames, expected) => {
+      const fixture = render(names);
+      connect(...usernames);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'readiness-subtitle')).toEqual([expected]);
+    });
   });
 });

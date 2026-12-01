@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { GameCancellation } from '../games/game-cancellation';
 import { GameService } from '../games/game.service';
 
 // En français, 0 et 1 sont au singulier.
@@ -19,6 +20,7 @@ const TOAST_DURATION = 4000;
 export class Lobby {
     private readonly gameState = inject(GameStateService);
     private readonly games = inject(GameService);
+    private readonly cancellation = inject(GameCancellation);
     private readonly router = inject(Router);
     private readonly toast = inject(ToastService);
     private readonly confirmation = inject(ConfirmationService);
@@ -74,26 +76,13 @@ export class Lobby {
         const gameId = this.gameState.state().gameId;
         if (gameId === null) return;
         this.deleting.set(true);
-        const confirmed = await this.confirmation.ask({
+        const cancelled = await this.cancellation.run(gameId, {
             title: 'Supprimer la partie en attente ?',
             confirmLabel: 'Supprimer',
             cancelLabel: 'Garder la partie',
             variant: 'destructive',
         });
-        if (!confirmed) {
-            this.deleting.set(false);
-            return;
-        }
-        try {
-            await this.games.delete(gameId);
-        } catch {
-            this.showError('La partie n\'a pas pu être annulée');
-            this.deleting.set(false);
-            return;
-        }
-        this.gameState.reset();
-        this.toast.add({ message: 'Partie annulée', type: 'success', duration: TOAST_DURATION });
-        void this.router.navigate(['/dashboard']);
+        if (!cancelled) this.deleting.set(false);
     }
 
     private showError(message: string): void {

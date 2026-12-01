@@ -113,7 +113,16 @@ Trous du CDC hors partie jouée, comblés par le comportement le plus simple, sa
 | 008 CA-11 (décision #159) | Chrono en `QUESTION_OPEN` seulement, horloge monotone. |
 | 008 CA-18 (décision #160) | Résumé SPEED ignoré ; écran figé jusqu'aux tranches 5 et 6. |
 | 008 CA-13 et CA-14 (décision #162) | M calculé depuis `buzzer_username` et les buzzers connectés. |
-| 008 CA-1 (décision #163) | `PENDING` sur `/pilot/play` : écran sans bouton. |
+| 008 CA-1 (décision #163) | `PENDING` sur `/pilot/play` : écran sans bouton de commande (le bouton « Abandonner la partie » y est, décision #165). |
+
+### Précisions posées par la tranche 4 (`feat(pilot): abandon a game in progress`)
+
+Trous du CDC hors partie jouée, comblés par le comportement le plus simple, sans choix d'Olivier (détail : `docs/decisions/DECISIONS.md`).
+
+| Sujet | Ce que la tranche applique |
+|---|---|
+| #137 et 007 CA-19 à CA-22 (décision #165) | Bouton dans tous les statuts ; dialogue « Abandonner la partie en cours ? » (destructif, « Abandonner » / « Poursuivre la partie ») ; `204` : `reset()`, toast « Partie annulée », dashboard ; tout échec du `DELETE`, `404` compris : toast « La partie n'a pas pu être annulée », rien ne change ; bouton désactivé pendant l'appel. |
+| Règle commune (décision #166) | `GameCancellation` sert le lobby et le pilotage. |
 
 ## 5. Tranches ordonnées
 
@@ -135,7 +144,7 @@ Une ligne par tranche, une PR chacune. Titres indicatifs. « Smoke » : `oui` = 
 
 Remarques :
 - La tranche 1 navigue vers `/pilot/lobby`, absente jusqu'à la tranche 2 : NG04002 d'ici là (précédent #99), consigné en dette.
-- « Abandonner la partie » (tranche 4) suit le MCQ (#147). Le SPEED (tranche 5) dépend du MCQ seul, pas de l'abandon : c'est le plus simple, les deux tranches ne partagent aucun code. Entre le démarrage (tranche 2) et l'abandon (tranche 4), une partie bloquée n'a pas de sortie par l'interface.
+- « Abandonner la partie » (tranche 4) suit le MCQ (#147). Le SPEED (tranche 5) dépend du MCQ seul, pas de l'abandon : c'est le plus simple, les deux tranches ne partagent aucun code. Entre le démarrage (tranche 2) et l'abandon (tranche 4), une partie bloquée n'avait pas de sortie par l'interface : la tranche 4 la livre.
 - Le hub fait suivre H2 d'une note : le chrono et la mémoire du pilote ne sont pas rattachés à la partie (`ws-route.ts:45`) ; un `timer_end` tardif peut survivre à la suppression.
 - Les CA de couverture ne se livrent pas par tranche : la couverture relève de la méthode TDD.
 - Aucun CA n'est supprimé ni renuméroté : les CA repoussés sont inscrits dans `DEBTS.md` avec leur condition de réouverture.

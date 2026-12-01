@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
+import { GameCancellation } from '../games/game-cancellation';
 import { QuizService } from '../quizzes/quiz.service';
 import { McqControl } from './mcq-control';
 import { PlayerList } from './player-list';
@@ -28,6 +29,7 @@ export class Play {
   private readonly hub = inject(WebSocketService);
   private readonly toast = inject(ToastService);
   private readonly quizzes = inject(QuizService);
+  private readonly cancellation = inject(GameCancellation);
   // `quizId` est posé par `initFromGame` : `activeGameGuard` n'ouvre la route qu'en partie.
   // Le total est le nombre de questions du quiz (#92), lu une fois à l'entrée en jeu.
   private readonly total = toSignal(
@@ -46,6 +48,8 @@ export class Play {
   });
   // Un clic attend la réponse du hub, qui change toujours le statut ; le statut qui change remet l'attente à faux (CA-10).
   protected readonly waiting = linkedSignal({ source: this.gameState.status, computation: () => false });
+
+  protected readonly abandoning = signal(false);
 
   constructor() {
     this.gameState.hubErrors$.pipe(takeUntilDestroyed()).subscribe(code => {
@@ -70,6 +74,20 @@ export class Play {
     // Le hub ne répond pas à cette commande (#135) : le changement local de statut est la réponse, il n'y a rien à attendre.
     this.gameState.beginNextQuestion();
     this.hub.send({ type: 'trigger_next_question' });
+  }
+
+  protected async onAbandonClick(): Promise<void> {
+    const gameId = this.gameState.state().gameId;
+    if (gameId === null) return;
+    this.abandoning.set(true);
+    const abandoned = await this.cancellation.run(gameId, {
+      title: 'Abandonner la partie en cours ?',
+      message: 'La partie et ses scores seront supprimés.',
+      confirmLabel: 'Abandonner',
+      cancelLabel: 'Poursuivre la partie',
+      variant: 'destructive',
+    });
+    if (!abandoned) this.abandoning.set(false);
   }
 
   private send(message: OutboundMessage): void {

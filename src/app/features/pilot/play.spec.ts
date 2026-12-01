@@ -1,36 +1,57 @@
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, Subject, throwError } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
+import { GameService } from '../games/game.service';
 import { QuizService } from '../quizzes/quiz.service';
 import { Play } from './play';
+
+@Component({ template: '' })
+class AnotherPage {}
 
 describe('Play', () => {
   let incoming: Subject<string>;
   let send: ReturnType<typeof vi.fn>;
   let getById: ReturnType<typeof vi.fn<QuizService['getById']>>;
+  let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
+  let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
+  let schedule: ReturnType<typeof vi.fn<(callback: () => void, delay: number) => void>>;
 
   // Une partie démarrée de deux participants, comme le lobby la laisse : `OPEN`, aucune question encore posée.
-  const render = (quiz: ReturnType<QuizService['getById']> = of({ question_ids: ['question-1', 'question-2', 'question-3'] })) => {
+  const configure = (quiz: ReturnType<QuizService['getById']> = of({ question_ids: ['question-1', 'question-2', 'question-3'] })) => {
     incoming = new Subject<string>();
     send = vi.fn();
+    schedule = vi.fn();
     getById = vi.fn<QuizService['getById']>(() => quiz);
+    remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
+    ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([{ path: 'pilot/play', component: Play }, { path: 'dashboard', component: AnotherPage }]),
+        { provide: GameService, useValue: { delete: remove } },
+        { provide: ConfirmationService, useValue: { ask } },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
         { provide: WebSocketService, useValue: { send } },
         { provide: QuizService, useValue: { getById } },
         { provide: MONOTONIC_CLOCK, useValue: { now: () => 0 } },
-        { provide: TIMER, useValue: { schedule: () => {} } },
+        { provide: TIMER, useValue: { schedule } },
       ],
     });
     const gameState = TestBed.inject(GameStateService);
     gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
     gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
+  };
+  const render = (quiz?: ReturnType<QuizService['getById']>) => {
+    configure(quiz);
     return TestBed.createComponent(Play);
   };
   const element = (fixture: ComponentFixture<Play>) => fixture.nativeElement as HTMLElement;
@@ -249,6 +270,210 @@ describe('Play', () => {
       await fixture.whenStable();
 
       expect(TestBed.inject(ToastService).notifications()).toEqual([{ message, type: 'error', duration: 4000 }]);
+    });
+  });
+
+  describe('the abandon button (decision #137)', () => {
+    const abandonButton = (fixture: ComponentFixture<Play>) =>
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]');
+
+    it.each([
+      ['OPEN', []],
+      ['QUESTION_TITLE', [questionTitle()]],
+      ['QUESTION_OPEN', [questionTitle(), questionChoices()]],
+      ['QUESTION_CLOSED', [questionTitle(), questionChoices(), questionResultSummary()]],
+    ])('is shown in the status %s, with the label "Abandonner la partie"', async (_status, messages) => {
+      const fixture = render();
+      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      expect(abandonButton(fixture)?.textContent?.trim()).toBe('Abandonner la partie');
+    });
+
+    it('asks for a confirmation, in a destructive dialog fitted to a game in progress, at the click', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(ask).toHaveBeenCalledExactlyOnceWith({
+        title: 'Abandonner la partie en cours ?',
+        message: 'La partie et ses scores seront supprimés.',
+        confirmLabel: 'Abandonner',
+        cancelLabel: 'Poursuivre la partie',
+        variant: 'destructive',
+      });
+    });
+
+    it('asks the hub to delete the game, whose id the game state gives, once confirmed', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(remove).toHaveBeenCalledExactlyOnceWith('game-1');
+    });
+
+    it('forgets the game once the hub has deleted it', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: null, status: null, participants: [] });
+    });
+
+    it('tells the maître de jeu that the game is cancelled', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(TestBed.inject(ToastService).notifications())
+        .toEqual([{ message: 'Partie annulée', type: 'success', duration: 4000 }]);
+    });
+
+    it('goes back to the dashboard once the game is cancelled (decision #146)', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    it('disables the button between the click and the end of the call, so that a second click deletes nothing twice', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+      await click(fixture, 'abandon-game');
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]')?.disabled).toBe(true);
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(remove).toHaveBeenCalledTimes(1);
+    });
+
+    it('enables the button again when the maître de jeu does not confirm', async () => {
+      const fixture = render();
+      ask.mockResolvedValue(false);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]')?.disabled).toBe(false);
+    });
+
+    it('enables the button again when the delete fails, the game staying as it was', async () => {
+      const fixture = render();
+      remove.mockRejectedValue(new HttpErrorResponse({ status: 503 }));
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]')?.disabled).toBe(false);
+    });
+
+    it('changes nothing when the maître de jeu does not confirm: no call, no toast, no navigation, the game as it was', async () => {
+      const fixture = render();
+      ask.mockResolvedValue(false);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(remove).not.toHaveBeenCalled();
+      expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: 'game-1', status: 'OPEN' });
+      expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it.each([
+      ['a network failure', new HttpErrorResponse({ status: 0 })],
+      ['a 5xx', new HttpErrorResponse({ status: 500 })],
+      ['a 404 NOT_FOUND, which no criterion covers (decision #165)', new HttpErrorResponse({ status: 404, error: { status: 404, error: 'NOT_FOUND' } })],
+    ])('tells the maître de jeu that the game could not be cancelled, keeps the game and stays on the play page after %s', async (_label, failure) => {
+      configure();
+      remove.mockRejectedValue(failure);
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/pilot/play');
+      harness.detectChanges();
+
+      harness.fixture.nativeElement.querySelector('[data-testid="abandon-game"]').click();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
+      expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: 'game-1', status: 'OPEN' });
+      expect(TestBed.inject(ToastService).notifications())
+        .toEqual([{ message: 'La partie n\'a pas pu être annulée', type: 'error', duration: 4000 }]);
+    });
+
+    describe('in the middle of a question', () => {
+      // Le composant est monté par le routeur : c'est la navigation qui le détruit, comme en jeu.
+      const abandonDuringTheQuestion = async () => {
+        configure();
+        remove.mockResolvedValue(undefined);
+        const harness = await RouterTestingHarness.create();
+        await harness.navigateByUrl('/pilot/play');
+        [questionTitle(), questionChoices()].forEach(message => incoming.next(JSON.stringify(message)));
+        harness.detectChanges();
+        const page = harness.fixture.nativeElement as HTMLElement;
+        const chrono = () => page.querySelector('[data-testid="chrono"]');
+        expect(chrono()).not.toBeNull();
+        expect(schedule).toHaveBeenCalledTimes(1);
+        page.querySelector<HTMLButtonElement>('[data-testid="abandon-game"]')?.click();
+        await harness.fixture.whenStable();
+        return { page, chrono, tick: schedule.mock.calls[0][0] };
+      };
+
+      it('leaves the play page, and the chrono with it', async () => {
+        const { chrono } = await abandonDuringTheQuestion();
+
+        expect(TestBed.inject(Router).url).toBe('/dashboard');
+        expect(chrono()).toBeNull();
+      });
+
+      it('leaves no chrono waiting: the tick already scheduled arms nothing more', async () => {
+        const { tick } = await abandonDuringTheQuestion();
+
+        // Le toast « Partie annulée » arme aussi une minuterie : seul compte ce que le tick du chrono ajoute.
+        const armed = schedule.mock.calls.length;
+        tick();
+
+        expect(schedule).toHaveBeenCalledTimes(armed);
+      });
+
+      it('leaves no message of the hub handled by the play page: a late error shows no toast, and nothing is sent', async () => {
+        await abandonDuringTheQuestion();
+
+        incoming.next(JSON.stringify({ type: 'error', code: 'ANSWERS_PENDING', message: 'late' }));
+
+        expect(TestBed.inject(ToastService).notifications().map(toast => toast.message)).toEqual(['Partie annulée']);
+        expect(send).not.toHaveBeenCalled();
+      });
+    });
+
+    it('is shown on a game still PENDING too, where it is the only button: the page offers no other way out (decision #163)', async () => {
+      const fixture = render();
+      TestBed.inject(GameStateService).initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }] });
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelectorAll('button')).toHaveLength(1);
+      expect(abandonButton(fixture)).not.toBeNull();
+    });
+
+    it('does nothing when the game state knows no game id, as the lobby does', async () => {
+      const fixture = render();
+      TestBed.inject(GameStateService).state.update(state => ({ ...state, gameId: null }));
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(ask).not.toHaveBeenCalled();
+      expect(remove).not.toHaveBeenCalled();
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]')?.disabled).toBe(false);
     });
   });
 });

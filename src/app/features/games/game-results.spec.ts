@@ -42,6 +42,17 @@ describe('GameResults', () => {
   const textsOf = (fixture: ComponentFixture<GameResults>, testId: string) =>
     Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
 
+  describe('the headings (texts of decision #174)', () => {
+    it('names the screen and the list of every participant', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'page-title')).toEqual(['Résultats finaux']);
+      expect(textsOf(fixture, 'ranking-title')).toEqual(['Classement complet']);
+    });
+  });
+
   describe('the podium (CA-44)', () => {
     it('shows the participants of rank 3 or better with rank, name, final score and total time', async () => {
       const fixture = render(ranking.slice(0, 3));

@@ -465,5 +465,14 @@ describe('Play', () => {
         expect(send).not.toHaveBeenCalled();
       });
     });
+
+    it('is shown on a game still PENDING too, where it is the only button: the page offers no other way out (decision #163)', async () => {
+      const fixture = render();
+      TestBed.inject(GameStateService).initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }] });
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelectorAll('button')).toHaveLength(1);
+      expect(abandonButton(fixture)).not.toBeNull();
+    });
   });
 });

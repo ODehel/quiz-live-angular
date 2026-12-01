@@ -2,6 +2,8 @@ import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
 import { questionOpen } from './game-state.test-helpers';
 
+const without = (message: Record<string, unknown>, field: string) => Object.fromEntries(Object.entries(message).filter(([name]) => name !== field));
+
 describe('GameStateService, SPEED question', () => {
     let incoming: Subject<string>;
     let service: GameStateService;
@@ -24,6 +26,26 @@ describe('GameStateService, SPEED question', () => {
                 questionTitle: 'Plus grand océan ?',
                 timeLimit: 25,
             });
+        });
+
+        it('ignores the start date of the hub, whose clock is not the one of the master (decision #141)', () => {
+            receive(questionOpen({ started_at: '2026-11-30T10:00:00.000Z' }));
+
+            expect(service.state().startedAt).toBeNull();
+        });
+
+        it.each([
+            ['question_open of an MCQ', questionOpen({ question_type: 'MCQ' })],
+            ['question_open without a question type', without(questionOpen(), 'question_type')],
+            ['question_open without a title', without(questionOpen(), 'title')],
+            ['question_open whose index is not a number', questionOpen({ question_index: '0' })],
+            ['question_open without a time limit', without(questionOpen(), 'time_limit')],
+        ])('is ignored: %s', (_name, message) => {
+            const before = service.state();
+
+            receive(message);
+
+            expect(service.state()).toEqual(before);
         });
     });
 });

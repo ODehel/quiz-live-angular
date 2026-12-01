@@ -31,6 +31,10 @@ describe('SpeedControl', () => {
   const element = (fixture: ComponentFixture<SpeedControl>) => fixture.nativeElement as HTMLElement;
   const textOf = (fixture: ComponentFixture<SpeedControl>, testId: string) =>
     element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+  const click = async (fixture: ComponentFixture<SpeedControl>, testId: string) => {
+    element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.click();
+    await fixture.whenStable();
+  };
   const isDisabled = (fixture: ComponentFixture<SpeedControl>, testId: string) =>
     element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.disabled;
 
@@ -94,6 +98,45 @@ describe('SpeedControl', () => {
       await fixture.whenStable();
 
       expect(textOf(fixture, 'chrono')).toBe('19 s');
+    });
+  });
+
+  describe('the decision of the master (CA-28, CA-29)', () => {
+    it('asks to validate the answer at the click on "Valider"', async () => {
+      const fixture = render();
+      const asked = vi.fn();
+      fixture.componentInstance.validateAnswer.subscribe(asked);
+      receive(questionOpen());
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      await click(fixture, 'validate');
+
+      expect(asked).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks to invalidate the answer at the click on "Invalider"', async () => {
+      const fixture = render();
+      const asked = vi.fn();
+      fixture.componentInstance.invalidateAnswer.subscribe(asked);
+      receive(questionOpen());
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      await click(fixture, 'invalidate');
+
+      expect(asked).toHaveBeenCalledTimes(1);
+    });
+
+    it('disables both buttons while the decision is awaited, whichever was clicked', async () => {
+      const fixture = render({ waiting: true });
+      receive(questionOpen());
+
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      expect(isDisabled(fixture, 'validate')).toBe(true);
+      expect(isDisabled(fixture, 'invalidate')).toBe(true);
     });
   });
 });

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { playerAnswered, questionChoices, questionTitle } from '../../core/game-state/game-state.test-helpers';
+import { playerAnswered, questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
 import { PlayerList } from './player-list';
 
 describe('PlayerList', () => {
@@ -48,6 +48,44 @@ describe('PlayerList', () => {
 
       expect(textsOf(fixture, 'player-answer')).toEqual(['—', 'C']);
       expect(textsOf(fixture, 'player-time')).toEqual(['—', '6,1 s']);
+    });
+  });
+
+  describe('once the question is corrected', () => {
+    const closeQuestion = (summary: Record<string, unknown> = questionResultSummary()) => {
+      receive(questionTitle());
+      receive(questionChoices());
+      receive(summary);
+    };
+
+    it('shows the answer, the time, the points earned and the cumulative score of each player', async () => {
+      const fixture = render();
+
+      closeQuestion();
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'player-answer')).toEqual(['B', 'C']);
+      expect(textsOf(fixture, 'player-time')).toEqual(['4,2 s', '5,0 s']);
+      expect(textsOf(fixture, 'player-points')).toEqual(['+0', '+100']);
+      expect(textsOf(fixture, 'player-score')).toEqual(['10', '120']);
+    });
+
+    it('shows dashes, and no time, for a player who did not answer: the time of the hub is then the whole time limit', async () => {
+      const fixture = render();
+
+      closeQuestion(
+        questionResultSummary({
+          results: [
+            { participant_order: 1, participant_name: 'Léa', answer: null, time_ms: 30000, correct: false, points_earned: 0, cumulative_score: 10 },
+            { participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 5000, correct: true, points_earned: 100, cumulative_score: 120 },
+          ],
+        }),
+      );
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'player-answer')).toEqual(['—', 'C']);
+      expect(textsOf(fixture, 'player-time')).toEqual(['—', '5,0 s']);
+      expect(textsOf(fixture, 'player-points')).toEqual(['+0', '+100']);
     });
   });
 });

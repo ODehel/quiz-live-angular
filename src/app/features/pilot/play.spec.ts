@@ -148,5 +148,19 @@ describe('Play', () => {
       ]);
       expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="correct"]')?.disabled).toBe(false);
     });
+
+    it.each([
+      ['INVALID_STATE', 'Cette action n\'est pas possible dans l\'état actuel de la partie'],
+      ['NO_MORE_QUESTIONS', 'Le hub a refusé la commande'],
+      ['INTERNAL_ERROR', 'Le hub a refusé la commande'],
+    ])('tells the master about %s with the toast "%s"', async (code, message) => {
+      const fixture = render();
+      await askForCorrection(fixture);
+
+      incoming.next(JSON.stringify({ type: 'error', code, message: 'hub text, not shown' }));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([{ message, type: 'error', duration: 4000 }]);
+    });
   });
 });

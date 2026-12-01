@@ -3,6 +3,7 @@
 @if (gameState.status() === 'QUESTION_TITLE') {
     <button type="button" class="btn-primary" data-testid="show-choices" [disabled]="waiting()" (click)="triggerChoices.emit()">Afficher les choix</button>
 } @else {
+    <app-chrono [seconds]="gameState.state().timeLimit!" />
     <ol class="choices">
         @for (choice of gameState.state().choices; track $index) {
             <li class="choice" data-testid="choice">

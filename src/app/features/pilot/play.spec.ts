@@ -316,5 +316,16 @@ describe('Play', () => {
 
       expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: null, status: null, participants: [] });
     });
+
+    it('tells the maître de jeu that the game is cancelled', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(TestBed.inject(ToastService).notifications())
+        .toEqual([{ message: 'Partie annulée', type: 'success', duration: 4000 }]);
+    });
   });
 });

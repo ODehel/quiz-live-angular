@@ -71,6 +71,14 @@ export class Play {
     this.send({ type: 'trigger_correction' });
   }
 
+  protected validateAnswer(): void {
+    this.send({ type: 'validate_answer' });
+  }
+
+  protected invalidateAnswer(): void {
+    this.send({ type: 'invalidate_answer' });
+  }
+
   protected triggerNext(): void {
     // Le hub ne répond pas à cette commande (#135) : le changement local de statut est la réponse, il n'y a rien à attendre.
     this.gameState.beginNextQuestion();

@@ -6,9 +6,13 @@
         @if (gameState.status() === 'OPEN') {
             <button type="button" class="btn-primary" data-testid="trigger-title" [disabled]="waiting()" (click)="triggerTitle()">Déclencher la question</button>
         }
-        @if (gameState.state().questionType === 'MCQ' && gameState.status() !== 'OPEN') {
+        @if (gameState.state().questionType !== null && gameState.status() !== 'OPEN') {
             <p class="progress" data-testid="progress">{{progress()}}</p>
-            <app-mcq-control [waiting]="waiting()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()" />
+            @if (gameState.state().questionType === 'MCQ') {
+                <app-mcq-control [waiting]="waiting()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()" />
+            } @else {
+                <app-speed-control />
+            }
         }
         <button type="button" class="btn-secondary" data-testid="abandon-game" [disabled]="abandoning()" (click)="onAbandonClick()">Abandonner la partie</button>
     </section>

@@ -8,6 +8,7 @@ import { GameCancellation } from '../games/game-cancellation';
 import { QuizService } from '../quizzes/quiz.service';
 import { McqControl } from './mcq-control';
 import { PlayerList } from './player-list';
+import { SpeedControl } from './speed-control';
 
 const TOAST_DURATION = 4000;
 
@@ -19,7 +20,7 @@ const UNKNOWN_REFUSAL = 'Le hub a refusé la commande';
 
 @Component({
   selector: 'app-play',
-  imports: [McqControl, PlayerList],
+  imports: [McqControl, PlayerList, SpeedControl],
   templateUrl: './play.html',
   styleUrl: './play.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

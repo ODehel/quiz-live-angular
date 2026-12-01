@@ -44,7 +44,7 @@ describe('routes', () => {
         { provide: SERVER_ADDRESS, useValue: 'localhost:3000' },
         { provide: ThemeService, useValue: { list: () => of({ themes: [], total: 0 }) } },
         { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }) } },
-        { provide: QuizService, useValue: { list: () => of([]) } },
+        { provide: QuizService, useValue: { list: () => of([]), getById: () => of({ question_ids: [] }) } },
         { provide: GameService, useValue: { create: () => new Promise(() => {}) } }
       ],
     });
@@ -157,6 +157,54 @@ describe('routes', () => {
 
     it('sends /pilot/lobby to the dashboard when no game is known (CA-1)', async () => {
       await RouterTestingHarness.create('/pilot/lobby');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+  });
+
+  describe('the pilot screen', () => {
+    const gameIsAt = (status: string) => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify(fullSync({ status })));
+    };
+
+    it.each(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_CLOSED'])('renders the pilot screen on /pilot/play when the game is %s (CA-1)', async status => {
+      gameIsAt(status);
+
+      const harness = await RouterTestingHarness.create('/pilot/play');
+
+      expect((harness.fixture.nativeElement as HTMLElement).querySelector('app-play')).not.toBeNull();
+    });
+
+    it('shows the top bar and the sidebar around the pilot screen', async () => {
+      gameIsAt('OPEN');
+
+      const harness = await RouterTestingHarness.create('/pilot/play');
+
+      const root = harness.fixture.nativeElement as HTMLElement;
+      expect(root.querySelector('[data-testid="top-bar"]')).not.toBeNull();
+      expect(root.querySelector('[data-testid="sidebar"]')).not.toBeNull();
+    });
+
+    it('redirects /pilot/play to the error page when the session is not ready', async () => {
+      sessionReady = false;
+      gameIsAt('OPEN');
+
+      await RouterTestingHarness.create('/pilot/play');
+
+      expect(TestBed.inject(Router).url).toBe('/error');
+    });
+
+    it.each(['COMPLETED', 'IN_ERROR'])('sends /pilot/play to the dashboard when the game is %s', async status => {
+      gameIsAt(status);
+
+      await RouterTestingHarness.create('/pilot/play');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    it('sends /pilot/play to the dashboard when no game is known', async () => {
+      await RouterTestingHarness.create('/pilot/play');
 
       expect(TestBed.inject(Router).url).toBe('/dashboard');
     });
@@ -351,8 +399,7 @@ describe('routes', () => {
   });
 
   describe('the content pages while a game is in progress', () => {
-    // /pilot/play n'existe pas encore : la navigation de redirection échoue (décision #114) ; /pilot/lobby existe.
-    // La promesse se résout au lieu de rejeter, et `failedNavigations` garde l'adresse tentée.
+    // La promesse se résout au lieu de rejeter, et `failedNavigations` garde l'adresse d'une navigation qui échoue : aucune ici.
     let failedNavigations: string[];
 
     beforeEach(() => {
@@ -384,7 +431,8 @@ describe('routes', () => {
 
       await RouterTestingHarness.create('/content/themes');
 
-      expect(failedNavigations).toEqual(['/pilot/play']);
+      expect(failedNavigations).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
     });
 
     it('sends /content/questions to the lobby when the game is pending', async () => {
@@ -401,7 +449,8 @@ describe('routes', () => {
 
       await RouterTestingHarness.create('/content/questions');
 
-      expect(failedNavigations).toEqual(['/pilot/play']);
+      expect(failedNavigations).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
     });
 
     it.each([

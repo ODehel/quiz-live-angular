@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { GameStateService, McqResult, PlayerAnswer } from '../../core/game-state/game-state.service';
+import { GameStateService, GameStatus, McqResult, PlayerAnswer } from '../../core/game-state/game-state.service';
 
 const NOTHING = '—';
 
@@ -27,6 +27,13 @@ const afterCorrection = (result: McqResult | undefined): Detail =>
         points: `+${result.points_earned}`,
       };
 
+// Les réponses ne se montrent que pendant la question et sa correction : entre deux questions, ce sont celles de la précédente.
+const detailOf = (status: GameStatus | null, order: number, answers: PlayerAnswer[], results: McqResult[]): Detail => {
+  if (status === 'QUESTION_OPEN') return whileOpen(answers.find(({ participant_order }) => participant_order === order));
+  if (status === 'QUESTION_CLOSED') return afterCorrection(results.find(({ participant_order }) => participant_order === order));
+  return nothingYet;
+};
+
 @Component({
   selector: 'app-player-list',
   templateUrl: './player-list.html',
@@ -37,12 +44,10 @@ export class PlayerList {
   private readonly gameState = inject(GameStateService);
   protected readonly players = computed(() => {
     const { participants, playerAnswers, lastSummaryMcq } = this.gameState.state();
-    const corrected = this.gameState.status() === 'QUESTION_CLOSED';
+    const status = this.gameState.status();
     return participants.map(participant => ({
       ...participant,
-      ...(corrected
-        ? afterCorrection(lastSummaryMcq?.results.find(({ participant_order }) => participant_order === participant.order))
-        : whileOpen(playerAnswers.find(({ participant_order }) => participant_order === participant.order))),
+      ...detailOf(status, participant.order, playerAnswers, lastSummaryMcq?.results ?? []),
     }));
   });
 }

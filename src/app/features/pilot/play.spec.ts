@@ -7,7 +7,7 @@ import { NEVER, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { buzzLocked, buzzUnlocked, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, gameCompleted, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
@@ -42,7 +42,7 @@ describe('Play', () => {
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'pilot/play', component: Play }, { path: 'dashboard', component: AnotherPage }]),
+        provideRouter([{ path: 'pilot/play', component: Play }, { path: 'pilot/results', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
         { provide: GameService, useValue: { delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
@@ -452,6 +452,22 @@ describe('Play', () => {
       await fixture.whenStable();
 
       expect(TestBed.inject(ToastService).notifications()).toEqual([{ message, type: 'error', duration: 4000 }]);
+    });
+  });
+
+  describe('at the end of the game (CA-6, CA-22)', () => {
+    it('goes to the final results as soon as the hub announces game_completed', async () => {
+      configure();
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/pilot/play');
+      [questionTitle(), questionChoices(), questionResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      harness.detectChanges();
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
+
+      incoming.next(JSON.stringify(gameCompleted()));
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/results');
     });
   });
 

@@ -25,6 +25,10 @@ describe('McqControl', () => {
   };
   const receive = (message: Record<string, unknown>) => incoming.next(JSON.stringify(message));
   const element = (fixture: ComponentFixture<McqControl>) => fixture.nativeElement as HTMLElement;
+  const click = async (fixture: ComponentFixture<McqControl>, testId: string) => {
+    element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.click();
+    await fixture.whenStable();
+  };
   const textOf = (fixture: ComponentFixture<McqControl>, testId: string) =>
     element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
 
@@ -37,6 +41,18 @@ describe('McqControl', () => {
 
       expect(textOf(fixture, 'question-title')).toBe('Capitale de la France ?');
       expect(textOf(fixture, 'time-limit')).toBe('20 s');
+    });
+
+    it('asks to show the choices at the click on "Afficher les choix"', async () => {
+      const fixture = render();
+      const asked = vi.fn();
+      fixture.componentInstance.triggerChoices.subscribe(asked);
+      receive(questionTitle());
+      await fixture.whenStable();
+
+      await click(fixture, 'show-choices');
+
+      expect(asked).toHaveBeenCalledTimes(1);
     });
   });
 });

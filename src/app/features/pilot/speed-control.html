@@ -6,6 +6,6 @@
     <p class="current-buzzer" data-testid="current-buzzer">{{buzzer.name}}</p>
 }
 <div class="decision">
-    <button type="button" class="btn-primary" data-testid="validate" [disabled]="status !== 'QUESTION_BUZZED'">Valider</button>
-    <button type="button" class="btn-primary" data-testid="invalidate" [disabled]="status !== 'QUESTION_BUZZED'">Invalider</button>
+    <button type="button" class="btn-primary" data-testid="validate" [disabled]="status !== 'QUESTION_BUZZED' || waiting()" (click)="validateAnswer.emit()">Valider</button>
+    <button type="button" class="btn-primary" data-testid="invalidate" [disabled]="status !== 'QUESTION_BUZZED' || waiting()" (click)="invalidateAnswer.emit()">Invalider</button>
 </div>

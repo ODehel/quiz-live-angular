@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { Chrono } from './chrono';
 
@@ -11,4 +11,7 @@ import { Chrono } from './chrono';
 })
 export class SpeedControl {
   protected readonly gameState = inject(GameStateService);
+  readonly waiting = input(false);
+  readonly validateAnswer = output();
+  readonly invalidateAnswer = output();
 }

@@ -1,10 +1,23 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
+import { TIMER } from '../../core/timer/timer';
+
+const TICK_MS = 1000;
 
 @Component({
   selector: 'app-chrono',
-  template: '<span data-testid="chrono">{{ seconds() }} s</span>',
+  template: '<span data-testid="chrono">{{ remaining() }} s</span>',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Chrono {
+  private readonly clock = inject(MONOTONIC_CLOCK);
+  private readonly timer = inject(TIMER);
   readonly seconds = input.required<number>();
+  private readonly startedAt = this.clock.now();
+  private readonly elapsedMs = signal(0);
+  protected readonly remaining = computed(() => this.seconds() - this.elapsedMs() / 1000);
+
+  constructor() {
+    this.timer.schedule(() => this.elapsedMs.set(this.clock.now() - this.startedAt), TICK_MS);
+  }
 }

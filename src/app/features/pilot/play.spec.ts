@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, Subject } from 'rxjs';
+import { NEVER, of, Subject, throwError } from 'rxjs';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
@@ -15,10 +15,10 @@ describe('Play', () => {
   let getById: ReturnType<typeof vi.fn<QuizService['getById']>>;
 
   // Une partie démarrée de deux participants, comme le lobby la laisse : `OPEN`, aucune question encore posée.
-  const render = () => {
+  const render = (quiz: ReturnType<QuizService['getById']> = of({ question_ids: ['question-1', 'question-2', 'question-3'] })) => {
     incoming = new Subject<string>();
     send = vi.fn();
-    getById = vi.fn<QuizService['getById']>(() => of({ question_ids: ['question-1', 'question-2', 'question-3'] }));
+    getById = vi.fn<QuizService['getById']>(() => quiz);
     TestBed.configureTestingModule({
       providers: [
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
@@ -137,6 +137,18 @@ describe('Play', () => {
       await fixture.whenStable();
 
       expect(textsOf(fixture, 'progress')).toEqual(['Question 2 / 3']);
+    });
+
+    it.each([
+      ['is not known yet', NEVER],
+      ['could not be read', throwError(() => new Error('boom'))],
+    ])('shows a dash, and no number alone, while the total %s (decision #96)', async (_situation, quiz) => {
+      const fixture = render(quiz);
+
+      incoming.next(JSON.stringify(questionTitle({ question_index: 1 })));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'progress')).toEqual(['—']);
     });
 
     it('asks the hub for the quiz once, when the master comes in, whatever happens next', async () => {

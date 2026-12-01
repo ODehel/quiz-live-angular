@@ -109,4 +109,20 @@ describe('GameResults', () => {
       expect(textsOf(fixture, 'ranking-time')).toEqual(['18,2 s', '21,0 s', '25,0 s', '31,5 s']);
     });
   });
+
+  describe('the new game button (CA-47)', () => {
+    const button = (fixture: ComponentFixture<GameResults>) =>
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="new-game"]');
+
+    it('leads to the game creation page', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      expect(button(fixture)?.textContent?.trim()).toBe('Nouvelle partie');
+      button(fixture)?.click();
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/games/new');
+    });
+  });
 });

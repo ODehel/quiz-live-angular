@@ -474,5 +474,17 @@ describe('Play', () => {
       expect(element(fixture).querySelectorAll('button')).toHaveLength(1);
       expect(abandonButton(fixture)).not.toBeNull();
     });
+
+    it('does nothing when the game state knows no game id, as the lobby does', async () => {
+      const fixture = render();
+      TestBed.inject(GameStateService).state.update(state => ({ ...state, gameId: null }));
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(ask).not.toHaveBeenCalled();
+      expect(remove).not.toHaveBeenCalled();
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]')?.disabled).toBe(false);
+    });
   });
 });

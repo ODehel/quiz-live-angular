@@ -6,7 +6,9 @@ import { appConfig } from './app.config';
 import { guardAgainstUnhandledErrors, startAndOpenSocket } from './app.config.test-helpers';
 import { MONOTONIC_CLOCK } from './core/clock/monotonic-clock';
 import { ConfirmDialogComponent } from './core/confirmation/confirm-dialog';
-import { playerAnswered, questionChoices, questionResultSummary, questionTitle } from './core/game-state/game-state.test-helpers';
+import {
+  buzzLocked, buzzUnlocked, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary,
+} from './core/game-state/game-state.test-helpers';
 import { TIMER } from './core/timer/timer';
 import { Toast } from './core/toast/toast';
 import { WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websocket.providers';
@@ -27,6 +29,8 @@ const SEATS = [
 // Les temps et les points du quiz de départ : un QCM dure 20 s et vaut 10 points, une SPEED dure 15 s et en vaut 15.
 const MCQ_TIME_LIMIT = 20;
 const MCQ_POINTS = 10;
+const SPEED_TIME_LIMIT = 15;
+const SPEED_POINTS = 15;
 
 type Letter = 'A' | 'B' | 'C' | 'D';
 
@@ -47,9 +51,27 @@ interface McqQuestion {
   scores: number[];
 }
 
+// Un buzz sur une SPEED : qui a buzzé, à quel temps du chrono (les suspensions ne comptent pas), et si le maître valide ou invalide sa réponse.
+interface Buzz {
+  order: number;
+  timeMs: number;
+  valid: boolean;
+}
+
+interface SpeedQuestion {
+  type: 'SPEED';
+  title: string;
+  answer: string;
+  buzzes: Buzz[];
+  scores: number[];
+}
+
+type Question = McqQuestion | SpeedQuestion;
+
 // Les dix questions de `scripts/seed-first-quiz.ps1`, dans l'ordre de la partie, avec ce que les trois joueurs en font.
 // Une question que Zoé laisse sans réponse (la deuxième) ne se corrige qu'à la fin du temps : `timer_end`.
-const QUIZ: McqQuestion[] = [
+// Sur la sixième, Zoé buzze la première et se trompe ; sur la neuvième, personne ne buzze.
+const QUIZ: Question[] = [
   {
     type: 'MCQ', title: 'Quelle est la capitale de la France ?', choices: ['Paris', 'Lyon', 'Marseille', 'Bordeaux'], correct: 'A', scores: [10, 0, 10],
     answers: [{ order: 1, letter: 'A', timeMs: 3200 }, { order: 2, letter: 'B', timeMs: 4100 }, { order: 3, letter: 'A', timeMs: 5000 }],
@@ -57,6 +79,38 @@ const QUIZ: McqQuestion[] = [
   {
     type: 'MCQ', title: 'Combien de jours compte une semaine ?', choices: ['5', '6', '7', '8'], correct: 'C', scores: [20, 0, 10],
     answers: [{ order: 1, letter: 'C', timeMs: 2500 }, { order: 2, letter: 'D', timeMs: 6000 }],
+  },
+  {
+    type: 'SPEED', title: 'Quel animal pousse son cocorico au lever du jour ?', answer: 'Le coq', scores: [20, 15, 10],
+    buzzes: [{ order: 2, timeMs: 3200, valid: true }],
+  },
+  {
+    type: 'MCQ', title: 'Quel animal est surnommé le roi de la jungle ?', choices: ['Lion', 'Tigre', 'Ours', 'Loup'], correct: 'A', scores: [30, 25, 10],
+    answers: [{ order: 1, letter: 'A', timeMs: 2000 }, { order: 2, letter: 'A', timeMs: 3000 }, { order: 3, letter: 'C', timeMs: 4000 }],
+  },
+  {
+    type: 'MCQ', title: 'Combien y a-t-il de mois dans une année ?', choices: ['10', '11', '12', '13'], correct: 'C', scores: [30, 35, 20],
+    answers: [{ order: 2, letter: 'C', timeMs: 2000 }, { order: 3, letter: 'C', timeMs: 2500 }, { order: 1, letter: 'B', timeMs: 3000 }],
+  },
+  {
+    type: 'SPEED', title: 'Quel instrument possède des touches noires et blanches ?', answer: 'Le piano', scores: [30, 50, 20],
+    buzzes: [{ order: 3, timeMs: 4000, valid: false }, { order: 2, timeMs: 5000, valid: true }],
+  },
+  {
+    type: 'MCQ', title: 'Quelle planète est la plus proche du Soleil ?', choices: ['Mercure', 'Vénus', 'Mars', 'Jupiter'], correct: 'A', scores: [40, 60, 20],
+    answers: [{ order: 1, letter: 'A', timeMs: 1800 }, { order: 2, letter: 'A', timeMs: 2200 }, { order: 3, letter: 'B', timeMs: 2600 }],
+  },
+  {
+    type: 'MCQ', title: 'Quel est le plus grand océan du monde ?', choices: ['Atlantique', 'Pacifique', 'Indien', 'Arctique'], correct: 'B', scores: [50, 60, 30],
+    answers: [{ order: 1, letter: 'B', timeMs: 2000 }, { order: 2, letter: 'C', timeMs: 3000 }, { order: 3, letter: 'B', timeMs: 3500 }],
+  },
+  {
+    type: 'SPEED', title: 'Quel est le plus grand animal terrestre du monde ?', answer: 'L\'éléphant', scores: [50, 60, 30],
+    buzzes: [],
+  },
+  {
+    type: 'MCQ', title: 'Dans quel pays se trouve la tour de Pise ?', choices: ['Italie', 'Espagne', 'Grèce', 'Portugal'], correct: 'A', scores: [60, 60, 40],
+    answers: [{ order: 1, letter: 'A', timeMs: 1500 }, { order: 2, letter: 'B', timeMs: 2500 }, { order: 3, letter: 'A', timeMs: 3000 }],
   },
 ];
 
@@ -273,6 +327,96 @@ describe('a whole game on the wired application', () => {
     expect(texts('player-score')).toEqual(question.scores.map(String));
   };
 
+  // --- une question SPEED, du buzz à la décision
+
+  const nameOf = (order: number) => SEATS[order - 1].name;
+  const scoreboardRow = (buzz: Buzz, status: 'winner' | 'invalidated') => ({
+    participant_order: buzz.order,
+    participant_name: nameOf(buzz.order),
+    status,
+    time_ms: status === 'winner' ? buzz.timeMs : SPEED_TIME_LIMIT * 1000,
+    points_earned: status === 'winner' ? SPEED_POINTS : 0,
+    cumulative_score: scoreboard.scoreOf(buzz.order),
+  });
+
+  // Tant que personne ne tient la question, chacun est prêt à buzzer, sauf ceux que le maître a invalidés.
+  const statusesWhileOpen = (invalidated: Buzz[]) =>
+    SEATS.map(({ order }) => (invalidated.some(buzz => buzz.order === order) ? 'Bloqué' : 'Prêt'));
+
+  const openSpeed = async (index: number, question: SpeedQuestion) => {
+    await pressing('trigger-title', 'trigger_title');
+    await hubSends(questionOpen({ question_index: index, title: question.title, time_limit: SPEED_TIME_LIMIT }));
+    await hubAnswers(`/api/v1/questions/${QUESTION_IDS[index]}`, { id: QUESTION_IDS[index], type: 'SPEED', correct_answer: question.answer });
+    expect(text('question-title')).toBe(question.title);
+    expect(text('progress')).toBe(`Question ${index + 1} / ${QUESTION_IDS.length}`);
+    expect(text('expected-answer')).toBe(`Réponse attendue : ${question.answer}`);
+    expect(text('chrono')).toBe(`${SPEED_TIME_LIMIT} s`);
+    expect(texts('player-status')).toEqual(statusesWhileOpen([]));
+    expect(find('current-buzzer')).toBeNull();
+    expect(control('validate').disabled).toBe(true);
+    expect(control('invalidate').disabled).toBe(true);
+  };
+
+  // Un buzzer tient la question : le chrono se fige, le maître peut décider.
+  const holdTheQuestion = async (buzz: Buzz) => {
+    await hubSends(buzzLocked({ buzzer_username: SEATS[buzz.order - 1].buzzer, participant_order: buzz.order, participant_name: nameOf(buzz.order) }));
+    expect(text('current-buzzer')).toBe(nameOf(buzz.order));
+    expect(texts('player-status')).toEqual(SEATS.map(({ order }) => (order === buzz.order ? 'Buzzé' : 'Bloqué')));
+    expect(control('validate').disabled).toBe(false);
+    expect(control('invalidate').disabled).toBe(false);
+  };
+
+  // Le hub rouvre la question pour les autres, avec le temps qu'il restait au buzz (arrondi au supérieur).
+  const invalidate = async (buzz: Buzz, invalidated: Buzz[]) => {
+    await pressing('invalidate', 'invalidate_answer');
+    await hubSends(buzzUnlocked({ remaining_seconds: Math.ceil((SPEED_TIME_LIMIT * 1000 - buzz.timeMs) / 1000) }));
+    expect(find('current-buzzer')).toBeNull();
+    expect(texts('player-status')).toEqual(statusesWhileOpen([...invalidated, buzz]));
+    expect(text('chrono')).toBe(`${Math.ceil((SPEED_TIME_LIMIT * 1000 - buzz.timeMs) / 1000)} s`);
+    expect(control('validate').disabled).toBe(true);
+  };
+
+  // Seul le gagnant marque et compte son temps ; un invalidé n'entre dans aucun cumul.
+  const validate = async (buzz: Buzz, invalidated: Buzz[]) => {
+    await pressing('validate', 'validate_answer');
+    scoreboard.award(buzz.order, SPEED_POINTS, buzz.timeMs);
+    await hubSends(speedResultSummary({
+      winner: { participant_order: buzz.order, participant_name: nameOf(buzz.order), time_ms: buzz.timeMs, points_earned: SPEED_POINTS, cumulative_score: scoreboard.scoreOf(buzz.order) },
+      buzzers: [...invalidated.map(invalid => scoreboardRow(invalid, 'invalidated')), scoreboardRow(buzz, 'winner')],
+      ranking: scoreboard.ranking(),
+    }));
+    expect(text('winner')).toBe(nameOf(buzz.order));
+    expect(text('winner-points')).toBe(`+${SPEED_POINTS} points`);
+  };
+
+  // Personne n'a buzzé : le chrono du hub s'arrête, puis les résultats arrivent sans gagnant.
+  const expire = async () => {
+    await hubSends({ type: 'timer_end' });
+    expect(text('chrono')).toBe('0 s');
+    await hubSends(speedResultSummary({ winner: null, buzzers: [], ranking: scoreboard.ranking() }));
+    expect(text('winner')).toBe('Aucun gagnant');
+    expect(find('winner-points')).toBeNull();
+  };
+
+  const playSpeed = async (index: number, question: SpeedQuestion) => {
+    await openSpeed(index, question);
+    const invalidated: Buzz[] = [];
+    for (const buzz of question.buzzes) {
+      await holdTheQuestion(buzz);
+      if (!buzz.valid) {
+        await invalidate(buzz, invalidated);
+        invalidated.push(buzz);
+      } else {
+        await validate(buzz, invalidated);
+      }
+    }
+    if (question.buzzes.length === 0) await expire();
+    expect(texts('player-score')).toEqual(question.scores.map(String));
+  };
+
+  const playQuestion = (index: number, question: Question) =>
+    question.type === 'MCQ' ? playMcq(index, question) : playSpeed(index, question);
+
   // « Question suivante » ne reçoit aucune réponse du hub : la partie rouvre d'elle-même sur « Déclencher la question ».
   const goToTheNextQuestion = async () => {
     await pressing('next-question', 'trigger_next_question');
@@ -304,7 +448,7 @@ describe('a whole game on the wired application', () => {
     expect(find('progress')).toBeNull();
 
     for (const [index, question] of QUIZ.entries()) {
-      await playMcq(index, question);
+      await playQuestion(index, question);
       await goToTheNextQuestion();
     }
     httpMock.verify();

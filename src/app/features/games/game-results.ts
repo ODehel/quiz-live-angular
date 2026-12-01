@@ -17,11 +17,11 @@ const seconds = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maxim
 })
 export class GameResults {
     private readonly gameState = inject(GameStateService);
-    protected readonly podium = computed(() =>
-        (this.gameState.state().finalRanking ?? []).flatMap(entry => {
-            const medal = MEDALS.get(entry.rank);
-            return medal === undefined ? [] : [{ ...entry, ...medal, time: `${seconds.format(entry.total_time_ms / 1000)} s` }];
-        }));
     protected readonly fullRanking = computed(() =>
         (this.gameState.state().finalRanking ?? []).map(entry => ({ ...entry, time: `${seconds.format(entry.total_time_ms / 1000)} s` })));
+    protected readonly podium = computed(() =>
+        this.fullRanking().flatMap(entry => {
+            const medal = MEDALS.get(entry.rank);
+            return medal === undefined ? [] : [{ ...entry, ...medal }];
+        }));
 }

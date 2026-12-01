@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { Chrono } from './chrono';
 
@@ -15,7 +15,17 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 export class McqControl {
   protected readonly gameState = inject(GameStateService);
   protected readonly letters = LETTERS;
+  protected readonly correctLetter = computed(() =>
+    this.gameState.status() === 'QUESTION_CLOSED' ? (this.gameState.state().lastSummaryMcq?.correct_answer ?? null) : undefined,
+  );
   readonly waiting = input(false);
   readonly triggerChoices = output();
   readonly triggerCorrection = output();
+
+  // Avant la correction une proposition n'est ni juste ni fausse : `undefined` n'écrit pas l'attribut.
+  protected choiceState(index: number): 'correct' | 'wrong' | undefined {
+    const correct = this.correctLetter();
+    if (correct === undefined) return undefined;
+    return LETTERS[index] === correct ? 'correct' : 'wrong';
+  }
 }

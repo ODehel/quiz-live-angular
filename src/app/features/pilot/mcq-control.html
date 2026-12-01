@@ -7,7 +7,7 @@
     <p class="answer-count" data-testid="answer-count">{{gameState.answeredCount()}} / {{gameState.expectedAnswerCount()}}</p>
     <ol class="choices">
         @for (choice of gameState.state().choices; track $index) {
-            <li class="choice" data-testid="choice">
+            <li class="choice" data-testid="choice" [attr.data-state]="choiceState($index)">
                 <span class="letter" data-testid="choice-letter">{{letters[$index]}}</span>
                 <span class="text" data-testid="choice-text">{{choice}}</span>
             </li>

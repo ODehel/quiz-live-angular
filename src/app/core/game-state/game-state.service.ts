@@ -296,7 +296,16 @@ export class GameStateService {
     }
 
     private closeSpeedQuestion(message: SpeedSummary & { ranking: RankingEntry[] }): void {
-        this.state.update(state => ({ ...state, status: 'QUESTION_CLOSED', lastSummarySpeed: { winner: message.winner } }));
+        this.state.update(state => ({
+            ...state,
+            status: 'QUESTION_CLOSED',
+            lastSummarySpeed: { winner: message.winner },
+            participants: state.participants.map(participant => ({
+                ...participant,
+                cumulative_score:
+                    message.ranking.find(entry => entry.participant_name === participant.name)?.cumulative_score ?? participant.cumulative_score,
+            })),
+        }));
     }
 
     private onHubError(message: { code: string }): void {

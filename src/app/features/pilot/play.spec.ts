@@ -306,5 +306,15 @@ describe('Play', () => {
 
       expect(remove).toHaveBeenCalledExactlyOnceWith('game-1');
     });
+
+    it('forgets the game once the hub has deleted it', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: null, status: null, participants: [] });
+    });
   });
 });

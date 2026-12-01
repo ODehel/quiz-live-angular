@@ -490,9 +490,10 @@ describe('a whole game on the wired application', () => {
     await connectTheBuzzers();
     await startFromTheLobby();
     await pressing('trigger-title', 'trigger_title');
-    await hubSends(questionTitle({ question_index: 0, title: QUIZ[0].title, time_limit: MCQ_TIME_LIMIT }));
+    const first = QUIZ[0] as McqQuestion;
+    await hubSends(questionTitle({ question_index: 0, title: first.title, time_limit: MCQ_TIME_LIMIT }));
     await pressing('show-choices', 'trigger_choices');
-    await hubSends(questionChoices({ question_index: 0, choices: ['Paris', 'Lyon', 'Marseille', 'Bordeaux'], time_limit: MCQ_TIME_LIMIT }));
+    await hubSends(questionChoices({ question_index: 0, choices: first.choices, time_limit: MCQ_TIME_LIMIT }));
     expect(text('chrono')).toBe('20 s');
 
     await click('abandon-game');

@@ -124,6 +124,18 @@ Trous du CDC hors partie jouée, comblés par le comportement le plus simple, sa
 | #137 et 007 CA-19 à CA-22 (décision #165) | Bouton dans tous les statuts ; dialogue « Abandonner la partie en cours ? » (destructif, « Abandonner » / « Poursuivre la partie ») ; `204` : `reset()`, toast « Partie annulée », dashboard ; tout échec du `DELETE`, `404` compris : toast « La partie n'a pas pu être annulée », rien ne change ; bouton désactivé pendant l'appel. |
 | Règle commune (décision #166) | `GameCancellation` sert le lobby et le pilotage. |
 
+### Précisions posées par la tranche 5 (`feat(pilot): play a SPEED question from the buzz to the decision`)
+
+Trous du CDC comblés par le comportement le plus simple, sans choix d'Olivier (détail : `docs/decisions/DECISIONS.md`). La première ligne est observable pendant une partie jouée : lecture de CA-27 et CA-30, à faire valider.
+
+| Sujet | Ce que la tranche applique |
+|---|---|
+| 008 CA-27 et CA-30 (décision #167) | « Prêt » en `QUESTION_OPEN`, « Buzzé » / « Bloqué » en `QUESTION_BUZZED` ; un joueur invalidé reste « Bloqué » ; un joueur sans buzzer assigné et connecté n'a que `—` ; aucun libellé hors d'une SPEED en jeu. |
+| 008 CA-23 à CA-34 (décisions #168 et #169) | Textes inventés : « Réponse attendue : X », « +N points » ; « Aucun gagnant » est du CDC ; « Question N / total » aussi pour une SPEED. |
+| #138 (décision #170) | Le quiz n'est lu qu'à l'entrée ; `GET /questions/:id` à chaque `question_open` SPEED ; échec silencieux, écran entier, jamais la réponse d'une autre question. |
+| 008 CA-26 et CA-30 (décision #171) | Chrono suspendu pendant `QUESTION_BUZZED`, reparti de `remaining_seconds` au `buzz_unlocked`. |
+| 008 CA-30, CA-32 et CA-33 (décision #172) | Un résumé SPEED se reconnaît à `winner` ; il clôt depuis `QUESTION_OPEN` comme depuis `QUESTION_BUZZED` ; scores du `ranking` par `participant_name`. |
+
 ## 5. Tranches ordonnées
 
 Une ligne par tranche, une PR chacune. Titres indicatifs. « Smoke » : `oui` = bloc PowerShell lancé par Olivier. Les étapes dormantes d'une tranche (types, traitement des messages) sont des `chore`.

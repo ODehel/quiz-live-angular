@@ -97,6 +97,19 @@ describe('GameStateService, SPEED question', () => {
 
             expect(service.state()).toMatchObject({ currentBuzzer: null, remainingSeconds: null, invalidatedOrders: [] });
         });
+
+        it.each([
+            ['SPEED', questionOpen({ question_index: 1 })],
+            ['MCQ', questionTitle({ question_index: 1 })],
+        ])('forgets the winner of the previous SPEED question: %s', (_type, next) => {
+            receive(questionOpen());
+            receive(buzzLocked());
+            receive(speedResultSummary());
+
+            receive(next);
+
+            expect(service.state()).toMatchObject({ lastSummarySpeed: null });
+        });
     });
 
     describe('the messages of the buzz', () => {

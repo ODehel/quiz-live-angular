@@ -101,6 +101,20 @@ Détail, variantes écartées et contreparties : `docs/decisions/DECISIONS.md`. 
 12. `DELETE /games/:id` accepte tout statut (US-010 CA-47) mais n'existe pas encore.
 13. Dashboard : « Reprendre le pilotage » (CA-8, #94) et le nom du quiz (#91, #92) se rouvrent avec les routes `/pilot/*` et `QuizService`.
 
+### Précisions posées par la tranche 3 (`feat(pilot): play an MCQ question from its title to its correction`)
+
+Trous du CDC hors partie jouée, comblés par le comportement le plus simple, sans choix d'Olivier (détail : `docs/decisions/DECISIONS.md`).
+
+| Sujet | Ce que la tranche applique |
+|---|---|
+| 008 CA-17 (décision #156) | Un texte par code connu, un texte générique sinon ; bouton réactivé. |
+| 008 CA-8 et CA-9 (décision #157) | `Question N / total`, `—` si `GET /quizzes/:id` échoue. |
+| 008 CA-20 (décision #158) | Scores dans `PlayerList` ; colonne droite non livrée. |
+| 008 CA-11 (décision #159) | Chrono en `QUESTION_OPEN` seulement, horloge monotone. |
+| 008 CA-18 (décision #160) | Résumé SPEED ignoré ; écran figé jusqu'aux tranches 5 et 6. |
+| 008 CA-13 et CA-14 (décision #162) | M calculé depuis `buzzer_username` et les buzzers connectés. |
+| 008 CA-1 (décision #163) | `PENDING` sur `/pilot/play` : écran sans bouton. |
+
 ## 5. Tranches ordonnées
 
 Une ligne par tranche, une PR chacune. Titres indicatifs. « Smoke » : `oui` = bloc PowerShell lancé par Olivier. Les étapes dormantes d'une tranche (types, traitement des messages) sont des `chore`.

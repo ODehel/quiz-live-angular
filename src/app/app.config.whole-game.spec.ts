@@ -428,8 +428,10 @@ describe('a whole game on the wired application', () => {
     question.type === 'MCQ' ? playMcq(index, question) : playSpeed(index, question);
 
   // « Question suivante » ne reçoit aucune réponse du hub : la partie rouvre d'elle-même sur « Déclencher la question ».
-  const goToTheNextQuestion = async () => {
+  // Après la dernière question, le hub répond par `game_completed` : l'écran d'entre-deux n'est pas épinglé.
+  const goToTheNextQuestion = async (isLast: boolean) => {
     await pressing('next-question', 'trigger_next_question');
+    if (isLast) return;
     expect(text('trigger-title')).toBe('Déclencher la question');
     expect(find('question-title')).toBeNull();
   };
@@ -459,7 +461,7 @@ describe('a whole game on the wired application', () => {
 
     for (const [index, question] of QUIZ.entries()) {
       await playQuestion(index, question);
-      await goToTheNextQuestion();
+      await goToTheNextQuestion(index === QUIZ.length - 1);
     }
 
     // Après la dernière question, « Question suivante » appelle la fin de la partie : le hub envoie le classement final.

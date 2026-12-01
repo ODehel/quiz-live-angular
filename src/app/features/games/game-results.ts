@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { timeOf } from '../../shared/format/seconds';
 
@@ -16,6 +17,7 @@ const MEDALS = new Map([
 })
 export class GameResults {
     private readonly gameState = inject(GameStateService);
+    private readonly router = inject(Router);
     protected readonly fullRanking = computed(() =>
         (this.gameState.state().finalRanking ?? []).map(entry => ({ ...entry, time: timeOf(entry.total_time_ms) })));
     protected readonly podium = computed(() =>
@@ -23,4 +25,8 @@ export class GameResults {
             const medal = MEDALS.get(entry.rank);
             return medal === undefined ? [] : [{ ...entry, ...medal }];
         }));
+
+    protected onNewGameClick(): void {
+        void this.router.navigate(['/games/new']);
+    }
 }

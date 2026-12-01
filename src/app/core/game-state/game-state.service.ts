@@ -39,6 +39,8 @@ export interface GameState {
     nextQuestionRequested: boolean;
     currentBuzzer: Buzzer | null;
     remainingSeconds: number | null;
+    // Les participants dont le buzzer a été invalidé sur la question SPEED ouverte, dans l'ordre : ils ne peuvent plus buzzer.
+    invalidatedOrders: number[];
 }
 
 // Le participant dont le buzzer tient la question SPEED.
@@ -118,6 +120,7 @@ const INITIAL_STATE: GameState = {
     nextQuestionRequested: false,
     currentBuzzer: null,
     remainingSeconds: null,
+    invalidatedOrders: [],
 };
 
 export class GameStateService {
@@ -237,7 +240,13 @@ export class GameStateService {
     }
 
     private reopen(message: { remaining_seconds: number }): void {
-        this.state.update(state => ({ ...state, status: 'QUESTION_OPEN', currentBuzzer: null, remainingSeconds: message.remaining_seconds }));
+        this.state.update(state => ({
+            ...state,
+            status: 'QUESTION_OPEN',
+            invalidatedOrders: state.currentBuzzer === null ? state.invalidatedOrders : [...state.invalidatedOrders, state.currentBuzzer.order],
+            currentBuzzer: null,
+            remainingSeconds: message.remaining_seconds,
+        }));
     }
 
     private openChoices(message: { choices: string[] }): void {

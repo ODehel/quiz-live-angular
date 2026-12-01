@@ -1,6 +1,6 @@
 import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
-import { questionOpen } from './game-state.test-helpers';
+import { buzzLocked, questionOpen } from './game-state.test-helpers';
 
 const without = (message: Record<string, unknown>, field: string) => Object.fromEntries(Object.entries(message).filter(([name]) => name !== field));
 
@@ -46,6 +46,17 @@ describe('GameStateService, SPEED question', () => {
             receive(message);
 
             expect(service.state()).toEqual(before);
+        });
+    });
+
+    describe('buzz_locked', () => {
+        it('locks the question on the buzzer: status QUESTION_BUZZED and the participant who buzzed (CA-26)', () => {
+            receive(questionOpen());
+
+            receive(buzzLocked({ participant_order: 2, participant_name: 'Tom' }));
+
+            expect(service.status()).toBe('QUESTION_BUZZED');
+            expect(service.state()).toMatchObject({ currentBuzzer: { order: 2, name: 'Tom' } });
         });
     });
 });

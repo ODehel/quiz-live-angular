@@ -88,4 +88,22 @@ describe('PlayerList', () => {
       expect(textsOf(fixture, 'player-points')).toEqual(['+0', '+100']);
     });
   });
+
+  describe('between two questions', () => {
+    it('forgets the answers of the question that is over, and keeps the scores', async () => {
+      const fixture = render();
+      receive(questionTitle());
+      receive(questionChoices());
+      receive(playerAnswered({ participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 6100 }));
+      receive(questionResultSummary());
+
+      TestBed.inject(GameStateService).beginNextQuestion();
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'player-answer')).toEqual(['—', '—']);
+      expect(textsOf(fixture, 'player-time')).toEqual(['—', '—']);
+      expect(textsOf(fixture, 'player-points')).toEqual(['—', '—']);
+      expect(textsOf(fixture, 'player-score')).toEqual(['10', '120']);
+    });
+  });
 });

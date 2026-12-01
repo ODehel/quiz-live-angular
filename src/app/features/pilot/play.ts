@@ -84,7 +84,9 @@ export class Play {
       cancelLabel: 'Poursuivre la partie',
       variant: 'destructive',
     });
-    if (confirmed) await this.games.delete(this.gameState.state().gameId!);
+    if (!confirmed) return;
+    await this.games.delete(this.gameState.state().gameId!);
+    this.gameState.reset();
   }
 
   private send(message: OutboundMessage): void {

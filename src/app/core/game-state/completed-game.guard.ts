@@ -1,3 +1,4 @@
-import { CanActivateFn } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
 
-export const completedGameGuard: CanActivateFn = () => true;
+export const completedGameGuard: CanActivateFn = () => inject(Router).parseUrl('/dashboard');

@@ -126,7 +126,7 @@ Trous du CDC hors partie jouée, comblés par le comportement le plus simple, sa
 
 ### Précisions posées par la tranche 5 (`feat(pilot): play a SPEED question from the buzz to the decision`)
 
-Trous du CDC comblés par le comportement le plus simple, sans choix d'Olivier (détail : `docs/decisions/DECISIONS.md`). La première ligne est observable pendant une partie jouée : lecture de CA-27 et CA-30, à faire valider.
+Trous du CDC comblés par le comportement le plus simple (détail : `docs/decisions/DECISIONS.md`). La première ligne est observable pendant une partie jouée : lecture de CA-27 et CA-30, choix d'Olivier du 2026-12-01 ; les autres sont sans choix d'Olivier.
 
 | Sujet | Ce que la tranche applique |
 |---|---|

@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { gameCompleted } from '../../core/game-state/game-state.test-helpers';
+import { fullSync, gameCompleted } from '../../core/game-state/game-state.test-helpers';
 import { GameResults } from './game-results';
 
 @Component({ template: '' })
@@ -123,6 +123,14 @@ describe('GameResults', () => {
       await fixture.whenStable();
 
       expect(TestBed.inject(Router).url).toBe('/games/new');
+    });
+
+    it.each(['PENDING', 'OPEN', 'QUESTION_CLOSED'])('is not offered while another game is %s: the hub allows one active game at a time', async status => {
+      const fixture = render();
+      incoming.next(JSON.stringify(fullSync({ status })));
+      await fixture.whenStable();
+
+      expect(button(fixture)).toBeNull();
     });
   });
 });

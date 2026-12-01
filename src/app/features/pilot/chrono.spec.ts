@@ -53,4 +53,16 @@ describe('Chrono', () => {
     expect(textOf(fixture)).toBe('27 s');
     expect(scheduled.map(({ delay }) => delay)).toEqual([1000]);
   });
+
+  it.each([
+    [1, '30 s'],
+    [1500, '29 s'],
+    [29_999, '1 s'],
+  ])('shows whole seconds, rounded up: %i ms after the start, %s', (ms, shown) => {
+    const fixture = render(30);
+
+    elapse(fixture, ms);
+
+    expect(textOf(fixture)).toBe(shown);
+  });
 });

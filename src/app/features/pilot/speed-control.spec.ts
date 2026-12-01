@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { questionOpen } from '../../core/game-state/game-state.test-helpers';
+import { buzzLocked, questionOpen } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { SpeedControl } from './speed-control';
 
@@ -53,6 +53,47 @@ describe('SpeedControl', () => {
 
       expect(isDisabled(fixture, 'validate')).toBe(true);
       expect(isDisabled(fixture, 'invalidate')).toBe(true);
+    });
+  });
+
+  describe('when a buzzer holds the question (CA-26)', () => {
+    it('puts the name of the buzzer in evidence', async () => {
+      const fixture = render();
+      receive(questionOpen());
+
+      receive(buzzLocked({ participant_order: 2, participant_name: 'Tom' }));
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'current-buzzer')).toBe('Tom');
+    });
+
+    it('enables "Valider" and "Invalider"', async () => {
+      const fixture = render();
+      receive(questionOpen());
+
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      expect(isDisabled(fixture, 'validate')).toBe(false);
+      expect(isDisabled(fixture, 'invalidate')).toBe(false);
+    });
+
+    it('suspends the chrono, whatever the clock says', async () => {
+      const fixture = render();
+      receive(questionOpen({ time_limit: 20 }));
+      await fixture.whenStable();
+      nowMs += 1000;
+      scheduled.pop()?.callback();
+      await fixture.whenStable();
+      expect(textOf(fixture, 'chrono')).toBe('19 s');
+
+      receive(buzzLocked());
+      await fixture.whenStable();
+      nowMs += 8000;
+      scheduled.pop()?.callback();
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'chrono')).toBe('19 s');
     });
   });
 });

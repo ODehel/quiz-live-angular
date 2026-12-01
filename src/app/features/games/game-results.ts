@@ -22,4 +22,6 @@ export class GameResults {
             const medal = MEDALS.get(entry.rank);
             return medal === undefined ? [] : [{ ...entry, ...medal, time: `${seconds.format(entry.total_time_ms / 1000)} s` }];
         }));
+    protected readonly fullRanking = computed(() =>
+        (this.gameState.state().finalRanking ?? []).map(entry => ({ ...entry, time: `${seconds.format(entry.total_time_ms / 1000)} s` })));
 }

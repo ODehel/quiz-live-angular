@@ -9,3 +9,13 @@
         </li>
     }
 </ol>
+<ol class="ranking" data-testid="ranking">
+    @for (entry of fullRanking(); track entry.participant_name) {
+        <li class="ranking-row" data-testid="ranking-row">
+            <span data-testid="ranking-rank">{{entry.rank}}</span>
+            <span data-testid="ranking-name">{{entry.participant_name}}</span>
+            <span data-testid="ranking-score">{{entry.cumulative_score}} pts</span>
+            <span data-testid="ranking-time">{{entry.time}}</span>
+        </li>
+    }
+</ol>

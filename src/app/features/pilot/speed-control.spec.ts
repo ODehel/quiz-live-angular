@@ -141,6 +141,20 @@ describe('SpeedControl', () => {
   });
 
   describe('when the hub opens the question again (CA-30)', () => {
+    it('takes the buzzer out of evidence and disables "Valider" and "Invalider" again', async () => {
+      const fixture = render();
+      receive(questionOpen());
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      receive(buzzUnlocked());
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'current-buzzer')).toBeUndefined();
+      expect(isDisabled(fixture, 'validate')).toBe(true);
+      expect(isDisabled(fixture, 'invalidate')).toBe(true);
+    });
+
     it('starts the chrono again from the time left that the hub gives, and counts down from there', async () => {
       const fixture = render();
       receive(questionOpen({ time_limit: 20 }));

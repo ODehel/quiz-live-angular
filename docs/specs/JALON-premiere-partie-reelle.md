@@ -136,6 +136,18 @@ Trous du CDC comblés par le comportement le plus simple (détail : `docs/decisi
 | 008 CA-26 et CA-30 (décision #171) | Chrono suspendu pendant `QUESTION_BUZZED`, reparti de `remaining_seconds` au `buzz_unlocked`. |
 | 008 CA-30, CA-32 et CA-33 (décision #172) | Un résumé SPEED se reconnaît à `winner` ; il clôt depuis `QUESTION_OPEN` comme depuis `QUESTION_BUZZED` ; scores du `ranking` par `participant_name`. |
 
+### Précisions posées par la tranche 6 (`feat(pilot): show the final ranking when the game completes`)
+
+Trous du CDC comblés par le comportement le plus simple (détail : `docs/decisions/DECISIONS.md`). La première ligne est un constat reporté d'office : le cas n'arrive pas pendant une partie jouée ; les autres lignes sont des choix de l'agent, à challenger, jamais du CDC.
+
+| Sujet | Ce que la tranche applique |
+|---|---|
+| 008 CA-41, part `/pilot/results` (décision #173) | `/pilot/results` n'est ouvert que si la partie est `COMPLETED` ; sans partie terminée (rechargement, adresse saisie, partie en cours ou inconnue, `IN_ERROR`), retour au dashboard. |
+| 008 CA-6 et CA-22 (décision #175) | `game_completed { ranking }` pose `COMPLETED` et le classement dans `GameStateService`, jamais par un `game_state_sync` ; `Play` navigue vers `/pilot/results` par un `effect()` sur le statut ; un nouveau `initFromGame()` oublie le classement précédent. |
+| 008 CA-42 et CA-44 (décisions #174 et #175) | Podium : une ligne par participant de rang 1, 2 ou 3 (jusqu'à plus de trois lignes avec des ex æquo), pastille « Or », « Argent » ou « Bronze » selon le rang, rang, nom, « N pts » et temps cumulé « 18,2 s » ; textes et mise en forme inventés. |
+| #136 (décision #174) | « Classement complet » : tous les participants de `game_completed`, podium compris, rangs tels que le hub les donne ; la maquette ne montre que les rangs 4 et suivants. |
+| 008 CA-47 (décision #174) | « Nouvelle partie » mène à `/games/new` ; absent tant qu'une partie est active (`isPiloting()`). |
+
 ## 5. Tranches ordonnées
 
 Une ligne par tranche, une PR chacune. Titres indicatifs. « Smoke » : `oui` = bloc PowerShell lancé par Olivier. Les étapes dormantes d'une tranche (types, traitement des messages) sont des `chore`.

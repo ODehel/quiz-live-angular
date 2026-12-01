@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
 
 @Component({
@@ -10,4 +10,5 @@ import { GameStateService } from '../../core/game-state/game-state.service';
 export class McqControl {
   protected readonly gameState = inject(GameStateService);
   readonly waiting = input(false);
+  readonly triggerChoices = output();
 }

@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-01 (`feat(pilot): play a SPEED question from the buzz to the decision`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-01 (`feat(pilot): play a SPEED question from the buzz to the decision`, smoke de #112 consigné).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -628,7 +628,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **`GameCancellation` n'a pas de spec propre** 🟡 : elle est couverte par les suites de `Lobby` et de `Play` (mêmes règles, deux écrans). Réouverture : un troisième appelant ou une règle propre au service ; pas séparé : `game-cancellation.spec.ts`.
 - **Constante `TOAST_DURATION` et classe `.btn-secondary` recopiées** 🟡 : `TOAST_DURATION = 4000` dans `lobby.ts`, `play.ts` et `game-cancellation.ts` ; le bloc `.btn-secondary` de `play.scss` est la troisième copie (`lobby.scss`, `game-create.scss`). Duplication fortuite assumée : styles de composant et durée propres à chaque écran. Réouverture : une quatrième copie ou un changement de durée / de style commun ; pas séparé : une constante exportée du `ToastService` et un style de bouton partagé.
 - **`void router.navigate(['/dashboard'])` ignore un échec de navigation** 🟡 : le résultat n'est pas lu (comme le lobby). Réouverture : une navigation refusée vue en jeu ; pas séparé : traiter le booléen rendu.
-- **Smoke de #111 (2026-12-01) : assertion A02 en échec, cause non établie** 🟡 : après la création de la première partie par l'interface (quiz et participants Alice, Bob, Chloe saisis exactement), `GET /games/:id` répond `200` et `PENDING` mais le script ne retrouve pas tous les éléments attendus (quiz ou noms) ; le script ne détaillait pas laquelle des clauses échouait. La création n'est pas modifiée par la tranche 4. Réouverture : un nouveau smoke qui touche la création de partie, ou un constat comparable.
 
 ## Mesurées pendant `feat(pilot): play a SPEED question from the buzz to the decision`
 
@@ -638,3 +637,5 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **`PlayerList` ne montre ni temps ni points après une SPEED** 🟡 : réponse, temps et points restent à `—` ; le gagnant est dans `SpeedControl`, le score cumulé dans la liste (#158). Réouverture : le smoke le réclame ; pas séparé : lire `buzzers[]` du résumé.
 - **Les seuils de couverture d'`angular.json` ne sont pas relevés** 🟡 : locale à 95,31 / 97,07 / 94,05 / 96,41 % contre 87,06 / 93,27 / 85,56 / 90,23 posés ; le cliquet se relève avec les valeurs de la CI (#125), inconnues au dernier commit. Réouverture : le journal CI de cette PR ; pas séparé : un `chore(ci)`.
 - **`Chrono` : `ended` et `paused` jamais testés ensemble** 🟡 : `timer_end` n'arrive jamais en `QUESTION_BUZZED` (CA-31 repoussé, #145 point 9). Réouverture : CA-31 ; pas séparé : un test de la priorité entre les deux.
+- **Smoke de #112 : deux assertions d'absence de `buzz_unlocked` mal construites dans le script (hors dépôt)** 🟡 : `SPD1-no-unlock-for-invalidated` et `SPD3-no-unlock` échouent car la comparaison répond « faux » sur une valeur observée vide (« rien reçu » contre « rien reçu »), alors que le comportement est conforme (US-012 CA-24 et CA-25, #150). Réouverture : tout rejeu de `smoke-pilot-speed.ps1` ; pas séparé : corriger la comparaison dans le script (les tranches 6 et 7 ont leur propre script).
+- **Les noms de participants sont sensibles à l'accent côté hub** 🟡 : `A02-g` a échoué car le script attendait « Chloe » et Olivier a tapé « Chloé ». Réouverture : tout smoke qui fait saisir un nom ; pas séparé : le script dit à Olivier le nom exact à taper.

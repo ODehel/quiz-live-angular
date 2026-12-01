@@ -102,5 +102,17 @@ describe('Play', () => {
 
       expect(textsOf(fixture, 'question-title')).toEqual([]);
     });
+
+    it('asks the hub for the choices at the click on "Afficher les choix", then waits for them (CA-9, CA-10)', async () => {
+      const fixture = render();
+      incoming.next(JSON.stringify(questionTitle()));
+      await fixture.whenStable();
+
+      await click(fixture, 'show-choices');
+      await click(fixture, 'show-choices');
+
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_choices' });
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="show-choices"]')?.disabled).toBe(true);
+    });
   });
 });

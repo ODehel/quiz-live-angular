@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { playerAnswered, questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
 import { PlayerList } from './player-list';
 
 describe('PlayerList', () => {
@@ -104,6 +104,49 @@ describe('PlayerList', () => {
       expect(textsOf(fixture, 'player-time')).toEqual(['—', '—']);
       expect(textsOf(fixture, 'player-points')).toEqual(['—', '—']);
       expect(textsOf(fixture, 'player-score')).toEqual(['10', '120']);
+    });
+  });
+
+  describe('during a SPEED question (CA-27, CA-30)', () => {
+    // Léa et Tom ont chacun un buzzer ; seul celui de Léa est connecté, sauf quand le test connecte les deux.
+    const start = (...connected: string[]) => {
+      TestBed.inject(GameStateService).applyStart({
+        participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }],
+      });
+      connected.forEach(username => receive({ type: 'buzzer_connected', username }));
+    };
+
+    it('shows "Prêt" for each player whose buzzer is connected, and a dash for the others, while nobody has buzzed', async () => {
+      const fixture = render();
+      start('quiz_buzzer_01');
+
+      receive(questionOpen());
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'player-status')).toEqual(['Prêt', '—']);
+    });
+
+    it('marks the buzzer "Buzzé" and the other players "Bloqué" while a buzzer holds the question (CA-27)', async () => {
+      const fixture = render();
+      start('quiz_buzzer_01', 'quiz_buzzer_02');
+      receive(questionOpen());
+
+      receive(buzzLocked({ participant_order: 2, participant_name: 'Tom' }));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'player-status')).toEqual(['Bloqué', 'Buzzé']);
+    });
+
+    it('keeps the invalidated player "Bloqué" and puts the others back to "Prêt" when the question opens again (CA-30)', async () => {
+      const fixture = render();
+      start('quiz_buzzer_01', 'quiz_buzzer_02');
+      receive(questionOpen());
+      receive(buzzLocked({ participant_order: 2, participant_name: 'Tom' }));
+
+      receive(buzzUnlocked());
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'player-status')).toEqual(['Prêt', 'Bloqué']);
     });
   });
 });

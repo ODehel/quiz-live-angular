@@ -89,11 +89,15 @@ export class Play {
       cancelLabel: 'Poursuivre la partie',
       variant: 'destructive',
     });
-    if (!confirmed) return;
+    if (!confirmed) {
+      this.abandoning.set(false);
+      return;
+    }
     try {
       await this.games.delete(this.gameState.state().gameId!);
     } catch {
       this.toast.add({ message: 'La partie n\'a pas pu être annulée', type: 'error', duration: TOAST_DURATION });
+      this.abandoning.set(false);
       return;
     }
     this.gameState.reset();

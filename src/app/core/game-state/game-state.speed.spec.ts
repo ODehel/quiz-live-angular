@@ -1,6 +1,6 @@
 import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
-import { buzzLocked, questionOpen } from './game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, questionOpen } from './game-state.test-helpers';
 
 const without = (message: Record<string, unknown>, field: string) => Object.fromEntries(Object.entries(message).filter(([name]) => name !== field));
 
@@ -57,6 +57,18 @@ describe('GameStateService, SPEED question', () => {
 
             expect(service.status()).toBe('QUESTION_BUZZED');
             expect(service.state()).toMatchObject({ currentBuzzer: { order: 2, name: 'Tom' } });
+        });
+    });
+
+    describe('buzz_unlocked', () => {
+        it('opens the question again: status QUESTION_OPEN, nobody holds it, and the time left is the one of the hub (CA-30)', () => {
+            receive(questionOpen());
+            receive(buzzLocked());
+
+            receive(buzzUnlocked({ remaining_seconds: 14 }));
+
+            expect(service.status()).toBe('QUESTION_OPEN');
+            expect(service.state()).toMatchObject({ currentBuzzer: null, remainingSeconds: 14 });
         });
     });
 });

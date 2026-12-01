@@ -339,6 +339,19 @@ describe('Play', () => {
       expect(textsOf(fixture, 'chrono')).toEqual(['20 s']);
     });
 
+    it('keeps the answer of the current question when the answer of an earlier one arrives late', async () => {
+      const late = new Subject<{ correct_answer: string }>();
+      const fixture = render();
+      getQuestion.mockReturnValueOnce(late).mockReturnValueOnce(of({ correct_answer: 'L\'Everest' }));
+      await open(fixture, { question_index: 0 });
+      await open(fixture, { question_index: 1, title: 'Plus haut sommet ?' });
+
+      late.next({ correct_answer: 'Le Pacifique' });
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : L\'Everest']);
+    });
+
     it('does not show the answer of the previous question while the answer of the new one is on its way', async () => {
       const next = new Subject<{ correct_answer: string }>();
       const fixture = render();

@@ -145,5 +145,19 @@ describe('McqControl', () => {
         expect(textOf(fixture, 'answer-count')).toBe('0 / 2');
       });
     });
+
+    it.each([
+      ['the time is not over and the hub did not say that every player answered', true, undefined],
+      ['the hub says that every player answered (CA-14)', false, { type: 'all_answered' }],
+      ['the hub says that the time is over (CA-15)', false, { type: 'timer_end' }],
+    ])('when %s: "Corriger" disabled = %s', async (_situation, disabled, message) => {
+      const fixture = render();
+      openQuestion();
+      if (message !== undefined) receive(message);
+
+      await fixture.whenStable();
+
+      expect(isDisabled(fixture, 'correct')).toBe(disabled);
+    });
   });
 });

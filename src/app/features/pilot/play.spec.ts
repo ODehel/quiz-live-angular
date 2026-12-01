@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { NEVER, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
@@ -326,6 +326,16 @@ describe('Play', () => {
 
       expect(TestBed.inject(ToastService).notifications())
         .toEqual([{ message: 'Partie annulée', type: 'success', duration: 4000 }]);
+    });
+
+    it('goes back to the dashboard once the game is cancelled (decision #146)', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
     });
   });
 });

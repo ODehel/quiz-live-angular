@@ -4,6 +4,7 @@ import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
+import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { QuizService } from '../quizzes/quiz.service';
 import { Play } from './play';
@@ -125,6 +126,27 @@ describe('Play', () => {
 
       expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_correction' });
       expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="correct"]')?.disabled).toBe(true);
+    });
+  });
+
+  describe('when the hub refuses a command (CA-17, decision #139)', () => {
+    const askForCorrection = async (fixture: ComponentFixture<Play>) => {
+      [questionTitle(), questionChoices(), { type: 'all_answered' }].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      await click(fixture, 'correct');
+    };
+
+    it('tells the master that players have not answered yet, and lets him click "Corriger" again', async () => {
+      const fixture = render();
+      await askForCorrection(fixture);
+
+      incoming.next(JSON.stringify({ type: 'error', code: 'ANSWERS_PENDING', message: 'Some players have not answered yet.' }));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([
+        { message: 'Des joueurs n\'ont pas encore répondu', type: 'error', duration: 4000 },
+      ]);
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="correct"]')?.disabled).toBe(false);
     });
   });
 });

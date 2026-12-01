@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { timeOf } from '../../shared/format/seconds';
 
 // Le podium réunit les participants dont le rang a une médaille : des ex æquo en font plus de trois, et « argent » peut manquer (décision #144).
 const MEDALS = new Map([
@@ -7,8 +8,6 @@ const MEDALS = new Map([
     [2, { medal: 'silver', label: 'Argent' }],
     [3, { medal: 'bronze', label: 'Bronze' }],
 ]);
-
-const seconds = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 @Component({
     selector: 'app-game-results',
@@ -18,7 +17,7 @@ const seconds = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maxim
 export class GameResults {
     private readonly gameState = inject(GameStateService);
     protected readonly fullRanking = computed(() =>
-        (this.gameState.state().finalRanking ?? []).map(entry => ({ ...entry, time: `${seconds.format(entry.total_time_ms / 1000)} s` })));
+        (this.gameState.state().finalRanking ?? []).map(entry => ({ ...entry, time: timeOf(entry.total_time_ms) })));
     protected readonly podium = computed(() =>
         this.fullRanking().flatMap(entry => {
             const medal = MEDALS.get(entry.rank);

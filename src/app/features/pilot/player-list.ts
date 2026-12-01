@@ -1,10 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Buzzer, GameState, GameStateService, GameStatus, McqResult, PlayerAnswer } from '../../core/game-state/game-state.service';
+import { timeOf } from '../../shared/format/seconds';
 
 const NOTHING = '—';
-
-const seconds = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const timeOf = (ms: number) => `${seconds.format(ms / 1000)} s`;
 
 interface Detail {
   answer: string;

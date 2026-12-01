@@ -65,4 +65,15 @@ describe('Chrono', () => {
 
     expect(textOf(fixture)).toBe(shown);
   });
+
+  it('never goes under zero, and stops booking ticks once the time is over', () => {
+    const fixture = render(30);
+
+    elapse(fixture, 29_000);
+    expect(scheduled).toHaveLength(1);
+    elapse(fixture, 11_000);
+
+    expect(textOf(fixture)).toBe('0 s');
+    expect(scheduled).toHaveLength(0);
+  });
 });

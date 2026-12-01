@@ -61,6 +61,12 @@ export interface McqSummary {
     results: McqResult[];
 }
 
+interface QuestionOpening {
+    question_index: number;
+    title: string;
+    time_limit: number;
+}
+
 interface RankingEntry {
     rank: number;
     participant_name: string;
@@ -184,29 +190,21 @@ export class GameStateService {
         this.replaceBuzzers(sync.connected_buzzers);
     }
 
-    private openTitle(message: { question_index: number; title: string; time_limit: number }): void {
-        this.state.update(state => ({
-            ...state,
-            status: 'QUESTION_TITLE',
-            questionIndex: message.question_index,
-            questionType: 'MCQ',
-            questionTitle: message.title,
-            timeLimit: message.time_limit,
-            choices: [],
-            playerAnswers: [],
-            allAnswered: false,
-            timerEnded: false,
-            lastSummaryMcq: null,
-            nextQuestionRequested: false,
-        }));
+    private openTitle(message: QuestionOpening): void {
+        this.beginQuestion('QUESTION_TITLE', 'MCQ', message);
     }
 
-    private openSpeed(message: { question_index: number; title: string; time_limit: number }): void {
+    private openSpeed(message: QuestionOpening): void {
+        this.beginQuestion('QUESTION_OPEN', 'SPEED', message);
+    }
+
+    // Une nouvelle question oublie tout ce que la précédente a laissé.
+    private beginQuestion(status: GameStatus, questionType: 'MCQ' | 'SPEED', message: QuestionOpening): void {
         this.state.update(state => ({
             ...state,
-            status: 'QUESTION_OPEN',
+            status,
             questionIndex: message.question_index,
-            questionType: 'SPEED',
+            questionType,
             questionTitle: message.title,
             timeLimit: message.time_limit,
             choices: [],
@@ -379,11 +377,11 @@ function sameList(left: string[], right: string[]): boolean {
     return left.length === right.length && left.every((item, index) => item === right[index]);
 }
 
-function isQuestionTitle(message: unknown): message is { question_index: number; title: string; time_limit: number } {
+function isQuestionTitle(message: unknown): message is QuestionOpening {
     return hasFieldsOf(message, { question_index: 'number', title: 'string', time_limit: 'number' });
 }
 
-function isQuestionOpen(message: unknown): message is { question_index: number; title: string; time_limit: number } {
+function isQuestionOpen(message: unknown): message is QuestionOpening {
     return hasFieldsOf(message, { question_index: 'number', title: 'string', time_limit: 'number' }) && message['question_type'] === 'SPEED';
 }
 

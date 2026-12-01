@@ -96,4 +96,17 @@ describe('GameResults', () => {
       expect(textsOf(fixture, 'podium-name')).toEqual(['Tom', 'Léa', 'Max']);
     });
   });
+
+  describe('the full ranking (decision #136)', () => {
+    it('lists every participant of game_completed, the podium ones included, with rank, name, final score and total time', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'ranking-rank')).toEqual(['1', '2', '3', '4']);
+      expect(textsOf(fixture, 'ranking-name')).toEqual(['Tom', 'Léa', 'Max', 'Zoé']);
+      expect(textsOf(fixture, 'ranking-score')).toEqual(['220 pts', '150 pts', '90 pts', '40 pts']);
+      expect(textsOf(fixture, 'ranking-time')).toEqual(['18,2 s', '21,0 s', '25,0 s', '31,5 s']);
+    });
+  });
 });

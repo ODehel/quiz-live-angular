@@ -3,5 +3,5 @@
     <button type="button" class="btn-primary" data-testid="trigger-title" [disabled]="waiting()" (click)="triggerTitle()">Déclencher la question</button>
 }
 @if (gameState.state().questionType === 'MCQ') {
-    <app-mcq-control [waiting]="waiting()" />
+    <app-mcq-control [waiting]="waiting()" (triggerNext)="triggerNext()" />
 }

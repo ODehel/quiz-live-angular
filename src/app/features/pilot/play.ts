@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, linkedSignal } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { WebSocketService } from '../../core/websocket/websocket.service';
+import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
 import { McqControl } from './mcq-control';
 import { PlayerList } from './player-list';
 
@@ -18,7 +18,16 @@ export class Play {
   protected readonly waiting = linkedSignal({ source: this.gameState.status, computation: () => false });
 
   protected triggerTitle(): void {
+    this.send({ type: 'trigger_title' });
+  }
+
+  protected triggerNext(): void {
+    this.gameState.beginNextQuestion();
+    this.send({ type: 'trigger_next_question' });
+  }
+
+  private send(message: OutboundMessage): void {
     this.waiting.set(true);
-    this.hub.send({ type: 'trigger_title' });
+    this.hub.send(message);
   }
 }

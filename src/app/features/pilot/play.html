@@ -10,6 +10,6 @@
             <p class="progress" data-testid="progress">{{progress()}}</p>
             <app-mcq-control [waiting]="waiting()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()" />
         }
-        <button type="button" class="btn-secondary" data-testid="abandon-game" (click)="onAbandonClick()">Abandonner la partie</button>
+        <button type="button" class="btn-secondary" data-testid="abandon-game" [disabled]="abandoning()" (click)="onAbandonClick()">Abandonner la partie</button>
     </section>
 </div>

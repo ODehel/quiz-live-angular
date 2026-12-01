@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
@@ -53,6 +53,8 @@ export class Play {
   // Un clic attend la réponse du hub, qui change toujours le statut ; le statut qui change remet l'attente à faux (CA-10).
   protected readonly waiting = linkedSignal({ source: this.gameState.status, computation: () => false });
 
+  protected readonly abandoning = signal(false);
+
   constructor() {
     this.gameState.hubErrors$.pipe(takeUntilDestroyed()).subscribe(code => {
       this.waiting.set(false);
@@ -79,6 +81,7 @@ export class Play {
   }
 
   protected async onAbandonClick(): Promise<void> {
+    this.abandoning.set(true);
     const confirmed = await this.confirmation.ask({
       title: 'Abandonner la partie en cours ?',
       message: 'La partie et ses scores seront supprimés.',

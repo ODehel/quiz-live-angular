@@ -26,6 +26,8 @@ export class GameResults {
             return medal === undefined ? [] : [{ ...entry, ...medal }];
         }));
 
+    protected readonly canStartNewGame = computed(() => !this.gameState.isPiloting());
+
     protected onNewGameClick(): void {
         void this.router.navigate(['/games/new']);
     }

@@ -29,6 +29,8 @@ describe('McqControl', () => {
     element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.click();
     await fixture.whenStable();
   };
+  const isDisabled = (fixture: ComponentFixture<McqControl>, testId: string) =>
+    element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.disabled;
   const textOf = (fixture: ComponentFixture<McqControl>, testId: string) =>
     element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
 
@@ -53,6 +55,18 @@ describe('McqControl', () => {
       await click(fixture, 'show-choices');
 
       expect(asked).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      [false, false],
+      [true, true],
+    ])('has "Afficher les choix" disabled = %s while waiting for the hub = %s (decision #139)', async (waiting, disabled) => {
+      const fixture = render(waiting);
+      receive(questionTitle());
+
+      await fixture.whenStable();
+
+      expect(isDisabled(fixture, 'show-choices')).toBe(disabled);
     });
   });
 });

@@ -91,5 +91,16 @@ describe('Play', () => {
       expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_next_question' });
       expect(element(fixture).querySelector('[data-testid="trigger-title"]')).not.toBeNull();
     });
+
+    it('hides the controls of the previous question between two questions: only "Déclencher la question" is left (CA-1, CA-5)', async () => {
+      const fixture = render();
+      [questionTitle(), questionChoices(), questionResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      expect(textsOf(fixture, 'question-title')).toHaveLength(1);
+
+      await click(fixture, 'next-question');
+
+      expect(textsOf(fixture, 'question-title')).toEqual([]);
+    });
   });
 });

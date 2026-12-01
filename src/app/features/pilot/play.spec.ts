@@ -257,6 +257,37 @@ describe('Play', () => {
     });
   });
 
+  describe('from the buzz to the next question (CA-32, CA-34)', () => {
+    it('shows the winner when the hub closes the question, then moves to the next question as it does after an MCQ (decision #135)', async () => {
+      const fixture = render();
+      [questionOpen(), buzzLocked()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      await click(fixture, 'validate');
+
+      incoming.next(JSON.stringify(speedResultSummary()));
+      await fixture.whenStable();
+      expect(textsOf(fixture, 'winner')).toEqual(['Tom']);
+      await click(fixture, 'next-question');
+
+      expect(send).toHaveBeenLastCalledWith({ type: 'trigger_next_question' });
+      expect(element(fixture).querySelector('[data-testid="trigger-title"]')).not.toBeNull();
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(false);
+    });
+
+    it('goes back to "Question suivante", enabled, when the hub refuses the next question with INVALID_STATE (decision #135)', async () => {
+      const fixture = render();
+      [questionOpen(), buzzLocked(), speedResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      await click(fixture, 'next-question');
+
+      incoming.next(JSON.stringify({ type: 'error', code: 'INVALID_STATE', message: 'hub text, not shown' }));
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="next-question"]')).not.toBeNull();
+      expect(element(fixture).querySelector('[data-testid="trigger-title"]')).toBeNull();
+    });
+  });
+
   describe('the progression of the quiz (CA-8, decisions #92 and #96)', () => {
     it('shows the number of the question over the number of questions of the quiz: the hub counts from 0, the master from 1', async () => {
       const fixture = render();

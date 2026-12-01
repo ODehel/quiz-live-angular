@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, linkedSignal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
+import { QuizService } from '../quizzes/quiz.service';
 import { McqControl } from './mcq-control';
 import { PlayerList } from './player-list';
 
@@ -25,6 +27,14 @@ export class Play {
   protected readonly gameState = inject(GameStateService);
   private readonly hub = inject(WebSocketService);
   private readonly toast = inject(ToastService);
+  private readonly quizzes = inject(QuizService);
+  // Le total est le nombre de questions du quiz (#92), lu une fois à l'entrée en jeu.
+  private readonly total = toSignal(
+    this.quizzes.getById(this.gameState.state().quizId!).pipe(map(({ question_ids }) => question_ids.length)),
+    { initialValue: null },
+  );
+  // `question_index` part de 0 côté hub (#145, point 8) : le maître compte à partir de 1.
+  protected readonly progress = computed(() => `Question ${this.gameState.state().questionIndex! + 1} / ${this.total()}`);
   // Un clic attend la réponse du hub, qui change toujours le statut ; le statut qui change remet l'attente à faux (CA-10).
   protected readonly waiting = linkedSignal({ source: this.gameState.status, computation: () => false });
 

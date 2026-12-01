@@ -136,5 +136,18 @@ describe('GameStateService, SPEED question', () => {
                 lastSummarySpeed: { winner: { participant_order: 2, participant_name: 'Tom', time_ms: 3200, points_earned: 100, cumulative_score: 220 } },
             });
         });
+
+        it('updates the cumulative score of each participant from the ranking, matched by name, as the participant order is not in it (CA-33)', () => {
+            service.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
+            receive(questionOpen());
+            receive(buzzLocked());
+
+            receive(speedResultSummary());
+
+            expect(service.state().participants).toMatchObject([
+                { order: 1, name: 'Léa', cumulative_score: 10 },
+                { order: 2, name: 'Tom', cumulative_score: 220 },
+            ]);
+        });
     });
 });

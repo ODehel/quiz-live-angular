@@ -181,6 +181,7 @@ export class GameStateService {
         ['all_answered', () => this.state.update(state => ({ ...state, allAnswered: true }))],
         ['timer_end', () => this.state.update(state => ({ ...state, timerEnded: true }))],
         ['question_result_summary', data => this.onResultSummary(data)],
+        ['game_completed', () => this.state.update(state => ({ ...state, status: 'COMPLETED' }))],
         ['error', data => this.when(data, isHubError, message => this.onHubError(message))],
     ]);
 

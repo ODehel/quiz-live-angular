@@ -217,6 +217,46 @@ describe('Play', () => {
     });
   });
 
+  describe('the decision of the master on a buzz (CA-28, CA-29)', () => {
+    const holdByBuzzer = async (fixture: ComponentFixture<Play>) => {
+      [questionOpen(), buzzLocked()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+    };
+    const disabled = (fixture: ComponentFixture<Play>, testId: string) =>
+      element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.disabled;
+
+    it.each([
+      ['validate', 'validate_answer'],
+      ['invalidate', 'invalidate_answer'],
+    ])('sends %s_answer at the click, once, and disables both buttons at once', async (testId, type) => {
+      const fixture = render();
+      await holdByBuzzer(fixture);
+
+      await click(fixture, testId);
+      await click(fixture, 'validate');
+      await click(fixture, 'invalidate');
+
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type });
+      expect(disabled(fixture, 'validate')).toBe(true);
+      expect(disabled(fixture, 'invalidate')).toBe(true);
+    });
+
+    it('lets the master decide again, with a toast, when the hub refuses (decision #139)', async () => {
+      const fixture = render();
+      await holdByBuzzer(fixture);
+      await click(fixture, 'validate');
+
+      incoming.next(JSON.stringify({ type: 'error', code: 'INVALID_STATE', message: 'hub text, not shown' }));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([
+        { message: 'Cette action n\'est pas possible dans l\'état actuel de la partie', type: 'error', duration: 4000 },
+      ]);
+      expect(disabled(fixture, 'validate')).toBe(false);
+      expect(disabled(fixture, 'invalidate')).toBe(false);
+    });
+  });
+
   describe('the progression of the quiz (CA-8, decisions #92 and #96)', () => {
     it('shows the number of the question over the number of questions of the quiz: the hub counts from 0, the master from 1', async () => {
       const fixture = render();

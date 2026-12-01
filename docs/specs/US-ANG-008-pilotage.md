@@ -66,7 +66,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-19 | Les résultats par participant sont affichés dans `PlayerListComponent` : nom, réponse, temps, points gagnés | Issu de `results[]` dans `question_result_summary` |
 | CA-20 | Les scores cumulés sont mis à jour dans la colonne droite | Issu de `ranking[]` dans `question_result_summary` |
 | CA-21 | Un bouton "Question suivante" envoie `{ type: 'trigger_next_question' }` | Désactivé immédiatement après envoi |
-| CA-22 | Si c'est la dernière question, `game_state_sync { status: 'COMPLETED' }` → navigation vers `/pilot/results` | Via `effect()` dans `PlayComponent` |
+| CA-22 | Si c'est la dernière question, `game_completed { ranking }` → `COMPLETED` posé localement, navigation vers `/pilot/results` | Via `effect()` dans `PlayComponent` |
 
 ---
 
@@ -119,7 +119,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | # | Critère | Résultat attendu |
 |---|---|---|
 | CA-41 | Accessible depuis `/pilot/results` (fin de partie directe) et `/games/:id/results` (historique) | Même composant — source de données différente selon le contexte |
-| CA-42 | En fin de partie directe : données issues des `question_result_summary` accumulés dans `GameStateService` | Pas d'appel REST si la session était active |
+| CA-42 | En fin de partie directe : données issues du classement de `game_completed`, conservé dans `GameStateService` | Pas d'appel REST si la session était active |
 | CA-43 | En consultation historique (`/games/:id/results`) : `GET /api/v1/games/:id/results` est appelé | Données issues de la base de données serveur |
 | CA-44 | Le podium affiche les 3 premiers avec rang, nom, score final et temps cumulé | Médailles or / argent / bronze |
 | CA-45 | Le tableau de détail affiche une ligne par question et une colonne par participant | Cellule verte si correct/gagnant SPEED, rouge si incorrect, grise si absent |

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { questionTitle } from '../../core/game-state/game-state.test-helpers';
+import { questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { QuizService } from '../quizzes/quiz.service';
@@ -79,6 +79,17 @@ describe('Play', () => {
 
       expect(textsOf(fixture, 'question-title')).toEqual(['Capitale de la France ?']);
       expect(element(fixture).querySelector('[data-testid="trigger-title"]')).toBeNull();
+    });
+
+    it('moves to the next question at the click on "Question suivante": the hub is asked, and the screen goes back to OPEN at once (CA-21, decision #135)', async () => {
+      const fixture = render();
+      [questionTitle(), questionChoices(), questionResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      await click(fixture, 'next-question');
+
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_next_question' });
+      expect(element(fixture).querySelector('[data-testid="trigger-title"]')).not.toBeNull();
     });
   });
 });

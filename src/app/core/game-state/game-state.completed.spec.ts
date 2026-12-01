@@ -42,6 +42,15 @@ describe('GameStateService, end of the game', () => {
             expect(service.state().finalRanking).toEqual([]);
         });
 
+        it('forgets the ranking of the previous game when a new game is created (CA-47)', () => {
+            receive(gameCompleted());
+
+            service.initFromGame({ id: 'game-2', quizId: 'quiz-1', participants: [{ order: 1, name: 'Zoé' }] });
+
+            expect(service.status()).toBe('PENDING');
+            expect(service.state()).toMatchObject({ finalRanking: null });
+        });
+
         it.each([
             ['without ranking', without(gameCompleted(), 'ranking')],
             ['whose ranking is not a list', gameCompleted({ ranking: 'Tom' })],

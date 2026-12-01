@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { playerAnswered, questionChoices, questionTitle } from '../../core/game-state/game-state.test-helpers';
+import { playerAnswered, questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { McqControl } from './mcq-control';
 
@@ -33,6 +33,8 @@ describe('McqControl', () => {
     element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.disabled;
   const textsOf = (fixture: ComponentFixture<McqControl>, testId: string) =>
     Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
+  const statesOf = (fixture: ComponentFixture<McqControl>) =>
+    Array.from(element(fixture).querySelectorAll('[data-testid="choice"]')).map(node => node.getAttribute('data-state'));
   const textOf = (fixture: ComponentFixture<McqControl>, testId: string) =>
     element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
 
@@ -181,6 +183,23 @@ describe('McqControl', () => {
       await fixture.whenStable();
 
       expect(isDisabled(fixture, 'correct')).toBe(true);
+    });
+  });
+
+  describe('once the question is corrected', () => {
+    const closeQuestion = (summary: Record<string, unknown> = questionResultSummary({ correct_answer: 'C' })) => {
+      receive(questionTitle());
+      receive(questionChoices());
+      receive(summary);
+    };
+
+    it('highlights the correct answer and greys the others (CA-18)', async () => {
+      const fixture = render();
+
+      closeQuestion(questionResultSummary({ correct_answer: 'C' }));
+      await fixture.whenStable();
+
+      expect(statesOf(fixture)).toEqual(['wrong', 'wrong', 'correct', 'wrong']);
     });
   });
 });

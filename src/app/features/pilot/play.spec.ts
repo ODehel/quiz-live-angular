@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
@@ -23,29 +24,34 @@ describe('Play', () => {
   let getById: ReturnType<typeof vi.fn<QuizService['getById']>>;
   let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
   let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
+  let schedule: ReturnType<typeof vi.fn<(callback: () => void, delay: number) => void>>;
 
   // Une partie démarrée de deux participants, comme le lobby la laisse : `OPEN`, aucune question encore posée.
-  const render = (quiz: ReturnType<QuizService['getById']> = of({ question_ids: ['question-1', 'question-2', 'question-3'] })) => {
+  const configure = (quiz: ReturnType<QuizService['getById']> = of({ question_ids: ['question-1', 'question-2', 'question-3'] })) => {
     incoming = new Subject<string>();
     send = vi.fn();
+    schedule = vi.fn();
     getById = vi.fn<QuizService['getById']>(() => quiz);
     remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'dashboard', component: AnotherPage }]),
+        provideRouter([{ path: 'pilot/play', component: Play }, { path: 'dashboard', component: AnotherPage }]),
         { provide: GameService, useValue: { delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
         { provide: WebSocketService, useValue: { send } },
         { provide: QuizService, useValue: { getById } },
         { provide: MONOTONIC_CLOCK, useValue: { now: () => 0 } },
-        { provide: TIMER, useValue: { schedule: () => {} } },
+        { provide: TIMER, useValue: { schedule } },
       ],
     });
     const gameState = TestBed.inject(GameStateService);
     gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
     gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
+  };
+  const render = (quiz?: ReturnType<QuizService['getById']>) => {
+    configure(quiz);
     return TestBed.createComponent(Play);
   };
   const element = (fixture: ComponentFixture<Play>) => fixture.nativeElement as HTMLElement;
@@ -413,6 +419,51 @@ describe('Play', () => {
       expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: 'game-1', status: 'OPEN' });
       expect(TestBed.inject(Router).url).toBe('/');
       expect(TestBed.inject(ToastService).notifications().map(toast => toast.type)).toEqual(['error']);
+    });
+
+    describe('in the middle of a question', () => {
+      // Le composant est monté par le routeur : c'est la navigation qui le détruit, comme en jeu.
+      const abandonDuringTheQuestion = async () => {
+        configure();
+        remove.mockResolvedValue(undefined);
+        const harness = await RouterTestingHarness.create();
+        await harness.navigateByUrl('/pilot/play');
+        [questionTitle(), questionChoices()].forEach(message => incoming.next(JSON.stringify(message)));
+        harness.detectChanges();
+        const page = harness.fixture.nativeElement as HTMLElement;
+        const chrono = () => page.querySelector('[data-testid="chrono"]');
+        expect(chrono()).not.toBeNull();
+        expect(schedule).toHaveBeenCalledTimes(1);
+        page.querySelector<HTMLButtonElement>('[data-testid="abandon-game"]')?.click();
+        await harness.fixture.whenStable();
+        return { page, chrono, tick: schedule.mock.calls[0][0] };
+      };
+
+      it('leaves the play page, and the chrono with it', async () => {
+        const { chrono } = await abandonDuringTheQuestion();
+
+        expect(TestBed.inject(Router).url).toBe('/dashboard');
+        expect(chrono()).toBeNull();
+      });
+
+      it('leaves no chrono waiting: the tick already scheduled arms nothing more', async () => {
+        const { tick } = await abandonDuringTheQuestion();
+
+        // Le toast « Partie annulée » arme aussi une minuterie : seul compte ce que le tick du chrono ajoute.
+        const armed = schedule.mock.calls.length;
+        tick();
+
+        expect(schedule).toHaveBeenCalledTimes(armed);
+      });
+
+      it('leaves no message of the hub handled by the play page: a late error shows no toast, and nothing is sent', async () => {
+        await abandonDuringTheQuestion();
+
+        incoming.next(JSON.stringify({ type: 'error', code: 'ANSWERS_PENDING', message: 'late' }));
+
+        expect(TestBed.inject(ToastService).notifications().map(toast => toast.message)).toEqual(['Partie annulée']);
+        expect(send).not.toHaveBeenCalled();
+      });
     });
   });
 });

@@ -202,6 +202,18 @@ describe('McqControl', () => {
       expect(statesOf(fixture)).toEqual(['wrong', 'wrong', 'correct', 'wrong']);
     });
 
+    it.each([
+      [false, false],
+      [true, true],
+    ])('has "Question suivante" disabled = %s while waiting for the hub = %s (CA-21)', async (waiting, disabled) => {
+      const fixture = render(waiting);
+
+      closeQuestion();
+      await fixture.whenStable();
+
+      expect(isDisabled(fixture, 'next-question')).toBe(disabled);
+    });
+
     it('asks for the next question at the click on "Question suivante" (CA-21)', async () => {
       const fixture = render();
       const asked = vi.fn();

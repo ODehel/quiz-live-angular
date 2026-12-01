@@ -10,7 +10,7 @@ import { TopBar } from './core/layout/top-bar';
 import { serverAddress } from './core/websocket/server-address';
 import { WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websocket.providers';
 import { ClosingFakeSocket, FakeSocket } from './core/websocket/websocket.test-helpers';
-import { fullSync as fullSyncMessage } from './core/game-state/game-state.test-helpers';
+import { fullSync as fullSyncMessage, playerAnswered, questionChoices, questionResultSummary, questionTitle } from './core/game-state/game-state.test-helpers';
 import {
   guardAgainstUnhandledErrors,
   startAndAnnounceExpired,
@@ -441,6 +441,21 @@ describe('appConfig WebSocket wiring', () => {
         participants: [{ order: 1, name: 'Alice', cumulative_score: 30 }],
       });
       expect(gameState.connectedBuzzers()).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
+    });
+
+    it('follows an MCQ question from its title to its correction, and counts the players who answered', async () => {
+      const socket = await startAndOpenSocket();
+      const gameState = TestBed.inject(GameStateService);
+      const statuses: unknown[] = [];
+
+      [questionTitle(), questionChoices(), playerAnswered(), { type: 'all_answered' }, questionResultSummary()].forEach(message => {
+        receive(socket, message);
+        statuses.push(gameState.status());
+      });
+
+      expect(statuses).toEqual(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_OPEN', 'QUESTION_OPEN', 'QUESTION_CLOSED']);
+      expect(gameState.state()).toMatchObject({ allAnswered: true, lastSummaryMcq: { correct_answer: 'C' } });
+      expect(gameState.answeredCount()).toBe(1);
     });
 
     it('lists a buzzer that connects once, in arrival order', async () => {

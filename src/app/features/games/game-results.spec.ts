@@ -58,6 +58,36 @@ describe('GameResults', () => {
       expect(medals.map(medal => medal.textContent?.trim())).toEqual(['Or', 'Argent', 'Bronze']);
     });
 
+    it('gives two gold medals and no silver one to a tie for the first place: the medal follows the rank, not the line (decision #144)', async () => {
+      const fixture = render([
+        { rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 },
+        { rank: 1, participant_name: 'Léa', cumulative_score: 220, total_time_ms: 18200 },
+        { rank: 3, participant_name: 'Max', cumulative_score: 90, total_time_ms: 25000 },
+        { rank: 4, participant_name: 'Zoé', cumulative_score: 40, total_time_ms: 31500 },
+      ]);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'podium-name')).toEqual(['Tom', 'Léa', 'Max']);
+      expect(textsOf(fixture, 'podium-rank')).toEqual(['1', '1', '3']);
+      const medals = Array.from(element(fixture).querySelectorAll('[data-testid="podium-medal"]'));
+      expect(medals.map(medal => medal.getAttribute('data-medal'))).toEqual(['gold', 'gold', 'bronze']);
+    });
+
+    it('shows more than three lines when several participants share the second place', async () => {
+      const fixture = render([
+        { rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 },
+        { rank: 2, participant_name: 'Léa', cumulative_score: 150, total_time_ms: 21000 },
+        { rank: 2, participant_name: 'Max', cumulative_score: 150, total_time_ms: 21000 },
+        { rank: 2, participant_name: 'Zoé', cumulative_score: 150, total_time_ms: 21000 },
+        { rank: 5, participant_name: 'Sam', cumulative_score: 10, total_time_ms: 40000 },
+      ]);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'podium-name')).toEqual(['Tom', 'Léa', 'Max', 'Zoé']);
+    });
+
     it('leaves the participants of a rank beyond 3 off the podium', async () => {
       const fixture = render();
 

@@ -178,6 +178,7 @@ describe('a whole game on the wired application', () => {
   const text = (testId: string) => find(testId)?.textContent?.trim();
   const texts = (testId: string) =>
     Array.from(page().querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
+  const toasts = () => Array.from(page().querySelectorAll('app-toast')).map(toast => toast.textContent?.trim());
   const control = (testId: string) => {
     const element = find(testId);
     if (!(element instanceof HTMLButtonElement || element instanceof HTMLInputElement || element instanceof HTMLSelectElement)) {
@@ -185,6 +186,9 @@ describe('a whole game on the wired application', () => {
     }
     return element;
   };
+  // Un dialogue vit dans la couche de superposition de `document`, hors de l'application.
+  const inDialog = (selector: string) => document.querySelector<HTMLElement>(`.cdk-overlay-container ${selector}`);
+  const dialogText = (selector: string) => inDialog(selector)?.textContent?.trim();
   const url = () => TestBed.inject(Router).url;
 
   // Les requêtes HTTP en attente sont des tâches en cours pour Angular : on laisse passer les micro-tâches plutôt qu'attendre la stabilité.
@@ -198,6 +202,10 @@ describe('a whole game on the wired application', () => {
   };
   const click = async (testId: string) => {
     control(testId).click();
+    await settle();
+  };
+  const clickInDialog = async (testId: string) => {
+    inDialog(`[data-testid="${testId}"]`)?.click();
     await settle();
   };
   const type = async (testId: string, index: number, value: string) => {
@@ -473,6 +481,41 @@ describe('a whole game on the wired application', () => {
       auth: 1, request_game_state: 1, trigger_title: 10, trigger_choices: 7, trigger_correction: 7,
       validate_answer: 2, invalidate_answer: 1, trigger_next_question: 10,
     });
+    httpMock.verify();
+  });
+
+  it('abandons the game in the middle of a question and goes back to the dashboard', async () => {
+    await openApplication();
+    await createTheGame();
+    await connectTheBuzzers();
+    await startFromTheLobby();
+    await pressing('trigger-title', 'trigger_title');
+    await hubSends(questionTitle({ question_index: 0, title: QUIZ[0].title, time_limit: MCQ_TIME_LIMIT }));
+    await pressing('show-choices', 'trigger_choices');
+    await hubSends(questionChoices({ question_index: 0, choices: ['Paris', 'Lyon', 'Marseille', 'Bordeaux'], time_limit: MCQ_TIME_LIMIT }));
+    expect(text('chrono')).toBe('20 s');
+
+    await click('abandon-game');
+
+    expect(dialogText('.dialog-title')).toBe('Abandonner la partie en cours ?');
+    expect(dialogText('[data-testid="message"]')).toBe('La partie et ses scores seront supprimés.');
+    expect(dialogText('[data-testid="confirm"]')).toBe('Abandonner');
+    expect(dialogText('[data-testid="cancel"]')).toBe('Poursuivre la partie');
+    httpMock.expectNone('/api/v1/games/game-1');
+
+    await clickInDialog('confirm');
+    const deletion = httpMock.expectOne('/api/v1/games/game-1');
+    expect(deletion.request.method).toBe('DELETE');
+    expect(url()).toBe('/pilot/play');
+    deletion.flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    await hubAnswers('/api/v1/questions?limit=1', { data: [], page: 1, limit: 1, total: 10, total_pages: 10 });
+
+    expect(url()).toBe('/dashboard');
+    expect(toasts()).toEqual(['Partie annulée']);
+    expect(find('active-game-banner')).toBeNull();
+    expect(text('buzzers-metric-value')).toBe('3');
+    expect(find('question-title')).toBeNull();
     httpMock.verify();
   });
 });

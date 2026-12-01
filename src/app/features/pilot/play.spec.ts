@@ -385,5 +385,34 @@ describe('Play', () => {
 
       expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]')?.disabled).toBe(false);
     });
+
+    it('changes nothing when the maître de jeu does not confirm: no call, no toast, no navigation, the game as it was', async () => {
+      const fixture = render();
+      ask.mockResolvedValue(false);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(remove).not.toHaveBeenCalled();
+      expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: 'game-1', status: 'OPEN' });
+      expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it.each([
+      ['a network failure', new HttpErrorResponse({ status: 0 })],
+      ['a 5xx', new HttpErrorResponse({ status: 500 })],
+      ['a 404 NOT_FOUND (decision #165)', new HttpErrorResponse({ status: 404, error: { status: 404, error: 'NOT_FOUND' } })],
+    ])('keeps the game, and stays on the play page, after %s', async (_label, failure) => {
+      const fixture = render();
+      remove.mockRejectedValue(failure);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: 'game-1', status: 'OPEN' });
+      expect(TestBed.inject(Router).url).toBe('/');
+      expect(TestBed.inject(ToastService).notifications().map(toast => toast.type)).toEqual(['error']);
+    });
   });
 });

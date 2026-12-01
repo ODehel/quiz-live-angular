@@ -16,6 +16,11 @@ export interface Question {
     audioPath: string | null;
 }
 
+// Ce que le maître de jeu lit d'une question en jeu : sa réponse attendue (décision #138).
+export interface QuestionDetail {
+    correct_answer: string;
+}
+
 export interface QuestionList {
     questions: Question[];
     total: number;
@@ -63,5 +68,11 @@ export class QuestionService {
                 })),
                 total: response.total
             })));
+    }
+
+    getById(id: string): Observable<QuestionDetail> {
+        return this.http
+            .get<QuestionDetail>(`/api/v1/questions/${id}`)
+            .pipe(map(({ correct_answer }) => ({ correct_answer })));
     }
 }

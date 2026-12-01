@@ -3,7 +3,7 @@ import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, provideRouter } fr
 import { Subject } from 'rxjs';
 import { completedGameGuard } from './completed-game.guard';
 import { GameStateService } from './game-state.service';
-import { fullSync } from './game-state.test-helpers';
+import { fullSync, gameCompleted } from './game-state.test-helpers';
 
 describe('completedGameGuard', () => {
   let incoming: Subject<string>;
@@ -41,4 +41,13 @@ describe('completedGameGuard', () => {
 
       expect(result).toEqual(TestBed.inject(Router).parseUrl('/dashboard'));
     });
+
+  it('lets the navigation through when the game is COMPLETED, which the hub announces by game_completed alone', () => {
+    TestBed.inject(GameStateService);
+    incoming.next(JSON.stringify(gameCompleted()));
+
+    const result = runGuard();
+
+    expect(result).toBe(true);
+  });
 });

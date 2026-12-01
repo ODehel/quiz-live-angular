@@ -2,6 +2,9 @@ import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
 import { gameCompleted } from './game-state.test-helpers';
 
+const tom = { rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 };
+const without = (entry: Record<string, unknown>, field: string) => Object.fromEntries(Object.entries(entry).filter(([name]) => name !== field));
+
 describe('GameStateService, end of the game', () => {
     let incoming: Subject<string>;
     let service: GameStateService;
@@ -30,6 +33,32 @@ describe('GameStateService, end of the game', () => {
                     { rank: 3, participant_name: 'Max', cumulative_score: 90, total_time_ms: 25000 },
                 ],
             });
+        });
+
+        it('accepts an empty ranking: the game is over all the same', () => {
+            receive(gameCompleted({ ranking: [] }));
+
+            expect(service.status()).toBe('COMPLETED');
+            expect(service.state().finalRanking).toEqual([]);
+        });
+
+        it.each([
+            ['without ranking', without(gameCompleted(), 'ranking')],
+            ['whose ranking is not a list', gameCompleted({ ranking: 'Tom' })],
+            ['whose ranking is null', gameCompleted({ ranking: null })],
+            ['with an entry without rank', gameCompleted({ ranking: [without(tom, 'rank')] })],
+            ['with an entry without name', gameCompleted({ ranking: [without(tom, 'participant_name')] })],
+            ['with an entry without score', gameCompleted({ ranking: [without(tom, 'cumulative_score')] })],
+            ['with an entry without total time', gameCompleted({ ranking: [without(tom, 'total_time_ms')] })],
+            ['with an entry whose rank is not a number', gameCompleted({ ranking: [{ ...tom, rank: '1' }] })],
+            ['with an entry whose name is not a string', gameCompleted({ ranking: [{ ...tom, participant_name: 1 }] })],
+            ['with a valid entry and a null one', gameCompleted({ ranking: [tom, null] })],
+        ])('is ignored, the game goes on: %s', (_name, message) => {
+            const before = service.state();
+
+            receive(message);
+
+            expect(service.state()).toEqual(before);
         });
     });
 });

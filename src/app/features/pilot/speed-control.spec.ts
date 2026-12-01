@@ -171,4 +171,19 @@ describe('SpeedControl', () => {
       expect(textOf(fixture, 'chrono')).toBe('13 s');
     });
   });
+
+  describe('when the time is over with nobody buzzing (CA-25)', () => {
+    it('freezes the chrono at zero and leaves no action to take: the hub closes the question on its own', async () => {
+      const fixture = render();
+      receive(questionOpen({ time_limit: 20 }));
+      await fixture.whenStable();
+
+      receive({ type: 'timer_end' });
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'chrono')).toBe('0 s');
+      expect(isDisabled(fixture, 'validate')).toBe(true);
+      expect(isDisabled(fixture, 'invalidate')).toBe(true);
+    });
+  });
 });

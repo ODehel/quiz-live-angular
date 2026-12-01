@@ -17,7 +17,7 @@ export interface Question {
 }
 
 // Ce que le maître de jeu lit d'une question en jeu : sa réponse attendue (décision #138).
-export interface QuestionDetail {
+interface QuestionDetail {
     correct_answer: string;
 }
 

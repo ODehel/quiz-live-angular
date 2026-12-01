@@ -1,26 +1,40 @@
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { NEVER, of, Subject, throwError } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
+import { GameService } from '../games/game.service';
 import { QuizService } from '../quizzes/quiz.service';
 import { Play } from './play';
+
+@Component({ template: '' })
+class AnotherPage {}
 
 describe('Play', () => {
   let incoming: Subject<string>;
   let send: ReturnType<typeof vi.fn>;
   let getById: ReturnType<typeof vi.fn<QuizService['getById']>>;
+  let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
+  let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
 
   // Une partie démarrée de deux participants, comme le lobby la laisse : `OPEN`, aucune question encore posée.
   const render = (quiz: ReturnType<QuizService['getById']> = of({ question_ids: ['question-1', 'question-2', 'question-3'] })) => {
     incoming = new Subject<string>();
     send = vi.fn();
     getById = vi.fn<QuizService['getById']>(() => quiz);
+    remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
+    ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([{ path: 'dashboard', component: AnotherPage }]),
+        { provide: GameService, useValue: { delete: remove } },
+        { provide: ConfirmationService, useValue: { ask } },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
         { provide: WebSocketService, useValue: { send } },
         { provide: QuizService, useValue: { getById } },
@@ -249,6 +263,24 @@ describe('Play', () => {
       await fixture.whenStable();
 
       expect(TestBed.inject(ToastService).notifications()).toEqual([{ message, type: 'error', duration: 4000 }]);
+    });
+  });
+
+  describe('the abandon button (decision #137)', () => {
+    const abandonButton = (fixture: ComponentFixture<Play>) =>
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]');
+
+    it.each([
+      ['OPEN', []],
+      ['QUESTION_TITLE', [questionTitle()]],
+      ['QUESTION_OPEN', [questionTitle(), questionChoices()]],
+      ['QUESTION_CLOSED', [questionTitle(), questionChoices(), questionResultSummary()]],
+    ])('is shown in the status %s, with the label "Abandonner la partie"', async (_status, messages) => {
+      const fixture = render();
+      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      expect(abandonButton(fixture)?.textContent?.trim()).toBe('Abandonner la partie');
     });
   });
 });

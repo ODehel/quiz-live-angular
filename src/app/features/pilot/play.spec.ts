@@ -32,6 +32,10 @@ describe('Play', () => {
     return TestBed.createComponent(Play);
   };
   const element = (fixture: ComponentFixture<Play>) => fixture.nativeElement as HTMLElement;
+  const click = async (fixture: ComponentFixture<Play>, testId: string) => {
+    element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.click();
+    await fixture.whenStable();
+  };
   const textsOf = (fixture: ComponentFixture<Play>, testId: string) =>
     Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
 
@@ -41,5 +45,16 @@ describe('Play', () => {
     await fixture.whenStable();
 
     expect(textsOf(fixture, 'player-name')).toEqual(['Léa', 'Tom']);
+  });
+
+  describe('between two questions (CA-5)', () => {
+    it('asks the hub for the title of the next question at the click on "Déclencher la question"', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'trigger-title');
+
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_title' });
+    });
   });
 });

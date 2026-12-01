@@ -15,7 +15,7 @@ export class Chrono {
   readonly seconds = input.required<number>();
   private readonly startedAt = this.clock.now();
   private readonly elapsedMs = signal(0);
-  protected readonly remaining = computed(() => this.seconds() - this.elapsedMs() / 1000);
+  protected readonly remaining = computed(() => Math.ceil(this.seconds() - this.elapsedMs() / 1000));
 
   constructor() {
     this.tick();

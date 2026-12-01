@@ -5,6 +5,7 @@ import { ConfirmationService } from '../../core/confirmation/confirmation.servic
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
+import { GameService } from '../games/game.service';
 import { QuizService } from '../quizzes/quiz.service';
 import { McqControl } from './mcq-control';
 import { PlayerList } from './player-list';
@@ -29,6 +30,7 @@ export class Play {
   private readonly hub = inject(WebSocketService);
   private readonly toast = inject(ToastService);
   private readonly quizzes = inject(QuizService);
+  private readonly games = inject(GameService);
   private readonly confirmation = inject(ConfirmationService);
   // `quizId` est posé par `initFromGame` : `activeGameGuard` n'ouvre la route qu'en partie.
   // Le total est le nombre de questions du quiz (#92), lu une fois à l'entrée en jeu.
@@ -75,13 +77,14 @@ export class Play {
   }
 
   protected async onAbandonClick(): Promise<void> {
-    await this.confirmation.ask({
+    const confirmed = await this.confirmation.ask({
       title: 'Abandonner la partie en cours ?',
       message: 'La partie et ses scores seront supprimés.',
       confirmLabel: 'Abandonner',
       cancelLabel: 'Poursuivre la partie',
       variant: 'destructive',
     });
+    if (confirmed) await this.games.delete(this.gameState.state().gameId!);
   }
 
   private send(message: OutboundMessage): void {

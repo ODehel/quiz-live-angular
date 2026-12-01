@@ -214,4 +214,24 @@ describe('McqControl', () => {
       expect(asked).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('the controls of each state', () => {
+    const present = (fixture: ComponentFixture<McqControl>) =>
+      ['show-choices', 'chrono', 'answer-count', 'correct', 'next-question'].filter(
+        testId => element(fixture).querySelector(`[data-testid="${testId}"]`) !== null,
+      );
+
+    it.each([
+      ['the title is shown', ['show-choices'], [questionTitle()]],
+      ['the choices are shown', ['chrono', 'answer-count', 'correct'], [questionTitle(), questionChoices()]],
+      ['the question is corrected', ['next-question'], [questionTitle(), questionChoices(), questionResultSummary()]],
+    ])('when %s, only %j is there', async (_state, expected, messages) => {
+      const fixture = render();
+
+      messages.forEach(receive);
+      await fixture.whenStable();
+
+      expect(present(fixture)).toEqual(expected);
+    });
+  });
 });

@@ -86,4 +86,14 @@ describe('Chrono', () => {
 
     expect(textOf(fixture)).toBe('0 s');
   });
+
+  it('stops booking ticks once it is gone, as when the question is corrected before the time is over', () => {
+    const fixture = render(30);
+    elapse(fixture, 1000);
+
+    fixture.destroy();
+    scheduled.pop()?.callback();
+
+    expect(scheduled).toHaveLength(0);
+  });
 });

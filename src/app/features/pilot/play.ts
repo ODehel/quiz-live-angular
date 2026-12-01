@@ -8,6 +8,12 @@ import { PlayerList } from './player-list';
 
 const TOAST_DURATION = 4000;
 
+const REFUSALS = new Map([
+  ['ANSWERS_PENDING', 'Des joueurs n\'ont pas encore répondu'],
+  ['INVALID_STATE', 'Cette action n\'est pas possible dans l\'état actuel de la partie'],
+]);
+const UNKNOWN_REFUSAL = 'Le hub a refusé la commande';
+
 @Component({
   selector: 'app-play',
   imports: [McqControl, PlayerList],
@@ -23,9 +29,9 @@ export class Play {
   protected readonly waiting = linkedSignal({ source: this.gameState.status, computation: () => false });
 
   constructor() {
-    this.gameState.hubErrors$.pipe(takeUntilDestroyed()).subscribe(() => {
+    this.gameState.hubErrors$.pipe(takeUntilDestroyed()).subscribe(code => {
       this.waiting.set(false);
-      this.toast.add({ message: 'Des joueurs n\'ont pas encore répondu', type: 'error', duration: TOAST_DURATION });
+      this.toast.add({ message: REFUSALS.get(code) ?? UNKNOWN_REFUSAL, type: 'error', duration: TOAST_DURATION });
     });
   }
 

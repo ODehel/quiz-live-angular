@@ -2,6 +2,8 @@
     @for (player of players(); track player.order) {
         <li class="row" data-testid="player-row">
             <span class="name" data-testid="player-name">{{player.name}}</span>
+            <span class="answer" data-testid="player-answer">{{player.answer}}</span>
+            <span class="time" data-testid="player-time">{{player.time}}</span>
             <span class="score" data-testid="player-score">{{player.cumulative_score}}</span>
         </li>
     }

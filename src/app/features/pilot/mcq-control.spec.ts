@@ -98,5 +98,15 @@ describe('McqControl', () => {
 
       expect(textOf(fixture, 'chrono')).toBe('25 s');
     });
+
+    it('freezes the chrono at zero when the hub says that the time is over (CA-15)', async () => {
+      const fixture = render();
+      openQuestion();
+
+      receive({ type: 'timer_end' });
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'chrono')).toBe('0 s');
+    });
   });
 });

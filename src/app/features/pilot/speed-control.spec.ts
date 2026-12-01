@@ -60,6 +60,14 @@ describe('SpeedControl', () => {
     });
   });
 
+  it('shows no chrono while the time limit is not known, rather than a made-up one', async () => {
+    const fixture = render();
+
+    await fixture.whenStable();
+
+    expect(textOf(fixture, 'chrono')).toBeUndefined();
+  });
+
   describe('when a buzzer holds the question (CA-26)', () => {
     it('puts the name of the buzzer in evidence', async () => {
       const fixture = render();

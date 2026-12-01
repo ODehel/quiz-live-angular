@@ -353,5 +353,17 @@ describe('Play', () => {
       expect(TestBed.inject(ToastService).notifications())
         .toEqual([{ message: 'La partie n\'a pas pu être annulée', type: 'error', duration: 4000 }]);
     });
+
+    it('disables the button between the click and the end of the call, so that a second click deletes nothing twice', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+      await click(fixture, 'abandon-game');
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]')?.disabled).toBe(true);
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(remove).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -365,5 +365,25 @@ describe('Play', () => {
       expect(ask).toHaveBeenCalledTimes(1);
       expect(remove).toHaveBeenCalledTimes(1);
     });
+
+    it('enables the button again when the maître de jeu does not confirm', async () => {
+      const fixture = render();
+      ask.mockResolvedValue(false);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]')?.disabled).toBe(false);
+    });
+
+    it('enables the button again when the delete fails, the game staying as it was', async () => {
+      const fixture = render();
+      remove.mockRejectedValue(new HttpErrorResponse({ status: 503 }));
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]')?.disabled).toBe(false);
+    });
   });
 });

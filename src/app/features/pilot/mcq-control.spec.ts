@@ -1,0 +1,42 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
+import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { questionTitle } from '../../core/game-state/game-state.test-helpers';
+import { TIMER } from '../../core/timer/timer';
+import { McqControl } from './mcq-control';
+
+describe('McqControl', () => {
+  let incoming: Subject<string>;
+
+  // Le chrono de la question ouverte ne passe que par ces doublures : aucun vrai délai dans ces tests.
+  const render = (waiting = false) => {
+    incoming = new Subject<string>();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
+        { provide: MONOTONIC_CLOCK, useValue: { now: () => 0 } },
+        { provide: TIMER, useValue: { schedule: () => {} } },
+      ],
+    });
+    const fixture = TestBed.createComponent(McqControl);
+    fixture.componentRef.setInput('waiting', waiting);
+    return fixture;
+  };
+  const receive = (message: Record<string, unknown>) => incoming.next(JSON.stringify(message));
+  const element = (fixture: ComponentFixture<McqControl>) => fixture.nativeElement as HTMLElement;
+  const textOf = (fixture: ComponentFixture<McqControl>, testId: string) =>
+    element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+
+  describe('when the title is shown', () => {
+    it('shows the title of the question and its time limit', async () => {
+      const fixture = render();
+
+      receive(questionTitle({ title: 'Capitale de la France ?', time_limit: 20 }));
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'question-title')).toBe('Capitale de la France ?');
+      expect(textOf(fixture, 'time-limit')).toBe('20 s');
+    });
+  });
+});

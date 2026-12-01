@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { buzzLocked, buzzUnlocked, questionOpen } from '../../core/game-state/game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, questionOpen, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { SpeedControl } from './speed-control';
 
@@ -184,6 +184,45 @@ describe('SpeedControl', () => {
       expect(textOf(fixture, 'chrono')).toBe('0 s');
       expect(isDisabled(fixture, 'validate')).toBe(true);
       expect(isDisabled(fixture, 'invalidate')).toBe(true);
+    });
+  });
+
+  describe('once the question is closed (CA-32)', () => {
+    const close = async (fixture: ComponentFixture<SpeedControl>, summary: Record<string, unknown> = speedResultSummary()) => {
+      receive(questionOpen());
+      receive(buzzLocked());
+      receive(summary);
+      await fixture.whenStable();
+    };
+
+    it('shows the winner and the points he earned', async () => {
+      const fixture = render();
+
+      await close(fixture, speedResultSummary({ winner: { participant_order: 2, participant_name: 'Tom', time_ms: 3200, points_earned: 100, cumulative_score: 220 } }));
+
+      expect(textOf(fixture, 'winner')).toBe('Tom');
+      expect(textOf(fixture, 'winner-points')).toBe('+100 points');
+    });
+
+    it('says that nobody won, and shows no points', async () => {
+      const fixture = render();
+
+      await close(fixture, speedResultSummary({ winner: null }));
+
+      expect(textOf(fixture, 'winner')).toBe('Aucun gagnant');
+      expect(textOf(fixture, 'winner-points')).toBeUndefined();
+    });
+
+    it('takes the chrono, the buzzer and the decision off the screen, and keeps the title', async () => {
+      const fixture = render();
+
+      await close(fixture);
+
+      expect(textOf(fixture, 'chrono')).toBeUndefined();
+      expect(textOf(fixture, 'current-buzzer')).toBeUndefined();
+      expect(textOf(fixture, 'validate')).toBeUndefined();
+      expect(textOf(fixture, 'invalidate')).toBeUndefined();
+      expect(textOf(fixture, 'question-title')).toBe('Quel est le plus grand océan ?');
     });
   });
 });

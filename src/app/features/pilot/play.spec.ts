@@ -282,5 +282,20 @@ describe('Play', () => {
 
       expect(abandonButton(fixture)?.textContent?.trim()).toBe('Abandonner la partie');
     });
+
+    it('asks for a confirmation, in a destructive dialog fitted to a game in progress, at the click', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(ask).toHaveBeenCalledExactlyOnceWith({
+        title: 'Abandonner la partie en cours ?',
+        message: 'La partie et ses scores seront supprimés.',
+        confirmLabel: 'Abandonner',
+        cancelLabel: 'Poursuivre la partie',
+        variant: 'destructive',
+      });
+    });
   });
 });

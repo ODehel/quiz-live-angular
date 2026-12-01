@@ -1,6 +1,6 @@
 import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
-import { buzzLocked, buzzUnlocked, questionOpen } from './game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, questionOpen, questionTitle } from './game-state.test-helpers';
 
 const without = (message: Record<string, unknown>, field: string) => Object.fromEntries(Object.entries(message).filter(([name]) => name !== field));
 
@@ -80,6 +80,22 @@ describe('GameStateService, SPEED question', () => {
             receive(buzzUnlocked());
 
             expect(service.state()).toMatchObject({ invalidatedOrders: [2, 1] });
+        });
+    });
+
+    describe('a new question', () => {
+        it.each([
+            ['SPEED', questionOpen({ question_index: 1 })],
+            ['MCQ', questionTitle({ question_index: 1 })],
+        ])('forgets the buzzer, the time left and the invalidated of the previous SPEED question: %s', (_type, next) => {
+            receive(questionOpen());
+            receive(buzzLocked({ participant_order: 1, participant_name: 'Léa' }));
+            receive(buzzUnlocked());
+            receive(buzzLocked({ participant_order: 2, participant_name: 'Tom' }));
+
+            receive(next);
+
+            expect(service.state()).toMatchObject({ currentBuzzer: null, remainingSeconds: null, invalidatedOrders: [] });
         });
     });
 });

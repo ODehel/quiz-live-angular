@@ -15,7 +15,7 @@ export class Chrono {
   readonly seconds = input.required<number>();
   private readonly startedAt = this.clock.now();
   private readonly elapsedMs = signal(0);
-  protected readonly remaining = computed(() => Math.ceil(this.seconds() - this.elapsedMs() / 1000));
+  protected readonly remaining = computed(() => Math.max(0, Math.ceil(this.seconds() - this.elapsedMs() / 1000)));
 
   constructor() {
     this.tick();
@@ -24,7 +24,7 @@ export class Chrono {
   private tick(): void {
     this.timer.schedule(() => {
       this.elapsedMs.set(this.clock.now() - this.startedAt);
-      this.tick();
+      if (this.remaining() > 0) this.tick();
     }, TICK_MS);
   }
 }

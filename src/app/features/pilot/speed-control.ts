@@ -14,4 +14,5 @@ export class SpeedControl {
   readonly waiting = input(false);
   readonly validateAnswer = output();
   readonly invalidateAnswer = output();
+  readonly triggerNext = output();
 }

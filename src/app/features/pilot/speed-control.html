@@ -7,6 +7,7 @@
     } @else {
         <p class="winner" data-testid="winner">Aucun gagnant</p>
     }
+    <button type="button" class="btn-primary" data-testid="next-question" (click)="triggerNext.emit()">Question suivante</button>
 } @else {
     <!-- `time_limit` arrive avec `question_open` ; `remaining_seconds`, de `buzz_unlocked`, remplace le temps de départ (#141). -->
     <app-chrono [seconds]="gameState.state().remainingSeconds ?? gameState.state().timeLimit!" [ended]="gameState.state().timerEnded" [paused]="status === 'QUESTION_BUZZED'" />

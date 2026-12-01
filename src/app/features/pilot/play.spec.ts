@@ -56,5 +56,16 @@ describe('Play', () => {
 
       expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_title' });
     });
+
+    it('disables the button after the click, so that a second click sends nothing (CA-10)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'trigger-title');
+      await click(fixture, 'trigger-title');
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(true);
+      expect(send).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -1,0 +1,58 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
+import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { questionOpen } from '../../core/game-state/game-state.test-helpers';
+import { TIMER } from '../../core/timer/timer';
+import { SpeedControl } from './speed-control';
+
+describe('SpeedControl', () => {
+  let incoming: Subject<string>;
+  let nowMs: number;
+  let scheduled: { callback: () => void; delay: number }[];
+
+  // Le chrono ne passe que par ces doublures : le temps ne s'écoule que quand un test le fait passer.
+  const render = (inputs: { waiting?: boolean; expectedAnswer?: string | null } = {}) => {
+    incoming = new Subject<string>();
+    nowMs = 0;
+    scheduled = [];
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
+        { provide: MONOTONIC_CLOCK, useValue: { now: () => nowMs } },
+        { provide: TIMER, useValue: { schedule: (callback: () => void, delay: number) => scheduled.push({ callback, delay }) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(SpeedControl);
+    Object.entries(inputs).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
+    return fixture;
+  };
+  const receive = (message: Record<string, unknown>) => incoming.next(JSON.stringify(message));
+  const element = (fixture: ComponentFixture<SpeedControl>) => fixture.nativeElement as HTMLElement;
+  const textOf = (fixture: ComponentFixture<SpeedControl>, testId: string) =>
+    element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+  const isDisabled = (fixture: ComponentFixture<SpeedControl>, testId: string) =>
+    element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.disabled;
+
+  describe('when the question opens (CA-23, CA-24)', () => {
+    it('shows the title and the whole time limit at once, with no title step before', async () => {
+      const fixture = render();
+
+      receive(questionOpen({ title: 'Plus grand océan ?', time_limit: 20 }));
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'question-title')).toBe('Plus grand océan ?');
+      expect(textOf(fixture, 'chrono')).toBe('20 s');
+    });
+
+    it('disables "Valider" and "Invalider": there is nothing to judge before a buzz', async () => {
+      const fixture = render();
+
+      receive(questionOpen());
+      await fixture.whenStable();
+
+      expect(isDisabled(fixture, 'validate')).toBe(true);
+      expect(isDisabled(fixture, 'invalidate')).toBe(true);
+    });
+  });
+});

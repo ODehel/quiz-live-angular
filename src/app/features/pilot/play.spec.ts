@@ -345,21 +345,6 @@ describe('Play', () => {
       expect(TestBed.inject(Router).url).toBe('/dashboard');
     });
 
-    it.each([
-      ['a network failure', new HttpErrorResponse({ status: 0 })],
-      ['a 5xx', new HttpErrorResponse({ status: 500 })],
-      ['a 404 NOT_FOUND, which no criterion covers (decision #165)', new HttpErrorResponse({ status: 404, error: { status: 404, error: 'NOT_FOUND' } })],
-    ])('tells the maître de jeu that the game could not be cancelled after %s', async (_label, failure) => {
-      const fixture = render();
-      remove.mockRejectedValue(failure);
-      await fixture.whenStable();
-
-      await click(fixture, 'abandon-game');
-
-      expect(TestBed.inject(ToastService).notifications())
-        .toEqual([{ message: 'La partie n\'a pas pu être annulée', type: 'error', duration: 4000 }]);
-    });
-
     it('disables the button between the click and the end of the call, so that a second click deletes nothing twice', async () => {
       const fixture = render();
       await fixture.whenStable();
@@ -408,17 +393,21 @@ describe('Play', () => {
     it.each([
       ['a network failure', new HttpErrorResponse({ status: 0 })],
       ['a 5xx', new HttpErrorResponse({ status: 500 })],
-      ['a 404 NOT_FOUND (decision #165)', new HttpErrorResponse({ status: 404, error: { status: 404, error: 'NOT_FOUND' } })],
-    ])('keeps the game, and stays on the play page, after %s', async (_label, failure) => {
-      const fixture = render();
+      ['a 404 NOT_FOUND, which no criterion covers (decision #165)', new HttpErrorResponse({ status: 404, error: { status: 404, error: 'NOT_FOUND' } })],
+    ])('tells the maître de jeu that the game could not be cancelled, keeps the game and stays on the play page after %s', async (_label, failure) => {
+      configure();
       remove.mockRejectedValue(failure);
-      await fixture.whenStable();
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/pilot/play');
+      harness.detectChanges();
 
-      await click(fixture, 'abandon-game');
+      harness.fixture.nativeElement.querySelector('[data-testid="abandon-game"]').click();
+      await harness.fixture.whenStable();
 
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
       expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: 'game-1', status: 'OPEN' });
-      expect(TestBed.inject(Router).url).toBe('/');
-      expect(TestBed.inject(ToastService).notifications().map(toast => toast.type)).toEqual(['error']);
+      expect(TestBed.inject(ToastService).notifications())
+        .toEqual([{ message: 'La partie n\'a pas pu être annulée', type: 'error', duration: 4000 }]);
     });
 
     describe('in the middle of a question', () => {

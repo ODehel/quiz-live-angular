@@ -7,7 +7,7 @@ import { guardAgainstUnhandledErrors, startAndOpenSocket } from './app.config.te
 import { MONOTONIC_CLOCK } from './core/clock/monotonic-clock';
 import { ConfirmDialogComponent } from './core/confirmation/confirm-dialog';
 import {
-  buzzLocked, buzzUnlocked, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary,
+  buzzLocked, buzzUnlocked, gameCompleted, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary,
 } from './core/game-state/game-state.test-helpers';
 import { TIMER } from './core/timer/timer';
 import { Toast } from './core/toast/toast';
@@ -208,6 +208,8 @@ describe('a whole game on the wired application', () => {
   };
 
   const sentCommands = () => socket.sent.map(message => JSON.parse(message).type as string);
+  const commandsTally = () =>
+    sentCommands().reduce<Record<string, number>>((tally, type) => ({ ...tally, [type]: (tally[type] ?? 0) + 1 }), {});
   // Un clic sur un bouton de commande envoie exactement un message au hub : le simulateur ne répond que si la bonne commande est partie.
   const pressing = async (testId: string, command: string) => {
     const before = sentCommands().length;
@@ -424,7 +426,7 @@ describe('a whole game on the wired application', () => {
     expect(find('question-title')).toBeNull();
   };
 
-  it('creates the game, gathers the buzzers in the lobby and starts it', async () => {
+  it('plays the ten questions of the quiz from the lobby to the final ranking', async () => {
     await openApplication();
 
     const creation = await createTheGame();
@@ -451,6 +453,26 @@ describe('a whole game on the wired application', () => {
       await playQuestion(index, question);
       await goToTheNextQuestion();
     }
+
+    // Après la dernière question, « Question suivante » appelle la fin de la partie : le hub envoie le classement final.
+    await hubSends(gameCompleted({ ranking: scoreboard.ranking() }));
+
+    expect(url()).toBe('/pilot/results');
+    expect(find('abandon-game')).toBeNull();
+    expect(text('page-title')).toBe('Résultats finaux');
+    expect(texts('podium-medal')).toEqual(['Or', 'Argent', 'Bronze']);
+    expect(texts('podium-name')).toEqual(['Léa', 'Tom', 'Zoé']);
+    expect(texts('podium-score')).toEqual(['60 pts', '60 pts', '40 pts']);
+    expect(texts('podium-time')).toEqual(['16,0 s', '31,0 s', '40,6 s']);
+    expect(texts('ranking-rank')).toEqual(['1', '2', '3']);
+    expect(texts('ranking-name')).toEqual(['Léa', 'Tom', 'Zoé']);
+    expect(texts('ranking-score')).toEqual(['60 pts', '60 pts', '40 pts']);
+    expect(texts('ranking-time')).toEqual(['16,0 s', '31,0 s', '40,6 s']);
+    expect(text('new-game')).toBe('Nouvelle partie');
+    expect(commandsTally()).toEqual({
+      auth: 1, request_game_state: 1, trigger_title: 10, trigger_choices: 7, trigger_correction: 7,
+      validate_answer: 2, invalidate_answer: 1, trigger_next_question: 10,
+    });
     httpMock.verify();
   });
 });

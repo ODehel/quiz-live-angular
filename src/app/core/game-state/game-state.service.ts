@@ -253,6 +253,7 @@ export class GameStateService {
             currentBuzzer: null,
             remainingSeconds: null,
             invalidatedOrders: [],
+            lastSummarySpeed: null,
         }));
     }
 

@@ -42,6 +42,8 @@ export interface GameState {
     lastSummarySpeed: SpeedSummary | null;
     // Les participants dont le buzzer a été invalidé sur la question SPEED ouverte, dans l'ordre : ils ne peuvent plus buzzer.
     invalidatedOrders: number[];
+    // Le classement final de `game_completed` : tous les participants, sans `participant_order` ; `null` tant que la partie n'est pas finie (décision #136).
+    finalRanking: RankingEntry[] | null;
 }
 
 // Le participant dont le buzzer tient la question SPEED.
@@ -133,6 +135,7 @@ const INITIAL_STATE: GameState = {
     remainingSeconds: null,
     invalidatedOrders: [],
     lastSummarySpeed: null,
+    finalRanking: null,
 };
 
 export class GameStateService {
@@ -181,7 +184,7 @@ export class GameStateService {
         ['all_answered', () => this.state.update(state => ({ ...state, allAnswered: true }))],
         ['timer_end', () => this.state.update(state => ({ ...state, timerEnded: true }))],
         ['question_result_summary', data => this.onResultSummary(data)],
-        ['game_completed', () => this.state.update(state => ({ ...state, status: 'COMPLETED' }))],
+        ['game_completed', data => this.when(data, isGameCompleted, message => this.complete(message))],
         ['error', data => this.when(data, isHubError, message => this.onHubError(message))],
     ]);
 
@@ -298,6 +301,10 @@ export class GameStateService {
             lastSummarySpeed: { winner: message.winner && { participant_name: message.winner.participant_name, points_earned: message.winner.points_earned } },
             participants: withScoresOf(message.ranking, state.participants),
         }));
+    }
+
+    private complete(message: { ranking: RankingEntry[] }): void {
+        this.state.update(state => ({ ...state, status: 'COMPLETED', finalRanking: message.ranking }));
     }
 
     private onHubError(message: { code: string }): void {
@@ -470,6 +477,10 @@ function isQuestionChoices(message: unknown): message is { choices: string[] } {
 
 function isPlayerAnswer(message: unknown): message is PlayerAnswer {
     return hasFieldsOf(message, { participant_order: 'number', participant_name: 'string', answer: 'string', time_ms: 'number' });
+}
+
+function isGameCompleted(message: unknown): message is { ranking: RankingEntry[] } {
+    return isRecord(message) && isListOf(message['ranking'], isRankingEntry);
 }
 
 function isMcqCorrection(message: unknown): message is McqSummary & { ranking: RankingEntry[] } {

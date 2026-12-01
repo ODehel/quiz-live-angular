@@ -1,11 +1,20 @@
 @let status = gameState.status();
 <h2 class="question-title" data-testid="question-title">{{gameState.state().questionTitle}}</h2>
-<!-- `time_limit` arrive avec `question_open` ; `remaining_seconds`, de `buzz_unlocked`, remplace le temps de départ (#141). -->
-<app-chrono [seconds]="gameState.state().remainingSeconds ?? gameState.state().timeLimit!" [ended]="gameState.state().timerEnded" [paused]="status === 'QUESTION_BUZZED'" />
-@if (gameState.state().currentBuzzer; as buzzer) {
-    <p class="current-buzzer" data-testid="current-buzzer">{{buzzer.name}}</p>
+@if (status === 'QUESTION_CLOSED') {
+    @if (gameState.state().lastSummarySpeed?.winner; as winner) {
+        <p class="winner" data-testid="winner">{{winner.participant_name}}</p>
+        <p class="winner-points" data-testid="winner-points">+{{winner.points_earned}} points</p>
+    } @else {
+        <p class="winner" data-testid="winner">Aucun gagnant</p>
+    }
+} @else {
+    <!-- `time_limit` arrive avec `question_open` ; `remaining_seconds`, de `buzz_unlocked`, remplace le temps de départ (#141). -->
+    <app-chrono [seconds]="gameState.state().remainingSeconds ?? gameState.state().timeLimit!" [ended]="gameState.state().timerEnded" [paused]="status === 'QUESTION_BUZZED'" />
+    @if (gameState.state().currentBuzzer; as buzzer) {
+        <p class="current-buzzer" data-testid="current-buzzer">{{buzzer.name}}</p>
+    }
+    <div class="decision">
+        <button type="button" class="btn-primary" data-testid="validate" [disabled]="status !== 'QUESTION_BUZZED' || waiting()" (click)="validateAnswer.emit()">Valider</button>
+        <button type="button" class="btn-primary" data-testid="invalidate" [disabled]="status !== 'QUESTION_BUZZED' || waiting()" (click)="invalidateAnswer.emit()">Invalider</button>
+    </div>
 }
-<div class="decision">
-    <button type="button" class="btn-primary" data-testid="validate" [disabled]="status !== 'QUESTION_BUZZED' || waiting()" (click)="validateAnswer.emit()">Valider</button>
-    <button type="button" class="btn-primary" data-testid="invalidate" [disabled]="status !== 'QUESTION_BUZZED' || waiting()" (click)="invalidateAnswer.emit()">Invalider</button>
-</div>

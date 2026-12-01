@@ -27,6 +27,21 @@
   color: var(--text-primary);
 }
 
+.winner,
+.winner-points {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.winner-points {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--semantic-success);
+}
+
 .decision {
   display: flex;
   gap: 12px;

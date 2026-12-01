@@ -88,5 +88,15 @@ describe('McqControl', () => {
       expect(textsOf(fixture, 'choice-text')).toEqual(['Berlin', 'Paris', 'Rome', 'Madrid']);
       expect(element(fixture).querySelector('[data-testid="show-choices"]')).toBeNull();
     });
+
+    it('starts the chrono from the time limit of the question', async () => {
+      const fixture = render();
+
+      receive(questionTitle({ time_limit: 25 }));
+      receive(questionChoices({ time_limit: 25 }));
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'chrono')).toBe('25 s');
+    });
   });
 });

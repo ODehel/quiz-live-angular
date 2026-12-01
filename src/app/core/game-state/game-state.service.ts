@@ -304,7 +304,7 @@ export class GameStateService {
     }
 
     private complete(message: { ranking: RankingEntry[] }): void {
-        this.state.update(state => ({ ...state, status: 'COMPLETED', finalRanking: message.ranking }));
+        this.state.update(state => ({ ...state, status: 'COMPLETED', finalRanking: message.ranking, nextQuestionRequested: false }));
     }
 
     private onHubError(message: { code: string }): void {

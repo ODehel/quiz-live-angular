@@ -29,12 +29,15 @@ describe('Play', () => {
   let schedule: ReturnType<typeof vi.fn<(callback: () => void, delay: number) => void>>;
 
   // Une partie démarrée de deux participants, comme le lobby la laisse : `OPEN`, aucune question encore posée.
-  const configure = (quiz: ReturnType<QuizService['getById']> = of({ question_ids: ['question-1', 'question-2', 'question-3'] })) => {
+  const configure = (
+    quiz: ReturnType<QuizService['getById']> = of({ question_ids: ['question-1', 'question-2', 'question-3'] }),
+    question: ReturnType<QuestionService['getById']> = of({ correct_answer: 'Le Pacifique' }),
+  ) => {
     incoming = new Subject<string>();
     send = vi.fn();
     schedule = vi.fn();
     getById = vi.fn<QuizService['getById']>(() => quiz);
-    getQuestion = vi.fn<QuestionService['getById']>(() => of({ correct_answer: 'Le Pacifique' }));
+    getQuestion = vi.fn<QuestionService['getById']>(() => question);
     remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
@@ -54,8 +57,8 @@ describe('Play', () => {
     gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
     gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
   };
-  const render = (quiz?: ReturnType<QuizService['getById']>) => {
-    configure(quiz);
+  const render = (quiz?: ReturnType<QuizService['getById']>, question?: ReturnType<QuestionService['getById']>) => {
+    configure(quiz, question);
     return TestBed.createComponent(Play);
   };
   const element = (fixture: ComponentFixture<Play>) => fixture.nativeElement as HTMLElement;
@@ -285,6 +288,74 @@ describe('Play', () => {
 
       expect(element(fixture).querySelector('[data-testid="next-question"]')).not.toBeNull();
       expect(element(fixture).querySelector('[data-testid="trigger-title"]')).toBeNull();
+    });
+  });
+
+  describe('the expected answer of a SPEED question (decision #138)', () => {
+    const open = async (fixture: ComponentFixture<Play>, changes: Record<string, unknown> = {}) => {
+      incoming.next(JSON.stringify(questionOpen(changes)));
+      await fixture.whenStable();
+    };
+
+    it('reads the question at the index of the quiz, and shows its answer to the master', async () => {
+      const fixture = render();
+
+      await open(fixture, { question_index: 1 });
+
+      expect(getQuestion).toHaveBeenCalledExactlyOnceWith('question-2');
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : Le Pacifique']);
+    });
+
+    it('reads it once per question, not again when a buzzer locks the question, is invalidated or the question closes', async () => {
+      const fixture = render();
+      await open(fixture);
+
+      [buzzLocked(), buzzUnlocked(), buzzLocked(), speedResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      expect(getQuestion).toHaveBeenCalledTimes(1);
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : Le Pacifique']);
+    });
+
+    it('reads nothing for an MCQ question', async () => {
+      const fixture = render();
+
+      incoming.next(JSON.stringify(questionTitle()));
+      await fixture.whenStable();
+
+      expect(getQuestion).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['the question cannot be read', of({ question_ids: ['question-1', 'question-2', 'question-3'] }), throwError(() => new Error('boom'))],
+      ['the quiz cannot be read', throwError(() => new Error('boom')), of({ correct_answer: 'Le Pacifique' })],
+    ])('shows no answer, and the question all the same, when %s', async (_situation, quiz, question) => {
+      const fixture = render(quiz, question);
+
+      await open(fixture);
+
+      expect(textsOf(fixture, 'expected-answer')).toEqual([]);
+      expect(textsOf(fixture, 'question-title')).toEqual(['Quel est le plus grand océan ?']);
+      expect(textsOf(fixture, 'chrono')).toEqual(['20 s']);
+    });
+
+    it('does not show the answer of the previous question while the answer of the new one is on its way', async () => {
+      const next = new Subject<{ correct_answer: string }>();
+      const fixture = render();
+      getQuestion.mockReturnValueOnce(of({ correct_answer: 'Le Pacifique' })).mockReturnValueOnce(next);
+      await open(fixture, { question_index: 0 });
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : Le Pacifique']);
+      [buzzLocked(), speedResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      await click(fixture, 'next-question');
+
+      await open(fixture, { question_index: 1, title: 'Plus haut sommet ?' });
+
+      expect(textsOf(fixture, 'question-title')).toEqual(['Plus haut sommet ?']);
+      expect(textsOf(fixture, 'expected-answer')).toEqual([]);
+      next.next({ correct_answer: 'L\'Everest' });
+      await fixture.whenStable();
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : L\'Everest']);
     });
   });
 

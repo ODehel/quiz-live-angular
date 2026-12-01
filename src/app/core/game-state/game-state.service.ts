@@ -29,7 +29,7 @@ export interface GameState {
     participants: ParticipantState[];
     startedAt: string | null;
     timeLimit: number | null;
-    questionType: 'MCQ' | null;
+    questionType: 'MCQ' | 'SPEED' | null;
     questionTitle: string | null;
     choices: string[];
     playerAnswers: PlayerAnswer[];
@@ -141,6 +141,7 @@ export class GameStateService {
         ['buzzer_connected', data => this.onBuzzerEvent(data, username => this.addBuzzer(username))],
         ['buzzer_disconnected', data => this.onBuzzerEvent(data, username => this.removeBuzzer(username))],
         ['question_title', data => this.when(data, isQuestionTitle, message => this.openTitle(message))],
+        ['question_open', data => this.when(data, isQuestionOpen, message => this.openSpeed(message))],
         ['question_choices', data => this.when(data, isQuestionChoices, message => this.openChoices(message))],
         ['player_answered', data => this.when(data, isPlayerAnswer, message => this.recordAnswer(message))],
         ['all_answered', () => this.state.update(state => ({ ...state, allAnswered: true }))],
@@ -189,6 +190,23 @@ export class GameStateService {
             status: 'QUESTION_TITLE',
             questionIndex: message.question_index,
             questionType: 'MCQ',
+            questionTitle: message.title,
+            timeLimit: message.time_limit,
+            choices: [],
+            playerAnswers: [],
+            allAnswered: false,
+            timerEnded: false,
+            lastSummaryMcq: null,
+            nextQuestionRequested: false,
+        }));
+    }
+
+    private openSpeed(message: { question_index: number; title: string; time_limit: number }): void {
+        this.state.update(state => ({
+            ...state,
+            status: 'QUESTION_OPEN',
+            questionIndex: message.question_index,
+            questionType: 'SPEED',
             questionTitle: message.title,
             timeLimit: message.time_limit,
             choices: [],
@@ -363,6 +381,10 @@ function sameList(left: string[], right: string[]): boolean {
 
 function isQuestionTitle(message: unknown): message is { question_index: number; title: string; time_limit: number } {
     return hasFieldsOf(message, { question_index: 'number', title: 'string', time_limit: 'number' });
+}
+
+function isQuestionOpen(message: unknown): message is { question_index: number; title: string; time_limit: number } {
+    return hasFieldsOf(message, { question_index: 'number', title: 'string', time_limit: 'number' }) && message['question_type'] === 'SPEED';
 }
 
 function isQuestionChoices(message: unknown): message is { choices: string[] } {

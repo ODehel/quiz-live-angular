@@ -452,7 +452,7 @@ function withScoresOf(ranking: RankingEntry[], participants: ParticipantState[])
 }
 
 function isQuestionOpen(message: unknown): message is QuestionOpening {
-    return hasFieldsOf(message, { question_index: 'number', title: 'string', time_limit: 'number' }) && message['question_type'] === 'SPEED';
+    return isRecord(message) && isQuestionTitle(message) && message['question_type'] === 'SPEED';
 }
 
 function isBuzzLocked(message: unknown): message is { participant_order: number; participant_name: string } {

@@ -293,7 +293,8 @@ describe('a whole game on the wired application', () => {
     const everyoneAnswered = question.answers.length === SEATS.length;
     await hubSends(everyoneAnswered ? { type: 'all_answered' } : { type: 'timer_end' });
     expect(control('correct').disabled).toBe(false);
-    expect(text('chrono')).toBe(everyoneAnswered ? `${MCQ_TIME_LIMIT} s` : '0 s');
+    // Seul `timer_end` fige le chrono à 0 (CA-15) ; après `all_answered` le CDC ne dit rien du chrono (CA-14).
+    if (!everyoneAnswered) expect(text('chrono')).toBe('0 s');
   };
 
   // Le hub corrige : il crédite d'abord chaque joueur (points et temps), puis envoie la correction et le classement qui en découle.

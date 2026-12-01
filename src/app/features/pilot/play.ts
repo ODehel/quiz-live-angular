@@ -67,8 +67,9 @@ export class Play {
   }
 
   protected triggerNext(): void {
+    // Le hub ne répond pas à cette commande (#135) : le changement local de statut est la réponse, il n'y a rien à attendre.
     this.gameState.beginNextQuestion();
-    this.send({ type: 'trigger_next_question' });
+    this.hub.send({ type: 'trigger_next_question' });
   }
 
   private send(message: OutboundMessage): void {

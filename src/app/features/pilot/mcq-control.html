@@ -1,3 +1,14 @@
 <h2 class="question-title" data-testid="question-title">{{gameState.state().questionTitle}}</h2>
 <p class="time-limit" data-testid="time-limit">{{gameState.state().timeLimit}} s</p>
-<button type="button" class="btn-primary" data-testid="show-choices" [disabled]="waiting()" (click)="triggerChoices.emit()">Afficher les choix</button>
+@if (gameState.status() === 'QUESTION_TITLE') {
+    <button type="button" class="btn-primary" data-testid="show-choices" [disabled]="waiting()" (click)="triggerChoices.emit()">Afficher les choix</button>
+} @else {
+    <ol class="choices">
+        @for (choice of gameState.state().choices; track $index) {
+            <li class="choice" data-testid="choice">
+                <span class="letter" data-testid="choice-letter">{{letters[$index]}}</span>
+                <span class="text" data-testid="choice-text">{{choice}}</span>
+            </li>
+        }
+    </ol>
+}

@@ -287,11 +287,7 @@ export class GameStateService {
             ...state,
             status: 'QUESTION_CLOSED',
             lastSummaryMcq: { correct_answer: message.correct_answer, results: message.results },
-            participants: state.participants.map(participant => ({
-                ...participant,
-                cumulative_score:
-                    message.ranking.find(entry => entry.participant_name === participant.name)?.cumulative_score ?? participant.cumulative_score,
-            })),
+            participants: withScoresOf(message.ranking, state.participants),
         }));
     }
 
@@ -300,11 +296,7 @@ export class GameStateService {
             ...state,
             status: 'QUESTION_CLOSED',
             lastSummarySpeed: { winner: message.winner },
-            participants: state.participants.map(participant => ({
-                ...participant,
-                cumulative_score:
-                    message.ranking.find(entry => entry.participant_name === participant.name)?.cumulative_score ?? participant.cumulative_score,
-            })),
+            participants: withScoresOf(message.ranking, state.participants),
         }));
     }
 
@@ -450,6 +442,14 @@ function sameList(left: string[], right: string[]): boolean {
 
 function isQuestionTitle(message: unknown): message is QuestionOpening {
     return hasFieldsOf(message, { question_index: 'number', title: 'string', time_limit: 'number' });
+}
+
+// Le hub n'envoie pas `participant_order` dans le classement : les scores se rapprochent par nom (jalon, 008 CA-20 et CA-33).
+function withScoresOf(ranking: RankingEntry[], participants: ParticipantState[]): ParticipantState[] {
+    return participants.map(participant => ({
+        ...participant,
+        cumulative_score: ranking.find(entry => entry.participant_name === participant.name)?.cumulative_score ?? participant.cumulative_score,
+    }));
 }
 
 function isQuestionOpen(message: unknown): message is QuestionOpening {

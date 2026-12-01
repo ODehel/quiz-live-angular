@@ -14,7 +14,7 @@ import { WebSocketService } from './core/websocket/websocket.service';
 import { SERVER_ADDRESS } from './core/websocket/websocket.providers';
 import { importProvidersFrom, signal } from '@angular/core';
 import { Subject, of } from 'rxjs';
-import { fullSync } from './core/game-state/game-state.test-helpers';
+import { fullSync, gameCompleted, questionChoices, questionResultSummary, questionTitle } from './core/game-state/game-state.test-helpers';
 
 describe('routes', () => {
   let sessionReady: boolean;
@@ -221,6 +221,71 @@ describe('routes', () => {
       expect(TestBed.inject(Router).url).toBe('/pilot/play');
       expect(root.querySelector('app-lobby')).toBeNull();
       expect(root.querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(false);
+    });
+  });
+
+  describe('the final results', () => {
+    it('renders the results screen on /pilot/results once the hub has announced game_completed', async () => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify(gameCompleted()));
+
+      const harness = await RouterTestingHarness.create('/pilot/results');
+
+      expect((harness.fixture.nativeElement as HTMLElement).querySelector('app-game-results')).not.toBeNull();
+    });
+
+    it('shows the top bar and the sidebar around the results screen', async () => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify(gameCompleted()));
+
+      const harness = await RouterTestingHarness.create('/pilot/results');
+
+      const root = harness.fixture.nativeElement as HTMLElement;
+      expect(root.querySelector('[data-testid="top-bar"]')).not.toBeNull();
+      expect(root.querySelector('[data-testid="sidebar"]')).not.toBeNull();
+    });
+
+    it('redirects /pilot/results to the error page when the session is not ready', async () => {
+      sessionReady = false;
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify(gameCompleted()));
+
+      await RouterTestingHarness.create('/pilot/results');
+
+      expect(TestBed.inject(Router).url).toBe('/error');
+    });
+
+    it('sends /pilot/results to the dashboard when no game is known, as after a reload of the page', async () => {
+      await RouterTestingHarness.create('/pilot/results');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    it.each(['PENDING', 'OPEN', 'QUESTION_CLOSED', 'IN_ERROR'])('sends /pilot/results to the dashboard when the game is %s', async status => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify(fullSync({ status })));
+
+      await RouterTestingHarness.create('/pilot/results');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    it('takes the master from the last question to the podium when the hub sends game_completed, and from there to the game creation page', async () => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify(fullSync({ status: 'OPEN' })));
+      const harness = await RouterTestingHarness.create('/pilot/play');
+      [questionTitle(), questionChoices(), questionResultSummary(), gameCompleted()].forEach(message => hubMessages.next(JSON.stringify(message)));
+      await harness.fixture.whenStable();
+
+      const root = harness.fixture.nativeElement as HTMLElement;
+      expect(TestBed.inject(Router).url).toBe('/pilot/results');
+      expect(root.querySelector('app-play')).toBeNull();
+      expect(Array.from(root.querySelectorAll('[data-testid="podium-name"]')).map(node => node.textContent?.trim())).toEqual(['Tom', 'Léa', 'Max']);
+
+      root.querySelector<HTMLButtonElement>('[data-testid="new-game"]')?.click();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/games/new');
     });
   });
 

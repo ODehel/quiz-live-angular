@@ -8,8 +8,10 @@ import { QuestionList } from './features/questions/question-list';
 import { GameCreate } from './features/games/game-create';
 import { Lobby } from './features/lobby/lobby';
 import { Play } from './features/pilot/play';
+import { GameResults } from './features/games/game-results';
 import { activeGameGuard } from './core/game-state/active-game.guard';
 import { noActiveGameGuard } from './core/game-state/no-active-game.guard';
+import { completedGameGuard } from './core/game-state/completed-game.guard';
 import { errorPageGuard } from './core/error/error-page.guard';
 import { ErrorPage } from './shared/ui/error-page/error-page';
 
@@ -27,6 +29,8 @@ export const routes: Routes = [
             // Lobby (US-ANG-007) puis pilotage (US-ANG-008) : tous deux ne s'ouvrent que pour une partie en cours (CA-1).
             { path: 'pilot/lobby', component: Lobby, canActivate: [activeGameGuard] },
             { path: 'pilot/play', component: Play, canActivate: [activeGameGuard] },
+            // Résultats finaux (US-ANG-008 CA-6, CA-22, CA-44, CA-47) : seulement pour une partie terminée par `game_completed` ; sinon retour au dashboard (décision #173).
+            { path: 'pilot/results', component: GameResults, canActivate: [completedGameGuard] },
             // Groupe Contenu (décision #101) : `noActiveGameGuard` est joué à chaque navigation vers un enfant de `content`, d'une page de contenu à une autre aussi (CA-22, décisions #117 et #118) ; `authGuard` reste sur `Shell`.
             { path: 'content', canActivateChild: [noActiveGameGuard], children: [{ path: 'themes', component: ThemeList }, { path: 'questions', component: QuestionList }] }
         ]

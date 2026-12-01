@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
@@ -33,6 +34,7 @@ export class Play {
   private readonly quizzes = inject(QuizService);
   private readonly cancellation = inject(GameCancellation);
   private readonly questions = inject(QuestionService);
+  private readonly router = inject(Router);
   // `quizId` est posé par `initFromGame` : `activeGameGuard` n'ouvre la route qu'en partie.
   // Le quiz est lu une fois à l'entrée en jeu (#92, #138) : son nombre de questions est le total, ses `question_ids` donnent la question en cours.
   private readonly questionIds = toSignal(
@@ -80,6 +82,10 @@ export class Play {
   protected readonly abandoning = signal(false);
 
   constructor() {
+    // La fin de partie vient de `game_completed` : `COMPLETED` est posé localement (CA-6, CA-22, décision #136).
+    effect(() => {
+      if (this.gameState.status() === 'COMPLETED') void this.router.navigate(['/pilot/results']);
+    });
     this.gameState.hubErrors$.pipe(takeUntilDestroyed()).subscribe(code => {
       this.waiting.set(false);
       this.toast.add({ message: REFUSALS.get(code) ?? UNKNOWN_REFUSAL, type: 'error', duration: TOAST_DURATION });

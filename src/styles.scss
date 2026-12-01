@@ -69,6 +69,30 @@
   --topbar-height: 52px;
 }
 
+/* Bouton principal : une seule définition pour tous les écrans (DEBTS.md, décision #176). */
+.btn-primary {
+  padding: 10px 22px;
+  background: var(--accent-primary);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: white;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  box-shadow: 0 0 24px var(--accent-primary-glow);
+}
+
+.btn-primary:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 body {
   font-family: var(--font-ui);
   color: var(--text-primary);

@@ -1,0 +1,35 @@
+<h1 class="page-title" data-testid="page-title">Résultats finaux</h1>
+
+<section class="podium-section" aria-label="Podium">
+    <ol class="podium" data-testid="podium">
+        @for (entry of podium(); track entry.participant_name) {
+            <li class="podium-entry" [attr.data-medal]="entry.medal" data-testid="podium-entry">
+                <span class="podium-medal" data-testid="podium-medal">{{entry.label}}</span>
+                <span class="podium-rank" data-testid="podium-rank">{{entry.rank}}</span>
+                <span class="podium-name" data-testid="podium-name">{{entry.participant_name}}</span>
+                <span class="podium-score" data-testid="podium-score">{{entry.cumulative_score}} pts</span>
+                <span class="podium-time" data-testid="podium-time">{{entry.time}}</span>
+            </li>
+        }
+    </ol>
+</section>
+
+<section class="full-ranking">
+    <h2 class="ranking-title" data-testid="ranking-title">Classement complet</h2>
+    <ol class="ranking" data-testid="ranking">
+        @for (entry of fullRanking(); track entry.participant_name) {
+            <li class="ranking-row" data-testid="ranking-row">
+                <span class="ranking-rank" data-testid="ranking-rank">{{entry.rank}}</span>
+                <span class="ranking-name" data-testid="ranking-name">{{entry.participant_name}}</span>
+                <span class="ranking-score" data-testid="ranking-score">{{entry.cumulative_score}} pts</span>
+                <span class="ranking-time" data-testid="ranking-time">{{entry.time}}</span>
+            </li>
+        }
+    </ol>
+</section>
+
+@if (canStartNewGame()) {
+    <div class="page-footer">
+        <button type="button" class="btn-primary" data-testid="new-game" (click)="onNewGameClick()">Nouvelle partie</button>
+    </div>
+}

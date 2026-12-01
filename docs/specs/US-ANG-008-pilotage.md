@@ -66,7 +66,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-19 | Les résultats par participant sont affichés dans `PlayerListComponent` : nom, réponse, temps, points gagnés | Issu de `results[]` dans `question_result_summary` |
 | CA-20 | Les scores cumulés sont mis à jour dans la colonne droite | Issu de `ranking[]` dans `question_result_summary` |
 | CA-21 | Un bouton "Question suivante" envoie `{ type: 'trigger_next_question' }` | Désactivé immédiatement après envoi |
-| CA-22 | Si c'est la dernière question, `game_state_sync { status: 'COMPLETED' }` → navigation vers `/pilot/results` | Via `effect()` dans `PlayComponent` |
+| CA-22 | Si c'est la dernière question, `game_completed { ranking }` → `COMPLETED` posé localement, navigation vers `/pilot/results` | Via `effect()` dans `PlayComponent` |
 
 ---
 
@@ -119,7 +119,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | # | Critère | Résultat attendu |
 |---|---|---|
 | CA-41 | Accessible depuis `/pilot/results` (fin de partie directe) et `/games/:id/results` (historique) | Même composant — source de données différente selon le contexte |
-| CA-42 | En fin de partie directe : données issues des `question_result_summary` accumulés dans `GameStateService` | Pas d'appel REST si la session était active |
+| CA-42 | En fin de partie directe : données issues du classement de `game_completed`, conservé dans `GameStateService` | Pas d'appel REST si la session était active |
 | CA-43 | En consultation historique (`/games/:id/results`) : `GET /api/v1/games/:id/results` est appelé | Données issues de la base de données serveur |
 | CA-44 | Le podium affiche les 3 premiers avec rang, nom, score final et temps cumulé | Médailles or / argent / bronze |
 | CA-45 | Le tableau de détail affiche une ligne par question et une colonne par participant | Cellule verte si correct/gagnant SPEED, rouge si incorrect, grise si absent |
@@ -330,5 +330,5 @@ En fin de partie directe, `buildResults()` reconstruit le résultat depuis les `
 ---
 
 **Dernière mise à jour** : 2026-12-01
-**Statut** : Partiellement implémentée par `feat(pilot): play an MCQ question from its title to its correction`, `feat(pilot): abandon a game in progress` et `feat(pilot): play a SPEED question from the buzz to the decision`. Livrés : CA-1, CA-2, CA-4 (`PlayerList` seul), CA-5, CA-8 à CA-10, CA-11 (réécrit), CA-12 à CA-20, CA-21 (réécrit), CA-23 à CA-30 et CA-32 à CA-34, selon le jalon ; l'abandon (#137, hors CA) vient de la deuxième. Le code est dans `src/app/features/pilot/` (`Play`, `McqControl`, `SpeedControl`, `PlayerList`, `Chrono`), `GameStateService` (`dispatch()` des messages MCQ et SPEED, `canCorrect()`, `hubErrors$`), `QuizService.getById()` et `QuestionService.getById()` ; la route `/pilot/play` est sous `Shell` avec `activeGameGuard`. Non implémentés : CA-31 (le hub n'émet jamais `timer_end` en `QUESTION_BUZZED`), les classements, `SoundPanel`, `game_completed`. Les textes et comportements que ce document ne fixe pas sont dans les décisions #156 à #172.
+**Statut** : Partiellement implémentée par `feat(pilot): play an MCQ question from its title to its correction`, `feat(pilot): abandon a game in progress`, `feat(pilot): play a SPEED question from the buzz to the decision` et `feat(pilot): show the final ranking when the game completes`. Livrés : CA-1, CA-2, CA-4 (`PlayerList` seul), CA-5, CA-6 (réécrit), CA-8 à CA-10, CA-11 (réécrit), CA-12 à CA-20, CA-21 (réécrit), CA-22 (réécrit), CA-23 à CA-30, CA-32 à CA-34, CA-41 (part `/pilot/results`), CA-42 (réécrit), CA-44 (réécrit) et CA-47, selon le jalon ; l'abandon (#137, hors CA) vient de la deuxième. Le code est dans `src/app/features/pilot/` (`Play`, `McqControl`, `SpeedControl`, `PlayerList`, `Chrono`), `src/app/features/games/game-results.ts` (`GameResults`, `/pilot/results`), `GameStateService` (`dispatch()` des messages MCQ, SPEED et `game_completed`, `canCorrect()`, `hubErrors$`), `completedGameGuard`, `QuizService.getById()` et `QuestionService.getById()` ; les routes `/pilot/play` (`activeGameGuard`) et `/pilot/results` (`completedGameGuard`) sont sous `Shell`. `/pilot/results` ouvert sans partie terminée mène au dashboard : le CDC n'en dit rien, constat reporté d'office (décision #173). Non implémentés : CA-31 (le hub n'émet jamais `timer_end` en `QUESTION_BUZZED`), CA-41 (part historique), CA-43, CA-45, CA-46, les classements intermédiaires, `SoundPanel`. Les textes et comportements que ce document ne fixe pas sont dans les décisions #156 à #176.
 **Sprint** : 6 (MCQ + classement + résultats), 7 (SPEED)

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { buzzLocked, questionOpen } from '../../core/game-state/game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, questionOpen } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { SpeedControl } from './speed-control';
 
@@ -137,6 +137,24 @@ describe('SpeedControl', () => {
 
       expect(isDisabled(fixture, 'validate')).toBe(true);
       expect(isDisabled(fixture, 'invalidate')).toBe(true);
+    });
+  });
+
+  describe('when the hub opens the question again (CA-30)', () => {
+    it('starts the chrono again from the time left that the hub gives, and counts down from there', async () => {
+      const fixture = render();
+      receive(questionOpen({ time_limit: 20 }));
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      receive(buzzUnlocked({ remaining_seconds: 14 }));
+      await fixture.whenStable();
+      expect(textOf(fixture, 'chrono')).toBe('14 s');
+      nowMs += 1000;
+      scheduled.pop()?.callback();
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'chrono')).toBe('13 s');
     });
   });
 });

@@ -105,3 +105,17 @@ export const speedResultSummary = (changes: Record<string, unknown> = {}): Recor
   ],
   ...changes,
 });
+
+/**
+ * `game_completed` du hub (`moveToNextQuestion`, `ws-route.ts`) : tous les participants, rangs ex æquo possibles (1, 1, 3), sans `participant_order`.
+ * Par défaut : Tom et Léa à égalité en tête, Max troisième.
+ */
+export const gameCompleted = (changes: Record<string, unknown> = {}): Record<string, unknown> => ({
+  type: 'game_completed',
+  ranking: [
+    { rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 },
+    { rank: 1, participant_name: 'Léa', cumulative_score: 220, total_time_ms: 18200 },
+    { rank: 3, participant_name: 'Max', cumulative_score: 90, total_time_ms: 25000 },
+  ],
+  ...changes,
+});

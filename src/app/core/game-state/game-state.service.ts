@@ -39,6 +39,7 @@ export interface GameState {
     nextQuestionRequested: boolean;
     currentBuzzer: Buzzer | null;
     remainingSeconds: number | null;
+    lastSummarySpeed: SpeedSummary | null;
     // Les participants dont le buzzer a été invalidé sur la question SPEED ouverte, dans l'ordre : ils ne peuvent plus buzzer.
     invalidatedOrders: number[];
 }
@@ -69,6 +70,19 @@ export interface McqResult {
 export interface McqSummary {
     correct_answer: string | null;
     results: McqResult[];
+}
+
+// Le gagnant d'une SPEED tel que le hub l'envoie à l'admin ; `null` quand personne n'a gagné.
+export interface SpeedWinner {
+    participant_order: number;
+    participant_name: string;
+    time_ms: number;
+    points_earned: number;
+    cumulative_score: number;
+}
+
+export interface SpeedSummary {
+    winner: SpeedWinner | null;
 }
 
 interface QuestionOpening {
@@ -121,6 +135,7 @@ const INITIAL_STATE: GameState = {
     currentBuzzer: null,
     remainingSeconds: null,
     invalidatedOrders: [],
+    lastSummarySpeed: null,
 };
 
 export class GameStateService {
@@ -167,7 +182,7 @@ export class GameStateService {
         ['player_answered', data => this.when(data, isPlayerAnswer, message => this.recordAnswer(message))],
         ['all_answered', () => this.state.update(state => ({ ...state, allAnswered: true }))],
         ['timer_end', () => this.state.update(state => ({ ...state, timerEnded: true }))],
-        ['question_result_summary', data => this.when(data, isMcqCorrection, message => this.closeQuestion(message))],
+        ['question_result_summary', data => this.onResultSummary(data)],
         ['error', data => this.when(data, isHubError, message => this.onHubError(message))],
     ]);
 
@@ -179,6 +194,13 @@ export class GameStateService {
     private when<Message>(data: string, isValid: (message: unknown) => message is Message, apply: (message: Message) => void): void {
         const message: unknown = JSON.parse(data);
         if (isValid(message)) apply(message);
+    }
+
+    // Le hub envoie le même type de message pour un MCQ (avec `results`) et pour une SPEED (avec `winner`) : la forme dit lequel c'est.
+    private onResultSummary(data: string): void {
+        const message: unknown = JSON.parse(data);
+        if (isMcqCorrection(message)) this.closeQuestion(message);
+        else if (isSpeedSummary(message)) this.closeSpeedQuestion(message);
     }
 
     private onBuzzerEvent(data: string, apply: (username: string) => void): void {
@@ -271,6 +293,10 @@ export class GameStateService {
                     message.ranking.find(entry => entry.participant_name === participant.name)?.cumulative_score ?? participant.cumulative_score,
             })),
         }));
+    }
+
+    private closeSpeedQuestion(message: SpeedSummary & { ranking: RankingEntry[] }): void {
+        this.state.update(state => ({ ...state, status: 'QUESTION_CLOSED', lastSummarySpeed: { winner: message.winner } }));
     }
 
     private onHubError(message: { code: string }): void {
@@ -444,6 +470,14 @@ function isMcqCorrection(message: unknown): message is McqSummary & { ranking: R
         isListOf(message['results'], isMcqResult) &&
         isListOf(message['ranking'], isRankingEntry)
     );
+}
+
+function isSpeedSummary(message: unknown): message is SpeedSummary & { ranking: RankingEntry[] } {
+    return isRecord(message) && (message['winner'] === null || isSpeedWinner(message['winner'])) && isListOf(message['ranking'], isRankingEntry);
+}
+
+function isSpeedWinner(value: unknown): value is SpeedWinner {
+    return hasFieldsOf(value, { participant_order: 'number', participant_name: 'string', time_ms: 'number', points_earned: 'number', cumulative_score: 'number' });
 }
 
 function isMcqResult(value: unknown): value is McqResult {

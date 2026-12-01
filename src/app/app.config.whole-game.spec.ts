@@ -5,7 +5,6 @@ import { App } from './app';
 import { appConfig } from './app.config';
 import { guardAgainstUnhandledErrors, startAndOpenSocket } from './app.config.test-helpers';
 import { MONOTONIC_CLOCK } from './core/clock/monotonic-clock';
-import { ConfirmDialogComponent } from './core/confirmation/confirm-dialog';
 import {
   buzzLocked, buzzUnlocked, gameCompleted, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary,
 } from './core/game-state/game-state.test-helpers';
@@ -155,10 +154,8 @@ describe('a whole game on the wired application', () => {
     FakeSocket.instances = [];
     scoreboard = new Scoreboard();
     // Les icônes ne sont pas ce qu'on prouve ici. Surtout, `toast-container.spec` remplace celles du toast par `stubIconIn` : ce remplacement ne prend plus,
-    // dans le même processus, si un test a déjà rendu le vrai `Toast` (constaté : 4 échecs de toast-container.spec). Le dialogue (`confirm-dialog.spec`)
-    // est stubbé par prudence, même mécanisme : l'échec n'a pas été observé.
+    // dans le même processus, si un test a déjà rendu le vrai `Toast` (constaté : 4 échecs de toast-container.spec).
     stubIconIn(Toast);
-    stubIconIn(ConfirmDialogComponent);
     TestBed.configureTestingModule({
       providers: [
         ...appConfig.providers,

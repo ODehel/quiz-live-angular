@@ -1,7 +1,11 @@
+@let status = gameState.status();
 <h2 class="question-title" data-testid="question-title">{{gameState.state().questionTitle}}</h2>
 <!-- `time_limit` arrive avec `question_open` : renseigné dès que la question est ouverte. -->
-<app-chrono [seconds]="gameState.state().timeLimit!" />
+<app-chrono [seconds]="gameState.state().timeLimit!" [paused]="status === 'QUESTION_BUZZED'" />
+@if (gameState.state().currentBuzzer; as buzzer) {
+    <p class="current-buzzer" data-testid="current-buzzer">{{buzzer.name}}</p>
+}
 <div class="decision">
-    <button type="button" class="btn-primary" data-testid="validate" disabled>Valider</button>
-    <button type="button" class="btn-primary" data-testid="invalidate" disabled>Invalider</button>
+    <button type="button" class="btn-primary" data-testid="validate" [disabled]="status !== 'QUESTION_BUZZED'">Valider</button>
+    <button type="button" class="btn-primary" data-testid="invalidate" [disabled]="status !== 'QUESTION_BUZZED'">Invalider</button>
 </div>

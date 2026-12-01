@@ -15,6 +15,18 @@
   color: var(--text-primary);
 }
 
+.current-buzzer {
+  margin: 0;
+  padding: 10px 18px;
+  background: var(--accent-primary-glow);
+  border: 1px solid var(--accent-primary);
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
 .decision {
   display: flex;
   gap: 12px;

@@ -51,6 +51,15 @@ describe('GameStateService, end of the game', () => {
             expect(service.state()).toMatchObject({ finalRanking: null });
         });
 
+        it('leaves no request for the next question pending: a late INVALID_STATE does not bring the finished game back to QUESTION_CLOSED (decision #135)', () => {
+            service.beginNextQuestion();
+            receive(gameCompleted());
+
+            receive({ type: 'error', code: 'INVALID_STATE', message: 'late' });
+
+            expect(service.status()).toBe('COMPLETED');
+        });
+
         it.each([
             ['without ranking', without(gameCompleted(), 'ranking')],
             ['whose ranking is not a list', gameCompleted({ ranking: 'Tom' })],

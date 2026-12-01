@@ -87,6 +87,7 @@ export class Play {
     if (!confirmed) return;
     await this.games.delete(this.gameState.state().gameId!);
     this.gameState.reset();
+    this.toast.add({ message: 'Partie annulée', type: 'success', duration: TOAST_DURATION });
   }
 
   private send(message: OutboundMessage): void {

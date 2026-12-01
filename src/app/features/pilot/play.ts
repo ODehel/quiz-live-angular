@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
@@ -30,6 +31,7 @@ export class Play {
   private readonly hub = inject(WebSocketService);
   private readonly toast = inject(ToastService);
   private readonly quizzes = inject(QuizService);
+  private readonly router = inject(Router);
   private readonly games = inject(GameService);
   private readonly confirmation = inject(ConfirmationService);
   // `quizId` est posé par `initFromGame` : `activeGameGuard` n'ouvre la route qu'en partie.
@@ -88,6 +90,7 @@ export class Play {
     await this.games.delete(this.gameState.state().gameId!);
     this.gameState.reset();
     this.toast.add({ message: 'Partie annulée', type: 'success', duration: TOAST_DURATION });
+    void this.router.navigate(['/dashboard']);
   }
 
   private send(message: OutboundMessage): void {

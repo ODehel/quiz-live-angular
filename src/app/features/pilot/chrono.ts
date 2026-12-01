@@ -7,6 +7,7 @@ const TICK_MS = 1000;
 @Component({
   selector: 'app-chrono',
   template: '<span data-testid="chrono">{{ remaining() }} s</span>',
+  styleUrl: './chrono.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Chrono {

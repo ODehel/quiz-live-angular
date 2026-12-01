@@ -13,5 +13,5 @@
             </li>
         }
     </ol>
-    <button type="button" class="btn-primary" data-testid="correct" [disabled]="!gameState.canCorrect()">Corriger</button>
+    <button type="button" class="btn-primary" data-testid="correct" [disabled]="!gameState.canCorrect()" (click)="triggerCorrection.emit()">Corriger</button>
 }

@@ -17,4 +17,5 @@ export class McqControl {
   protected readonly letters = LETTERS;
   readonly waiting = input(false);
   readonly triggerChoices = output();
+  readonly triggerCorrection = output();
 }

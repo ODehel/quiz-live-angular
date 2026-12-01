@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
 import { NEVER, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
@@ -336,6 +337,21 @@ describe('Play', () => {
       await click(fixture, 'abandon-game');
 
       expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    it.each([
+      ['a network failure', new HttpErrorResponse({ status: 0 })],
+      ['a 5xx', new HttpErrorResponse({ status: 500 })],
+      ['a 404 NOT_FOUND, which no criterion covers (decision #165)', new HttpErrorResponse({ status: 404, error: { status: 404, error: 'NOT_FOUND' } })],
+    ])('tells the maître de jeu that the game could not be cancelled after %s', async (_label, failure) => {
+      const fixture = render();
+      remove.mockRejectedValue(failure);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(TestBed.inject(ToastService).notifications())
+        .toEqual([{ message: 'La partie n\'a pas pu être annulée', type: 'error', duration: 4000 }]);
     });
   });
 });

@@ -153,5 +153,14 @@ describe('QuestionService', () => {
 
       expect(result).toEqual({ correct_answer: 'Le Pacifique' });
     });
+
+    it('fails when the hub fails, so that the screen shows no answer rather than a wrong one', () => {
+      let failed = false;
+      service.getById('question-1').subscribe({ error: () => failed = true });
+
+      httpMock.expectOne('/api/v1/questions/question-1').flush('boom', { status: 404, statusText: 'Not Found' });
+
+      expect(failed).toBe(true);
+    });
   });
 });

@@ -337,7 +337,6 @@ describe('GameStateService, MCQ question', () => {
         });
 
         it.each([
-            ['a SPEED summary, which has a winner and no results', { type: 'question_result_summary', winner: null, buzzers: [], ranking: questionResultSummary()['ranking'] }],
             ['a summary whose results are not a list', questionResultSummary({ results: 'none' })],
             ['a summary with a result without a participant name', questionResultSummary({ results: [{ participant_order: 1, answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 10 }] })],
             ['a summary with a result whose answer is a number', questionResultSummary({ results: [{ participant_order: 1, participant_name: 'Léa', answer: 2, time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 10 }] })],

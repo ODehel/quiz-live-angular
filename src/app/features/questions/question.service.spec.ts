@@ -120,4 +120,47 @@ describe('QuestionService', () => {
       expect(failed).toBe(true);
     });
   });
+
+  describe('getById', () => {
+    const hubSpeedQuestion = {
+      id: 'question-1',
+      theme_id: 'theme-1',
+      title: 'Quel est le plus grand océan ?',
+      type: 'SPEED',
+      correct_answer: 'Le Pacifique',
+      level: 2,
+      time_limit: 20,
+      points: 100,
+      image_path: null,
+      audio_path: null,
+      created_at: '2026-10-14T12:00:00.000Z',
+      last_updated_at: null,
+    };
+
+    it('GETs the question by its id', () => {
+      service.getById('question-1').subscribe();
+
+      const req = httpMock.expectOne('/api/v1/questions/question-1');
+      expect(req.request.method).toBe('GET');
+      req.flush(hubSpeedQuestion);
+    });
+
+    it('gives the correct answer, and nothing else: it is all the master needs to judge a buzz (decision #138)', () => {
+      let result: unknown;
+      service.getById('question-1').subscribe(question => result = question);
+
+      httpMock.expectOne('/api/v1/questions/question-1').flush(hubSpeedQuestion);
+
+      expect(result).toEqual({ correct_answer: 'Le Pacifique' });
+    });
+
+    it('fails when the hub fails, so that the screen shows no answer rather than a wrong one', () => {
+      let failed = false;
+      service.getById('question-1').subscribe({ error: () => failed = true });
+
+      httpMock.expectOne('/api/v1/questions/question-1').flush('boom', { status: 404, statusText: 'Not Found' });
+
+      expect(failed).toBe(true);
+    });
+  });
 });

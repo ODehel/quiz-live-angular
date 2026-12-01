@@ -7,11 +7,12 @@ import { NEVER, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { GameService } from '../games/game.service';
+import { QuestionService } from '../questions/question.service';
 import { QuizService } from '../quizzes/quiz.service';
 import { Play } from './play';
 
@@ -22,16 +23,21 @@ describe('Play', () => {
   let incoming: Subject<string>;
   let send: ReturnType<typeof vi.fn>;
   let getById: ReturnType<typeof vi.fn<QuizService['getById']>>;
+  let getQuestion: ReturnType<typeof vi.fn<QuestionService['getById']>>;
   let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
   let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
   let schedule: ReturnType<typeof vi.fn<(callback: () => void, delay: number) => void>>;
 
   // Une partie démarrée de deux participants, comme le lobby la laisse : `OPEN`, aucune question encore posée.
-  const configure = (quiz: ReturnType<QuizService['getById']> = of({ question_ids: ['question-1', 'question-2', 'question-3'] })) => {
+  const configure = (
+    quiz: ReturnType<QuizService['getById']> = of({ question_ids: ['question-1', 'question-2', 'question-3'] }),
+    question: ReturnType<QuestionService['getById']> = of({ correct_answer: 'Le Pacifique' }),
+  ) => {
     incoming = new Subject<string>();
     send = vi.fn();
     schedule = vi.fn();
     getById = vi.fn<QuizService['getById']>(() => quiz);
+    getQuestion = vi.fn<QuestionService['getById']>(() => question);
     remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
@@ -42,6 +48,7 @@ describe('Play', () => {
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
         { provide: WebSocketService, useValue: { send } },
         { provide: QuizService, useValue: { getById } },
+        { provide: QuestionService, useValue: { getById: getQuestion } },
         { provide: MONOTONIC_CLOCK, useValue: { now: () => 0 } },
         { provide: TIMER, useValue: { schedule } },
       ],
@@ -50,8 +57,8 @@ describe('Play', () => {
     gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
     gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
   };
-  const render = (quiz?: ReturnType<QuizService['getById']>) => {
-    configure(quiz);
+  const render = (quiz?: ReturnType<QuizService['getById']>, question?: ReturnType<QuestionService['getById']>) => {
+    configure(quiz, question);
     return TestBed.createComponent(Play);
   };
   const element = (fixture: ComponentFixture<Play>) => fixture.nativeElement as HTMLElement;
@@ -187,6 +194,181 @@ describe('Play', () => {
 
       expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_correction' });
       expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="correct"]')?.disabled).toBe(true);
+    });
+  });
+
+  describe('during a SPEED question (CA-2, CA-23)', () => {
+    it('shows the SPEED controls, and no more "Déclencher la question", as soon as the question opens', async () => {
+      const fixture = render();
+
+      incoming.next(JSON.stringify(questionOpen({ title: 'Plus grand océan ?' })));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'question-title')).toEqual(['Plus grand océan ?']);
+      expect(textsOf(fixture, 'chrono')).toEqual(['20 s']);
+      expect(element(fixture).querySelector('[data-testid="trigger-title"]')).toBeNull();
+      expect(element(fixture).querySelector('[data-testid="show-choices"]')).toBeNull();
+    });
+
+    it('shows the progression over the quiz, as for an MCQ question', async () => {
+      const fixture = render();
+
+      incoming.next(JSON.stringify(questionOpen({ question_index: 2 })));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'progress')).toEqual(['Question 3 / 3']);
+    });
+  });
+
+  describe('the decision of the master on a buzz (CA-28, CA-29)', () => {
+    const holdByBuzzer = async (fixture: ComponentFixture<Play>) => {
+      [questionOpen(), buzzLocked()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+    };
+    const disabled = (fixture: ComponentFixture<Play>, testId: string) =>
+      element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.disabled;
+
+    it.each([
+      ['validate', 'validate_answer'],
+      ['invalidate', 'invalidate_answer'],
+    ])('sends %s_answer at the click, once, and disables both buttons at once', async (testId, type) => {
+      const fixture = render();
+      await holdByBuzzer(fixture);
+
+      await click(fixture, testId);
+      await click(fixture, 'validate');
+      await click(fixture, 'invalidate');
+
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type });
+      expect(disabled(fixture, 'validate')).toBe(true);
+      expect(disabled(fixture, 'invalidate')).toBe(true);
+    });
+
+    it('lets the master decide again, with a toast, when the hub refuses (decision #139)', async () => {
+      const fixture = render();
+      await holdByBuzzer(fixture);
+      await click(fixture, 'validate');
+
+      incoming.next(JSON.stringify({ type: 'error', code: 'INVALID_STATE', message: 'hub text, not shown' }));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([
+        { message: 'Cette action n\'est pas possible dans l\'état actuel de la partie', type: 'error', duration: 4000 },
+      ]);
+      expect(disabled(fixture, 'validate')).toBe(false);
+      expect(disabled(fixture, 'invalidate')).toBe(false);
+    });
+  });
+
+  describe('from the buzz to the next question (CA-32, CA-34)', () => {
+    it('shows the winner when the hub closes the question, then moves to the next question as it does after an MCQ (decision #135)', async () => {
+      const fixture = render();
+      [questionOpen(), buzzLocked()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      await click(fixture, 'validate');
+
+      incoming.next(JSON.stringify(speedResultSummary()));
+      await fixture.whenStable();
+      expect(textsOf(fixture, 'winner')).toEqual(['Tom']);
+      await click(fixture, 'next-question');
+
+      expect(send).toHaveBeenLastCalledWith({ type: 'trigger_next_question' });
+      expect(element(fixture).querySelector('[data-testid="trigger-title"]')).not.toBeNull();
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(false);
+    });
+
+    it('goes back to "Question suivante", enabled, when the hub refuses the next question with INVALID_STATE (decision #135)', async () => {
+      const fixture = render();
+      [questionOpen(), buzzLocked(), speedResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      await click(fixture, 'next-question');
+
+      incoming.next(JSON.stringify({ type: 'error', code: 'INVALID_STATE', message: 'hub text, not shown' }));
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="next-question"]')).not.toBeNull();
+      expect(element(fixture).querySelector('[data-testid="trigger-title"]')).toBeNull();
+    });
+  });
+
+  describe('the expected answer of a SPEED question (decision #138)', () => {
+    const open = async (fixture: ComponentFixture<Play>, changes: Record<string, unknown> = {}) => {
+      incoming.next(JSON.stringify(questionOpen(changes)));
+      await fixture.whenStable();
+    };
+
+    it('reads the question at the index of the quiz, and shows its answer to the master', async () => {
+      const fixture = render();
+
+      await open(fixture, { question_index: 1 });
+
+      expect(getQuestion).toHaveBeenCalledExactlyOnceWith('question-2');
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : Le Pacifique']);
+    });
+
+    it('reads it once per question, not again when a buzzer locks the question, is invalidated or the question closes', async () => {
+      const fixture = render();
+      await open(fixture);
+
+      [buzzLocked(), buzzUnlocked(), buzzLocked(), speedResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      expect(getQuestion).toHaveBeenCalledTimes(1);
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : Le Pacifique']);
+    });
+
+    it('reads nothing for an MCQ question', async () => {
+      const fixture = render();
+
+      incoming.next(JSON.stringify(questionTitle()));
+      await fixture.whenStable();
+
+      expect(getQuestion).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['the question cannot be read', of({ question_ids: ['question-1', 'question-2', 'question-3'] }), throwError(() => new Error('boom'))],
+      ['the quiz cannot be read', throwError(() => new Error('boom')), of({ correct_answer: 'Le Pacifique' })],
+    ])('shows no answer, and the question all the same, when %s', async (_situation, quiz, question) => {
+      const fixture = render(quiz, question);
+
+      await open(fixture);
+
+      expect(textsOf(fixture, 'expected-answer')).toEqual([]);
+      expect(textsOf(fixture, 'question-title')).toEqual(['Quel est le plus grand océan ?']);
+      expect(textsOf(fixture, 'chrono')).toEqual(['20 s']);
+    });
+
+    it('keeps the answer of the current question when the answer of an earlier one arrives late', async () => {
+      const late = new Subject<{ correct_answer: string }>();
+      const fixture = render();
+      getQuestion.mockReturnValueOnce(late).mockReturnValueOnce(of({ correct_answer: 'L\'Everest' }));
+      await open(fixture, { question_index: 0 });
+      await open(fixture, { question_index: 1, title: 'Plus haut sommet ?' });
+
+      late.next({ correct_answer: 'Le Pacifique' });
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : L\'Everest']);
+    });
+
+    it('does not show the answer of the previous question while the answer of the new one is on its way', async () => {
+      const next = new Subject<{ correct_answer: string }>();
+      const fixture = render();
+      getQuestion.mockReturnValueOnce(of({ correct_answer: 'Le Pacifique' })).mockReturnValueOnce(next);
+      await open(fixture, { question_index: 0 });
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : Le Pacifique']);
+      [buzzLocked(), speedResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      await click(fixture, 'next-question');
+
+      await open(fixture, { question_index: 1, title: 'Plus haut sommet ?' });
+
+      expect(textsOf(fixture, 'question-title')).toEqual(['Plus haut sommet ?']);
+      expect(textsOf(fixture, 'expected-answer')).toEqual([]);
+      next.next({ correct_answer: 'L\'Everest' });
+      await fixture.whenStable();
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : L\'Everest']);
     });
   });
 

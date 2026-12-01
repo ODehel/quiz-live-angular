@@ -60,3 +60,48 @@ export const questionResultSummary = (changes: Record<string, unknown> = {}): Re
   ],
   ...changes,
 });
+
+/** `question_open` du hub pour une question SPEED (`announceTitle`, `ws-route.ts`) : la première question, 20 s ; `started_at` est l'horloge du hub. */
+export const questionOpen = (changes: Record<string, unknown> = {}): Record<string, unknown> => ({
+  type: 'question_open',
+  question_index: 0,
+  question_type: 'SPEED',
+  title: 'Quel est le plus grand océan ?',
+  started_at: '2026-11-30T10:00:00.000Z',
+  time_limit: 20,
+  ...changes,
+});
+
+/** `buzz_locked` du hub (`recordBuzz`, `ws-route.ts`) : le buzzer de Tom (participant 2) tient la question. */
+export const buzzLocked = (changes: Record<string, unknown> = {}): Record<string, unknown> => ({
+  type: 'buzz_locked',
+  buzzer_username: 'quiz_buzzer_02',
+  participant_order: 2,
+  participant_name: 'Tom',
+  ...changes,
+});
+
+/** `buzz_unlocked` du hub (`invalidateAnswer`, `ws-route.ts`) : la question se rouvre, `remaining_seconds` arrondi au supérieur. */
+export const buzzUnlocked = (changes: Record<string, unknown> = {}): Record<string, unknown> => ({
+  type: 'buzz_unlocked',
+  remaining_seconds: 14,
+  ...changes,
+});
+
+/**
+ * `question_result_summary` d'une SPEED (`sendSpeedResults`, `ws-route.ts`) : Tom (2) gagne en 3,2 s, Léa (1) a été invalidée.
+ * Ni `results` ni `correct_answer` ; `ranking` sans `participant_order`.
+ */
+export const speedResultSummary = (changes: Record<string, unknown> = {}): Record<string, unknown> => ({
+  type: 'question_result_summary',
+  winner: { participant_order: 2, participant_name: 'Tom', time_ms: 3200, points_earned: 100, cumulative_score: 220 },
+  buzzers: [
+    { participant_order: 1, participant_name: 'Léa', status: 'invalidated', time_ms: 20000, points_earned: 0, cumulative_score: 10 },
+    { participant_order: 2, participant_name: 'Tom', status: 'winner', time_ms: 3200, points_earned: 100, cumulative_score: 220 },
+  ],
+  ranking: [
+    { rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 },
+    { rank: 2, participant_name: 'Léa', cumulative_score: 10, total_time_ms: 9000 },
+  ],
+  ...changes,
+});

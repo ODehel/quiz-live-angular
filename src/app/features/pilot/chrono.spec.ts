@@ -104,4 +104,51 @@ describe('Chrono', () => {
 
     expect(textOf(fixture)).toBe('23 s');
   });
+
+  describe('suspended while a buzzer holds the question (CA-26)', () => {
+    const setPaused = (fixture: ReturnType<typeof render>, paused: boolean) => {
+      fixture.componentRef.setInput('paused', paused);
+      fixture.detectChanges();
+    };
+
+    it('keeps the time it shows, and books no more ticks, however long it stays suspended', () => {
+      const fixture = render(30);
+      elapse(fixture, 1000);
+
+      setPaused(fixture, true);
+      nowMs += 5000;
+      scheduled.pop()?.callback();
+      fixture.detectChanges();
+
+      expect(textOf(fixture)).toBe('29 s');
+      expect(scheduled).toHaveLength(0);
+    });
+
+    it('starts again from the seconds it is given when it is released, the hub clock winning over the local one (CA-30, decision #141)', () => {
+      const fixture = render(30);
+      elapse(fixture, 1000);
+      setPaused(fixture, true);
+
+      fixture.componentRef.setInput('seconds', 14);
+      setPaused(fixture, false);
+      expect(textOf(fixture)).toBe('14 s');
+      elapse(fixture, 1000);
+
+      expect(textOf(fixture)).toBe('13 s');
+    });
+
+    it('counts once, not twice, when it is released before the tick booked before the suspension is due', () => {
+      const fixture = render(30);
+      setPaused(fixture, true);
+      setPaused(fixture, false);
+      const [stale] = scheduled;
+
+      nowMs += 1000;
+      stale.callback();
+      fixture.detectChanges();
+
+      expect(textOf(fixture)).toBe('30 s');
+      expect(scheduled).toHaveLength(2);
+    });
+  });
 });

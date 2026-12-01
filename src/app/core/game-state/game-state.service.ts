@@ -38,6 +38,7 @@ export interface GameState {
     lastSummaryMcq: McqSummary | null;
     nextQuestionRequested: boolean;
     currentBuzzer: Buzzer | null;
+    remainingSeconds: number | null;
 }
 
 // Le participant dont le buzzer tient la question SPEED.
@@ -116,6 +117,7 @@ const INITIAL_STATE: GameState = {
     lastSummaryMcq: null,
     nextQuestionRequested: false,
     currentBuzzer: null,
+    remainingSeconds: null,
 };
 
 export class GameStateService {
@@ -157,6 +159,7 @@ export class GameStateService {
         ['question_title', data => this.when(data, isQuestionTitle, message => this.openTitle(message))],
         ['question_open', data => this.when(data, isQuestionOpen, message => this.openSpeed(message))],
         ['buzz_locked', data => this.when(data, isBuzzLocked, message => this.lockOn(message))],
+        ['buzz_unlocked', data => this.when(data, isBuzzUnlocked, message => this.reopen(message))],
         ['question_choices', data => this.when(data, isQuestionChoices, message => this.openChoices(message))],
         ['player_answered', data => this.when(data, isPlayerAnswer, message => this.recordAnswer(message))],
         ['all_answered', () => this.state.update(state => ({ ...state, allAnswered: true }))],
@@ -231,6 +234,10 @@ export class GameStateService {
             status: 'QUESTION_BUZZED',
             currentBuzzer: { order: message.participant_order, name: message.participant_name },
         }));
+    }
+
+    private reopen(message: { remaining_seconds: number }): void {
+        this.state.update(state => ({ ...state, status: 'QUESTION_OPEN', currentBuzzer: null, remainingSeconds: message.remaining_seconds }));
     }
 
     private openChoices(message: { choices: string[] }): void {
@@ -404,6 +411,10 @@ function isQuestionOpen(message: unknown): message is QuestionOpening {
 
 function isBuzzLocked(message: unknown): message is { participant_order: number; participant_name: string } {
     return hasFieldsOf(message, { participant_order: 'number', participant_name: 'string' });
+}
+
+function isBuzzUnlocked(message: unknown): message is { remaining_seconds: number } {
+    return hasFieldsOf(message, { remaining_seconds: 'number' });
 }
 
 function isQuestionChoices(message: unknown): message is { choices: string[] } {

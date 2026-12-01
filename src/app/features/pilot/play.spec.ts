@@ -93,6 +93,16 @@ describe('Play', () => {
       expect(element(fixture).querySelector('[data-testid="trigger-title"]')).not.toBeNull();
     });
 
+    it('leaves "Déclencher la question" enabled after "Question suivante": the hub sends nothing back to wait for (CA-21, decision #135)', async () => {
+      const fixture = render();
+      [questionTitle(), questionChoices(), questionResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      await click(fixture, 'next-question');
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(false);
+    });
+
     it('hides the controls of the previous question between two questions: only "Déclencher la question" is left (CA-1, CA-5)', async () => {
       const fixture = render();
       [questionTitle(), questionChoices(), questionResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));

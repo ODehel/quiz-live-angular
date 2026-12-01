@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, Subject } from 'rxjs';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { questionTitle } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { QuizService } from '../quizzes/quiz.service';
@@ -66,6 +67,18 @@ describe('Play', () => {
 
       expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(true);
       expect(send).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('during an MCQ question (CA-2)', () => {
+    it('shows the MCQ controls, and no more "Déclencher la question", as soon as the title arrives', async () => {
+      const fixture = render();
+
+      incoming.next(JSON.stringify(questionTitle({ title: 'Capitale de la France ?' })));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'question-title')).toEqual(['Capitale de la France ?']);
+      expect(element(fixture).querySelector('[data-testid="trigger-title"]')).toBeNull();
     });
   });
 });

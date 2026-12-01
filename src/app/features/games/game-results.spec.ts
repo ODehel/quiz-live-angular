@@ -47,5 +47,13 @@ describe('GameResults', () => {
       expect(textsOf(fixture, 'podium-score')).toEqual(['220 pts', '150 pts', '90 pts']);
       expect(textsOf(fixture, 'podium-time')).toEqual(['18,2 s', '21,0 s', '25,0 s']);
     });
+
+    it('leaves the participants of a rank beyond 3 off the podium', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'podium-name')).toEqual(['Tom', 'Léa', 'Max']);
+    });
   });
 });

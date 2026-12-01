@@ -202,6 +202,15 @@ describe('McqControl', () => {
       expect(statesOf(fixture)).toEqual(['wrong', 'wrong', 'correct', 'wrong']);
     });
 
+    it('does not highlight any choice when the hub gives no correct answer', async () => {
+      const fixture = render();
+
+      closeQuestion(questionResultSummary({ correct_answer: null }));
+      await fixture.whenStable();
+
+      expect(statesOf(fixture)).toEqual(['wrong', 'wrong', 'wrong', 'wrong']);
+    });
+
     it.each([
       [false, false],
       [true, true],

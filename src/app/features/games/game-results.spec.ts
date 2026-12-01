@@ -17,6 +17,12 @@ const ranking = [
   { rank: 4, participant_name: 'Zoé', cumulative_score: 40, total_time_ms: 31500 },
 ];
 
+const gameCompletedTie = [
+  { rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 },
+  { rank: 1, participant_name: 'Léa', cumulative_score: 220, total_time_ms: 18200 },
+  { rank: 3, participant_name: 'Max', cumulative_score: 90, total_time_ms: 25000 },
+];
+
 describe('GameResults', () => {
   let incoming: Subject<string>;
 
@@ -107,6 +113,27 @@ describe('GameResults', () => {
       expect(textsOf(fixture, 'ranking-name')).toEqual(['Tom', 'Léa', 'Max', 'Zoé']);
       expect(textsOf(fixture, 'ranking-score')).toEqual(['220 pts', '150 pts', '90 pts', '40 pts']);
       expect(textsOf(fixture, 'ranking-time')).toEqual(['18,2 s', '21,0 s', '25,0 s', '31,5 s']);
+    });
+  });
+
+  describe('the full ranking, beyond the cases above', () => {
+    it('shows the ranks of the hub as they are: tied participants share a rank and the next one skips it (1, 1, 3)', async () => {
+      const fixture = render(gameCompletedTie);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'ranking-rank')).toEqual(['1', '1', '3']);
+    });
+
+    it('shows no line, and still the new game button, when the game is COMPLETED with no ranking known', async () => {
+      const fixture = render();
+      TestBed.inject(GameStateService).reset();
+      incoming.next(JSON.stringify(fullSync({ status: 'COMPLETED' })));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'ranking-name')).toEqual([]);
+      expect(textsOf(fixture, 'podium-name')).toEqual([]);
+      expect(element(fixture).querySelector('[data-testid="new-game"]')).not.toBeNull();
     });
   });
 

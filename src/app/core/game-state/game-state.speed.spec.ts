@@ -150,6 +150,42 @@ describe('GameStateService, SPEED question', () => {
             });
         });
 
+        it('keeps no winner when nobody won, and closes all the same (CA-32)', () => {
+            receive(questionOpen());
+
+            receive(speedResultSummary({ winner: null }));
+
+            expect(service.status()).toBe('QUESTION_CLOSED');
+            expect(service.state().lastSummarySpeed).toEqual({ winner: null });
+        });
+
+        it('closes straight from QUESTION_BUZZED, when the invalidation ends the question without any buzz_unlocked (CA-30)', () => {
+            receive(questionOpen());
+            receive(buzzLocked());
+            expect(service.status()).toBe('QUESTION_BUZZED');
+
+            receive(speedResultSummary({ winner: null }));
+
+            expect(service.status()).toBe('QUESTION_CLOSED');
+        });
+
+        it.each([
+            ['a winner that is not an object', speedResultSummary({ winner: 'Tom' })],
+            ['a winner without a participant name', speedResultSummary({ winner: { participant_order: 2, time_ms: 3200, points_earned: 100, cumulative_score: 220 } })],
+            ['a winner without points', speedResultSummary({ winner: { participant_order: 2, participant_name: 'Tom', time_ms: 3200, cumulative_score: 220 } })],
+            ['no winner field at all', without(speedResultSummary(), 'winner')],
+            ['a ranking that is not a list', speedResultSummary({ ranking: null })],
+            ['a ranking entry without a score', speedResultSummary({ ranking: [{ rank: 1, participant_name: 'Tom', total_time_ms: 18200 }] })],
+        ])('is ignored: a summary with %s', (_name, message) => {
+            receive(questionOpen());
+            receive(buzzLocked());
+            const before = service.state();
+
+            receive(message);
+
+            expect(service.state()).toEqual(before);
+        });
+
         it('updates the cumulative score of each participant from the ranking, matched by name, as the participant order is not in it (CA-33)', () => {
             service.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
             receive(questionOpen());

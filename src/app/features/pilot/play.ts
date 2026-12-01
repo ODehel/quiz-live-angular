@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, linkedSignal } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
+import { McqControl } from './mcq-control';
 import { PlayerList } from './player-list';
 
 @Component({
   selector: 'app-play',
-  imports: [PlayerList],
+  imports: [McqControl, PlayerList],
   templateUrl: './play.html',
   styleUrl: './play.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

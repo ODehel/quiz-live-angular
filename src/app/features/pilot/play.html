@@ -1,1 +1,4 @@
 <app-player-list />
+@if (gameState.status() === 'OPEN') {
+    <button type="button" class="btn-primary" data-testid="trigger-title" (click)="triggerTitle()">Déclencher la question</button>
+}

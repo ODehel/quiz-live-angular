@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { questionTitle } from '../../core/game-state/game-state.test-helpers';
+import { questionChoices, questionTitle } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { McqControl } from './mcq-control';
 
@@ -31,6 +31,8 @@ describe('McqControl', () => {
   };
   const isDisabled = (fixture: ComponentFixture<McqControl>, testId: string) =>
     element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.disabled;
+  const textsOf = (fixture: ComponentFixture<McqControl>, testId: string) =>
+    Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
   const textOf = (fixture: ComponentFixture<McqControl>, testId: string) =>
     element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
 
@@ -67,6 +69,24 @@ describe('McqControl', () => {
       await fixture.whenStable();
 
       expect(isDisabled(fixture, 'show-choices')).toBe(disabled);
+    });
+  });
+
+  describe('when the choices are shown', () => {
+    const openQuestion = (choices: Record<string, unknown> = questionChoices()) => {
+      receive(questionTitle());
+      receive(choices);
+    };
+
+    it('shows the four choices, lettered A to D in the order of the question, and no more "Afficher les choix"', async () => {
+      const fixture = render();
+
+      openQuestion(questionChoices({ choices: ['Berlin', 'Paris', 'Rome', 'Madrid'] }));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'choice-letter')).toEqual(['A', 'B', 'C', 'D']);
+      expect(textsOf(fixture, 'choice-text')).toEqual(['Berlin', 'Paris', 'Rome', 'Madrid']);
+      expect(element(fixture).querySelector('[data-testid="show-choices"]')).toBeNull();
     });
   });
 });

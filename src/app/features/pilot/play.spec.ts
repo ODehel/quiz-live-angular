@@ -129,6 +129,28 @@ describe('Play', () => {
     });
   });
 
+  describe('the progression of the quiz (CA-8, decisions #92 and #96)', () => {
+    it('shows the number of the question over the number of questions of the quiz: the hub counts from 0, the master from 1', async () => {
+      const fixture = render();
+
+      incoming.next(JSON.stringify(questionTitle({ question_index: 1 })));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'progress')).toEqual(['Question 2 / 3']);
+    });
+
+    it('asks the hub for the quiz once, when the master comes in, whatever happens next', async () => {
+      const fixture = render();
+
+      [questionTitle(), questionChoices(), questionResultSummary(), questionTitle({ question_index: 1 })].forEach(message =>
+        incoming.next(JSON.stringify(message)),
+      );
+      await fixture.whenStable();
+
+      expect(getById).toHaveBeenCalledExactlyOnceWith('quiz-1');
+    });
+  });
+
   describe('the wait for the hub, after a click (CA-10)', () => {
     it('ends when the hub answers, which always changes the status: the button of the next state is not stuck', async () => {
       const fixture = render();

@@ -76,4 +76,14 @@ describe('Chrono', () => {
     expect(textOf(fixture)).toBe('0 s');
     expect(scheduled).toHaveLength(0);
   });
+
+  it('shows zero as soon as the hub says that the time is over, whatever the local clock says (decision #141)', () => {
+    const fixture = render(30);
+    elapse(fixture, 2000);
+
+    fixture.componentRef.setInput('ended', true);
+    fixture.detectChanges();
+
+    expect(textOf(fixture)).toBe('0 s');
+  });
 });

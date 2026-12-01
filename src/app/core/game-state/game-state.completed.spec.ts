@@ -51,6 +51,14 @@ describe('GameStateService, end of the game', () => {
             expect(service.state()).toMatchObject({ finalRanking: null });
         });
 
+        it('forgets the final ranking when the game state is reset', () => {
+            receive(gameCompleted());
+
+            service.reset();
+
+            expect(service.state().finalRanking).toBeNull();
+        });
+
         it('leaves no request for the next question pending: a late INVALID_STATE does not bring the finished game back to QUESTION_CLOSED (decision #135)', () => {
             service.beginNextQuestion();
             receive(gameCompleted());

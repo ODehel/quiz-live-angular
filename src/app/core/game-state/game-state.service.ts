@@ -344,6 +344,7 @@ export class GameStateService {
             participants: game.participants.map(({ order, name }) => ({ order, name, cumulative_score: 0 })),
             startedAt: null,
             timeLimit: null,
+            finalRanking: null,
         }));
     }
 

@@ -1,0 +1,45 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of, Subject } from 'rxjs';
+import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { TIMER } from '../../core/timer/timer';
+import { WebSocketService } from '../../core/websocket/websocket.service';
+import { QuizService } from '../quizzes/quiz.service';
+import { Play } from './play';
+
+describe('Play', () => {
+  let incoming: Subject<string>;
+  let send: ReturnType<typeof vi.fn>;
+  let getById: ReturnType<typeof vi.fn<QuizService['getById']>>;
+
+  // Une partie démarrée de deux participants, comme le lobby la laisse : `OPEN`, aucune question encore posée.
+  const render = () => {
+    incoming = new Subject<string>();
+    send = vi.fn();
+    getById = vi.fn<QuizService['getById']>(() => of({ question_ids: ['question-1', 'question-2', 'question-3'] }));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
+        { provide: WebSocketService, useValue: { send } },
+        { provide: QuizService, useValue: { getById } },
+        { provide: MONOTONIC_CLOCK, useValue: { now: () => 0 } },
+        { provide: TIMER, useValue: { schedule: () => {} } },
+      ],
+    });
+    const gameState = TestBed.inject(GameStateService);
+    gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
+    gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
+    return TestBed.createComponent(Play);
+  };
+  const element = (fixture: ComponentFixture<Play>) => fixture.nativeElement as HTMLElement;
+  const textsOf = (fixture: ComponentFixture<Play>, testId: string) =>
+    Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
+
+  it('always shows the players (CA-4), even before the first question', async () => {
+    const fixture = render();
+
+    await fixture.whenStable();
+
+    expect(textsOf(fixture, 'player-name')).toEqual(['Léa', 'Tom']);
+  });
+});

@@ -153,12 +153,12 @@ describe('a whole game on the wired application', () => {
 
   beforeEach(() => {
     FakeSocket.instances = [];
+    scoreboard = new Scoreboard();
     // Les icônes ne sont pas ce qu'on prouve ici. Surtout, `toast-container.spec` remplace celles du toast par `stubIconIn` : ce remplacement ne prend plus,
-    // dans le même processus, si l'application a déjà rendu le vrai `Toast` (constaté : 4 échecs de toast-container.spec). Le dialogue (`confirm-dialog.spec`)
+    // dans le même processus, si un test a déjà rendu le vrai `Toast` (constaté : 4 échecs de toast-container.spec). Le dialogue (`confirm-dialog.spec`)
     // est stubbé par prudence, même mécanisme : l'échec n'a pas été observé.
     stubIconIn(Toast);
     stubIconIn(ConfirmDialogComponent);
-    scoreboard = new Scoreboard();
     TestBed.configureTestingModule({
       providers: [
         ...appConfig.providers,
@@ -191,7 +191,8 @@ describe('a whole game on the wired application', () => {
   const dialogText = (selector: string) => inDialog(selector)?.textContent?.trim();
   const url = () => TestBed.inject(Router).url;
 
-  // Les requêtes HTTP en attente sont des tâches en cours pour Angular : on laisse passer les micro-tâches plutôt qu'attendre la stabilité.
+  // `fixture.whenStable()` rend la main avant la fin de la navigation que déclenche la réponse du hub (constaté : l'écran restait sur /games/new).
+  // Une macro-tâche laisse s'achever promesses et navigations, puis on rafraîchit l'écran.
   const settle = async () => {
     await new Promise(resolve => setTimeout(resolve));
     fixture.detectChanges();
@@ -231,11 +232,9 @@ describe('a whole game on the wired application', () => {
     messages.forEach(message => socket.simulateMessage(JSON.stringify(message)));
     await settle();
   };
-  const hubAnswers = async (path: string, body: object, status = 200) => {
-    const request = httpMock.expectOne(path);
-    request.flush(body, { status, statusText: 'OK' });
+  const hubAnswers = async (path: string, body: object) => {
+    httpMock.expectOne(path).flush(body);
     await settle();
-    return request.request;
   };
 
   // --- de l'ouverture de l'application au démarrage de la partie
@@ -297,11 +296,11 @@ describe('a whole game on the wired application', () => {
     const everyoneAnswered = question.answers.length === SEATS.length;
     await hubSends(everyoneAnswered ? { type: 'all_answered' } : { type: 'timer_end' });
     expect(control('correct').disabled).toBe(false);
-    expect(text('chrono')).toBe(everyoneAnswered ? '20 s' : '0 s');
+    expect(text('chrono')).toBe(everyoneAnswered ? `${MCQ_TIME_LIMIT} s` : '0 s');
   };
 
-  // Le hub corrige : chaque joueur reçoit ses points, le classement est celui du cumul.
-  const correctionOf = (question: McqQuestion) => {
+  // Le hub corrige : il crédite d'abord chaque joueur (points et temps), puis envoie la correction et le classement qui en découle.
+  const hubCorrection = (question: McqQuestion) => {
     const results = SEATS.map(({ order, name }) => {
       const given = question.answers.find(answer => answer.order === order);
       const correct = given?.letter === question.correct;
@@ -331,7 +330,7 @@ describe('a whole game on the wired application', () => {
     await answerTheQuestion(question);
 
     await pressing('correct', 'trigger_correction');
-    await hubSends(correctionOf(question));
+    await hubSends(hubCorrection(question));
     const states = Array.from(page().querySelectorAll('[data-testid="choice"]')).map(choice => choice.getAttribute('data-state'));
     expect(states).toEqual(['A', 'B', 'C', 'D'].map(letter => (letter === question.correct ? 'correct' : 'wrong')));
     expect(texts('player-score')).toEqual(question.scores.map(String));
@@ -340,7 +339,7 @@ describe('a whole game on the wired application', () => {
   // --- une question SPEED, du buzz à la décision
 
   const nameOf = (order: number) => SEATS[order - 1].name;
-  const scoreboardRow = (buzz: Buzz, status: 'winner' | 'invalidated') => ({
+  const buzzerRow = (buzz: Buzz, status: 'winner' | 'invalidated') => ({
     participant_order: buzz.order,
     participant_name: nameOf(buzz.order),
     status,
@@ -378,11 +377,12 @@ describe('a whole game on the wired application', () => {
 
   // Le hub rouvre la question pour les autres, avec le temps qu'il restait au buzz (arrondi au supérieur).
   const invalidate = async (buzz: Buzz, invalidated: Buzz[]) => {
+    const remainingSeconds = Math.ceil((SPEED_TIME_LIMIT * 1000 - buzz.timeMs) / 1000);
     await pressing('invalidate', 'invalidate_answer');
-    await hubSends(buzzUnlocked({ remaining_seconds: Math.ceil((SPEED_TIME_LIMIT * 1000 - buzz.timeMs) / 1000) }));
+    await hubSends(buzzUnlocked({ remaining_seconds: remainingSeconds }));
     expect(find('current-buzzer')).toBeNull();
     expect(texts('player-status')).toEqual(statusesWhileOpen([...invalidated, buzz]));
-    expect(text('chrono')).toBe(`${Math.ceil((SPEED_TIME_LIMIT * 1000 - buzz.timeMs) / 1000)} s`);
+    expect(text('chrono')).toBe(`${remainingSeconds} s`);
     expect(control('validate').disabled).toBe(true);
   };
 
@@ -392,7 +392,7 @@ describe('a whole game on the wired application', () => {
     scoreboard.award(buzz.order, SPEED_POINTS, buzz.timeMs);
     await hubSends(speedResultSummary({
       winner: { participant_order: buzz.order, participant_name: nameOf(buzz.order), time_ms: buzz.timeMs, points_earned: SPEED_POINTS, cumulative_score: scoreboard.scoreOf(buzz.order) },
-      buzzers: [...invalidated.map(invalid => scoreboardRow(invalid, 'invalidated')), scoreboardRow(buzz, 'winner')],
+      buzzers: [...invalidated.map(invalid => buzzerRow(invalid, 'invalidated')), buzzerRow(buzz, 'winner')],
       ranking: scoreboard.ranking(),
     }));
     expect(text('winner')).toBe(nameOf(buzz.order));

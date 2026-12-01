@@ -164,7 +164,7 @@ Une ligne par tranche, une PR chacune. Titres indicatifs. « Smoke » : `oui` = 
 | 4 | `feat(pilot): abandon a game in progress` | feat | #137, retour au dashboard (#146) | oui | 3, H2 |
 | 5 | `feat(pilot): play a SPEED question from the buzz to the decision` | feat | 008 CA-23 à 30, 32 à 34 ; réponse attendue (#138) | oui | 3 |
 | 6 | `feat(pilot): show the final ranking when the game completes` | feat | 008 CA-6, 22, 41, 42, 44, 47 réécrits | oui | 5 |
-| 7 | `test(pilot): play a whole game on the real hub` | test | parcours complet jusqu'à `game_completed` | oui | 1 à 6 |
+| 7 | `test(pilot): play a whole game from the lobby to the final ranking` (titre choisi par Olivier le 2026-12-01 ; remplace `play a whole game on the real hub`) | test | parcours complet jusqu'à `game_completed` | oui, sur le vrai hub | 1 à 6 |
 
 Remarques :
 - La tranche 1 navigue vers `/pilot/lobby`, absente jusqu'à la tranche 2 : NG04002 d'ici là (précédent #99), consigné en dette.

@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-01 (`feat(pilot): show the final ranking when the game completes`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-01 (`test(pilot): play a whole game from the lobby to the final ranking`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -650,7 +650,8 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `test(pilot): play a whole game from the lobby to the final ranking`
 
-- **Une spec qui rend `App` fait échouer `toast-container.spec` selon l'ordre des fichiers** 🟡 : sans `stubIconIn(Toast)` dans son `beforeEach`, la spec du jeu complet laissait 4 tests de `toast-container.spec.ts` rouges (« The "x" icon has not been provided », suite complète rouge sur 2 des 5 commits essayés, 10 fichiers tiers sur 21 essayés en trio) : le `stubIconIn(Toast)` de la spec suivante ne prenait plus. Cause non cherchée (piste non vérifiée : la vue de `ToastContainer`, déjà construite, garde le vrai `Toast`). `stubIconIn(ConfirmDialogComponent)` est posé par prudence, même mécanisme : suite verte sans lui, échec non observé. Réouverture : une autre spec qui rend `App` ou `ToastContainer` sans ces stubs, ou un échec de `confirm-dialog.spec` ; pas séparé : comprendre le mécanisme, ou isoler les specs.
+- **Le `stubIconIn(Toast)` de la spec du jeu complet masque une interférence entre specs** 🟡 : sans lui, `toast-container.spec.ts` échoue (4 tests, « The "x" icon has not been provided ») selon l'ordre des fichiers dès qu'une spec a rendu l'application câblée ; cause non élucidée. Réouverture : une autre spec qui rend `App` ou `ToastContainer` (ou un échec de `toast-container.spec`) ; pas séparé : comprendre le mécanisme, ou isoler les specs.
 - **La spec recopie la règle de classement du hub** 🟡 : `Scoreboard.ranking()` (rang = 1 + nombre de meilleurs, par score puis par temps) vient de `games/ranking.ts` du hub (HEAD `07a8ccc`) ; les scores de chaque question sont écrits à la main dans `QUIZ` et recoupent le simulateur (un désaccord fait échouer le test). Duplication assumée : deux dépôts. Réouverture : la règle de classement du hub change ; pas séparé : aucun.
-- **Le hub simulé est lu, pas rejoué** 🟡 : les messages viennent des aides de `game-state.test-helpers.ts`, alignées sur `ws-route.ts` lu au HEAD `07a8ccc` ; si le hub change un message, la spec reste verte. Seul le smoke de la tranche 7 parle au vrai hub. Réouverture : un écart de format vu au smoke ; pas séparé : aucun.
+- **Le hub simulé est lu, pas rejoué** 🟡 : les messages viennent des aides de `game-state.test-helpers.ts`, alignées sur `ws-route.ts` lu au HEAD `07a8ccc` ; si le hub change un message, la spec reste verte. Seul le smoke de cette PR parle au vrai hub. Réouverture : un écart de format vu au smoke ; pas séparé : aucun.
 - **Le chrono n'est pas vu s'écouler dans le jeu complet** 🟡 : horloge figée à 0 et minuterie vide (`MONOTONIC_CLOCK`, `TIMER`) : le mutant `[paused]="false"` de `speed-control.html` survit à cette spec (la suspension pendant un buzz reste prouvée par `speed-control.spec.ts` et `chrono.spec.ts`). Réouverture : un chrono qui ne se fige pas au buzz vu au smoke ; pas séparé : une horloge et une minuterie pilotées dans la spec.
+- **Après `all_answered`, le chrono QCM n'est pas vérifié** 🟡 : le CDC (US-ANG-008 CA-14) ne dit pas qu'`all_answered` le fige ; l'horloge de la spec étant figée, une valeur épinglée n'aurait été qu'un artefact. Seul « 0 s » après `timer_end` (CA-15) est vérifié. Réouverture : le CDC fixe le chrono après `all_answered` ; pas séparé : une horloge pilotée dans la spec.

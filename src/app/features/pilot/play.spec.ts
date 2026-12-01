@@ -129,6 +129,20 @@ describe('Play', () => {
     });
   });
 
+  describe('the wait for the hub, after a click (CA-10)', () => {
+    it('ends when the hub answers, which always changes the status: the button of the next state is not stuck', async () => {
+      const fixture = render();
+      [questionTitle(), questionChoices(), { type: 'all_answered' }].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      await click(fixture, 'correct');
+
+      incoming.next(JSON.stringify(questionResultSummary()));
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="next-question"]')?.disabled).toBe(false);
+    });
+  });
+
   describe('when the hub refuses a command (CA-17, decision #139)', () => {
     const askForCorrection = async (fixture: ComponentFixture<Play>) => {
       [questionTitle(), questionChoices(), { type: 'all_answered' }].forEach(message => incoming.next(JSON.stringify(message)));

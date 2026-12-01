@@ -18,6 +18,13 @@ export class Chrono {
   protected readonly remaining = computed(() => this.seconds() - this.elapsedMs() / 1000);
 
   constructor() {
-    this.timer.schedule(() => this.elapsedMs.set(this.clock.now() - this.startedAt), TICK_MS);
+    this.tick();
+  }
+
+  private tick(): void {
+    this.timer.schedule(() => {
+      this.elapsedMs.set(this.clock.now() - this.startedAt);
+      this.tick();
+    }, TICK_MS);
   }
 }

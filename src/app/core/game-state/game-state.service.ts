@@ -73,7 +73,7 @@ export interface McqSummary {
 }
 
 // Le gagnant d'une SPEED tel que le hub l'envoie à l'admin ; `null` quand personne n'a gagné.
-export interface SpeedWinner {
+interface SpeedWinner {
     participant_order: number;
     participant_name: string;
     time_ms: number;

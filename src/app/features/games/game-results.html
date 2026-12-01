@@ -4,7 +4,7 @@
     <ol class="podium" data-testid="podium">
         @for (entry of podium(); track entry.participant_name) {
             <li class="podium-entry" [attr.data-medal]="entry.medal" data-testid="podium-entry">
-                <span class="podium-medal" [attr.data-medal]="entry.medal" data-testid="podium-medal">{{entry.label}}</span>
+                <span class="podium-medal" data-testid="podium-medal">{{entry.label}}</span>
                 <span class="podium-rank" data-testid="podium-rank">{{entry.rank}}</span>
                 <span class="podium-name" data-testid="podium-name">{{entry.participant_name}}</span>
                 <span class="podium-score" data-testid="podium-score">{{entry.cumulative_score}} pts</span>

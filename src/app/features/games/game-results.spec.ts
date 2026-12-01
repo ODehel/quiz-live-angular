@@ -70,9 +70,9 @@ describe('GameResults', () => {
 
       await fixture.whenStable();
 
-      const medals = Array.from(element(fixture).querySelectorAll('[data-testid="podium-medal"]'));
-      expect(medals.map(medal => medal.getAttribute('data-medal'))).toEqual(['gold', 'silver', 'bronze']);
-      expect(medals.map(medal => medal.textContent?.trim())).toEqual(['Or', 'Argent', 'Bronze']);
+      const entries = Array.from(element(fixture).querySelectorAll('[data-testid="podium-entry"]'));
+      expect(entries.map(entry => entry.getAttribute('data-medal'))).toEqual(['gold', 'silver', 'bronze']);
+      expect(textsOf(fixture, 'podium-medal')).toEqual(['Or', 'Argent', 'Bronze']);
     });
 
     it('gives two gold medals and no silver one to a tie for the first place: the medal follows the rank, not the line (decision #144)', async () => {
@@ -87,8 +87,8 @@ describe('GameResults', () => {
 
       expect(textsOf(fixture, 'podium-name')).toEqual(['Tom', 'Léa', 'Max']);
       expect(textsOf(fixture, 'podium-rank')).toEqual(['1', '1', '3']);
-      const medals = Array.from(element(fixture).querySelectorAll('[data-testid="podium-medal"]'));
-      expect(medals.map(medal => medal.getAttribute('data-medal'))).toEqual(['gold', 'gold', 'bronze']);
+      const entries = Array.from(element(fixture).querySelectorAll('[data-testid="podium-entry"]'));
+      expect(entries.map(entry => entry.getAttribute('data-medal'))).toEqual(['gold', 'gold', 'bronze']);
     });
 
     it('shows more than three lines when several participants share the second place', async () => {

@@ -21,6 +21,7 @@ export class McqControl {
   readonly waiting = input(false);
   readonly triggerChoices = output();
   readonly triggerCorrection = output();
+  readonly triggerNext = output();
 
   // Avant la correction une proposition n'est ni juste ni fausse : `undefined` n'écrit pas l'attribut.
   protected choiceState(index: number): 'correct' | 'wrong' | undefined {

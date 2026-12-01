@@ -13,5 +13,6 @@
             </li>
         }
     </ol>
+    <button type="button" class="btn-primary" data-testid="next-question" (click)="triggerNext.emit()">Question suivante</button>
     <button type="button" class="btn-primary" data-testid="correct" [disabled]="waiting() || !gameState.canCorrect()" (click)="triggerCorrection.emit()">Corriger</button>
 }

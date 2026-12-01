@@ -70,5 +70,16 @@ describe('GameStateService, SPEED question', () => {
             expect(service.status()).toBe('QUESTION_OPEN');
             expect(service.state()).toMatchObject({ currentBuzzer: null, remainingSeconds: 14 });
         });
+
+        it('remembers who was invalidated, in the order of the invalidations (CA-30)', () => {
+            receive(questionOpen());
+            receive(buzzLocked({ participant_order: 2, participant_name: 'Tom' }));
+            receive(buzzUnlocked());
+            receive(buzzLocked({ participant_order: 1, participant_name: 'Léa' }));
+
+            receive(buzzUnlocked());
+
+            expect(service.state()).toMatchObject({ invalidatedOrders: [2, 1] });
+        });
     });
 });

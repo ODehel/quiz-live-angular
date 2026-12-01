@@ -7,11 +7,12 @@ import { NEVER, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { GameService } from '../games/game.service';
+import { QuestionService } from '../questions/question.service';
 import { QuizService } from '../quizzes/quiz.service';
 import { Play } from './play';
 
@@ -22,6 +23,7 @@ describe('Play', () => {
   let incoming: Subject<string>;
   let send: ReturnType<typeof vi.fn>;
   let getById: ReturnType<typeof vi.fn<QuizService['getById']>>;
+  let getQuestion: ReturnType<typeof vi.fn<QuestionService['getById']>>;
   let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
   let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
   let schedule: ReturnType<typeof vi.fn<(callback: () => void, delay: number) => void>>;
@@ -32,6 +34,7 @@ describe('Play', () => {
     send = vi.fn();
     schedule = vi.fn();
     getById = vi.fn<QuizService['getById']>(() => quiz);
+    getQuestion = vi.fn<QuestionService['getById']>(() => of({ correct_answer: 'Le Pacifique' }));
     remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
@@ -42,6 +45,7 @@ describe('Play', () => {
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
         { provide: WebSocketService, useValue: { send } },
         { provide: QuizService, useValue: { getById } },
+        { provide: QuestionService, useValue: { getById: getQuestion } },
         { provide: MONOTONIC_CLOCK, useValue: { now: () => 0 } },
         { provide: TIMER, useValue: { schedule } },
       ],
@@ -187,6 +191,29 @@ describe('Play', () => {
 
       expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_correction' });
       expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="correct"]')?.disabled).toBe(true);
+    });
+  });
+
+  describe('during a SPEED question (CA-2, CA-23)', () => {
+    it('shows the SPEED controls, and no more "Déclencher la question", as soon as the question opens', async () => {
+      const fixture = render();
+
+      incoming.next(JSON.stringify(questionOpen({ title: 'Plus grand océan ?' })));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'question-title')).toEqual(['Plus grand océan ?']);
+      expect(textsOf(fixture, 'chrono')).toEqual(['20 s']);
+      expect(element(fixture).querySelector('[data-testid="trigger-title"]')).toBeNull();
+      expect(element(fixture).querySelector('[data-testid="show-choices"]')).toBeNull();
+    });
+
+    it('shows the progression over the quiz, as for an MCQ question', async () => {
+      const fixture = render();
+
+      incoming.next(JSON.stringify(questionOpen({ question_index: 2 })));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'progress')).toEqual(['Question 3 / 3']);
     });
   });
 

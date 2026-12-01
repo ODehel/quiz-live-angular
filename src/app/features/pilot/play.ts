@@ -28,6 +28,7 @@ export class Play {
   private readonly hub = inject(WebSocketService);
   private readonly toast = inject(ToastService);
   private readonly quizzes = inject(QuizService);
+  // `quizId` est posé par `initFromGame` : `activeGameGuard` n'ouvre la route qu'en partie.
   // Le total est le nombre de questions du quiz (#92), lu une fois à l'entrée en jeu.
   private readonly total = toSignal(
     this.quizzes.getById(this.gameState.state().quizId!).pipe(
@@ -38,6 +39,7 @@ export class Play {
   );
   // `question_index` part de 0 côté hub (#145, point 8) : le maître compte à partir de 1.
   // Tant que le total est inconnu (chargement ou échec), `—` seul : l'index n'est jamais montré sans le total (#96).
+  // `questionIndex` arrive avec `question_title` : le bloc n'est affiché qu'une fois le titre reçu.
   protected readonly progress = computed(() => {
     const total = this.total();
     return total === null ? '—' : `Question ${this.gameState.state().questionIndex! + 1} / ${total}`;

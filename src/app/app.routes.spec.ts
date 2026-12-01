@@ -208,6 +208,20 @@ describe('routes', () => {
 
       expect(TestBed.inject(Router).url).toBe('/dashboard');
     });
+
+    it('takes the master from the lobby to the pilot screen once the hub has started the game, with the title button ready', async () => {
+      TestBed.overrideProvider(GameService, { useValue: { start: () => Promise.resolve({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }] }) } });
+      gameIsAt('PENDING');
+      const harness = await RouterTestingHarness.create('/pilot/lobby');
+
+      (harness.fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="start-game"]')?.click();
+      await harness.fixture.whenStable();
+
+      const root = harness.fixture.nativeElement as HTMLElement;
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
+      expect(root.querySelector('app-lobby')).toBeNull();
+      expect(root.querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(false);
+    });
   });
 
   it('no longer serves the themes page on /themes', async () => {

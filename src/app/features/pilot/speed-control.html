@@ -1,0 +1,7 @@
+<h2 class="question-title" data-testid="question-title">{{gameState.state().questionTitle}}</h2>
+<!-- `time_limit` arrive avec `question_open` : renseigné dès que la question est ouverte. -->
+<app-chrono [seconds]="gameState.state().timeLimit!" />
+<div class="decision">
+    <button type="button" class="btn-primary" data-testid="validate" disabled>Valider</button>
+    <button type="button" class="btn-primary" data-testid="invalidate" disabled>Invalider</button>
+</div>

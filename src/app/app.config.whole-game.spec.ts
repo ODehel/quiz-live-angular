@@ -6,6 +6,7 @@ import { appConfig } from './app.config';
 import { guardAgainstUnhandledErrors, startAndOpenSocket } from './app.config.test-helpers';
 import { MONOTONIC_CLOCK } from './core/clock/monotonic-clock';
 import { ConfirmDialogComponent } from './core/confirmation/confirm-dialog';
+import { playerAnswered, questionChoices, questionResultSummary, questionTitle } from './core/game-state/game-state.test-helpers';
 import { TIMER } from './core/timer/timer';
 import { Toast } from './core/toast/toast';
 import { WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websocket.providers';
@@ -23,12 +24,78 @@ const SEATS = [
   { order: 3, name: 'Zoé', buzzer: 'quiz_buzzer_03' },
 ];
 
+// Les temps et les points du quiz de départ : un QCM dure 20 s et vaut 10 points, une SPEED dure 15 s et en vaut 15.
+const MCQ_TIME_LIMIT = 20;
+const MCQ_POINTS = 10;
+
+type Letter = 'A' | 'B' | 'C' | 'D';
+
+// Une réponse de QCM : la lettre choisie et le temps pris, dans l'ordre où le hub les reçoit (du plus rapide au plus lent).
+interface Answer {
+  order: number;
+  letter: Letter;
+  timeMs: number;
+}
+
+interface McqQuestion {
+  type: 'MCQ';
+  title: string;
+  choices: string[];
+  correct: Letter;
+  answers: Answer[];
+  // Le score de Léa, de Tom et de Zoé une fois la question jouée : calculé à la main, il ne vient pas du simulateur.
+  scores: number[];
+}
+
+// Les dix questions de `scripts/seed-first-quiz.ps1`, dans l'ordre de la partie, avec ce que les trois joueurs en font.
+// Une question que Zoé laisse sans réponse (la deuxième) ne se corrige qu'à la fin du temps : `timer_end`.
+const QUIZ: McqQuestion[] = [
+  {
+    type: 'MCQ', title: 'Quelle est la capitale de la France ?', choices: ['Paris', 'Lyon', 'Marseille', 'Bordeaux'], correct: 'A', scores: [10, 0, 10],
+    answers: [{ order: 1, letter: 'A', timeMs: 3200 }, { order: 2, letter: 'B', timeMs: 4100 }, { order: 3, letter: 'A', timeMs: 5000 }],
+  },
+  {
+    type: 'MCQ', title: 'Combien de jours compte une semaine ?', choices: ['5', '6', '7', '8'], correct: 'C', scores: [20, 0, 10],
+    answers: [{ order: 1, letter: 'C', timeMs: 2500 }, { order: 2, letter: 'D', timeMs: 6000 }],
+  },
+];
+
+// Ce que le hub tient à jour : le score et le temps cumulés de chaque joueur, et le classement qui en découle (par score, puis par temps ; rang = 1 + le nombre de meilleurs).
+class Scoreboard {
+  private readonly rows = SEATS.map(({ order, name }) => ({ order, name, score: 0, totalTimeMs: 0 }));
+
+  award(order: number, points: number, timeMs: number): void {
+    const row = this.rows.find(candidate => candidate.order === order);
+    if (row === undefined) throw new Error(`No participant ${order}`);
+    row.score += points;
+    row.totalTimeMs += timeMs;
+  }
+
+  scoreOf(order: number): number {
+    return this.rows.find(candidate => candidate.order === order)?.score ?? 0;
+  }
+
+  ranking() {
+    const better = (a: { score: number; totalTimeMs: number }, b: { score: number; totalTimeMs: number }) =>
+      a.score > b.score || (a.score === b.score && a.totalTimeMs < b.totalTimeMs);
+    return this.rows
+      .map(row => ({
+        rank: 1 + this.rows.filter(other => better(other, row)).length,
+        participant_name: row.name,
+        cumulative_score: row.score,
+        total_time_ms: row.totalTimeMs,
+      }))
+      .sort((a, b) => a.rank - b.rank);
+  }
+}
+
 describe('a whole game on the wired application', () => {
   guardAgainstUnhandledErrors({ simulatedTime: false });
 
   let fixture: ComponentFixture<App>;
   let socket: FakeSocket;
   let httpMock: HttpTestingController;
+  let scoreboard: Scoreboard;
 
   beforeEach(() => {
     FakeSocket.instances = [];
@@ -37,6 +104,7 @@ describe('a whole game on the wired application', () => {
     // est stubbé par prudence, même mécanisme : l'échec n'a pas été observé.
     stubIconIn(Toast);
     stubIconIn(ConfirmDialogComponent);
+    scoreboard = new Scoreboard();
     TestBed.configureTestingModule({
       providers: [
         ...appConfig.providers,
@@ -83,6 +151,14 @@ describe('a whole game on the wired application', () => {
     input.value = value;
     input.dispatchEvent(new Event('input'));
     await settle();
+  };
+
+  const sentCommands = () => socket.sent.map(message => JSON.parse(message).type as string);
+  // Un clic sur un bouton de commande envoie exactement un message au hub : le simulateur ne répond que si la bonne commande est partie.
+  const pressing = async (testId: string, command: string) => {
+    const before = sentCommands().length;
+    await click(testId);
+    expect(sentCommands().slice(before)).toEqual([command]);
   };
 
   // --- le hub simulé : ses messages sont ceux de `ws-route.ts`, un par un
@@ -146,6 +222,64 @@ describe('a whole game on the wired application', () => {
     await hubAnswers(`/api/v1/quizzes/${QUIZ_ID}`, { id: QUIZ_ID, name: 'Quiz en famille', question_ids: QUESTION_IDS });
   };
 
+  // --- une question de QCM, du titre à la correction
+
+  const answerTheQuestion = async (question: McqQuestion) => {
+    for (const [position, { order, letter, timeMs }] of question.answers.entries()) {
+      await hubSends(playerAnswered({ participant_order: order, participant_name: SEATS[order - 1].name, answer: letter, time_ms: timeMs }));
+      expect(text('answer-count')).toBe(`${position + 1} / ${SEATS.length}`);
+      expect(control('correct').disabled).toBe(true);
+    }
+    const everyoneAnswered = question.answers.length === SEATS.length;
+    await hubSends(everyoneAnswered ? { type: 'all_answered' } : { type: 'timer_end' });
+    expect(control('correct').disabled).toBe(false);
+    expect(text('chrono')).toBe(everyoneAnswered ? '20 s' : '0 s');
+  };
+
+  // Le hub corrige : chaque joueur reçoit ses points, le classement est celui du cumul.
+  const correctionOf = (question: McqQuestion) => {
+    const results = SEATS.map(({ order, name }) => {
+      const given = question.answers.find(answer => answer.order === order);
+      const correct = given?.letter === question.correct;
+      const timeMs = given?.timeMs ?? MCQ_TIME_LIMIT * 1000;
+      scoreboard.award(order, correct ? MCQ_POINTS : 0, timeMs);
+      return { participant_order: order, participant_name: name, answer: given?.letter ?? null, time_ms: timeMs, correct, points_earned: correct ? MCQ_POINTS : 0 };
+    });
+    return questionResultSummary({
+      correct_answer: question.correct,
+      results: results.map(result => ({ ...result, cumulative_score: scoreboard.scoreOf(result.participant_order) })),
+      ranking: scoreboard.ranking(),
+    });
+  };
+
+  const playMcq = async (index: number, question: McqQuestion) => {
+    await pressing('trigger-title', 'trigger_title');
+    await hubSends(questionTitle({ question_index: index, title: question.title, time_limit: MCQ_TIME_LIMIT }));
+    expect(text('question-title')).toBe(question.title);
+    expect(text('progress')).toBe(`Question ${index + 1} / ${QUESTION_IDS.length}`);
+    expect(texts('choice')).toEqual([]);
+
+    await pressing('show-choices', 'trigger_choices');
+    await hubSends(questionChoices({ question_index: index, choices: question.choices, time_limit: MCQ_TIME_LIMIT }));
+    expect(texts('choice-text')).toEqual(question.choices);
+    expect(text('answer-count')).toBe(`0 / ${SEATS.length}`);
+    expect(control('correct').disabled).toBe(true);
+    await answerTheQuestion(question);
+
+    await pressing('correct', 'trigger_correction');
+    await hubSends(correctionOf(question));
+    const states = Array.from(page().querySelectorAll('[data-testid="choice"]')).map(choice => choice.getAttribute('data-state'));
+    expect(states).toEqual(['A', 'B', 'C', 'D'].map(letter => (letter === question.correct ? 'correct' : 'wrong')));
+    expect(texts('player-score')).toEqual(question.scores.map(String));
+  };
+
+  // « Question suivante » ne reçoit aucune réponse du hub : la partie rouvre d'elle-même sur « Déclencher la question ».
+  const goToTheNextQuestion = async () => {
+    await pressing('next-question', 'trigger_next_question');
+    expect(text('trigger-title')).toBe('Déclencher la question');
+    expect(find('question-title')).toBeNull();
+  };
+
   it('creates the game, gathers the buzzers in the lobby and starts it', async () => {
     await openApplication();
 
@@ -168,6 +302,11 @@ describe('a whole game on the wired application', () => {
     expect(texts('player-name')).toEqual(['Léa', 'Tom', 'Zoé']);
     expect(text('trigger-title')).toBe('Déclencher la question');
     expect(find('progress')).toBeNull();
+
+    for (const [index, question] of QUIZ.entries()) {
+      await playMcq(index, question);
+      await goToTheNextQuestion();
+    }
     httpMock.verify();
   });
 });

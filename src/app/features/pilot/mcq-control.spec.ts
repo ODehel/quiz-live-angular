@@ -201,5 +201,17 @@ describe('McqControl', () => {
 
       expect(statesOf(fixture)).toEqual(['wrong', 'wrong', 'correct', 'wrong']);
     });
+
+    it('asks for the next question at the click on "Question suivante" (CA-21)', async () => {
+      const fixture = render();
+      const asked = vi.fn();
+      fixture.componentInstance.triggerNext.subscribe(asked);
+      closeQuestion();
+      await fixture.whenStable();
+
+      await click(fixture, 'next-question');
+
+      expect(asked).toHaveBeenCalledTimes(1);
+    });
   });
 });

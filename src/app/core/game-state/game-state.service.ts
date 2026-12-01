@@ -37,6 +37,13 @@ export interface GameState {
     timerEnded: boolean;
     lastSummaryMcq: McqSummary | null;
     nextQuestionRequested: boolean;
+    currentBuzzer: Buzzer | null;
+}
+
+// Le participant dont le buzzer tient la question SPEED.
+export interface Buzzer {
+    order: number;
+    name: string;
 }
 
 export interface PlayerAnswer {
@@ -108,6 +115,7 @@ const INITIAL_STATE: GameState = {
     timerEnded: false,
     lastSummaryMcq: null,
     nextQuestionRequested: false,
+    currentBuzzer: null,
 };
 
 export class GameStateService {
@@ -148,6 +156,7 @@ export class GameStateService {
         ['buzzer_disconnected', data => this.onBuzzerEvent(data, username => this.removeBuzzer(username))],
         ['question_title', data => this.when(data, isQuestionTitle, message => this.openTitle(message))],
         ['question_open', data => this.when(data, isQuestionOpen, message => this.openSpeed(message))],
+        ['buzz_locked', data => this.when(data, isBuzzLocked, message => this.lockOn(message))],
         ['question_choices', data => this.when(data, isQuestionChoices, message => this.openChoices(message))],
         ['player_answered', data => this.when(data, isPlayerAnswer, message => this.recordAnswer(message))],
         ['all_answered', () => this.state.update(state => ({ ...state, allAnswered: true }))],
@@ -213,6 +222,14 @@ export class GameStateService {
             timerEnded: false,
             lastSummaryMcq: null,
             nextQuestionRequested: false,
+        }));
+    }
+
+    private lockOn(message: { participant_order: number; participant_name: string }): void {
+        this.state.update(state => ({
+            ...state,
+            status: 'QUESTION_BUZZED',
+            currentBuzzer: { order: message.participant_order, name: message.participant_name },
         }));
     }
 
@@ -383,6 +400,10 @@ function isQuestionTitle(message: unknown): message is QuestionOpening {
 
 function isQuestionOpen(message: unknown): message is QuestionOpening {
     return hasFieldsOf(message, { question_index: 'number', title: 'string', time_limit: 'number' }) && message['question_type'] === 'SPEED';
+}
+
+function isBuzzLocked(message: unknown): message is { participant_order: number; participant_name: string } {
+    return hasFieldsOf(message, { participant_order: 'number', participant_name: 'string' });
 }
 
 function isQuestionChoices(message: unknown): message is { choices: string[] } {

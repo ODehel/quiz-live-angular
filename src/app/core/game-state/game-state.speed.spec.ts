@@ -98,4 +98,29 @@ describe('GameStateService, SPEED question', () => {
             expect(service.state()).toMatchObject({ currentBuzzer: null, remainingSeconds: null, invalidatedOrders: [] });
         });
     });
+
+    describe('the messages of the buzz', () => {
+        it.each([
+            ['buzz_locked without a participant name', without(buzzLocked(), 'participant_name')],
+            ['buzz_locked whose participant order is not a number', buzzLocked({ participant_order: '2' })],
+            ['buzz_unlocked without the time left', without(buzzUnlocked(), 'remaining_seconds')],
+            ['buzz_unlocked whose time left is not a number', buzzUnlocked({ remaining_seconds: '14' })],
+        ])('are ignored when malformed: %s', (_name, message) => {
+            receive(questionOpen());
+            receive(buzzLocked({ participant_order: 1, participant_name: 'Léa' }));
+            const before = service.state();
+
+            receive(message);
+
+            expect(service.state()).toEqual(before);
+        });
+
+        it('invalidates nobody when the question is released while nobody held it', () => {
+            receive(questionOpen());
+
+            receive(buzzUnlocked({ remaining_seconds: 9 }));
+
+            expect(service.state()).toMatchObject({ status: 'QUESTION_OPEN', invalidatedOrders: [], remainingSeconds: 9 });
+        });
+    });
 });

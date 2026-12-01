@@ -163,6 +163,18 @@ describe('GameStateService, MCQ question', () => {
                 { order: 2, name: 'Tom', cumulative_score: 120 },
             ]);
         });
+
+        it('keeps the score of a participant the ranking does not list', () => {
+            startGame();
+            receive(questionResultSummary());
+
+            receive(questionResultSummary({ ranking: [{ rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 15000 }] }));
+
+            expect(service.state().participants).toMatchObject([
+                { order: 1, name: 'Léa', cumulative_score: 10 },
+                { order: 2, name: 'Tom', cumulative_score: 220 },
+            ]);
+        });
     });
 
     describe('the answers received over the answers expected (decision #140)', () => {

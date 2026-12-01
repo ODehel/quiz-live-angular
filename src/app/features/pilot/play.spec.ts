@@ -114,5 +114,17 @@ describe('Play', () => {
       expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_choices' });
       expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="show-choices"]')?.disabled).toBe(true);
     });
+
+    it('asks the hub for the correction at the click on "Corriger", then waits for it (CA-16)', async () => {
+      const fixture = render();
+      [questionTitle(), questionChoices(), { type: 'all_answered' }].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      await click(fixture, 'correct');
+      await click(fixture, 'correct');
+
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_correction' });
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="correct"]')?.disabled).toBe(true);
+    });
   });
 });

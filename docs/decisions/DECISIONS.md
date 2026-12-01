@@ -505,3 +505,6 @@ Constat reporté d'office, lecture de #140 : M = participants dont le `buzzer_us
 
 ## #163 — `/pilot/play` en `PENDING` affiche un écran vide
 Constat reporté d'office : `activeGameGuard` laisse passer `PENDING` ; la route n'affiche alors que la liste de participants, sans bouton. Comportement le plus simple, hors partie jouée. (feat(pilot): play an MCQ question from its title to its correction)
+
+## #164 — « Question suivante » n'attend pas de réponse du hub : le changement local de statut en tient lieu
+Constat du smoke réel (PR #110), corrige #135 et #161. Le clic sur « Question suivante » ouvre la question localement (`OPEN`) et le hub ne répond rien en cas de succès ; l'attente (`waiting`) posée par `send()` après ce changement de statut ne retombait donc jamais et « Déclencher la question » restait grisé. Décidé : `triggerNext` envoie sans poser l'attente ; l'attente continue de couvrir les trois autres commandes, dont la réponse change toujours le statut. Contreparties : un double clic sur « Question suivante » est impossible, le bouton disparaissant au changement de statut ; un `INVALID_STATE` remet `QUESTION_CLOSED` et le bouton actif (#135). Les tests de `Play` ne chaînaient pas ce clic avec « Déclencher la question » sur le vrai état : trou comblé. (feat(pilot): play an MCQ question from its title to its correction)

@@ -1,7 +1,7 @@
 @let status = gameState.status();
 <h2 class="question-title" data-testid="question-title">{{gameState.state().questionTitle}}</h2>
 <!-- `time_limit` arrive avec `question_open` ; `remaining_seconds`, de `buzz_unlocked`, remplace le temps de départ (#141). -->
-<app-chrono [seconds]="gameState.state().remainingSeconds ?? gameState.state().timeLimit!" [paused]="status === 'QUESTION_BUZZED'" />
+<app-chrono [seconds]="gameState.state().remainingSeconds ?? gameState.state().timeLimit!" [ended]="gameState.state().timerEnded" [paused]="status === 'QUESTION_BUZZED'" />
 @if (gameState.state().currentBuzzer; as buzzer) {
     <p class="current-buzzer" data-testid="current-buzzer">{{buzzer.name}}</p>
 }

@@ -48,6 +48,16 @@ describe('GameResults', () => {
       expect(textsOf(fixture, 'podium-time')).toEqual(['18,2 s', '21,0 s', '25,0 s']);
     });
 
+    it('gives the gold, silver and bronze medals to the ranks 1, 2 and 3', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const medals = Array.from(element(fixture).querySelectorAll('[data-testid="podium-medal"]'));
+      expect(medals.map(medal => medal.getAttribute('data-medal'))).toEqual(['gold', 'silver', 'bronze']);
+      expect(medals.map(medal => medal.textContent?.trim())).toEqual(['Or', 'Argent', 'Bronze']);
+    });
+
     it('leaves the participants of a rank beyond 3 off the podium', async () => {
       const fixture = render();
 

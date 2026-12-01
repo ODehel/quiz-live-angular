@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { buzzLocked, buzzUnlocked, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { PlayerList } from './player-list';
 
 describe('PlayerList', () => {
@@ -115,6 +115,20 @@ describe('PlayerList', () => {
       });
       connected.forEach(username => receive({ type: 'buzzer_connected', username }));
     };
+
+    it.each([
+      ['an MCQ question', () => { receive(questionTitle()); receive(questionChoices()); }],
+      ['a SPEED question that is over', () => { receive(questionOpen()); receive(speedResultSummary()); }],
+      ['the time between two questions', () => { receive(questionOpen()); receive(speedResultSummary()); TestBed.inject(GameStateService).beginNextQuestion(); }],
+    ])('shows no status during %s', async (_when, play) => {
+      const fixture = render();
+      start('quiz_buzzer_01', 'quiz_buzzer_02');
+
+      play();
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'player-status')).toEqual(['', '']);
+    });
 
     it('shows "Prêt" for each player whose buzzer is connected, and a dash for the others, while nobody has buzzed', async () => {
       const fixture = render();

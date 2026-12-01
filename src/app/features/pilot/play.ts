@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, map, of } from 'rxjs';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { catchError, map, of, switchMap } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
 import { GameCancellation } from '../games/game-cancellation';
+import { QuestionService } from '../questions/question.service';
 import { QuizService } from '../quizzes/quiz.service';
 import { McqControl } from './mcq-control';
 import { PlayerList } from './player-list';
@@ -31,15 +32,41 @@ export class Play {
   private readonly toast = inject(ToastService);
   private readonly quizzes = inject(QuizService);
   private readonly cancellation = inject(GameCancellation);
+  private readonly questions = inject(QuestionService);
   // `quizId` est posé par `initFromGame` : `activeGameGuard` n'ouvre la route qu'en partie.
-  // Le total est le nombre de questions du quiz (#92), lu une fois à l'entrée en jeu.
-  private readonly total = toSignal(
+  // Le quiz est lu une fois à l'entrée en jeu (#92, #138) : son nombre de questions est le total, ses `question_ids` donnent la question en cours.
+  private readonly questionIds = toSignal(
     this.quizzes.getById(this.gameState.state().quizId!).pipe(
-      map(({ question_ids }) => question_ids.length),
+      map(({ question_ids }) => question_ids),
       catchError(() => of(null)),
     ),
     { initialValue: null },
   );
+  private readonly total = computed(() => this.questionIds()?.length ?? null);
+  // La question SPEED en cours dans le quiz : `question_index` est l'indice de `question_ids` (#138). Rien pour un MCQ ni tant que le quiz est inconnu.
+  private readonly speedQuestionId = computed(() => {
+    const { questionType, questionIndex } = this.gameState.state();
+    return questionType === 'SPEED' && questionIndex !== null ? (this.questionIds()?.[questionIndex] ?? null) : null;
+  });
+  // La réponse porte l'id de sa question : celle d'une question précédente n'est jamais montrée pour la suivante, le temps de sa lecture.
+  // Un échec de lecture ne montre rien : la question reste jouable, sans réponse affichée.
+  private readonly loadedAnswer = toSignal(
+    toObservable(this.speedQuestionId).pipe(
+      switchMap(id =>
+        id === null
+          ? of(null)
+          : this.questions.getById(id).pipe(
+              map(({ correct_answer }) => ({ id, answer: correct_answer })),
+              catchError(() => of(null)),
+            ),
+      ),
+    ),
+    { initialValue: null },
+  );
+  protected readonly expectedAnswer = computed(() => {
+    const loaded = this.loadedAnswer();
+    return loaded !== null && loaded.id === this.speedQuestionId() ? loaded.answer : null;
+  });
   // `question_index` part de 0 côté hub (#145, point 8) : le maître compte à partir de 1.
   // Tant que le total est inconnu (chargement ou échec), `—` seul : l'index n'est jamais montré sans le total (#96).
   // `questionIndex` arrive avec `question_title` : le bloc n'est affiché qu'une fois le titre reçu.

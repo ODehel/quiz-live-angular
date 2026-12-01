@@ -42,4 +42,15 @@ describe('Chrono', () => {
 
     expect(textOf(fixture)).toBe('29 s');
   });
+
+  it('keeps counting down: a tick is booked after each tick, a second later', () => {
+    const fixture = render(30);
+
+    elapse(fixture, 1000);
+    elapse(fixture, 1000);
+    elapse(fixture, 1000);
+
+    expect(textOf(fixture)).toBe('27 s');
+    expect(scheduled.map(({ delay }) => delay)).toEqual([1000]);
+  });
 });

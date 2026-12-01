@@ -77,8 +77,10 @@ export class Play {
   }
 
   protected async onAbandonClick(): Promise<void> {
+    const gameId = this.gameState.state().gameId;
+    if (gameId === null) return;
     this.abandoning.set(true);
-    const abandoned = await this.cancellation.run(this.gameState.state().gameId!, {
+    const abandoned = await this.cancellation.run(gameId, {
       title: 'Abandonner la partie en cours ?',
       message: 'La partie et ses scores seront supprimés.',
       confirmLabel: 'Abandonner',

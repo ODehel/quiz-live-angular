@@ -228,6 +228,9 @@ export class GameStateService {
             timerEnded: false,
             lastSummaryMcq: null,
             nextQuestionRequested: false,
+            currentBuzzer: null,
+            remainingSeconds: null,
+            invalidatedOrders: [],
         }));
     }
 

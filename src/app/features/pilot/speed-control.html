@@ -1,5 +1,8 @@
 @let status = gameState.status();
 <h2 class="question-title" data-testid="question-title">{{gameState.state().questionTitle}}</h2>
+@if (expectedAnswer(); as answer) {
+    <p class="expected-answer" data-testid="expected-answer">Réponse attendue : {{answer}}</p>
+}
 @if (status === 'QUESTION_CLOSED') {
     @if (gameState.state().lastSummarySpeed?.winner; as winner) {
         <p class="winner" data-testid="winner">{{winner.participant_name}}</p>

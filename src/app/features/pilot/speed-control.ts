@@ -12,6 +12,8 @@ import { Chrono } from './chrono';
 export class SpeedControl {
   protected readonly gameState = inject(GameStateService);
   readonly waiting = input(false);
+  // La réponse attendue, chargée en arrière-plan par `Play` : `null` tant qu'elle est inconnue (chargement ou échec).
+  readonly expectedAnswer = input<string | null>(null);
   readonly validateAnswer = output();
   readonly invalidateAnswer = output();
   readonly triggerNext = output();

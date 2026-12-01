@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Buzzer, GameStateService, GameStatus, McqResult, PlayerAnswer } from '../../core/game-state/game-state.service';
+import { Buzzer, GameState, GameStateService, GameStatus, McqResult, PlayerAnswer } from '../../core/game-state/game-state.service';
 
 const NOTHING = '—';
 
@@ -41,6 +41,17 @@ const speedStatusOf = (status: GameStatus | null, order: number, buzzer: Buzzer 
   return null;
 };
 
+// Le libellé n'existe que pour une SPEED ; un joueur dont le buzzer n'est pas assigné et connecté ne peut pas buzzer : ni prêt, ni bloqué (#167).
+const statusOf = (questionType: GameState['questionType'], connected: boolean, speedStatus: () => string | null): string | null => {
+  switch (questionType) {
+    case 'SPEED':
+      return connected ? speedStatus() : NOTHING;
+    case 'MCQ':
+    case null:
+      return null;
+  }
+};
+
 @Component({
   selector: 'app-player-list',
   templateUrl: './player-list.html',
@@ -56,8 +67,7 @@ export class PlayerList {
     return participants.map(participant => ({
       ...participant,
       ...detailOf(status, participant.order, playerAnswers, lastSummaryMcq?.results ?? []),
-      // Un joueur dont le buzzer n'est pas connecté ne peut pas buzzer : ni prêt, ni bloqué.
-      status: questionType !== 'SPEED' ? null : connected.includes(participant) ? speedStatusOf(status, participant.order, currentBuzzer, invalidatedOrders) : NOTHING,
+      status: statusOf(questionType, connected.includes(participant), () => speedStatusOf(status, participant.order, currentBuzzer, invalidatedOrders)),
     }));
   });
 }

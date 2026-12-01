@@ -1,5 +1,5 @@
 import { computed, signal } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 import { messageType } from '../websocket/message-type';
 import { OutboundMessage } from '../websocket/websocket.service';
 
@@ -29,6 +29,43 @@ export interface GameState {
     participants: ParticipantState[];
     startedAt: string | null;
     timeLimit: number | null;
+    questionType: 'MCQ' | null;
+    questionTitle: string | null;
+    choices: string[];
+    playerAnswers: PlayerAnswer[];
+    allAnswered: boolean;
+    timerEnded: boolean;
+    lastSummaryMcq: McqSummary | null;
+    nextQuestionRequested: boolean;
+}
+
+export interface PlayerAnswer {
+    participant_order: number;
+    participant_name: string;
+    answer: string;
+    time_ms: number;
+}
+
+export interface McqResult {
+    participant_order: number;
+    participant_name: string;
+    answer: string | null;
+    time_ms: number;
+    correct: boolean;
+    points_earned: number;
+    cumulative_score: number;
+}
+
+export interface McqSummary {
+    correct_answer: string | null;
+    results: McqResult[];
+}
+
+interface RankingEntry {
+    rank: number;
+    participant_name: string;
+    cumulative_score: number;
+    total_time_ms: number;
 }
 
 export interface CreatedGame {
@@ -57,6 +94,14 @@ const INITIAL_STATE: GameState = {
     participants: [],
     startedAt: null,
     timeLimit: null,
+    questionType: null,
+    questionTitle: null,
+    choices: [],
+    playerAnswers: [],
+    allAnswered: false,
+    timerEnded: false,
+    lastSummaryMcq: null,
+    nextQuestionRequested: false,
 };
 
 export class GameStateService {
@@ -75,23 +120,48 @@ export class GameStateService {
         }
     });
     readonly isPiloting = computed(() => this.isActive() || this.status() === 'PENDING');
+    readonly canCorrect = computed(() => this.status() === 'QUESTION_OPEN' && (this.state().allAnswered || this.state().timerEnded));
+    private readonly hubErrors = new Subject<string>();
+    // Le code de chaque `error` du hub : l'écran en tire un toast et réactive son bouton (décision #139).
+    readonly hubErrors$ = this.hubErrors.asObservable();
     private readonly buzzers = signal<string[]>([]);
     readonly connectedBuzzers = this.buzzers.asReadonly();
+    readonly answeredCount = computed(() => this.state().playerAnswers.length);
+    // Les joueurs que le hub attend : un buzzer assigné au démarrage et connecté maintenant (décision #140).
+    readonly expectedAnswerCount = computed(
+        () => this.state().participants.filter(({ buzzer_username }) => buzzer_username != null && this.buzzers().includes(buzzer_username)).length,
+    );
     private readonly known = signal(false);
     readonly buzzersKnown = this.known.asReadonly();
 
+    // Un message de plus se traite en ajoutant une entrée ici : le type du message est la clé, rien d'autre ne change.
+    private readonly handlers = new Map<unknown, (data: string) => void>([
+        ['auth_success', () => this.requestSync()],
+        ['game_state_sync', data => this.dispatch(JSON.parse(data))],
+        ['buzzer_connected', data => this.onBuzzerEvent(data, username => this.addBuzzer(username))],
+        ['buzzer_disconnected', data => this.onBuzzerEvent(data, username => this.removeBuzzer(username))],
+        ['question_title', data => this.when(data, isQuestionTitle, message => this.openTitle(message))],
+        ['question_choices', data => this.when(data, isQuestionChoices, message => this.openChoices(message))],
+        ['player_answered', data => this.when(data, isPlayerAnswer, message => this.recordAnswer(message))],
+        ['all_answered', () => this.state.update(state => ({ ...state, allAnswered: true }))],
+        ['timer_end', () => this.state.update(state => ({ ...state, timerEnded: true }))],
+        ['question_result_summary', data => this.when(data, isMcqCorrection, message => this.closeQuestion(message))],
+        ['error', data => this.when(data, isHubError, message => this.onHubError(message))],
+    ]);
+
     constructor(private readonly hub: HubChannel) {
-        hub.messages$.subscribe(data => {
-            const type = messageType(data);
-            if (type === 'auth_success') this.requestSync();
-            if (type === 'game_state_sync') this.dispatch(JSON.parse(data));
-            if (type === 'buzzer_connected' || type === 'buzzer_disconnected') {
-                const username = usernameOf(data);
-                if (username === undefined) return;
-                if (type === 'buzzer_connected') this.addBuzzer(username);
-                else this.removeBuzzer(username);
-            }
-        });
+        hub.messages$.subscribe(data => this.handlers.get(messageType(data))?.(data));
+    }
+
+    // Un message dont un champ est mal typé est ignoré, comme un `game_state_sync` incomplet : le hub n'en envoie pas, et l'état ne se corrompt pas.
+    private when<Message>(data: string, isValid: (message: unknown) => message is Message, apply: (message: Message) => void): void {
+        const message: unknown = JSON.parse(data);
+        if (isValid(message)) apply(message);
+    }
+
+    private onBuzzerEvent(data: string, apply: (username: string) => void): void {
+        const username = usernameOf(data);
+        if (username !== undefined) apply(username);
     }
 
     private dispatch(sync: Record<string, unknown>): void {
@@ -111,6 +181,51 @@ export class GameStateService {
             timeLimit: sync.time_limit ?? null,
         }));
         this.replaceBuzzers(sync.connected_buzzers);
+    }
+
+    private openTitle(message: { question_index: number; title: string; time_limit: number }): void {
+        this.state.update(state => ({
+            ...state,
+            status: 'QUESTION_TITLE',
+            questionIndex: message.question_index,
+            questionType: 'MCQ',
+            questionTitle: message.title,
+            timeLimit: message.time_limit,
+            choices: [],
+            playerAnswers: [],
+            allAnswered: false,
+            timerEnded: false,
+            lastSummaryMcq: null,
+            nextQuestionRequested: false,
+        }));
+    }
+
+    private openChoices(message: { choices: string[] }): void {
+        this.state.update(state => ({ ...state, status: 'QUESTION_OPEN', choices: message.choices }));
+    }
+
+    private recordAnswer(message: PlayerAnswer): void {
+        this.state.update(state => ({ ...state, playerAnswers: [...state.playerAnswers, message] }));
+    }
+
+    private closeQuestion(message: McqSummary & { ranking: RankingEntry[] }): void {
+        this.state.update(state => ({
+            ...state,
+            status: 'QUESTION_CLOSED',
+            lastSummaryMcq: { correct_answer: message.correct_answer, results: message.results },
+            participants: state.participants.map(participant => ({
+                ...participant,
+                cumulative_score:
+                    message.ranking.find(entry => entry.participant_name === participant.name)?.cumulative_score ?? participant.cumulative_score,
+            })),
+        }));
+    }
+
+    private onHubError(message: { code: string }): void {
+        if (message.code === 'INVALID_STATE' && this.state().nextQuestionRequested) {
+            this.state.update(state => ({ ...state, status: 'QUESTION_CLOSED', nextQuestionRequested: false }));
+        }
+        this.hubErrors.next(message.code);
     }
 
     private addBuzzer(username: string): void {
@@ -155,6 +270,10 @@ export class GameStateService {
                 buzzer_username: game.participants.find(started => started.order === participant.order)?.buzzer_username ?? null,
             })),
         }));
+    }
+
+    beginNextQuestion(): void {
+        this.state.update(state => ({ ...state, status: 'OPEN', nextQuestionRequested: true }));
     }
 
     reset(): void {
@@ -240,4 +359,53 @@ function isStringList(value: unknown): value is string[] {
 
 function sameList(left: string[], right: string[]): boolean {
     return left.length === right.length && left.every((item, index) => item === right[index]);
+}
+
+function isQuestionTitle(message: unknown): message is { question_index: number; title: string; time_limit: number } {
+    return hasFieldsOf(message, { question_index: 'number', title: 'string', time_limit: 'number' });
+}
+
+function isQuestionChoices(message: unknown): message is { choices: string[] } {
+    return isRecord(message) && isStringList(message['choices']);
+}
+
+function isPlayerAnswer(message: unknown): message is PlayerAnswer {
+    return hasFieldsOf(message, { participant_order: 'number', participant_name: 'string', answer: 'string', time_ms: 'number' });
+}
+
+function isMcqCorrection(message: unknown): message is McqSummary & { ranking: RankingEntry[] } {
+    return (
+        isRecord(message) &&
+        (typeof message['correct_answer'] === 'string' || message['correct_answer'] === null) &&
+        isListOf(message['results'], isMcqResult) &&
+        isListOf(message['ranking'], isRankingEntry)
+    );
+}
+
+function isMcqResult(value: unknown): value is McqResult {
+    return (
+        hasFieldsOf(value, { participant_order: 'number', participant_name: 'string', time_ms: 'number', correct: 'boolean', points_earned: 'number', cumulative_score: 'number' }) &&
+        (typeof value['answer'] === 'string' || value['answer'] === null)
+    );
+}
+
+function isRankingEntry(value: unknown): value is RankingEntry {
+    return hasFieldsOf(value, { rank: 'number', participant_name: 'string', cumulative_score: 'number', total_time_ms: 'number' });
+}
+
+function isListOf<Item>(value: unknown, isItem: (item: unknown) => item is Item): value is Item[] {
+    return Array.isArray(value) && value.every(isItem);
+}
+
+function isHubError(message: unknown): message is { code: string } {
+    return hasFieldsOf(message, { code: 'string' });
+}
+
+// Un objet dont chacun des champs nommés a le type donné ; les autres champs ne sont pas regardés.
+function hasFieldsOf(value: unknown, fields: Record<string, 'string' | 'number' | 'boolean'>): value is Record<string, unknown> {
+    return isRecord(value) && Object.entries(fields).every(([name, type]) => typeof value[name] === type);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null;
 }

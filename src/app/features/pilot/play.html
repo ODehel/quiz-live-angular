@@ -1,0 +1,14 @@
+<div class="layout">
+    <aside class="players" aria-label="Participants">
+        <app-player-list />
+    </aside>
+    <section class="stage">
+        @if (gameState.status() === 'OPEN') {
+            <button type="button" class="btn-primary" data-testid="trigger-title" [disabled]="waiting()" (click)="triggerTitle()">Déclencher la question</button>
+        }
+        @if (gameState.state().questionType === 'MCQ' && gameState.status() !== 'OPEN') {
+            <p class="progress" data-testid="progress">{{progress()}}</p>
+            <app-mcq-control [waiting]="waiting()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()" />
+        }
+    </section>
+</div>

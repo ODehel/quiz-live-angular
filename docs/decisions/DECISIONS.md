@@ -481,3 +481,30 @@ Constat du hub (#145 point 4), décision de la tranche. Le hub envoie `buzzer_co
 
 ## #155 — Une réponse `200` de `/start` sans `participants` est traitée comme un échec de démarrage
 Constat reporté d'office, sans choix, relevé par la revue. `Lobby.onStartClick` pose l'état local (`applyStart`) dans le même `try` que l'appel HTTP : si le corps `200` n'a pas `participants`, `applyStart` lève un `TypeError`, le toast « Impossible de démarrer la partie » s'affiche, le bouton redevient actif, et l'état est incohérent (Angular `PENDING`, hub `OPEN`). Le hub rend toujours `participants` (`StartedGame`, `default-game-service.ts`), donc le cas n'arrive pas avec le hub actuel. Décidé : aucun code, comportement actuel inscrit tel quel. Variantes écartées : valider le corps de la réponse ; séparer l'appel et `applyStart` pour que seul l'appel soit protégé. Contreparties : un autre serveur ou un proxy qui altère le corps donnerait un message trompeur. Inscrit en dette. (feat(lobby): see the connected buzzers and start the game)
+
+## #156 — Toasts d'erreur du hub : un texte par code connu, un texte générique pour les autres
+Constat reporté d'office, sans choix : CA-17 (#139) demande un toast adapté au code sans fixer les textes. Décidé : `ANSWERS_PENDING` « Des joueurs n'ont pas encore répondu », `INVALID_STATE` « Cette action n'est pas possible dans l'état actuel de la partie », tout autre code « Le hub a refusé la commande » ; type `error`, 4 s ; le bouton cliqué est réactivé dans tous les cas. Contreparties : textes inventés, à challenger. (feat(pilot): play an MCQ question from its title to its correction)
+
+## #157 — La progression est `Question N / total`, `—` si le total est inconnu
+Constat reporté d'office. N = `question_index + 1` (le hub numérote à partir de 0). Le total vient d'un seul `GET /quizzes/:id` à l'entrée (#92) ; s'il échoue, la progression affiche `—` (précédent #96) sans toast ni nouvel essai. Contreparties : un échec réseau est invisible, la partie reste jouable. Inscrit en dette. (feat(pilot): play an MCQ question from its title to its correction)
+
+## #158 — Les scores cumulés sont dans `PlayerList` ; la colonne droite du CA-20 n'est pas livrée
+Constat reporté d'office. `PlayerList` affiche nom, réponse, temps, points et score ; le score cumulé vient du `ranking` du `question_result_summary`, rapproché par `participant_name`. Le `SoundPanel` et la colonne droite restent repoussés (CA-4 part `SoundPanel`). Variante écartée : un classement intermédiaire (hors tranche). (feat(pilot): play an MCQ question from its title to its correction)
+
+## #159 — Le chrono ne tourne qu'en `QUESTION_OPEN`, démarré à l'affichage
+Constat reporté d'office, lecture de #141. Horloge monotone injectée (`MONOTONIC_CLOCK`), départ à la réception du message portant `time_limit`, `started_at` ignoré, aucun `timer_tick`. Le chrono affiche 0 dès `timer_end`. Contreparties : il retarde du temps de transit du message par rapport au hub, et ne se recale pas après une coupure (#142, hors tranche). (feat(pilot): play an MCQ question from its title to its correction)
+
+## #160 — Un `question_result_summary` SPEED ou inconnu est ignoré
+Constat reporté d'office : le résumé SPEED (`winner`, `buzzers`, sans `results`) n'est pas un contrat de cette tranche. Le message est ignoré, l'état ne change pas. Contreparties : entre cette tranche et la tranche 5, une question SPEED laisse l'écran figé ; de même `game_completed` avant la tranche 6. Inscrit en dette. (feat(pilot): play an MCQ question from its title to its correction)
+
+## #161 — Le retour en `QUESTION_CLOSED` sur `INVALID_STATE` repose sur un drapeau `nextQuestionRequested`
+Décision d'implémentation, #135 : le clic sur « Question suivante » ouvre localement la question (`OPEN`) et pose le drapeau ; un `error INVALID_STATE` avec le drapeau remet `QUESTION_CLOSED`. Le drapeau est remis à faux par `question_title`. Variante écartée : déduire la corrélation du statut seul (ambiguë). Un `INVALID_STATE` sans drapeau ne change pas l'état, il donne seulement le toast. (feat(pilot): play an MCQ question from its title to its correction)
+
+## #162 — Le dénominateur M du compteur est calculé depuis `buzzer_username` et `connectedBuzzers()`
+Constat reporté d'office, lecture de #140 : M = participants dont le `buzzer_username` est dans les buzzers connectés, recalculé à chaque `buzzer_connected` ou `buzzer_disconnected`. M dépend donc de `connectedBuzzers()` lu sans `buzzersKnown()` (liste périmée pendant une coupure) : dette existante, inchangée, à rouvrir si M est faux au smoke. Le `buzzer_connected` de l'admin (#154) ne fausse pas M, son nom n'étant jamais un `buzzer_username`. « Corriger » n'est actif que sur `all_answered` ou `timer_end` ; sans joueur attendu, il attend `timer_end`. (feat(pilot): play an MCQ question from its title to its correction)
+
+## #163 — `/pilot/play` en `PENDING` affiche un écran vide
+Constat reporté d'office : `activeGameGuard` laisse passer `PENDING` ; la route n'affiche alors que la liste de participants, sans bouton. Comportement le plus simple, hors partie jouée. (feat(pilot): play an MCQ question from its title to its correction)
+
+## #164 — « Question suivante » n'attend pas de réponse du hub : le changement local de statut en tient lieu
+Constat du smoke réel (PR #110), corrige #135 et #161. Le clic sur « Question suivante » ouvre la question localement (`OPEN`) et le hub ne répond rien en cas de succès ; l'attente (`waiting`) posée par `send()` après ce changement de statut ne retombait donc jamais et « Déclencher la question » restait grisé. Décidé : `triggerNext` envoie sans poser l'attente ; l'attente continue de couvrir les trois autres commandes, dont la réponse change toujours le statut. Contreparties : un double clic sur « Question suivante » est impossible, le bouton disparaissant au changement de statut ; un `INVALID_STATE` remet `QUESTION_CLOSED` et le bouton actif (#135). Les tests de `Play` ne chaînaient pas ce clic avec « Déclencher la question » sur le vrai état : trou comblé. (feat(pilot): play an MCQ question from its title to its correction)

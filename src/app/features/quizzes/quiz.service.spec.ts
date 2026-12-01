@@ -58,4 +58,38 @@ describe('QuizService', () => {
       expect(failed).toBe(true);
     });
   });
+
+  describe('getById', () => {
+    it('GETs the quiz by its id', () => {
+      service.getById('quiz-1').subscribe();
+
+      const req = httpMock.expectOne('/api/v1/quizzes/quiz-1');
+      expect(req.request.method).toBe('GET');
+      req.flush({ id: 'quiz-1', name: 'Géographie', question_ids: [], created_at: '2026-11-01T10:00:00.000Z', last_updated_at: null });
+    });
+
+    it('gives the ids of the questions, in the order of the quiz, and nothing else (decision #92: their number is the total)', () => {
+      let result: unknown;
+      service.getById('quiz-1').subscribe(quiz => result = quiz);
+
+      httpMock.expectOne('/api/v1/quizzes/quiz-1').flush({
+        id: 'quiz-1',
+        name: 'Géographie',
+        question_ids: ['question-3', 'question-1', 'question-2'],
+        created_at: '2026-11-01T10:00:00.000Z',
+        last_updated_at: null,
+      });
+
+      expect(result).toEqual({ question_ids: ['question-3', 'question-1', 'question-2'] });
+    });
+
+    it('fails when the hub fails, so that the screen can tell an unknown total from a total of zero', () => {
+      let failed = false;
+      service.getById('quiz-1').subscribe({ error: () => failed = true });
+
+      httpMock.expectOne('/api/v1/quizzes/quiz-1').flush('boom', { status: 404, statusText: 'Not Found' });
+
+      expect(failed).toBe(true);
+    });
+  });
 });

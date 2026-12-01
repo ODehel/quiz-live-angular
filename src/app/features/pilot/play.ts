@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
@@ -28,6 +29,7 @@ export class Play {
   private readonly hub = inject(WebSocketService);
   private readonly toast = inject(ToastService);
   private readonly quizzes = inject(QuizService);
+  private readonly confirmation = inject(ConfirmationService);
   // `quizId` est posé par `initFromGame` : `activeGameGuard` n'ouvre la route qu'en partie.
   // Le total est le nombre de questions du quiz (#92), lu une fois à l'entrée en jeu.
   private readonly total = toSignal(
@@ -70,6 +72,16 @@ export class Play {
     // Le hub ne répond pas à cette commande (#135) : le changement local de statut est la réponse, il n'y a rien à attendre.
     this.gameState.beginNextQuestion();
     this.hub.send({ type: 'trigger_next_question' });
+  }
+
+  protected async onAbandonClick(): Promise<void> {
+    await this.confirmation.ask({
+      title: 'Abandonner la partie en cours ?',
+      message: 'La partie et ses scores seront supprimés.',
+      confirmLabel: 'Abandonner',
+      cancelLabel: 'Poursuivre la partie',
+      variant: 'destructive',
+    });
   }
 
   private send(message: OutboundMessage): void {

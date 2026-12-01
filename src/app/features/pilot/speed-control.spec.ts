@@ -235,5 +235,14 @@ describe('SpeedControl', () => {
 
       expect(asked).toHaveBeenCalledTimes(1);
     });
+
+    it('offers no "Question suivante" while the question is still being played', async () => {
+      const fixture = render();
+      receive(questionOpen());
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'next-question')).toBeUndefined();
+    });
   });
 });

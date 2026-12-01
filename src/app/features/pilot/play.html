@@ -8,10 +8,13 @@
         }
         @if (gameState.state().questionType !== null && gameState.status() !== 'OPEN') {
             <p class="progress" data-testid="progress">{{progress()}}</p>
-            @if (gameState.state().questionType === 'MCQ') {
-                <app-mcq-control [waiting]="waiting()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()" />
-            } @else {
-                <app-speed-control [waiting]="waiting()" [expectedAnswer]="expectedAnswer()" (validateAnswer)="validateAnswer()" (invalidateAnswer)="invalidateAnswer()" (triggerNext)="triggerNext()" />
+            @switch (gameState.state().questionType) {
+                @case ('MCQ') {
+                    <app-mcq-control [waiting]="waiting()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()" />
+                }
+                @case ('SPEED') {
+                    <app-speed-control [waiting]="waiting()" [expectedAnswer]="expectedAnswer()" (validateAnswer)="validateAnswer()" (invalidateAnswer)="invalidateAnswer()" (triggerNext)="triggerNext()" />
+                }
             }
         }
         <button type="button" class="btn-secondary" data-testid="abandon-game" [disabled]="abandoning()" (click)="onAbandonClick()">Abandonner la partie</button>

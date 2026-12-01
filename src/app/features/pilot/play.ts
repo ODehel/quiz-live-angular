@@ -1,12 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
-import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
-import { GameService } from '../games/game.service';
+import { GameCancellation } from '../games/game-cancellation';
 import { QuizService } from '../quizzes/quiz.service';
 import { McqControl } from './mcq-control';
 import { PlayerList } from './player-list';
@@ -31,9 +29,7 @@ export class Play {
   private readonly hub = inject(WebSocketService);
   private readonly toast = inject(ToastService);
   private readonly quizzes = inject(QuizService);
-  private readonly router = inject(Router);
-  private readonly games = inject(GameService);
-  private readonly confirmation = inject(ConfirmationService);
+  private readonly cancellation = inject(GameCancellation);
   // `quizId` est posé par `initFromGame` : `activeGameGuard` n'ouvre la route qu'en partie.
   // Le total est le nombre de questions du quiz (#92), lu une fois à l'entrée en jeu.
   private readonly total = toSignal(
@@ -82,27 +78,14 @@ export class Play {
 
   protected async onAbandonClick(): Promise<void> {
     this.abandoning.set(true);
-    const confirmed = await this.confirmation.ask({
+    const abandoned = await this.cancellation.run(this.gameState.state().gameId!, {
       title: 'Abandonner la partie en cours ?',
       message: 'La partie et ses scores seront supprimés.',
       confirmLabel: 'Abandonner',
       cancelLabel: 'Poursuivre la partie',
       variant: 'destructive',
     });
-    if (!confirmed) {
-      this.abandoning.set(false);
-      return;
-    }
-    try {
-      await this.games.delete(this.gameState.state().gameId!);
-    } catch {
-      this.toast.add({ message: 'La partie n\'a pas pu être annulée', type: 'error', duration: TOAST_DURATION });
-      this.abandoning.set(false);
-      return;
-    }
-    this.gameState.reset();
-    this.toast.add({ message: 'Partie annulée', type: 'success', duration: TOAST_DURATION });
-    void this.router.navigate(['/dashboard']);
+    if (!abandoned) this.abandoning.set(false);
   }
 
   private send(message: OutboundMessage): void {

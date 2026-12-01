@@ -224,5 +224,16 @@ describe('SpeedControl', () => {
       expect(textOf(fixture, 'invalidate')).toBeUndefined();
       expect(textOf(fixture, 'question-title')).toBe('Quel est le plus grand océan ?');
     });
+
+    it('asks for the next question at the click on "Question suivante" (CA-34)', async () => {
+      const fixture = render();
+      const asked = vi.fn();
+      fixture.componentInstance.triggerNext.subscribe(asked);
+      await close(fixture);
+
+      await click(fixture, 'next-question');
+
+      expect(asked).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -96,4 +96,12 @@ describe('Chrono', () => {
 
     expect(scheduled).toHaveLength(0);
   });
+
+  it('follows the clock, not the number of ticks, when a tick comes late (a tab in the background)', () => {
+    const fixture = render(30);
+
+    elapse(fixture, 7000);
+
+    expect(textOf(fixture)).toBe('23 s');
+  });
 });

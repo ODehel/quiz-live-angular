@@ -172,5 +172,15 @@ describe('McqControl', () => {
 
       expect(asked).toHaveBeenCalledTimes(1);
     });
+
+    it('has "Corriger" disabled again while waiting for the hub after the click, even if everything is answered (CA-16, decision #139)', async () => {
+      const fixture = render(true);
+      openQuestion();
+      receive({ type: 'all_answered' });
+
+      await fixture.whenStable();
+
+      expect(isDisabled(fixture, 'correct')).toBe(true);
+    });
   });
 });

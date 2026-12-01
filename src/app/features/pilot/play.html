@@ -2,6 +2,6 @@
 @if (gameState.status() === 'OPEN') {
     <button type="button" class="btn-primary" data-testid="trigger-title" [disabled]="waiting()" (click)="triggerTitle()">Déclencher la question</button>
 }
-@if (gameState.state().questionType === 'MCQ') {
+@if (gameState.state().questionType === 'MCQ' && gameState.status() !== 'OPEN') {
     <app-mcq-control [waiting]="waiting()" (triggerNext)="triggerNext()" />
 }

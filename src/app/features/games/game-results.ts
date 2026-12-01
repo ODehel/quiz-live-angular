@@ -13,6 +13,7 @@ const MEDALS = new Map([
 @Component({
     selector: 'app-game-results',
     templateUrl: './game-results.html',
+    styleUrl: './game-results.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class GameResults {

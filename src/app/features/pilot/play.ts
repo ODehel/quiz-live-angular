@@ -21,6 +21,10 @@ export class Play {
     this.send({ type: 'trigger_title' });
   }
 
+  protected triggerChoices(): void {
+    this.send({ type: 'trigger_choices' });
+  }
+
   protected triggerNext(): void {
     this.gameState.beginNextQuestion();
     this.send({ type: 'trigger_next_question' });

@@ -1,6 +1,6 @@
 import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
-import { buzzLocked, buzzUnlocked, questionOpen, questionTitle } from './game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, questionOpen, questionTitle, speedResultSummary } from './game-state.test-helpers';
 
 const without = (message: Record<string, unknown>, field: string) => Object.fromEntries(Object.entries(message).filter(([name]) => name !== field));
 
@@ -121,6 +121,20 @@ describe('GameStateService, SPEED question', () => {
             receive(buzzUnlocked({ remaining_seconds: 9 }));
 
             expect(service.state()).toMatchObject({ status: 'QUESTION_OPEN', invalidatedOrders: [], remainingSeconds: 9 });
+        });
+    });
+
+    describe('question_result_summary of a SPEED question', () => {
+        it('closes the question and keeps the winner with the points earned (CA-32)', () => {
+            receive(questionOpen());
+            receive(buzzLocked());
+
+            receive(speedResultSummary());
+
+            expect(service.status()).toBe('QUESTION_CLOSED');
+            expect(service.state()).toMatchObject({
+                lastSummarySpeed: { winner: { participant_order: 2, participant_name: 'Tom', time_ms: 3200, points_earned: 100, cumulative_score: 220 } },
+            });
         });
     });
 });

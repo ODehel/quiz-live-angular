@@ -299,6 +299,7 @@ describe('GameStateService', () => {
             currentBuzzer: null,
             remainingSeconds: null,
             invalidatedOrders: [],
+            lastSummarySpeed: null,
         });
     });
     it('should take the start time and the time limit of a full game_state_sync that carries them', () => {

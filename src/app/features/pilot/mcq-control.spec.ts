@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { questionChoices, questionTitle } from '../../core/game-state/game-state.test-helpers';
+import { playerAnswered, questionChoices, questionTitle } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { McqControl } from './mcq-control';
 
@@ -107,6 +107,43 @@ describe('McqControl', () => {
       await fixture.whenStable();
 
       expect(textOf(fixture, 'chrono')).toBe('0 s');
+    });
+
+    describe('the answers received over the answers expected (CA-13, decision #140)', () => {
+      const startGameWithBuzzers = () => {
+        const gameState = TestBed.inject(GameStateService);
+        gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
+        gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
+        receive({ type: 'buzzer_connected', username: 'quiz_buzzer_01' });
+        receive({ type: 'buzzer_connected', username: 'quiz_buzzer_02' });
+      };
+
+      it('starts at 0 over the players connected, and counts each answer', async () => {
+        const fixture = render();
+        startGameWithBuzzers();
+        openQuestion();
+        await fixture.whenStable();
+        expect(textOf(fixture, 'answer-count')).toBe('0 / 2');
+
+        receive(playerAnswered({ participant_order: 1 }));
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'answer-count')).toBe('1 / 2');
+      });
+
+      it('follows the players whose buzzer disconnects and connects again', async () => {
+        const fixture = render();
+        startGameWithBuzzers();
+        openQuestion();
+
+        receive({ type: 'buzzer_disconnected', username: 'quiz_buzzer_02' });
+        await fixture.whenStable();
+        expect(textOf(fixture, 'answer-count')).toBe('0 / 1');
+
+        receive({ type: 'buzzer_connected', username: 'quiz_buzzer_02' });
+        await fixture.whenStable();
+        expect(textOf(fixture, 'answer-count')).toBe('0 / 2');
+      });
     });
   });
 });

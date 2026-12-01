@@ -245,4 +245,30 @@ describe('SpeedControl', () => {
       expect(textOf(fixture, 'next-question')).toBeUndefined();
     });
   });
+
+  describe('the expected answer, which the master needs to judge a buzz (decision #138)', () => {
+    it.each([
+      ['open', () => {}],
+      ['held by a buzzer', () => receive(buzzLocked())],
+      ['closed', () => { receive(buzzLocked()); receive(speedResultSummary()); }],
+    ])('is shown while the question is %s', async (_phase, play) => {
+      const fixture = render({ expectedAnswer: 'Le Pacifique' });
+      receive(questionOpen());
+
+      play();
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'expected-answer')).toBe('Réponse attendue : Le Pacifique');
+    });
+
+    it('is not shown when it is not known: the screen stays whole', async () => {
+      const fixture = render({ expectedAnswer: null });
+
+      receive(questionOpen());
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'expected-answer')).toBeUndefined();
+      expect(textOf(fixture, 'question-title')).toBe('Quel est le plus grand océan ?');
+    });
+  });
 });

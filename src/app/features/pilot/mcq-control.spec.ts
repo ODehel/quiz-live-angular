@@ -159,5 +159,18 @@ describe('McqControl', () => {
 
       expect(isDisabled(fixture, 'correct')).toBe(disabled);
     });
+
+    it('asks for the correction at the click on "Corriger", once it is possible (CA-16)', async () => {
+      const fixture = render();
+      const asked = vi.fn();
+      fixture.componentInstance.triggerCorrection.subscribe(asked);
+      openQuestion();
+      receive({ type: 'all_answered' });
+      await fixture.whenStable();
+
+      await click(fixture, 'correct');
+
+      expect(asked).toHaveBeenCalledTimes(1);
+    });
   });
 });

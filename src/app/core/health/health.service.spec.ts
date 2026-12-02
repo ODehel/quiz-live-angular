@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { AuthService } from '../authentication/auth.service';
+import { authInterceptor } from '../authentication/auth.interceptor';
 import { HealthService } from './health.service';
 
 describe('HealthService', () => {
@@ -119,5 +121,26 @@ describe('HealthService', () => {
 
       expect(service.hubVersion()).toBe('1.0.0');
     });
+  });
+});
+
+describe('HealthService behind the session interceptor', () => {
+  // L'intercepteur n'a pas de liste d'URL publiques : le hub ignore l'en-tête sur cette route (US-020).
+  it('sends the Bearer token, like any other call, since the hub ignores it on this public route', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { getToken: () => 'session-token' } },
+      ],
+    });
+    const httpMock = TestBed.inject(HttpTestingController);
+
+    TestBed.inject(HealthService).refresh();
+
+    const req = httpMock.expectOne('/api/v1/health');
+    expect(req.request.headers.get('Authorization')).toBe('Bearer session-token');
+    req.flush({ version: '1.0.0' });
+    httpMock.verify();
   });
 });

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
 import { HealthService } from './health.service';
 
 describe('HealthService', () => {
@@ -73,6 +73,51 @@ describe('HealthService', () => {
       httpMock.expectOne('/api/v1/health').error(new ProgressEvent('error'));
 
       expect(service.hubVersion()).toBeNull();
+    });
+  });
+
+  describe('the last known version', () => {
+    it('is not known before the first answer', () => {
+      service.refresh();
+
+      expect(service.hubVersion()).toBeNull();
+
+      httpMock.expectOne('/api/v1/health').flush({ version: '1.0.0' });
+    });
+
+    it('is replaced by the version of a later answer', () => {
+      service.refresh();
+      httpMock.expectOne('/api/v1/health').flush({ version: '1.0.0' });
+
+      service.refresh();
+      httpMock.expectOne('/api/v1/health').flush({ version: '1.1.0' });
+
+      expect(service.hubVersion()).toBe('1.1.0');
+    });
+
+    it('stays displayed while a later call is waiting for its answer', () => {
+      service.refresh();
+      httpMock.expectOne('/api/v1/health').flush({ version: '1.0.0' });
+
+      service.refresh();
+
+      expect(service.hubVersion()).toBe('1.0.0');
+      httpMock.expectOne('/api/v1/health').flush({ version: '1.0.0' });
+    });
+
+    it.each([
+      ['a failed call', (req: TestRequest) => req.flush(null, { status: 503, statusText: 'Unavailable' })],
+      ['a cut network', (req: TestRequest) => req.error(new ProgressEvent('error'))],
+      ['an unusable version', (req: TestRequest) => req.flush({ version: 'unknown' })],
+      ['an empty version', (req: TestRequest) => req.flush({ version: '' })],
+    ])('stays displayed after %s', (_, answer) => {
+      service.refresh();
+      httpMock.expectOne('/api/v1/health').flush({ version: '1.0.0' });
+
+      service.refresh();
+      answer(httpMock.expectOne('/api/v1/health'));
+
+      expect(service.hubVersion()).toBe('1.0.0');
     });
   });
 });

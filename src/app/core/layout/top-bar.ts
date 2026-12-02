@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { WebSocketService } from '../websocket/websocket.service';
 import { SERVER_ADDRESS } from '../websocket/websocket.providers';
 import { HealthService } from '../health/health.service';
@@ -39,7 +39,7 @@ export class TopBar {
         effect(() => {
             const connected = this.webSocket.isConnected();
             if (connected && connectionLost) {
-                untracked(() => this.health.refresh());
+                this.health.refresh();
             }
             connectionLost = !connected && previouslyConnected;
             previouslyConnected = connected;

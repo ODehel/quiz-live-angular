@@ -233,5 +233,17 @@ describe('TopBar', () => {
 
       expect(calls).toEqual({ duringTheOutage: 0, onReturn: 1 });
     });
+
+    it('is not asked again on the first passage to "Connecté", already covered by the call of the creation', async () => {
+      const fixture = render('localhost:3000', false);
+      fixture.detectChanges();
+      expect(healthCalls().length).toBe(1);
+
+      reconnecting.set(false);
+      connected.set(true);
+      await fixture.whenStable();
+
+      expect(healthCalls().length).toBe(0);
+    });
   });
 });

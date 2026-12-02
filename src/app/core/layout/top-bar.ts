@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { WebSocketService } from '../websocket/websocket.service';
 import { SERVER_ADDRESS } from '../websocket/websocket.providers';
+import { HealthService } from '../health/health.service';
 
 type ConnectionState = 'connected' | 'reconnecting' | 'disconnected';
 
@@ -27,4 +28,8 @@ export class TopBar {
         return this.webSocket.isConnected() ? 'connected' : 'reconnecting';
     });
     protected readonly label = computed(() => LABELS[this.state()]);
+
+    constructor() {
+        inject(HealthService).refresh();
+    }
 }

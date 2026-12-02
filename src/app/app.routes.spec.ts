@@ -8,6 +8,7 @@ import { AppWindow, House, LucideAngularModule, MapPinOff, OctagonAlert, Plus, R
 import { ThemeService } from './features/themes/theme.service';
 import { QuestionService } from './features/questions/question.service';
 import { QuizService } from './features/quizzes/quiz.service';
+import { HealthService } from './core/health/health.service';
 import { GameService } from './features/games/game.service';
 import { GameStateService } from './core/game-state/game-state.service';
 import { WebSocketService } from './core/websocket/websocket.service';
@@ -45,7 +46,8 @@ describe('routes', () => {
         { provide: ThemeService, useValue: { list: () => of({ themes: [], total: 0 }) } },
         { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }) } },
         { provide: QuizService, useValue: { list: () => of([]), getById: () => of({ question_ids: [] }) } },
-        { provide: GameService, useValue: { create: () => new Promise(() => {}) } }
+        { provide: GameService, useValue: { create: () => new Promise(() => {}) } },
+        { provide: HealthService, useValue: { hubVersion: signal<string | null>(null).asReadonly(), refresh: () => {} } }
       ],
     });
   });

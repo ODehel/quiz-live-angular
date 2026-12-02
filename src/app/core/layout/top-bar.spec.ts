@@ -11,8 +11,8 @@ describe('TopBar', () => {
   let reconnecting: ReturnType<typeof signal<boolean>>;
   let disconnected: ReturnType<typeof signal<boolean>>;
 
-  const render = (address = 'localhost:3000') => {
-    connected = signal(false);
+  const render = (address = 'localhost:3000', initiallyConnected = false) => {
+    connected = signal(initiallyConnected);
     reconnecting = signal(false);
     disconnected = signal(false);
     TestBed.configureTestingModule({
@@ -206,6 +206,32 @@ describe('TopBar', () => {
 
       expect(part(fixture, 'hub-version')).toBeNull();
       healthCalls()[0].flush({ version: '1.0.0' });
+    });
+  });
+
+  describe('the hub version after an outage', () => {
+    const healthCalls = () => TestBed.inject(HttpTestingController).match('/api/v1/health');
+
+    const dropsThenReturns = async (fixture: ComponentFixture<TopBar>) => {
+      connected.set(false);
+      reconnecting.set(true);
+      await fixture.whenStable();
+      const duringTheOutage = healthCalls().length;
+
+      reconnecting.set(false);
+      connected.set(true);
+      await fixture.whenStable();
+      return { duringTheOutage, onReturn: healthCalls().length };
+    };
+
+    it('is asked again once on the return to "Connecté", when the top bar was created already connected', async () => {
+      const fixture = render('localhost:3000', true);
+      fixture.detectChanges();
+      expect(healthCalls().length).toBe(1);
+
+      const calls = await dropsThenReturns(fixture);
+
+      expect(calls).toEqual({ duringTheOutage: 0, onReturn: 1 });
     });
   });
 });

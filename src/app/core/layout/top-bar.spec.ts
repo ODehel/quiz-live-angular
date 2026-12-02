@@ -197,5 +197,15 @@ describe('TopBar', () => {
       expect(textOf(fixture, 'hub-version')).toBe('· v1.0.0');
       expect(part(fixture, 'server-address')?.nextElementSibling).toBe(part(fixture, 'hub-version'));
     });
+
+    it('is not in the DOM until the hub has answered', async () => {
+      const fixture = render();
+      fixture.detectChanges();
+
+      await fixture.whenStable();
+
+      expect(part(fixture, 'hub-version')).toBeNull();
+      healthCalls()[0].flush({ version: '1.0.0' });
+    });
   });
 });

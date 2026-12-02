@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { WebSocketService } from '../websocket/websocket.service';
 import { SERVER_ADDRESS } from '../websocket/websocket.providers';
 import { TopBar } from './top-bar';
@@ -24,6 +26,8 @@ describe('TopBar', () => {
           },
         },
         { provide: SERVER_ADDRESS, useValue: address },
+        provideHttpClient(),
+        provideHttpClientTesting(),
       ],
     });
     return TestBed.createComponent(TopBar);
@@ -167,6 +171,20 @@ describe('TopBar', () => {
 
       expect(stateOf(fixture)).toBe('disconnected');
       expect(textOf(fixture, 'server-address')).toBe('localhost:3000');
+    });
+  });
+
+  describe('the hub version', () => {
+    const healthCalls = () => TestBed.inject(HttpTestingController).match('/api/v1/health');
+
+    it('is asked of the hub once, when the top bar is created', () => {
+      const fixture = render();
+      fixture.detectChanges();
+
+      const calls = healthCalls();
+
+      expect(calls.length).toBe(1);
+      expect(calls[0].request.method).toBe('GET');
     });
   });
 });

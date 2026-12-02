@@ -186,5 +186,16 @@ describe('TopBar', () => {
       expect(calls.length).toBe(1);
       expect(calls[0].request.method).toBe('GET');
     });
+
+    it('is shown after the server address, separated by a dot, with a "v" stuck to the version', async () => {
+      const fixture = render();
+      fixture.detectChanges();
+      healthCalls()[0].flush({ status: 'ok', uptime_seconds: 42, version: '1.0.0', timestamp: '2026-12-03T10:00:00.000Z' });
+
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'hub-version')).toBe('· v1.0.0');
+      expect(part(fixture, 'server-address')?.nextElementSibling).toBe(part(fixture, 'hub-version'));
+    });
   });
 });

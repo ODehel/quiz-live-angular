@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
 import { WebSocketService } from '../websocket/websocket.service';
 import { SERVER_ADDRESS } from '../websocket/websocket.providers';
 import { HealthService } from '../health/health.service';
@@ -32,5 +32,14 @@ export class TopBar {
 
     constructor() {
         inject(HealthService).refresh();
+        const health = inject(HealthService);
+        let previouslyConnected: boolean | undefined;
+        effect(() => {
+            const connected = this.webSocket.isConnected();
+            if (connected && previouslyConnected === false) {
+                untracked(() => health.refresh());
+            }
+            previouslyConnected = connected;
+        });
     }
 }

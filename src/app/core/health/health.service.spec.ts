@@ -28,4 +28,51 @@ describe('HealthService', () => {
 
     expect(service.hubVersion()).toBe('1.0.0');
   });
+
+  describe('when the hub gives no usable version', () => {
+    it.each([
+      ['an empty string', ''],
+      ['"unknown", the fallback of the hub', 'unknown'],
+      ['a number', 1],
+      ['null', null],
+      ['a boolean', true],
+      ['an object', { major: 1 }],
+    ])('keeps no version when `version` is %s', (_, version) => {
+      service.refresh();
+
+      httpMock.expectOne('/api/v1/health').flush({ status: 'ok', version });
+
+      expect(service.hubVersion()).toBeNull();
+    });
+
+    it.each([
+      ['no `version` field', { status: 'ok' }],
+      ['an array', ['1.0.0']],
+      ['null', null],
+      ['a number', 7],
+      ['a plain text', 'not json'],
+    ])('keeps no version when the body is %s', (_, body) => {
+      service.refresh();
+
+      httpMock.expectOne('/api/v1/health').flush(body);
+
+      expect(service.hubVersion()).toBeNull();
+    });
+
+    it.each([404, 400, 401, 500, 503])('keeps no version, and raises nothing, when the hub answers %s', status => {
+      service.refresh();
+
+      httpMock.expectOne('/api/v1/health').flush({ error: 'NOT_FOUND' }, { status, statusText: 'Error' });
+
+      expect(service.hubVersion()).toBeNull();
+    });
+
+    it('keeps no version, and raises nothing, when the network is cut', () => {
+      service.refresh();
+
+      httpMock.expectOne('/api/v1/health').error(new ProgressEvent('error'));
+
+      expect(service.hubVersion()).toBeNull();
+    });
+  });
 });

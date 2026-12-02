@@ -20,7 +20,8 @@ const LABELS: Record<ConnectionState, string> = {
 export class TopBar {
     private readonly webSocket = inject(WebSocketService);
     protected readonly address = inject(SERVER_ADDRESS);
-    protected readonly hubVersion = inject(HealthService).hubVersion;
+    private readonly health = inject(HealthService);
+    protected readonly hubVersion = this.health.hubVersion;
     // Trois états, pas de quatrième : rouge = cause permanente, vert = authentifié, orange = tout le reste.
     protected readonly state = computed<ConnectionState>(() => {
         if (this.webSocket.isDisconnected()) {
@@ -31,18 +32,17 @@ export class TopBar {
     protected readonly label = computed(() => LABELS[this.state()]);
 
     constructor() {
-        inject(HealthService).refresh();
-        const health = inject(HealthService);
+        this.health.refresh();
         // La création a déjà demandé la version : seul un retour après une coupure vue par cette barre la redemande.
-        let wasConnected = false;
+        let previouslyConnected = false;
         let connectionLost = false;
         effect(() => {
             const connected = this.webSocket.isConnected();
             if (connected && connectionLost) {
-                untracked(() => health.refresh());
+                untracked(() => this.health.refresh());
             }
-            connectionLost = !connected && wasConnected;
-            wasConnected ||= connected;
+            connectionLost = !connected && previouslyConnected;
+            previouslyConnected = connected;
         });
     }
 }

@@ -20,6 +20,7 @@ const LABELS: Record<ConnectionState, string> = {
 export class TopBar {
     private readonly webSocket = inject(WebSocketService);
     protected readonly address = inject(SERVER_ADDRESS);
+    protected readonly hubVersion = inject(HealthService).hubVersion;
     // Trois états, pas de quatrième : rouge = cause permanente, vert = authentifié, orange = tout le reste.
     protected readonly state = computed<ConnectionState>(() => {
         if (this.webSocket.isDisconnected()) {

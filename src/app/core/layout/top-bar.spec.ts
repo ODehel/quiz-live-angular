@@ -1,10 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { Router } from '@angular/router';
+import { ErrorService } from '../error/error.service';
+import { ToastService } from '../toast/toast.service';
 import { WebSocketService } from '../websocket/websocket.service';
 import { SERVER_ADDRESS } from '../websocket/websocket.providers';
 import { TopBar } from './top-bar';
+
+type Bar = {
+  connected: ReturnType<typeof signal<boolean>>;
+  reconnecting: ReturnType<typeof signal<boolean>>;
+  disconnected: ReturnType<typeof signal<boolean>>;
+};
 
 describe('TopBar', () => {
   let connected: ReturnType<typeof signal<boolean>>;
@@ -207,6 +216,120 @@ describe('TopBar', () => {
       expect(part(fixture, 'hub-version')).toBeNull();
       healthCalls()[0].flush({ version: '1.0.0' });
     });
+
+    it.each([
+      ['Connecté', (bar: Bar) => bar.connected.set(true)],
+      ['Reconnexion…', (bar: Bar) => bar.reconnecting.set(true)],
+      ['Déconnecté', (bar: Bar) => bar.disconnected.set(true)],
+    ])('stays visible, whatever the indicator: %s', async (_, setState) => {
+      const fixture = render();
+      fixture.detectChanges();
+      healthCalls()[0].flush({ version: '1.0.0' });
+
+      setState({ connected, reconnecting, disconnected });
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'hub-version')).toBe('· v1.0.0');
+    });
+
+    it('carries no title and no tooltip', async () => {
+      const fixture = render();
+      fixture.detectChanges();
+      healthCalls()[0].flush({ version: '1.0.0' });
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[title]')).toBeNull();
+      expect(part(fixture, 'hub-version')?.hasAttribute('title')).toBe(false);
+    });
+
+    describe('when it is unavailable', () => {
+      const answers: [string, (req: TestRequest) => void][] = [
+        ['a cut network', req => req.error(new ProgressEvent('error'))],
+        ['a 404', req => req.flush({ error: 'NOT_FOUND' }, { status: 404, statusText: 'Not Found' })],
+        ['a 401', req => req.flush({ error: 'UNAUTHORIZED' }, { status: 401, statusText: 'Unauthorized' })],
+        ['a 500', req => req.flush({ error: 'INTERNAL_SERVER_ERROR' }, { status: 500, statusText: 'Server Error' })],
+        ['an empty version', req => req.flush({ version: '' })],
+        ['"unknown"', req => req.flush({ version: 'unknown' })],
+        ['a version that is not a string', req => req.flush({ version: 1 })],
+        ['no version', req => req.flush({ status: 'ok' })],
+      ];
+
+      it.each(answers)('shows nothing, no toast, no error page, after %s', async (_, answer) => {
+        const fixture = render();
+        fixture.detectChanges();
+        const navigation = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+
+        answer(healthCalls()[0]);
+        await fixture.whenStable();
+
+        expect(part(fixture, 'hub-version')).toBeNull();
+        expect(textOf(fixture, 'server-address')).toBe('localhost:3000');
+        expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+        expect(TestBed.inject(ErrorService).currentError()).toBeNull();
+        expect(navigation).not.toHaveBeenCalled();
+      });
+
+      it.each(answers)('keeps the last known version after %s on a return to "Connecté"', async (_, answer) => {
+        const fixture = render('localhost:3000', true);
+        fixture.detectChanges();
+        healthCalls()[0].flush({ version: '1.0.0' });
+        connected.set(false);
+        await fixture.whenStable();
+        connected.set(true);
+        await fixture.whenStable();
+
+        answer(healthCalls()[0]);
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'hub-version')).toBe('· v1.0.0');
+      });
+    });
+
+    describe('when the top bar is created again, as after a return from /error', () => {
+      const recreate = async (first: ComponentFixture<TopBar>) => {
+        first.destroy();
+        const second = TestBed.createComponent(TopBar);
+        second.detectChanges();
+        await second.whenStable();
+        return second;
+      };
+
+      it('asks the hub again, and shows the known version while the new call is waiting', async () => {
+        const first = render();
+        first.detectChanges();
+        healthCalls()[0].flush({ version: '1.0.0' });
+
+        const second = await recreate(first);
+
+        expect(textOf(second, 'hub-version')).toBe('· v1.0.0');
+        expect(healthCalls().length).toBe(1);
+      });
+
+      it('keeps showing the known version when the new call fails', async () => {
+        const first = render();
+        first.detectChanges();
+        healthCalls()[0].flush({ version: '1.0.0' });
+        const second = await recreate(first);
+
+        healthCalls()[0].flush(null, { status: 503, statusText: 'Unavailable' });
+        await second.whenStable();
+
+        expect(textOf(second, 'hub-version')).toBe('· v1.0.0');
+      });
+
+      it('shows the new version when the hub has been restarted with another one', async () => {
+        const first = render();
+        first.detectChanges();
+        healthCalls()[0].flush({ version: '1.0.0' });
+        const second = await recreate(first);
+
+        healthCalls()[0].flush({ version: '1.1.0' });
+        await second.whenStable();
+
+        expect(textOf(second, 'hub-version')).toBe('· v1.1.0');
+      });
+    });
   });
 
   describe('the hub version after an outage', () => {
@@ -234,6 +357,20 @@ describe('TopBar', () => {
       expect(calls).toEqual({ duringTheOutage: 0, onReturn: 1 });
     });
 
+    it('is asked again on each of several returns, once each', async () => {
+      const fixture = render('localhost:3000', true);
+      fixture.detectChanges();
+      healthCalls();
+
+      const first = await dropsThenReturns(fixture);
+      const second = await dropsThenReturns(fixture);
+
+      expect([first, second]).toEqual([
+        { duringTheOutage: 0, onReturn: 1 },
+        { duringTheOutage: 0, onReturn: 1 },
+      ]);
+    });
+
     it('is not asked again on the first passage to "Connecté", already covered by the call of the creation', async () => {
       const fixture = render('localhost:3000', false);
       fixture.detectChanges();
@@ -244,6 +381,18 @@ describe('TopBar', () => {
       await fixture.whenStable();
 
       expect(healthCalls().length).toBe(0);
+    });
+
+    it('is asked again, once, on the return that follows a first passage and an outage', async () => {
+      const fixture = render('localhost:3000', false);
+      fixture.detectChanges();
+      connected.set(true);
+      await fixture.whenStable();
+      healthCalls();
+
+      const calls = await dropsThenReturns(fixture);
+
+      expect(calls).toEqual({ duringTheOutage: 0, onReturn: 1 });
     });
   });
 });

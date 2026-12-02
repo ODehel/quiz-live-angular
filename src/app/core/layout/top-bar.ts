@@ -33,13 +33,16 @@ export class TopBar {
     constructor() {
         inject(HealthService).refresh();
         const health = inject(HealthService);
-        let previouslyConnected: boolean | undefined;
+        // La création a déjà demandé la version : seul un retour après une coupure vue par cette barre la redemande.
+        let wasConnected = false;
+        let connectionLost = false;
         effect(() => {
             const connected = this.webSocket.isConnected();
-            if (connected && previouslyConnected === false) {
+            if (connected && connectionLost) {
                 untracked(() => health.refresh());
             }
-            previouslyConnected = connected;
+            connectionLost = !connected && wasConnected;
+            wasConnected ||= connected;
         });
     }
 }

@@ -142,16 +142,8 @@ export class GameStateService {
     readonly state = signal<GameState>(INITIAL_STATE);
     readonly status = computed(() => this.state().status);
     readonly isActive = computed(() => {
-        switch (this.status()) {
-            case 'OPEN':
-            case 'QUESTION_TITLE':
-            case 'QUESTION_OPEN':
-            case 'QUESTION_BUZZED':
-            case 'QUESTION_CLOSED':
-                return true;
-            default:
-                return false;
-        }
+        const status = this.status();
+        return status !== null && isActiveStatus(status);
     });
     readonly isPiloting = computed(() => this.isActive() || this.status() === 'PENDING');
     readonly canCorrect = computed(() => this.status() === 'QUESTION_OPEN' && (this.state().allAnswered || this.state().timerEnded));
@@ -401,8 +393,10 @@ const GAME_FIELDS = [
     'time_limit',
 ];
 
+const ACTIVE_STATUSES: readonly GameStatus[] = ['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'];
+
 function isActiveStatus(status: GameStatus): boolean {
-    return status !== 'PENDING' && status !== 'COMPLETED' && status !== 'IN_ERROR';
+    return ACTIVE_STATUSES.includes(status);
 }
 
 const GAME_STATUSES: readonly unknown[] = [

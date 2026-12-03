@@ -190,6 +190,17 @@ describe('GameService', () => {
     });
   });
 
+  describe('getLatest', () => {
+    it('GETs the first page of the games, one to a page', () => {
+      void service.getLatest();
+
+      const req = httpMock.expectOne(request => request.url === '/api/v1/games');
+      expect(req.request.method).toBe('GET');
+      expect(req.request.params.get('page')).toBe('1');
+      expect(req.request.params.get('limit')).toBe('1');
+    });
+  });
+
   describe('delete', () => {
     it('sends a DELETE to the game, whose id is in the address, and resolves when the hub answers 204', async () => {
       const deleted = service.delete('game-1');

@@ -216,7 +216,10 @@ export class GameStateService {
             return;
         }
         if (!isFullSync(sync)) return;
-        if (isActiveStatus(sync.status)) return;
+        if (isActiveStatus(sync.status)) {
+            this.replaceBuzzers(sync.connected_buzzers);
+            return;
+        }
         this.state.update(state => ({
             ...state,
             gameId: sync.game_id,

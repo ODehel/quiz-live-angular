@@ -216,7 +216,7 @@ export class GameStateService {
             return;
         }
         if (!isFullSync(sync)) return;
-        if (isActiveStatus(sync.status)) {
+        if (this.ignoresGameOf(sync)) {
             this.replaceBuzzers(sync.connected_buzzers);
             return;
         }
@@ -232,6 +232,11 @@ export class GameStateService {
             ...(sync.status === 'COMPLETED' && { finalRanking: sync['ranking'] as RankingEntry[], nextQuestionRequested: false }),
         }));
         this.replaceBuzzers(sync.connected_buzzers);
+    }
+
+    // Une partie active non PENDING n'est jamais reprise (#182, #191) ; une partie terminee d'une autre partie n'ecrase pas la partie pilotee (#195).
+    private ignoresGameOf(sync: FullSync): boolean {
+        return isActiveStatus(sync.status) || (sync.status === 'COMPLETED' && this.isPiloting() && sync.game_id !== this.state().gameId);
     }
 
     private openTitle(message: QuestionOpening): void {

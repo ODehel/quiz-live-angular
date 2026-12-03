@@ -183,4 +183,58 @@ describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #1
             expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_06']);
         });
     });
+
+    describe('a COMPLETED game and the game in play (decision #195, which refines #192)', () => {
+        const PILOTED: GameStatus[] = ['PENDING', 'OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'];
+
+        it.each(PILOTED)('leaves a game that is %s in memory as it is when the sync is the COMPLETED game of another game', status => {
+            gameIsAt(status);
+            const before = service.state();
+
+            receive(completedSync({ game_id: 'game-0' }));
+
+            expect(service.state()).toBe(before);
+            expect(service.isPiloting()).toBe(true);
+        });
+
+        it('still replaces the connected buzzers when it ignores the COMPLETED game of another game', () => {
+            gameIsAt('PENDING');
+
+            receive(completedSync({ game_id: 'game-0', connected_buzzers: ['quiz_buzzer_07'] }));
+
+            expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_07']);
+        });
+
+        it.each(PILOTED)('applies the COMPLETED game of the very game that is %s in memory, as a game_completed missed during a cut would have', status => {
+            gameIsAt(status);
+
+            receive(completedSync());
+
+            expect(service.state()).toMatchObject({ gameId: 'game-1', status: 'COMPLETED', finalRanking: gameCompleted()['ranking'] });
+            expect(service.isPiloting()).toBe(false);
+        });
+
+        it.each<GameStatus>(['COMPLETED', 'IN_ERROR'])('applies the COMPLETED game of another game when the game in memory is %s, since no game is piloted', status => {
+            gameIsAt(status);
+
+            receive(completedSync({ game_id: 'game-0' }));
+
+            expect(service.state()).toMatchObject({ gameId: 'game-0', status: 'COMPLETED' });
+        });
+
+        it('applies the COMPLETED game when no game is in memory, as after a reload', () => {
+            receive(completedSync({ game_id: 'game-0' }));
+
+            expect(service.state()).toMatchObject({ gameId: 'game-0', status: 'COMPLETED' });
+        });
+
+        it('applies the COMPLETED game of another game after the master has given up the game in play', () => {
+            gameIsAt('OPEN');
+            service.reset();
+
+            receive(completedSync({ game_id: 'game-0' }));
+
+            expect(service.state()).toMatchObject({ gameId: 'game-0', status: 'COMPLETED' });
+        });
+    });
 });

@@ -216,6 +216,7 @@ export class GameStateService {
             return;
         }
         if (!isFullSync(sync)) return;
+        if (isActiveStatus(sync.status)) return;
         this.state.update(state => ({
             ...state,
             gameId: sync.game_id,
@@ -381,6 +382,10 @@ const GAME_FIELDS = [
     'started_at',
     'time_limit',
 ];
+
+function isActiveStatus(status: GameStatus): boolean {
+    return status !== 'PENDING' && status !== 'COMPLETED' && status !== 'IN_ERROR';
+}
 
 const GAME_STATUSES: readonly unknown[] = [
     'PENDING',

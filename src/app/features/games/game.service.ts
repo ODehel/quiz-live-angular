@@ -48,6 +48,10 @@ interface GameListResponse {
     total_pages: number;
 }
 
+function toGame({ id, quiz_id, status, participants }: GameResponse): Game {
+    return { id, quizId: quiz_id, status, participants };
+}
+
 @Injectable({ providedIn: 'root' })
 export class GameService {
     private readonly http = inject(HttpClient);
@@ -73,7 +77,7 @@ export class GameService {
         return firstValueFrom(
             this.http
                 .get<GameResponse>(`/api/v1/games/${id}`)
-                .pipe(map(({ id, quiz_id, status, participants }) => ({ id, quizId: quiz_id, status, participants }))),
+                .pipe(map(toGame)),
         );
     }
 
@@ -83,9 +87,7 @@ export class GameService {
                 .get<GameListResponse>('/api/v1/games', { params: { page: 1, limit: 1 } })
                 .pipe(map(({ data }) => {
                     const game = data.at(0);
-                    return game === undefined
-                        ? null
-                        : { id: game.id, quizId: game.quiz_id, status: game.status, participants: game.participants };
+                    return game === undefined ? null : toGame(game);
                 })),
         );
     }

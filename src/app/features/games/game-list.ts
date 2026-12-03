@@ -1,4 +1,8 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
+import { QuizService } from '../quizzes/quiz.service';
+import { GameService } from './game.service';
 
 @Component({
     selector: 'app-game-list',
@@ -7,4 +11,9 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class GameList {
+    constructor() {
+        forkJoin({ games: inject(GameService).getAll(1), quizzes: inject(QuizService).list() })
+            .pipe(takeUntilDestroyed())
+            .subscribe();
+    }
 }

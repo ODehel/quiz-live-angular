@@ -1,5 +1,5 @@
 import { computed, signal } from '@angular/core';
-import { Observable, Subject } from 'rxjs';
+import { AsyncSubject, Observable, Subject } from 'rxjs';
 import { messageType } from '../websocket/message-type';
 import { OutboundMessage } from '../websocket/websocket.service';
 
@@ -166,13 +166,16 @@ export class GameStateService {
         this.state().participants.filter(({ buzzer_username }) => buzzer_username != null && this.buzzers().includes(buzzer_username)),
     );
     readonly expectedAnswerCount = computed(() => this.connectedParticipants().length);
+    private readonly firstSync = new AsyncSubject<void>();
+    // Le premier `game_state_sync` reçu, quel qu'il soit : un fait de la connexion, pas de la partie, que `reset()` n'efface pas (décision #195).
+    readonly firstSync$ = this.firstSync.asObservable();
     private readonly known = signal(false);
     readonly buzzersKnown = this.known.asReadonly();
 
     // Un message de plus se traite en ajoutant une entrée ici : le type du message est la clé, rien d'autre ne change.
     private readonly handlers = new Map<unknown, (data: string) => void>([
         ['auth_success', () => this.requestSync()],
-        ['game_state_sync', data => this.dispatch(JSON.parse(data))],
+        ['game_state_sync', data => this.onSync(data)],
         ['buzzer_connected', data => this.onBuzzerEvent(data, username => this.addBuzzer(username))],
         ['buzzer_disconnected', data => this.onBuzzerEvent(data, username => this.removeBuzzer(username))],
         ['question_title', data => this.when(data, isQuestionTitle, message => this.openTitle(message))],
@@ -208,6 +211,12 @@ export class GameStateService {
     private onBuzzerEvent(data: string, apply: (username: string) => void): void {
         const username = usernameOf(data);
         if (username !== undefined) apply(username);
+    }
+
+    private onSync(data: string): void {
+        this.firstSync.next();
+        this.firstSync.complete();
+        this.dispatch(JSON.parse(data));
     }
 
     private dispatch(sync: Record<string, unknown>): void {

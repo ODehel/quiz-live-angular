@@ -27,7 +27,7 @@
                         <td data-testid="game-participants">{{game.participantCount}}</td>
                         <td data-testid="game-actions">
                             @if (game.status === 'PENDING') {
-                                <button type="button" class="btn-secondary" data-testid="game-view">Voir</button>
+                                <button type="button" class="btn-secondary" data-testid="game-view" (click)="onViewClick(game.id)">Voir</button>
                             }
                         </td>
                     </tr>

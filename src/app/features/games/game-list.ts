@@ -1,7 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { GameStateService } from '../../core/game-state/game-state.service';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
 import { QuizService } from '../quizzes/quiz.service';
@@ -22,6 +24,9 @@ interface LoadedGames {
 })
 export class GameList {
     private readonly newGame = inject(NewGameOpener);
+    private readonly games = inject(GameService);
+    private readonly gameState = inject(GameStateService);
+    private readonly router = inject(Router);
     private readonly requestedPage = signal(1);
     protected readonly loaded = signal<LoadedGames | null>(null);
     // Un échec de l'un des deux appels masque toute la liste (décision #188).
@@ -36,11 +41,10 @@ export class GameList {
     });
 
     constructor() {
-        const games = inject(GameService);
         const quizzes = inject(QuizService);
         toObservable(this.requestedPage)
             .pipe(
-                switchMap(page => forkJoin({ page: games.getAll(page), quizzes: quizzes.list() }).pipe(
+                switchMap(page => forkJoin({ page: this.games.getAll(page), quizzes: quizzes.list() }).pipe(
                     map(({ page, quizzes }): LoadedGames => ({
                         page,
                         quizNames: new Map(quizzes.map(quiz => [quiz.id, quiz.name]))
@@ -57,6 +61,12 @@ export class GameList {
 
     protected onNewGameClick(): void {
         this.newGame.open();
+    }
+
+    // « Voir » une partie en attente (US-ANG-006 CA-5) : sans état hydraté, `activeGameGuard` renverrait au dashboard.
+    protected async onViewClick(id: string): Promise<void> {
+        this.gameState.initFromGame(await this.games.getById(id));
+        void this.router.navigate(['/pilot/lobby']);
     }
 
     protected onPageChange(page: number): void {

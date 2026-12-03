@@ -18,4 +18,18 @@ describe('StatusBadge', () => {
 
     expect(badgeOf(fixture)?.textContent?.trim()).toBe('En attente');
   });
+
+  it.each<[GameStatus, string]>([
+    ['OPEN', 'En cours'],
+    ['QUESTION_TITLE', 'En cours'],
+    ['QUESTION_OPEN', 'En cours'],
+    ['QUESTION_BUZZED', 'En cours'],
+    ['QUESTION_CLOSED', 'En cours'],
+    ['COMPLETED', 'Terminée'],
+    ['IN_ERROR', 'En erreur'],
+  ])('reads the French label of a %s game: "%s"', async (status, label) => {
+    const fixture = await render(status);
+
+    expect(badgeOf(fixture)?.textContent?.trim()).toBe(label);
+  });
 });

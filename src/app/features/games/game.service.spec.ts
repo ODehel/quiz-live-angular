@@ -175,6 +175,19 @@ describe('GameService', () => {
         participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }],
       });
     });
+
+    it('rejects with the refusal of the hub, status and code included, so that a missing game is not taken for a game', async () => {
+      const game = service.getById('game-1');
+
+      httpMock.expectOne('/api/v1/games/game-1').flush(
+        { status: 404, error: 'NOT_FOUND', message: 'The requested game was not found.' },
+        { status: 404, statusText: 'Not Found' },
+      );
+
+      const refusal = await game.catch((error: unknown) => error);
+      expect(refusal).toBeInstanceOf(HttpErrorResponse);
+      expect(refusal).toMatchObject({ status: 404, error: { error: 'NOT_FOUND' } });
+    });
   });
 
   describe('delete', () => {

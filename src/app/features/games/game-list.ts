@@ -1,12 +1,17 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
 import { QuizService } from '../quizzes/quiz.service';
 import { GameListPage, GameService } from './game.service';
 import { NewGameOpener } from './new-game-opener';
+
+const TOAST_DURATION = 4000;
 
 interface LoadedGames {
     page: GameListPage;
@@ -22,6 +27,10 @@ interface LoadedGames {
 })
 export class GameList {
     private readonly newGame = inject(NewGameOpener);
+    private readonly games = inject(GameService);
+    private readonly gameState = inject(GameStateService);
+    private readonly router = inject(Router);
+    private readonly toast = inject(ToastService);
     private readonly requestedPage = signal(1);
     protected readonly loaded = signal<LoadedGames | null>(null);
     // Un échec de l'un des deux appels masque toute la liste (décision #188).
@@ -36,11 +45,10 @@ export class GameList {
     });
 
     constructor() {
-        const games = inject(GameService);
         const quizzes = inject(QuizService);
         toObservable(this.requestedPage)
             .pipe(
-                switchMap(page => forkJoin({ page: games.getAll(page), quizzes: quizzes.list() }).pipe(
+                switchMap(page => forkJoin({ page: this.games.getAll(page), quizzes: quizzes.list() }).pipe(
                     map(({ page, quizzes }): LoadedGames => ({
                         page,
                         quizNames: new Map(quizzes.map(quiz => [quiz.id, quiz.name]))
@@ -57,6 +65,18 @@ export class GameList {
 
     protected onNewGameClick(): void {
         this.newGame.open();
+    }
+
+    // « Voir » une partie en attente (US-ANG-006 CA-5) : sans état hydraté, `activeGameGuard` renverrait au dashboard.
+    protected async onViewClick(id: string): Promise<void> {
+        // Une lecture en échec, ou une partie qui n'est plus en attente depuis la liste : même message, rien n'est hydraté (`initFromGame` fige `PENDING`).
+        const game = await this.games.getById(id).catch(() => null);
+        if (game?.status !== 'PENDING') {
+            this.toast.add({ message: 'La partie n\'a pas pu être ouverte', type: 'error', duration: TOAST_DURATION });
+            return;
+        }
+        this.gameState.initFromGame(game);
+        void this.router.navigate(['/pilot/lobby']);
     }
 
     protected onPageChange(page: number): void {

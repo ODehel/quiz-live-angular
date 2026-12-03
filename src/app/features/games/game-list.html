@@ -15,6 +15,7 @@
                     <th scope="col">Statut</th>
                     <th scope="col">Créée le</th>
                     <th scope="col">Participants</th>
+                    <th scope="col">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -24,6 +25,11 @@
                         <td data-testid="game-status"><app-status-badge [status]="game.status" /></td>
                         <td data-testid="game-created">{{game.createdAt | date:'dd/MM/yyyy HH:mm'}}</td>
                         <td data-testid="game-participants">{{game.participantCount}}</td>
+                        <td data-testid="game-actions">
+                            @if (game.status === 'PENDING') {
+                                <button type="button" class="btn-secondary" data-testid="game-view" (click)="onViewClick(game.id)">Voir</button>
+                            }
+                        </td>
                     </tr>
                 }
             </tbody>

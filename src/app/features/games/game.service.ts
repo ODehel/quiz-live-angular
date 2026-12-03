@@ -77,8 +77,12 @@ export class GameService {
         );
     }
 
-    getLatest(): Promise<unknown> {
-        return firstValueFrom(this.http.get('/api/v1/games', { params: { page: 1, limit: 1 } }));
+    getLatest(): Promise<Game> {
+        return firstValueFrom(
+            this.http
+                .get<GameListResponse>('/api/v1/games', { params: { page: 1, limit: 1 } })
+                .pipe(map(({ data: [{ id, quiz_id, status, participants }] }) => ({ id, quizId: quiz_id, status, participants }))),
+        );
     }
 
     create(quizId: string, participants: string[]): Promise<CreatedGame> {

@@ -103,4 +103,24 @@ describe('GameList', () => {
       expect(textIn(rows(fixture)[0], 'game-quiz')).toBe('quiz-gone');
     });
   });
+
+  describe('without any game', () => {
+    it('says "Aucune partie" instead of the list', async () => {
+      const fixture = render(of(pageOf([], { total: 0, totalPages: 0 })), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="games-empty"]')?.textContent?.trim()).toBe('Aucune partie');
+      expect(element(fixture).querySelector('[data-testid="games-table"]')).toBeNull();
+    });
+
+    it('says nothing on a page past the last one, which the hub answers with an empty list while games exist', async () => {
+      const fixture = render(of(pageOf([], { page: 5, total: 22, totalPages: 2 })), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="games-empty"]')).toBeNull();
+      expect(rows(fixture)).toEqual([]);
+    });
+  });
 });

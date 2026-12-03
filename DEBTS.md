@@ -690,7 +690,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `chore(games): read a game and the latest game from the hub`
 
-- **`getById` et `getLatest` n'ont aucun appelant** 🟡 : code dormant voulu (tranche 2 du jalon Parties, #194) ; la forme du modèle `Game` (`id`, `quizId`, `status`, `participants`, sans `createdAt`) n'est confrontée à aucun consommateur ni au hub réel. Réouverture : les tranches 3, 5 et 6b, ou la première lecture réelle ; pas séparé : ajuster `Game` à ce que l'hydratation lit, puis supprimer cette entrée.
+- **`getLatest` n'a aucun appelant** 🟡 : code dormant voulu (#194) ; `getById` est lu par « Voir » (#196). Réouverture : les tranches 5 et 6b ; pas séparé : relire la forme de `Game` à ce que l'hydratation lit, puis supprimer cette entrée.
 
 
 ## Mesurées pendant `chore(game-state): reopen the final ranking from a full game_state_sync and ignore an active game`
@@ -702,3 +702,10 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **Aucun test du câblage `appConfig` pour le sync `COMPLETED`** 🟡 : le service, le guard et les routes sont prouvés ; la socket câblée ne l'est que pour le sync complet `PENDING` (`app.config.websocket.spec.ts`).
 - **Un sync rejeté ou illisible compte comme « premier sync reçu »** 🟡 : `firstSync$` est posé à la réception, avant toute validation (#195) ; si le hub dérive du contrat, le guard de `/pilot/results` tombe sur le dashboard sans attendre les 10 s, et rien ne le dit (#41). Réouverture : un F5 sur les résultats renvoyé trop tôt au smoke des tranches hub 4 et 6 ; pas séparé : ne compter que les syncs valides.
 - **Le délai de 10 s du guard passe par `timer` de rxjs, pas par le `TIMER` injecté** 🟡 : `Timer.schedule` n'a ni annulation ni `Observable`, inadapté à un `race` avec `firstSync$` ; précédent : `timeout` d'`AuthService`. Prouvé avec les minuteurs simulés de Vitest. Réouverture : un `Timer` observable et annulable ; pas séparé : l'injecter dans le guard.
+
+## Mesurées pendant `feat(games): resume a pending game from the list`
+
+- **Le bouton « Voir » n'est pas vu dans un navigateur** 🟡 : colonne « Actions » et bouton `btn-secondary` sans maquette (textes inventés, #196). À regarder au smoke de la tranche.
+- **« Voir » sans verrou, sans état de chargement, sans `aria-label` propre à la ligne** 🟡 : un double clic lit deux fois (inoffensif), toutes les lignes se lisent « Voir » au lecteur d'écran (#196). Réouverture : une latence ou une gêne vue au smoke ; pas séparé : un signal `reading` et un `aria-label` avec le nom du quiz.
+- **Une ligne dont la partie a disparu reste cliquable** 🟡 : après `404` ou un statut changé, le toast s'affiche et la liste n'est pas rechargée (#196, #189 H4). Réouverture : un maître gêné au smoke ; pas séparé : recharger la page courante après l'échec.
+- **Noms de variables du hub périmés côté Angular** 🟡 : `environment.development.ts` et `scripts/smoke-themes*.ps1` citent `ADMIN_PASSWORD` et `BUZZER_DEFAULT_PASSWORD` ; le hub lit `SEED_PASSWORD_ADMIN`, `SEED_PASSWORD_BUZZER_NN` et `JWT_SECRET` (`.env.example` du hub). Complète « Identifiants de développement désalignés du hub local ». Pas séparé : corriger le commentaire et les valeurs par défaut des scripts.

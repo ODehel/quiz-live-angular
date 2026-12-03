@@ -41,7 +41,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | # | Critère | Résultat attendu |
 |---|---|---|
 | CA-4 | Un clic sur "Voir" d'une partie `COMPLETED` ou `IN_ERROR` navigue vers `/games/:id/results` | Accès aux résultats finaux |
-| CA-5 | Un clic sur "Voir" d'une partie `PENDING` navigue vers `/pilot/lobby` | Reprise du lobby |
+| CA-5 | Un clic sur "Voir" d'une partie `PENDING` navigue vers `/pilot/lobby` | Reprise du lobby. **Jalon Parties (#196)** : la partie est lue (`GET /games/:id`) et `GameStateService` est hydraté avant la navigation ; lecture en échec ou statut lu différent de `PENDING` : toast « La partie n'a pas pu être ouverte », rien d'hydraté, on reste sur `/games` |
 | CA-6 | Un clic sur "Voir" d'une partie `OPEN` ou `QUESTION_*` navigue vers `/pilot/play` | Reprise du pilotage en cours |
 
 #### Suppression
@@ -235,5 +235,5 @@ La validation locale utilise `.toLowerCase()` pour être cohérente avec la vali
 ---
 
 **Dernière mise à jour** : 2026-12-03
-**Statut** : Partiellement implémentée (le 2026-12-03, `feat(games): list the games with their quiz, status and date`, décision #193) : CA-1 à CA-3 et CA-10 à CA-12, tels que réécrits par `JALON-parties.md` (`GameService.getAll`, `GameList` dans `features/games/game-list.ts`, route `/games` sans garde, lien « Toutes les parties », `StatusBadge` et `Paginator` minimaux dans `shared/ui`, `NewGameOpener` partagé avec le dashboard) ; non vue dans un navigateur. Non implémentés par cette tranche : CA-5 (« Voir »), CA-7 à CA-9 (suppression), `GameService.getById`, `getActive`, `getRecent`, `getCount`, `getResults` ; le formulaire de création (`GameCreate`, CA-13 à CA-28) vient de sessions antérieures, son état n'est pas relevé ici. Repoussés par le jalon : CA-4 et CA-6. État antérieur (vérifié dans `src/app` le 2026-11-24, `aef383d`) : ni `GameService`, `GameListComponent`, `StatusBadgeComponent` ni `PaginatorComponent`, aucune route des parties.
+**Statut** : Partiellement implémentée (le 2026-12-03, `feat(games): list the games with their quiz, status and date`, décision #193 ; puis `feat(games): resume a pending game from the list`, décision #196 : CA-5, « Voir » d'une partie `PENDING` hydrate l'état et ouvre `/pilot/lobby`, non vu dans un navigateur) : CA-1 à CA-3 et CA-10 à CA-12, tels que réécrits par `JALON-parties.md` (`GameService.getAll`, `GameList` dans `features/games/game-list.ts`, route `/games` sans garde, lien « Toutes les parties », `StatusBadge` et `Paginator` minimaux dans `shared/ui`, `NewGameOpener` partagé avec le dashboard) ; non vue dans un navigateur. Non implémentés : CA-7 à CA-9 (suppression), `getActive`, `getRecent`, `getCount`, `getResults` ; le formulaire de création (`GameCreate`, CA-13 à CA-28) vient de sessions antérieures, son état n'est pas relevé ici. Repoussés par le jalon : CA-4 et CA-6. État antérieur (vérifié dans `src/app` le 2026-11-24, `aef383d`) : ni `GameService`, `GameListComponent`, `StatusBadgeComponent` ni `PaginatorComponent`, aucune route des parties.
 **Sprint** : 4

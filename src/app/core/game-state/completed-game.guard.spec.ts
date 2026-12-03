@@ -3,7 +3,7 @@ import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, provideRouter } fr
 import { Subject } from 'rxjs';
 import { completedGameGuard } from './completed-game.guard';
 import { GameStateService, GameStatus } from './game-state.service';
-import { gameAt, gameCompleted } from './game-state.test-helpers';
+import { completedSync, gameAt, gameCompleted } from './game-state.test-helpers';
 
 describe('completedGameGuard', () => {
   let incoming: Subject<string>;
@@ -56,5 +56,41 @@ describe('completedGameGuard', () => {
     const result = await runGuard();
 
     expect(result).toBe(true);
+  });
+
+  describe('waiting for the first game_state_sync (decisions #191, #192 and #195)', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    // Lance le guard et note ce qu'il rend ; `PENDING_OUTCOME` tant qu'il attend.
+    const PENDING_OUTCOME = Symbol('pending');
+    const startGuard = () => {
+      const seen: { outcome: unknown } = { outcome: PENDING_OUTCOME };
+      void Promise.resolve(runGuard()).then(outcome => (seen.outcome = outcome));
+      return seen;
+    };
+    const flush = () => vi.advanceTimersByTimeAsync(0);
+
+    it('waits for the hub, then opens the results of the COMPLETED game that its first sync carries, as after a reload of the results page', async () => {
+      TestBed.inject(GameStateService);
+      const guard = startGuard();
+      await flush();
+      expect(guard.outcome).toBe(PENDING_OUTCOME);
+
+      incoming.next(JSON.stringify(completedSync()));
+      await flush();
+
+      expect(guard.outcome).toBe(true);
+    });
+
+    it('lets the navigation through at once when the game is already COMPLETED, without any sync', async () => {
+      TestBed.inject(GameStateService);
+      incoming.next(JSON.stringify(gameCompleted()));
+
+      const guard = startGuard();
+      await flush();
+
+      expect(guard.outcome).toBe(true);
+    });
   });
 });

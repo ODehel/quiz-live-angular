@@ -28,4 +28,7 @@
             </tbody>
         </table>
     }
+    @if (list.page.totalPages > 1) {
+        <app-paginator [page]="list.page.page" [totalPages]="list.page.totalPages" (pageChange)="onPageChange($event)" />
+    }
 }

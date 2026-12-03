@@ -1,5 +1,7 @@
 # US-ANG-002 — Tableau de bord
 
+> **Jalon « Parties »** : le sort de CA-1 et CA-13 à CA-16 (nécessaires, réécrits ou repoussés) est dans [`JALON-parties.md`](JALON-parties.md). Aucun CA de cette US n'est retiré ni renuméroté ; les réécritures sont des décisions (#182 à #190).
+
 ## 📋 Contexte projet
 
 Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/shared/VISION.md) pour la description complète du projet et de ses quatre applications.
@@ -22,7 +24,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-1 | ⛔ **Bloqué : route `GET /api/v1/games` absente du hub (US-010), à rouvrir quand elle existe.** Au chargement du composant, `GET /api/v1/games?page=1&limit=4` est appelé pour charger les 4 dernières parties | Tri serveur par date décroissante — les 4 premières entrées de la réponse sont affichées. En attendant : aucun appel à `games` (CA-13, décision #68) |
+| CA-1 | **Rouvert par le jalon Parties** (`GET /api/v1/games` est livré, [`JALON-parties.md`](JALON-parties.md) § 3). Au chargement du composant, `GET /api/v1/games?page=1&limit=4` est appelé pour charger les 4 dernières parties | Tri serveur par date décroissante — les 4 premières entrées de la réponse sont affichées. En attendant : aucun appel à `games` (CA-13, décision #68) |
 | CA-2 | ⛔ **Bloqué : route `GET /api/v1/quizzes` absente du hub (US-008), à rouvrir quand elle existe.** `GET /api/v1/quizzes` et `GET /api/v1/questions?limit=1` sont appelés en parallèle pour obtenir les compteurs | Appel simultané via `forkJoin` — aucun appel n'attend l'autre. Le `forkJoin` est suspendu et revient à la réouverture. **Part non bloquée, en attendant (décision #69) :** au chargement, seul `GET /api/v1/questions?limit=1` est appelé, seul son `total` est affiché (métrique « Questions », CA-3) ; aucun appel à `quizzes` |
 | CA-3 | Les 4 métriques affichées sont : buzzers connectés, nombre de quiz, nombre de questions, nombre de parties jouées | Buzzers : depuis `GameStateService.connectedBuzzers()` (signal, temps réel ; liste de chaînes : les usernames, US-ANG-001 CA-30) — questions : depuis le `total` de la réponse de `GET /api/v1/questions?limit=1` (CA-2). ⛔ **Bloqué : route `GET /api/v1/quizzes` absente du hub (US-008), à rouvrir quand elle existe.** Quiz : depuis la réponse REST de `quizzes`. En attendant (décision #67) : la métrique « Quiz » affiche `—`, sans appel (un `0` serait faux, précédent des CA-27 et CA-31). ⛔ **Bloqué : route `GET /api/v1/games` absente du hub (US-010), à rouvrir quand elle existe.** Parties jouées : depuis la réponse REST de `games`. En attendant (décision #67) : la métrique « Parties jouées » affiche `—`, sans appel, pour la même raison |
 | CA-4 | Pendant le chargement, un état de chargement est affiché à la place des métriques et de la liste | Indicateur visuel — pas de skeleton élaboré (KISS). S'applique à l'appel `GET /api/v1/questions?limit=1` : pendant cet appel, l'indicateur remplace la métrique « Questions » (décision #69). Les métriques « Quiz » et « Parties jouées » n'attendent aucun appel : elles affichent `—` dès l'ouverture (CA-3). ⛔ **Bloqué : route `GET /api/v1/games` absente du hub (US-010), à rouvrir quand elle existe.** Part « et de la liste » : l'état de chargement de la liste revient avec l'appel à `games` ; en attendant, la liste est vide sans indicateur (CA-13) |
@@ -49,10 +51,10 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-13 | ⛔ **Bloqué : route `GET /api/v1/games` absente du hub (US-010), à rouvrir quand elle existe.** La liste affiche les 4 dernières parties avec nom de la partie (quiz name), statut, date formatée | Statut rendu par `StatusBadgeComponent` avec couleur appropriée par statut. En attendant (décision #68) : le widget « Dernières parties » reste visible, sa liste est vide sans aucun message (pas de texte du type « aucune partie ») et `games` n'est pas appelé ; cohérent avec la carte vide du CA-31 |
-| CA-14 | ⛔ **Bloqué : route `GET /api/v1/games` absente du hub (US-010), à rouvrir quand elle existe.** Un clic sur "Voir" redirige vers `/games/:id/results` si la partie est `COMPLETED` | Navigation Angular Router |
-| CA-15 | ⛔ **Bloqué : route `GET /api/v1/games` absente du hub (US-010), à rouvrir quand elle existe.** Un clic sur "Voir" redirige vers `/pilot/play` si la partie est `OPEN` ou un état `QUESTION_*` | Navigation Angular Router |
-| CA-16 | ⛔ **Bloqué : route `GET /api/v1/games` absente du hub (US-010), à rouvrir quand elle existe.** Un clic sur "Voir" redirige vers `/pilot/lobby` si la partie est `PENDING` | Navigation Angular Router |
+| CA-13 | **Rouvert par le jalon Parties** (`GET /api/v1/games` est livré, [`JALON-parties.md`](JALON-parties.md) § 3). La liste affiche les 4 dernières parties avec nom de la partie (quiz name), statut, date formatée | Statut rendu par `StatusBadgeComponent` avec couleur appropriée par statut. En attendant (décision #68) : le widget « Dernières parties » reste visible, sa liste est vide sans aucun message (pas de texte du type « aucune partie ») et `games` n'est pas appelé ; cohérent avec la carte vide du CA-31 |
+| CA-14 | **Rouvert par le jalon Parties** (`GET /api/v1/games` est livré, [`JALON-parties.md`](JALON-parties.md) § 3). **Repoussé** : pas de « Voir » pour une partie terminée (#185, US-013). Un clic sur "Voir" redirige vers `/games/:id/results` si la partie est `COMPLETED` | Navigation Angular Router |
+| CA-15 | **Rouvert par le jalon Parties** (`GET /api/v1/games` est livré, [`JALON-parties.md`](JALON-parties.md) § 3). **Repoussé** : pas de reprise de `OPEN` ni `QUESTION_*` (#182, US-019). Un clic sur "Voir" redirige vers `/pilot/play` si la partie est `OPEN` ou un état `QUESTION_*` | Navigation Angular Router |
+| CA-16 | **Rouvert par le jalon Parties** (`GET /api/v1/games` est livré, [`JALON-parties.md`](JALON-parties.md) § 3). Un clic sur "Voir" redirige vers `/pilot/lobby` si la partie est `PENDING` | Navigation Angular Router |
 
 ### Bouton "Nouvelle partie"
 

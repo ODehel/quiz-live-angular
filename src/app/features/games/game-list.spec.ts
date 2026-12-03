@@ -1,11 +1,21 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Component, signal } from '@angular/core';
+import { Router, provideRouter } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { ToastService } from '../../core/toast/toast.service';
+import { WebSocketService } from '../../core/websocket/websocket.service';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { GameListPage, GameService } from './game.service';
 import { GameList } from './game-list';
 
+@Component({ template: '' })
+class BlankPage {}
+
 describe('GameList', () => {
   let getAll: ReturnType<typeof vi.fn>;
+  let piloting: ReturnType<typeof signal<boolean>>;
+  let disconnected: ReturnType<typeof signal<boolean>>;
 
   const pageOf = (games: GameListPage['games'], paging: Partial<Omit<GameListPage, 'games'>> = {}): GameListPage => ({
     games, page: 1, total: games.length, totalPages: 1, ...paging,
@@ -15,11 +25,16 @@ describe('GameList', () => {
     games: Observable<GameListPage> | ((page: number) => Observable<GameListPage>) = of(pageOf([])),
     quizzes: Observable<QuizSummary[]> = of([]),
   ) => {
+    piloting = signal(false);
+    disconnected = signal(false);
     getAll = vi.fn(typeof games === 'function' ? games : () => games);
     TestBed.configureTestingModule({
       providers: [
         { provide: GameService, useValue: { getAll } },
         { provide: QuizService, useValue: { list: () => quizzes } },
+        { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly() } },
+        { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
+        provideRouter([{ path: 'games/new', component: BlankPage }]),
       ],
     });
     return TestBed.createComponent(GameList);
@@ -238,6 +253,70 @@ describe('GameList', () => {
 
       expect(part(fixture, 'games-error')).not.toBeNull();
       expect(element(fixture).querySelector('[data-testid="games-table"]')).toBeNull();
+    });
+  });
+
+  describe('the new game button', () => {
+    const buttonOf = (fixture: ComponentFixture<GameList>) =>
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="new-game-button"]');
+    const click = async (fixture: ComponentFixture<GameList>) => {
+      buttonOf(fixture)?.click();
+      await fixture.whenStable();
+    };
+    const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type }) => ({ message, type }));
+
+    it('is in the header, next to the title, and reads "Nouvelle partie"', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const header = element(fixture).querySelector('.page-header');
+      expect(header?.querySelector('[data-testid="games-title"]')).not.toBeNull();
+      expect(header?.querySelector('[data-testid="new-game-button"]')?.textContent?.trim()).toBe('Nouvelle partie');
+    });
+
+    it('is there while the list is loading and when it failed to load', async () => {
+      const loading = render(new Subject<GameListPage>(), new Subject<QuizSummary[]>());
+      await loading.whenStable();
+      expect(buttonOf(loading)).not.toBeNull();
+
+      TestBed.resetTestingModule();
+      const failed = render(throwError(() => new Error('hub down')));
+      await failed.whenStable();
+      expect(buttonOf(failed)).not.toBeNull();
+    });
+
+    it('leads to /games/new when no game is being piloted, without a toast', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture);
+
+      expect(TestBed.inject(Router).url).toBe('/games/new');
+      expect(toasts()).toEqual([]);
+    });
+
+    it('warns with "Une partie est déjà en cours" and does not navigate when a game is being piloted', async () => {
+      const fixture = render();
+      piloting.set(true);
+      await fixture.whenStable();
+
+      await click(fixture);
+
+      expect(toasts()).toEqual([{ message: 'Une partie est déjà en cours', type: 'warning' }]);
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it('ignores the state of a game while disconnected, which is stale: it leads to /games/new', async () => {
+      const fixture = render();
+      piloting.set(true);
+      disconnected.set(true);
+      await fixture.whenStable();
+
+      await click(fixture);
+
+      expect(TestBed.inject(Router).url).toBe('/games/new');
+      expect(toasts()).toEqual([]);
     });
   });
 });

@@ -229,6 +229,7 @@ export class GameStateService {
             participants: sync.participants,
             startedAt: sync.started_at ?? null,
             timeLimit: sync.time_limit ?? null,
+            ...(sync.status === 'COMPLETED' && { finalRanking: sync['ranking'] as RankingEntry[], nextQuestionRequested: false }),
         }));
         this.replaceBuzzers(sync.connected_buzzers);
     }

@@ -48,7 +48,7 @@ describe('routes', () => {
         { provide: ThemeService, useValue: { list: () => of({ themes: [], total: 0 }) } },
         { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }) } },
         { provide: QuizService, useValue: { list: () => of([]), getById: () => of({ question_ids: [] }) } },
-        { provide: GameService, useValue: { create: () => new Promise(() => {}) } },
+        { provide: GameService, useValue: { create: () => new Promise(() => {}), getAll: () => of({ games: [], page: 1, total: 0, totalPages: 0 }) } },
         { provide: HealthService, useValue: { hubVersion: signal<string | null>('1.0.0').asReadonly(), refresh: refreshHubVersion } }
       ],
     });
@@ -116,6 +116,35 @@ describe('routes', () => {
     await RouterTestingHarness.create('/games/new');
 
     expect(TestBed.inject(Router).url).toBe('/error');
+  });
+
+  describe('the list of the games', () => {
+    const titleOf = (harness: RouterTestingHarness) =>
+      (harness.fixture.nativeElement as HTMLElement).querySelector('[data-testid="games-title"]');
+
+    it('renders the games page on /games when the session is ready', async () => {
+      const harness = await RouterTestingHarness.create('/games');
+
+      expect(titleOf(harness)).not.toBeNull();
+    });
+
+    it('redirects /games to the error page when the session is not ready', async () => {
+      sessionReady = false;
+
+      await RouterTestingHarness.create('/games');
+
+      expect(TestBed.inject(Router).url).toBe('/error');
+    });
+
+    it.each(['PENDING', 'OPEN', 'QUESTION_OPEN'])('stays open while a game is %s, without any guard', async status => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify(fullSync({ status })));
+
+      const harness = await RouterTestingHarness.create('/games');
+
+      expect(TestBed.inject(Router).url).toBe('/games');
+      expect(titleOf(harness)).not.toBeNull();
+    });
   });
 
   describe('the lobby', () => {

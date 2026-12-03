@@ -1,5 +1,5 @@
 <nav aria-label="Pagination">
-    <button type="button" data-testid="paginator-previous">Précédent</button>
+    <button type="button" data-testid="paginator-previous" [disabled]="page() <= 1">Précédent</button>
     <span data-testid="paginator-position">Page {{page()}} sur {{totalPages()}}</span>
-    <button type="button" data-testid="paginator-next">Suivant</button>
+    <button type="button" data-testid="paginator-next" [disabled]="page() >= totalPages()">Suivant</button>
 </nav>

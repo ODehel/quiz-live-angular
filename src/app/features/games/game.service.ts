@@ -11,6 +11,13 @@ interface CreatedGameResponse {
 
 const GAMES_PER_PAGE = 20;
 
+interface Game {
+    id: string;
+    quizId: string;
+    status: GameStatus;
+    participants: { order: number; name: string }[];
+}
+
 interface GameSummary {
     id: string;
     quizId: string;
@@ -26,8 +33,16 @@ export interface GameListPage {
     totalPages: number;
 }
 
+interface GameResponse {
+    id: string;
+    quiz_id: string;
+    status: GameStatus;
+    created_at: string;
+    participants: { order: number; name: string }[];
+}
+
 interface GameListResponse {
-    data: { id: string; quiz_id: string; status: GameStatus; created_at: string; participants: unknown[] }[];
+    data: GameResponse[];
     page: number;
     total: number;
     total_pages: number;
@@ -54,8 +69,12 @@ export class GameService {
             })));
     }
 
-    getById(id: string): Promise<unknown> {
-        return firstValueFrom(this.http.get(`/api/v1/games/${id}`));
+    getById(id: string): Promise<Game> {
+        return firstValueFrom(
+            this.http
+                .get<GameResponse>(`/api/v1/games/${id}`)
+                .pipe(map(({ id, quiz_id, status, participants }) => ({ id, quizId: quiz_id, status, participants }))),
+        );
     }
 
     create(quizId: string, participants: string[]): Promise<CreatedGame> {

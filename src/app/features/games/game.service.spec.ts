@@ -148,6 +148,15 @@ describe('GameService', () => {
     });
   });
 
+  describe('getById', () => {
+    it('GETs the game, whose id is in the address', () => {
+      void service.getById('game-1');
+
+      const req = httpMock.expectOne('/api/v1/games/game-1');
+      expect(req.request.method).toBe('GET');
+    });
+  });
+
   describe('delete', () => {
     it('sends a DELETE to the game, whose id is in the address, and resolves when the hub answers 204', async () => {
       const deleted = service.delete('game-1');

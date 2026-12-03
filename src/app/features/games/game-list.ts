@@ -4,11 +4,14 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
 import { QuizService } from '../quizzes/quiz.service';
 import { GameListPage, GameService } from './game.service';
 import { NewGameOpener } from './new-game-opener';
+
+const TOAST_DURATION = 4000;
 
 interface LoadedGames {
     page: GameListPage;
@@ -27,6 +30,7 @@ export class GameList {
     private readonly games = inject(GameService);
     private readonly gameState = inject(GameStateService);
     private readonly router = inject(Router);
+    private readonly toast = inject(ToastService);
     private readonly requestedPage = signal(1);
     protected readonly loaded = signal<LoadedGames | null>(null);
     // Un échec de l'un des deux appels masque toute la liste (décision #188).
@@ -65,7 +69,12 @@ export class GameList {
 
     // « Voir » une partie en attente (US-ANG-006 CA-5) : sans état hydraté, `activeGameGuard` renverrait au dashboard.
     protected async onViewClick(id: string): Promise<void> {
-        this.gameState.initFromGame(await this.games.getById(id));
+        try {
+            this.gameState.initFromGame(await this.games.getById(id));
+        } catch {
+            this.toast.add({ message: 'La partie n\'a pas pu être ouverte', type: 'error', duration: TOAST_DURATION });
+            return;
+        }
         void this.router.navigate(['/pilot/lobby']);
     }
 

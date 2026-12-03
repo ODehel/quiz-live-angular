@@ -8,8 +8,8 @@ import { QuestionService } from "../questions/question.service";
 
 const SUBTITLE_NAMES = 3;
 
-// Libellé français du statut dans la bannière (CA-6, décision #95). Copie locale du tableau de mapping de
-// `StatusBadgeComponent` (US-ANG-002), qui n'existe pas encore : dette dans `DEBTS.md` (tâche 0.15 du plan).
+// Libellé français du statut dans la bannière (CA-6, décision #95). Copie locale des libellés de `StatusBadge`
+// (`shared/ui/status-badge`), gardée jusqu'à la tranche 7 du jalon Parties : dette dans `DEBTS.md`.
 // Seuls les statuts de pilotage ont un libellé : `COMPLETED`, `IN_ERROR` et `null` n'affichent pas la bannière.
 function bannerStatusLabel(status: GameStatus | null): string {
     switch (status) {

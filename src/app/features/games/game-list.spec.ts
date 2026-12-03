@@ -62,6 +62,24 @@ describe('GameList', () => {
       expect(games.observed).toBe(true);
       expect(quizzes.observed).toBe(true);
     });
+
+    it('shows no list until both the games and the quizzes have arrived', async () => {
+      const games = new Subject<GameListPage>();
+      const quizzes$ = new Subject<QuizSummary[]>();
+      const fixture = render(games, quizzes$);
+      await fixture.whenStable();
+      expect(element(fixture).querySelector('[data-testid="games-table"]')).toBeNull();
+
+      games.next(pageOf([game()]));
+      games.complete();
+      await fixture.whenStable();
+      expect(element(fixture).querySelector('[data-testid="games-table"]')).toBeNull();
+
+      quizzes$.next(quizzes);
+      quizzes$.complete();
+      await fixture.whenStable();
+      expect(rows(fixture).length).toBe(1);
+    });
   });
 
   describe('a row', () => {

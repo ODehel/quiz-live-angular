@@ -69,12 +69,13 @@ export class GameList {
 
     // « Voir » une partie en attente (US-ANG-006 CA-5) : sans état hydraté, `activeGameGuard` renverrait au dashboard.
     protected async onViewClick(id: string): Promise<void> {
-        try {
-            this.gameState.initFromGame(await this.games.getById(id));
-        } catch {
+        // Une lecture en échec, ou une partie qui n'est plus en attente depuis la liste : même message, rien n'est hydraté (`initFromGame` fige `PENDING`).
+        const game = await this.games.getById(id).catch(() => null);
+        if (game?.status !== 'PENDING') {
             this.toast.add({ message: 'La partie n\'a pas pu être ouverte', type: 'error', duration: TOAST_DURATION });
             return;
         }
+        this.gameState.initFromGame(game);
         void this.router.navigate(['/pilot/lobby']);
     }
 

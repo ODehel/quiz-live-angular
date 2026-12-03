@@ -380,5 +380,28 @@ describe('GameList', () => {
 
         expect(viewButtons(fixture)).toEqual([null]);
       });
+
+    describe('a click', () => {
+      const pending = { id: 'game-1', quizId: 'quiz-1', status: 'PENDING' as const, participants: [{ order: 1, name: 'Alice' }, { order: 2, name: 'Bob' }] };
+      const clickView = async (fixture: ComponentFixture<GameList>) => {
+        element(fixture).querySelector<HTMLButtonElement>('[data-testid="game-view"]')?.click();
+        await fixture.whenStable();
+      };
+
+      it('reads the game, hydrates the state with it, then opens the lobby (006 CA-5)', async () => {
+        const calls: string[] = [];
+        const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])), of(quizzes));
+        getById.mockImplementation(async () => { calls.push('read'); return pending; });
+        initFromGame.mockImplementation(() => { calls.push(`hydrate:${TestBed.inject(Router).url}`); });
+        await fixture.whenStable();
+
+        await clickView(fixture);
+
+        expect(getById).toHaveBeenCalledExactlyOnceWith('game-1');
+        expect(initFromGame).toHaveBeenCalledExactlyOnceWith(pending);
+        expect(calls).toEqual(['read', 'hydrate:/']);
+        expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
+      });
+    });
   });
 });

@@ -155,6 +155,26 @@ describe('GameService', () => {
       const req = httpMock.expectOne('/api/v1/games/game-1');
       expect(req.request.method).toBe('GET');
     });
+
+    it('resolves with the id, the quiz, the status and the participants of the game that the hub gave', async () => {
+      const game = service.getById('game-1');
+
+      httpMock.expectOne('/api/v1/games/game-1').flush({
+        id: 'game-1',
+        quiz_id: 'quiz-1',
+        status: 'PENDING',
+        created_at: '2026-11-30T10:00:00.000Z',
+        last_updated_at: null,
+        participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }],
+      });
+
+      await expect(game).resolves.toEqual({
+        id: 'game-1',
+        quizId: 'quiz-1',
+        status: 'PENDING',
+        participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }],
+      });
+    });
   });
 
   describe('delete', () => {

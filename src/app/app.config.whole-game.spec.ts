@@ -249,6 +249,12 @@ describe('a whole game on the wired application', () => {
 
   const createTheGame = async () => {
     await open('/games/new');
+    // La barre du haut demande sa version au hub en s'ouvrant (CA-25), avec le Bearer de la session, que le hub ignore sur cette route.
+    const health = httpMock.expectOne('/api/v1/health');
+    expect(health.request.headers.get('Authorization')).toMatch(/^Bearer /);
+    health.flush({ status: 'ok', uptime_seconds: 1, version: '1.0.0', timestamp: '2026-12-03T10:00:00.000Z' });
+    await settle();
+    expect(text('hub-version')).toBe('· v1.0.0');
     await hubAnswers('/api/v1/quizzes?limit=100', {
       data: [{ id: QUIZ_ID, name: 'Quiz en famille', question_summary: { total: 10 } }],
       page: 1, limit: 100, total: 1, total_pages: 1,

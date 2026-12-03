@@ -8,6 +8,7 @@ import { AppWindow, House, LucideAngularModule, MapPinOff, OctagonAlert, Plus, R
 import { ThemeService } from './features/themes/theme.service';
 import { QuestionService } from './features/questions/question.service';
 import { QuizService } from './features/quizzes/quiz.service';
+import { HealthService } from './core/health/health.service';
 import { GameService } from './features/games/game.service';
 import { GameStateService } from './core/game-state/game-state.service';
 import { WebSocketService } from './core/websocket/websocket.service';
@@ -20,8 +21,10 @@ describe('routes', () => {
   let sessionReady: boolean;
   let hubMessages: Subject<string>;
   let disconnected: ReturnType<typeof signal<boolean>>;
+  let refreshHubVersion: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
+    refreshHubVersion = vi.fn();
     sessionReady = true;
     hubMessages = new Subject<string>();
     disconnected = signal(false);
@@ -45,7 +48,8 @@ describe('routes', () => {
         { provide: ThemeService, useValue: { list: () => of({ themes: [], total: 0 }) } },
         { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }) } },
         { provide: QuizService, useValue: { list: () => of([]), getById: () => of({ question_ids: [] }) } },
-        { provide: GameService, useValue: { create: () => new Promise(() => {}) } }
+        { provide: GameService, useValue: { create: () => new Promise(() => {}) } },
+        { provide: HealthService, useValue: { hubVersion: signal<string | null>('1.0.0').asReadonly(), refresh: refreshHubVersion } }
       ],
     });
   });
@@ -407,6 +411,68 @@ describe('routes', () => {
 
       expect((harness.fixture.nativeElement as HTMLElement).querySelector('app-playground')).not.toBeNull();
       expect(topBarIn(harness)).toBeNull();
+    });
+  });
+
+  describe('the hub version in the top bar', () => {
+    const versionIn = (harness: RouterTestingHarness) =>
+      (harness.fixture.nativeElement as HTMLElement).querySelector('[data-testid="hub-version"]');
+    const gameIsAt = (status: string) => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify(fullSync({ status })));
+    };
+
+    it.each(['/dashboard', '/content/themes', '/content/questions', '/games/new'])('is shown on %s', async url => {
+      const harness = await RouterTestingHarness.create(url);
+
+      expect(versionIn(harness)?.textContent?.trim()).toBe('· v1.0.0');
+    });
+
+    it.each([['/pilot/lobby', 'PENDING'], ['/pilot/play', 'OPEN']])('is shown on %s', async (url, status) => {
+      gameIsAt(status);
+
+      const harness = await RouterTestingHarness.create(url);
+
+      expect(versionIn(harness)?.textContent?.trim()).toBe('· v1.0.0');
+    });
+
+    it('is shown on /pilot/results', async () => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify(gameCompleted()));
+
+      const harness = await RouterTestingHarness.create('/pilot/results');
+
+      expect(versionIn(harness)?.textContent?.trim()).toBe('· v1.0.0');
+    });
+
+    it('is never shown on /error', async () => {
+      TestBed.inject(ErrorService).notFound();
+
+      const harness = await RouterTestingHarness.create('/error');
+
+      expect(versionIn(harness)).toBeNull();
+    });
+
+    it('is asked of the hub once for a visit that crosses several protected pages', async () => {
+      const harness = await RouterTestingHarness.create('/dashboard');
+
+      await harness.navigateByUrl('/content/themes');
+      await harness.navigateByUrl('/content/questions');
+
+      expect(refreshHubVersion).toHaveBeenCalledTimes(1);
+    });
+
+    it('is asked of the hub again once the shell is recreated by a return home from /error', async () => {
+      const harness = await RouterTestingHarness.create('/dashboard');
+      TestBed.inject(ErrorService).notFound();
+      await harness.navigateByUrl('/error');
+      expect(refreshHubVersion).toHaveBeenCalledTimes(1);
+
+      (harness.fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="home-button"]')?.click();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+      expect(refreshHubVersion).toHaveBeenCalledTimes(2);
     });
   });
 

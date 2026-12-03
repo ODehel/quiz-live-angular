@@ -118,6 +118,17 @@ describe('completedGameGuard', () => {
       expect(guard.outcome).toEqual(TestBed.inject(Router).parseUrl('/dashboard'));
     });
 
+    it('keeps waiting for 10 seconds, then redirects to the dashboard with the state in memory when the hub has said nothing (decision #192)', async () => {
+      TestBed.inject(GameStateService);
+      const guard = startGuard();
+
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(guard.outcome).toBe(PENDING_OUTCOME);
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect(guard.outcome).toEqual(TestBed.inject(Router).parseUrl('/dashboard'));
+    });
+
     it('lets the navigation through at once when the game is already COMPLETED, without any sync', async () => {
       TestBed.inject(GameStateService);
       incoming.next(JSON.stringify(gameCompleted()));

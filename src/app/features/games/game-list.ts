@@ -14,7 +14,7 @@ import { GameListPage, GameService } from './game.service';
     imports: [DatePipe, StatusBadge]
 })
 export class GameList {
-    private readonly loaded = signal<{ page: GameListPage; quizNames: Map<string, string> } | null>(null);
+    protected readonly loaded = signal<{ page: GameListPage; quizNames: Map<string, string> } | null>(null);
 
     protected readonly rows = computed(() => {
         const loaded = this.loaded();

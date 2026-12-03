@@ -11,7 +11,7 @@ interface CreatedGameResponse {
 
 const GAMES_PER_PAGE = 20;
 
-export interface GameSummary {
+interface GameSummary {
     id: string;
     quizId: string;
     status: GameStatus;

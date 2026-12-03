@@ -1,0 +1,357 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Component, signal } from '@angular/core';
+import { Router, provideRouter } from '@angular/router';
+import { Observable, of, Subject, throwError } from 'rxjs';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { ToastService } from '../../core/toast/toast.service';
+import { WebSocketService } from '../../core/websocket/websocket.service';
+import { QuizService, QuizSummary } from '../quizzes/quiz.service';
+import { GameListPage, GameService } from './game.service';
+import { GameList } from './game-list';
+
+@Component({ template: '' })
+class BlankPage {}
+
+describe('GameList', () => {
+  let getAll: ReturnType<typeof vi.fn>;
+  let piloting: ReturnType<typeof signal<boolean>>;
+  let disconnected: ReturnType<typeof signal<boolean>>;
+
+  const pageOf = (games: GameListPage['games'], paging: Partial<Omit<GameListPage, 'games'>> = {}): GameListPage => ({
+    games, page: 1, total: games.length, totalPages: 1, ...paging,
+  });
+
+  const render = (
+    games: Observable<GameListPage> | ((page: number) => Observable<GameListPage>) = of(pageOf([])),
+    quizzes: Observable<QuizSummary[]> = of([]),
+  ) => {
+    piloting = signal(false);
+    disconnected = signal(false);
+    getAll = vi.fn(typeof games === 'function' ? games : () => games);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: GameService, useValue: { getAll } },
+        { provide: QuizService, useValue: { list: () => quizzes } },
+        { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly() } },
+        { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
+        provideRouter([{ path: 'games/new', component: BlankPage }]),
+      ],
+    });
+    return TestBed.createComponent(GameList);
+  };
+
+  const game = (overrides: Partial<GameListPage['games'][number]> = {}) => ({
+    id: 'game-1', quizId: 'quiz-1', status: 'COMPLETED' as const, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3,
+    ...overrides,
+  });
+  const quizzes: QuizSummary[] = [{ id: 'quiz-1', name: 'Cinéma des années 80' }, { id: 'quiz-2', name: 'Capitales' }];
+  // L'heure est celle du navigateur : on attend les composantes locales de la date, pas un fuseau figé.
+  const localDate = (iso: string) => {
+    const date = new Date(iso);
+    const two = (value: number) => String(value).padStart(2, '0');
+    return `${two(date.getDate())}/${two(date.getMonth() + 1)}/${date.getFullYear()} ${two(date.getHours())}:${two(date.getMinutes())}`;
+  };
+
+  const element = (fixture: ComponentFixture<GameList>) => fixture.nativeElement as HTMLElement;
+  const rows = (fixture: ComponentFixture<GameList>) =>
+    Array.from(element(fixture).querySelectorAll('[data-testid="game-row"]'));
+  const textIn = (row: Element, testId: string) => row.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+
+  it('is titled "Parties"', async () => {
+    const fixture = render();
+
+    await fixture.whenStable();
+
+    expect(element(fixture).querySelector('[data-testid="games-title"]')?.textContent?.trim()).toBe('Parties');
+  });
+
+  describe('loading', () => {
+    it('asks the hub for the first page of the games and for the quizzes, both at once', async () => {
+      const games = new Subject<GameListPage>();
+      const quizzes = new Subject<QuizSummary[]>();
+
+      const fixture = render(games, quizzes);
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenCalledWith(1);
+      expect(games.observed).toBe(true);
+      expect(quizzes.observed).toBe(true);
+    });
+
+    it('shows no list until both the games and the quizzes have arrived', async () => {
+      const games = new Subject<GameListPage>();
+      const quizzes$ = new Subject<QuizSummary[]>();
+      const fixture = render(games, quizzes$);
+      await fixture.whenStable();
+      expect(element(fixture).querySelector('[data-testid="games-table"]')).toBeNull();
+
+      games.next(pageOf([game()]));
+      games.complete();
+      await fixture.whenStable();
+      expect(element(fixture).querySelector('[data-testid="games-table"]')).toBeNull();
+
+      quizzes$.next(quizzes);
+      quizzes$.complete();
+      await fixture.whenStable();
+      expect(rows(fixture).length).toBe(1);
+    });
+  });
+
+  describe('a row', () => {
+    it('writes the hour on 24 hours: 15:30 reads 15:30, not 03:30', async () => {
+      // Construite à l'heure locale : l'heure affichée ne dépend pas du fuseau de la machine.
+      const afternoon = new Date(2026, 11, 2, 15, 30).toISOString();
+      const fixture = render(of(pageOf([game({ createdAt: afternoon })])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(textIn(rows(fixture)[0], 'game-created')).toBe('02/12/2026 15:30');
+    });
+
+    it('shows the name of the quiz, the status of the game, its creation date and its number of participants', async () => {
+      const fixture = render(of(pageOf([game()])), of(quizzes));
+
+      await fixture.whenStable();
+
+      const [row] = rows(fixture);
+      expect(textIn(row, 'game-quiz')).toBe('Cinéma des années 80');
+      expect(textIn(row, 'game-status')).toBe('Terminée');
+      expect(textIn(row, 'game-created')).toBe(localDate('2026-12-02T09:05:00.000Z'));
+      expect(textIn(row, 'game-participants')).toBe('3');
+    });
+
+    it('shows the id of the quiz when its name is not in the quizzes that the hub listed', async () => {
+      const fixture = render(of(pageOf([game({ quizId: 'quiz-gone' })])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(textIn(rows(fixture)[0], 'game-quiz')).toBe('quiz-gone');
+    });
+  });
+
+  describe('the table', () => {
+    it('is headed Quiz, Statut, Créée le and Participants', async () => {
+      const fixture = render(of(pageOf([game()])), of(quizzes));
+
+      await fixture.whenStable();
+
+      const headers = Array.from(element(fixture).querySelectorAll('th')).map(header => header.textContent?.trim());
+      expect(headers).toEqual(['Quiz', 'Statut', 'Créée le', 'Participants']);
+    });
+
+    it('keeps the rows read-only, whatever the status: no button, no link', async () => {
+      const statuses = ['PENDING', 'OPEN', 'QUESTION_OPEN', 'COMPLETED', 'IN_ERROR'] as const;
+      const fixture = render(of(pageOf(statuses.map((status, index) => game({ id: `game-${index}`, status })))), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(rows(fixture).length).toBe(statuses.length);
+      expect(element(fixture).querySelectorAll('tbody button, tbody a')).toHaveLength(0);
+    });
+
+    it('lists the games in the order of the hub', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-b', quizId: 'quiz-2' }), game({ id: 'game-a' })])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(rows(fixture).map(row => textIn(row, 'game-quiz'))).toEqual(['Capitales', 'Cinéma des années 80']);
+    });
+  });
+
+  describe('without any game', () => {
+    it('says "Aucune partie" instead of the list', async () => {
+      const fixture = render(of(pageOf([], { total: 0, totalPages: 0 })), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="games-empty"]')?.textContent?.trim()).toBe('Aucune partie');
+      expect(element(fixture).querySelector('[data-testid="games-table"]')).toBeNull();
+    });
+
+    it('says nothing on a page past the last one, which the hub answers with an empty list while games exist', async () => {
+      const fixture = render(of(pageOf([], { page: 5, total: 22, totalPages: 2 })), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="games-empty"]')).toBeNull();
+      expect(rows(fixture)).toEqual([]);
+    });
+  });
+
+  describe('when the hub fails', () => {
+    const failure = () => throwError(() => new Error('hub down'));
+
+    it.each([
+      ['the games', () => render(failure(), of(quizzes))],
+      ['the quizzes', () => render(of(pageOf([game()])), failure())],
+      ['both', () => render(failure(), failure())],
+    ])('replaces the whole list with a sober message when %s cannot be loaded', async (_, renderFailing) => {
+      const fixture = renderFailing();
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="games-error"]')?.textContent?.trim())
+        .toBe('Impossible de charger les parties. Rechargez la page pour réessayer.');
+      expect(element(fixture).querySelector('[data-testid="games-table"]')).toBeNull();
+      expect(element(fixture).querySelector('[data-testid="games-empty"]')).toBeNull();
+      // Aucun « Réessayer » : le seul bouton de la page reste celui de l'en-tête.
+      expect(Array.from(element(fixture).querySelectorAll('button')).map(button => button.textContent?.trim()))
+        .toEqual(['Nouvelle partie']);
+    });
+
+    it('shows no message when everything loads', async () => {
+      const fixture = render(of(pageOf([game()])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="games-error"]')).toBeNull();
+    });
+  });
+
+  describe('paging', () => {
+    const pages = (page: number) => of(page === 1
+      ? pageOf([game({ id: 'game-1' })], { page: 1, total: 22, totalPages: 2 })
+      : pageOf([game({ id: 'game-21', quizId: 'quiz-2' })], { page, total: 22, totalPages: 2 }));
+    const part = (fixture: ComponentFixture<GameList>, testId: string) =>
+      element(fixture).querySelector(`[data-testid="${testId}"]`) as HTMLElement;
+
+    it('shows the paginator, on the page and the number of pages of the hub', async () => {
+      const fixture = render(pages, of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
+    });
+
+    it('leaves the paginator out when everything fits on one page', async () => {
+      const fixture = render(of(pageOf([game()])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('app-paginator')).toBeNull();
+    });
+
+    it('loads and shows the next page on "Suivant"', async () => {
+      const fixture = render(pages, of(quizzes));
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenLastCalledWith(2);
+      expect(rows(fixture).map(row => textIn(row, 'game-quiz'))).toEqual(['Capitales']);
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 2 sur 2');
+    });
+
+    it('loads the previous page again on "Précédent"', async () => {
+      const fixture = render(pages, of(quizzes));
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-previous').click();
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenLastCalledWith(1);
+      expect(rows(fixture).map(row => textIn(row, 'game-quiz'))).toEqual(['Cinéma des années 80']);
+    });
+
+    it('drops a page that was asked for, then replaced by another one, when it answers late', async () => {
+      const third = new Subject<GameListPage>();
+      const threePages = (page: number) => (page === 3
+        ? third
+        : of(pageOf([game({ id: `game-${page}`, quizId: page === 1 ? 'quiz-1' : 'quiz-2' })], { page, total: 50, totalPages: 3 })));
+      const fixture = render(threePages, of(quizzes));
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+      expect(getAll).toHaveBeenLastCalledWith(3);
+
+      part(fixture, 'paginator-previous').click();
+      await fixture.whenStable();
+      third.next(pageOf([game({ id: 'game-3', quizId: 'quiz-2' })], { page: 3, total: 50, totalPages: 3 }));
+      third.complete();
+      await fixture.whenStable();
+
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 3');
+      expect(rows(fixture).map(row => textIn(row, 'game-quiz'))).toEqual(['Cinéma des années 80']);
+    });
+
+    it('replaces the list with the message when the page asked for cannot be loaded', async () => {
+      const fixture = render(page => (page === 1 ? pages(1) : throwError(() => new Error('hub down'))), of(quizzes));
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(part(fixture, 'games-error')).not.toBeNull();
+      expect(element(fixture).querySelector('[data-testid="games-table"]')).toBeNull();
+    });
+  });
+
+  describe('the new game button', () => {
+    const buttonOf = (fixture: ComponentFixture<GameList>) =>
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="new-game-button"]');
+    const click = async (fixture: ComponentFixture<GameList>) => {
+      buttonOf(fixture)?.click();
+      await fixture.whenStable();
+    };
+    const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type }) => ({ message, type }));
+
+    it('is in the header, next to the title, and reads "Nouvelle partie"', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const header = element(fixture).querySelector('.page-header');
+      expect(header?.querySelector('[data-testid="games-title"]')).not.toBeNull();
+      expect(header?.querySelector('[data-testid="new-game-button"]')?.textContent?.trim()).toBe('Nouvelle partie');
+    });
+
+    it('is there while the list is loading and when it failed to load', async () => {
+      const loading = render(new Subject<GameListPage>(), new Subject<QuizSummary[]>());
+      await loading.whenStable();
+      expect(buttonOf(loading)).not.toBeNull();
+
+      TestBed.resetTestingModule();
+      const failed = render(throwError(() => new Error('hub down')));
+      await failed.whenStable();
+      expect(buttonOf(failed)).not.toBeNull();
+    });
+
+    it('leads to /games/new when no game is being piloted, without a toast', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture);
+
+      expect(TestBed.inject(Router).url).toBe('/games/new');
+      expect(toasts()).toEqual([]);
+    });
+
+    it('warns with "Une partie est déjà en cours" and does not navigate when a game is being piloted', async () => {
+      const fixture = render();
+      piloting.set(true);
+      await fixture.whenStable();
+
+      await click(fixture);
+
+      expect(toasts()).toEqual([{ message: 'Une partie est déjà en cours', type: 'warning' }]);
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it('ignores the state of a game while disconnected, which is stale: it leads to /games/new', async () => {
+      const fixture = render();
+      piloting.set(true);
+      disconnected.set(true);
+      await fixture.whenStable();
+
+      await click(fixture);
+
+      expect(TestBed.inject(Router).url).toBe('/games/new');
+      expect(toasts()).toEqual([]);
+    });
+  });
+});

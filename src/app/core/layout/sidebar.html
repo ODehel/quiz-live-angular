@@ -5,4 +5,5 @@
             <a [attr.data-testid]="link.testId" [routerLink]="contentLocked() ? null : link.url" [class.active]="link.active()" [attr.aria-current]="link.active() ? 'page' : null" [class.locked]="contentLocked()" [attr.aria-disabled]="contentLocked() ? 'true' : null">{{link.label}}</a>
         </span>
     }
+    <a data-testid="nav-games" routerLink="/games" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Toutes les parties</a>
 </nav>

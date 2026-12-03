@@ -234,6 +234,6 @@ La validation locale utilise `.toLowerCase()` pour être cohérente avec la vali
 
 ---
 
-**Dernière mise à jour** : 2026-11-24
-**Statut** : Spécifiée, non implémentée (vérifié dans `src/app` le 2026-11-24, `aef383d`) : ni `GameService`, `GameListComponent`, `GameCreateComponent`, `StatusBadgeComponent` ni `PaginatorComponent`, aucune route des parties. `GameStateService` (`src/app/core/game-state/game-state.service.ts`) existe mais n'a ni `isPiloting()` ni `initFromGame()`, que la spec cite. Existe aussi `ConfirmDialogComponent` (`src/app/core/confirmation/`), que seul `features/playground` appelle.
+**Dernière mise à jour** : 2026-12-03
+**Statut** : Partiellement implémentée (le 2026-12-03, `feat(games): list the games with their quiz, status and date`, décision #193) : CA-1 à CA-3 et CA-10 à CA-12, tels que réécrits par `JALON-parties.md` (`GameService.getAll`, `GameList` dans `features/games/game-list.ts`, route `/games` sans garde, lien « Toutes les parties », `StatusBadge` et `Paginator` minimaux dans `shared/ui`, `NewGameOpener` partagé avec le dashboard) ; non vue dans un navigateur. Non implémentés par cette tranche : CA-5 (« Voir »), CA-7 à CA-9 (suppression), `GameService.getById`, `getActive`, `getRecent`, `getCount`, `getResults` ; le formulaire de création (`GameCreate`, CA-13 à CA-28) vient de sessions antérieures, son état n'est pas relevé ici. Repoussés par le jalon : CA-4 et CA-6. État antérieur (vérifié dans `src/app` le 2026-11-24, `aef383d`) : ni `GameService`, `GameListComponent`, `StatusBadgeComponent` ni `PaginatorComponent`, aucune route des parties.
 **Sprint** : 4

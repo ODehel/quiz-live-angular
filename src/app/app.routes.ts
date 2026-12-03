@@ -6,6 +6,7 @@ import { Playground } from './features/playground/playground';
 import { ThemeList } from './features/themes/theme-list';
 import { QuestionList } from './features/questions/question-list';
 import { GameCreate } from './features/games/game-create';
+import { GameList } from './features/games/game-list';
 import { Lobby } from './features/lobby/lobby';
 import { Play } from './features/pilot/play';
 import { GameResults } from './features/games/game-results';
@@ -24,6 +25,8 @@ export const routes: Routes = [
         canActivate: [authGuard],
         children: [
             { path: 'dashboard', component: Dashboard },
+            // Liste des parties (US-ANG-006 CA-1 à CA-3) : ouverte pendant une partie, sans garde (décision #186).
+            { path: 'games', component: GameList },
             // Création d'une partie (US-ANG-006 CA-13 à CA-28) : sans `noActiveGameGuard`, le hub refuse une seconde partie active (`409`, CA-26 ; CA-14 repoussé, décision #148).
             { path: 'games/new', component: GameCreate },
             // Lobby (US-ANG-007) puis pilotage (US-ANG-008) : tous deux ne s'ouvrent que pour une partie en cours (CA-1).

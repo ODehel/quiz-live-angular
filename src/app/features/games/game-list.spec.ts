@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
-import { GameStateService } from '../../core/game-state/game-state.service';
+import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
@@ -14,6 +14,8 @@ class BlankPage {}
 
 describe('GameList', () => {
   let getAll: ReturnType<typeof vi.fn>;
+  let getById: ReturnType<typeof vi.fn>;
+  let initFromGame: ReturnType<typeof vi.fn>;
   let piloting: ReturnType<typeof signal<boolean>>;
   let disconnected: ReturnType<typeof signal<boolean>>;
 
@@ -28,13 +30,15 @@ describe('GameList', () => {
     piloting = signal(false);
     disconnected = signal(false);
     getAll = vi.fn(typeof games === 'function' ? games : () => games);
+    getById = vi.fn();
+    initFromGame = vi.fn();
     TestBed.configureTestingModule({
       providers: [
-        { provide: GameService, useValue: { getAll } },
+        { provide: GameService, useValue: { getAll, getById } },
         { provide: QuizService, useValue: { list: () => quizzes } },
-        { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly() } },
+        { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly(), initFromGame } },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
-        provideRouter([{ path: 'games/new', component: BlankPage }]),
+        provideRouter([{ path: 'games/new', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }]),
       ],
     });
     return TestBed.createComponent(GameList);
@@ -353,5 +357,28 @@ describe('GameList', () => {
       expect(TestBed.inject(Router).url).toBe('/games/new');
       expect(toasts()).toEqual([]);
     });
+  });
+
+  describe('the view button', () => {
+    const viewButtons = (fixture: ComponentFixture<GameList>) =>
+      rows(fixture).map(row => row.querySelector('[data-testid="game-view"]'));
+
+    it('is offered on a pending game, reads "Voir", and sits under an "Actions" column', async () => {
+      const fixture = render(of(pageOf([game({ status: 'PENDING' })])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(viewButtons(fixture)[0]?.textContent?.trim()).toBe('Voir');
+      expect(element(fixture).querySelector('th:last-child')?.textContent?.trim()).toBe('Actions');
+    });
+
+    it.each<GameStatus>(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(
+      'is not offered on a %s game (decisions #182 and #185)', async status => {
+        const fixture = render(of(pageOf([game({ status })])), of(quizzes));
+
+        await fixture.whenStable();
+
+        expect(viewButtons(fixture)).toEqual([null]);
+      });
   });
 });

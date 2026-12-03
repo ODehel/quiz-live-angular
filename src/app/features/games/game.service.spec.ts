@@ -199,6 +199,25 @@ describe('GameService', () => {
       expect(req.request.params.get('page')).toBe('1');
       expect(req.request.params.get('limit')).toBe('1');
     });
+
+    it('resolves with the id, the quiz, the status and the participants of the game that the hub gave', async () => {
+      const game = service.getLatest();
+
+      httpMock.expectOne(request => request.url === '/api/v1/games').flush({
+        data: [{
+          id: 'game-3', quiz_id: 'quiz-2', status: 'OPEN', created_at: '2026-12-03T10:00:00.000Z',
+          last_updated_at: '2026-12-03T10:05:00.000Z', participants: [{ order: 1, name: 'Zoé' }],
+        }],
+        page: 1, limit: 1, total: 3, total_pages: 3,
+      });
+
+      await expect(game).resolves.toEqual({
+        id: 'game-3',
+        quizId: 'quiz-2',
+        status: 'OPEN',
+        participants: [{ order: 1, name: 'Zoé' }],
+      });
+    });
   });
 
   describe('delete', () => {

@@ -1,5 +1,6 @@
 <header class="page-header">
     <h1 class="page-title" data-testid="games-title">Parties</h1>
+    <button type="button" class="btn-primary" data-testid="new-game-button" (click)="onNewGameClick()">Nouvelle partie</button>
 </header>
 @if (failed()) {
     <p class="error-state" role="alert" data-testid="games-error">Impossible de charger les parties. Rechargez la page pour réessayer.</p>

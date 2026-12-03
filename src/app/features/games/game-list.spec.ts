@@ -184,7 +184,9 @@ describe('GameList', () => {
         .toBe('Impossible de charger les parties. Rechargez la page pour réessayer.');
       expect(element(fixture).querySelector('[data-testid="games-table"]')).toBeNull();
       expect(element(fixture).querySelector('[data-testid="games-empty"]')).toBeNull();
-      expect(element(fixture).querySelectorAll('button')).toHaveLength(0);
+      // Aucun « Réessayer » : le seul bouton de la page reste celui de l'en-tête.
+      expect(Array.from(element(fixture).querySelectorAll('button')).map(button => button.textContent?.trim()))
+        .toEqual(['Nouvelle partie']);
     });
 
     it('shows no message when everything loads', async () => {

@@ -12,10 +12,10 @@ describe('GameList', () => {
   });
 
   const render = (
-    games: Observable<GameListPage> = of(pageOf([])),
+    games: Observable<GameListPage> | ((page: number) => Observable<GameListPage>) = of(pageOf([])),
     quizzes: Observable<QuizSummary[]> = of([]),
   ) => {
-    getAll = vi.fn(() => games);
+    getAll = vi.fn(typeof games === 'function' ? games : () => games);
     TestBed.configureTestingModule({
       providers: [
         { provide: GameService, useValue: { getAll } },
@@ -178,6 +178,66 @@ describe('GameList', () => {
       await fixture.whenStable();
 
       expect(element(fixture).querySelector('[data-testid="games-error"]')).toBeNull();
+    });
+  });
+
+  describe('paging', () => {
+    const pages = (page: number) => of(page === 1
+      ? pageOf([game({ id: 'game-1' })], { page: 1, total: 22, totalPages: 2 })
+      : pageOf([game({ id: 'game-21', quizId: 'quiz-2' })], { page, total: 22, totalPages: 2 }));
+    const part = (fixture: ComponentFixture<GameList>, testId: string) =>
+      element(fixture).querySelector(`[data-testid="${testId}"]`) as HTMLElement;
+
+    it('shows the paginator, on the page and the number of pages of the hub', async () => {
+      const fixture = render(pages, of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
+    });
+
+    it('leaves the paginator out when everything fits on one page', async () => {
+      const fixture = render(of(pageOf([game()])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('app-paginator')).toBeNull();
+    });
+
+    it('loads and shows the next page on "Suivant"', async () => {
+      const fixture = render(pages, of(quizzes));
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenLastCalledWith(2);
+      expect(rows(fixture).map(row => textIn(row, 'game-quiz'))).toEqual(['Capitales']);
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 2 sur 2');
+    });
+
+    it('loads the previous page again on "Précédent"', async () => {
+      const fixture = render(pages, of(quizzes));
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-previous').click();
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenLastCalledWith(1);
+      expect(rows(fixture).map(row => textIn(row, 'game-quiz'))).toEqual(['Cinéma des années 80']);
+    });
+
+    it('replaces the list with the message when the page asked for cannot be loaded', async () => {
+      const fixture = render(page => (page === 1 ? pages(1) : throwError(() => new Error('hub down'))), of(quizzes));
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(part(fixture, 'games-error')).not.toBeNull();
+      expect(element(fixture).querySelector('[data-testid="games-table"]')).toBeNull();
     });
   });
 });

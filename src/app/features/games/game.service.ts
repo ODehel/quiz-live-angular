@@ -3,13 +3,25 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom, map, Observable } from 'rxjs';
 import { CreatedGame, GameStatus, StartedGame } from '../../core/game-state/game-state.service';
 
+interface Participant {
+    order: number;
+    name: string;
+}
+
 interface CreatedGameResponse {
     id: string;
     quiz_id: string;
-    participants: { order: number; name: string }[];
+    participants: Participant[];
 }
 
 const GAMES_PER_PAGE = 20;
+
+interface Game {
+    id: string;
+    quizId: string;
+    status: GameStatus;
+    participants: Participant[];
+}
 
 interface GameSummary {
     id: string;
@@ -26,11 +38,23 @@ export interface GameListPage {
     totalPages: number;
 }
 
+interface GameResponse {
+    id: string;
+    quiz_id: string;
+    status: GameStatus;
+    created_at: string;
+    participants: Participant[];
+}
+
 interface GameListResponse {
-    data: { id: string; quiz_id: string; status: GameStatus; created_at: string; participants: unknown[] }[];
+    data: GameResponse[];
     page: number;
     total: number;
     total_pages: number;
+}
+
+function toGame({ id, quiz_id, status, participants }: GameResponse): Game {
+    return { id, quizId: quiz_id, status, participants };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -52,6 +76,25 @@ export class GameService {
                 total: response.total,
                 totalPages: response.total_pages
             })));
+    }
+
+    getById(id: string): Promise<Game> {
+        return firstValueFrom(
+            this.http
+                .get<GameResponse>(`/api/v1/games/${id}`)
+                .pipe(map(toGame)),
+        );
+    }
+
+    getLatest(): Promise<Game | null> {
+        return firstValueFrom(
+            this.http
+                .get<GameListResponse>('/api/v1/games', { params: { page: 1, limit: 1 } })
+                .pipe(map(({ data }) => {
+                    const game = data.at(0);
+                    return game === undefined ? null : toGame(game);
+                })),
+        );
     }
 
     create(quizId: string, participants: string[]): Promise<CreatedGame> {

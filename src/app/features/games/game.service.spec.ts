@@ -148,6 +148,124 @@ describe('GameService', () => {
     });
   });
 
+  describe('getById', () => {
+    it('GETs the game, whose id is in the address', () => {
+      void service.getById('game-1');
+
+      const req = httpMock.expectOne('/api/v1/games/game-1');
+      expect(req.request.method).toBe('GET');
+    });
+
+    it('resolves with the id, the quiz, the status and the participants of the game that the hub gave', async () => {
+      const game = service.getById('game-1');
+
+      httpMock.expectOne('/api/v1/games/game-1').flush({
+        id: 'game-1',
+        quiz_id: 'quiz-1',
+        status: 'PENDING',
+        created_at: '2026-11-30T10:00:00.000Z',
+        last_updated_at: null,
+        participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }],
+      });
+
+      await expect(game).resolves.toEqual({
+        id: 'game-1',
+        quizId: 'quiz-1',
+        status: 'PENDING',
+        participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }],
+      });
+    });
+
+    it('rejects with the refusal of the hub, status and code included, so that a missing game is not taken for a game', async () => {
+      const game = service.getById('game-1');
+
+      httpMock.expectOne('/api/v1/games/game-1').flush(
+        { status: 404, error: 'NOT_FOUND', message: 'The requested game was not found.' },
+        { status: 404, statusText: 'Not Found' },
+      );
+
+      const refusal = await game.catch((error: unknown) => error);
+      expect(refusal).toBeInstanceOf(HttpErrorResponse);
+      expect(refusal).toMatchObject({ status: 404, error: { error: 'NOT_FOUND' } });
+    });
+  });
+
+  describe('getLatest', () => {
+    it('GETs the first page of the games, one to a page', () => {
+      void service.getLatest();
+
+      const req = httpMock.expectOne(request => request.url === '/api/v1/games');
+      expect(req.request.method).toBe('GET');
+      expect(req.request.params.get('page')).toBe('1');
+      expect(req.request.params.get('limit')).toBe('1');
+    });
+
+    it('resolves with the id, the quiz, the status and the participants of the game that the hub gave', async () => {
+      const game = service.getLatest();
+
+      httpMock.expectOne(request => request.url === '/api/v1/games').flush({
+        data: [{
+          id: 'game-3', quiz_id: 'quiz-2', status: 'OPEN', created_at: '2026-12-03T10:00:00.000Z',
+          last_updated_at: '2026-12-03T10:05:00.000Z', participants: [{ order: 1, name: 'Zoé' }],
+        }],
+        page: 1, limit: 1, total: 3, total_pages: 3,
+      });
+
+      await expect(game).resolves.toEqual({
+        id: 'game-3',
+        quizId: 'quiz-2',
+        status: 'OPEN',
+        participants: [{ order: 1, name: 'Zoé' }],
+      });
+    });
+
+    it('resolves with null when the hub has no game', async () => {
+      const game = service.getLatest();
+
+      httpMock.expectOne(request => request.url === '/api/v1/games').flush({
+        data: [], page: 1, limit: 1, total: 0, total_pages: 0,
+      });
+
+      await expect(game).resolves.toBeNull();
+    });
+
+    // Verrouille l'hypothèse du jalon Parties (§ 1) : le hub trie du plus récent au plus ancien et refuse
+    // une création tant qu'une partie est active (US-010 CA-7), donc la partie active est la première ligne.
+    // Le test fige ce qu'Angular suppose du hub ; il ne le prouve pas (voir DEBTS.md).
+    it('takes the first row of the page for the latest game, the hub listing the newest first', async () => {
+      const game = service.getLatest();
+
+      httpMock.expectOne(request => request.url === '/api/v1/games').flush({
+        data: [
+          {
+            id: 'game-9', quiz_id: 'quiz-1', status: 'PENDING', created_at: '2026-12-03T10:00:00.000Z',
+            last_updated_at: null, participants: [{ order: 1, name: 'Léa' }],
+          },
+          {
+            id: 'game-8', quiz_id: 'quiz-1', status: 'COMPLETED', created_at: '2026-12-02T10:00:00.000Z',
+            last_updated_at: '2026-12-02T11:00:00.000Z', participants: [{ order: 1, name: 'Léa' }],
+          },
+        ],
+        page: 1, limit: 1, total: 2, total_pages: 2,
+      });
+
+      await expect(game).resolves.toMatchObject({ id: 'game-9', status: 'PENDING' });
+    });
+
+    it('rejects with the refusal of the hub, so that a failed read is not taken for an absence of game', async () => {
+      const game = service.getLatest();
+
+      httpMock.expectOne(request => request.url === '/api/v1/games').flush(
+        { status: 500, error: 'INTERNAL_ERROR', message: 'Unexpected error.' },
+        { status: 500, statusText: 'Internal Server Error' },
+      );
+
+      const refusal = await game.catch((error: unknown) => error);
+      expect(refusal).toBeInstanceOf(HttpErrorResponse);
+      expect(refusal).toMatchObject({ status: 500, error: { error: 'INTERNAL_ERROR' } });
+    });
+  });
+
   describe('delete', () => {
     it('sends a DELETE to the game, whose id is in the address, and resolves when the hub answers 204', async () => {
       const deleted = service.delete('game-1');

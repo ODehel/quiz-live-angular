@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-03 (`docs(specs): frame the second milestone on the Angular side`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-03 (`chore(games): read a game and the latest game from the hub`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -669,7 +669,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `docs(specs): frame the second milestone on the Angular side`
 
-- **« La partie active est `data[0]` » n'est qu'une hypothèse** 🟡 : déduite de US-010 CA-7 du hub (#183), non lue dans son code ni prouvée ; la détection au démarrage en dépend. Réouverture : la tranche 2 du jalon Parties la verrouille par un test ; pas séparé : sans ce test, la détection se trompe si le hub tolère deux parties actives.
+- **« La partie active est `data[0]` » n'est qu'une hypothèse** 🟡 : déduite de US-010 CA-7 du hub (#183), non lue dans son code ; un test d'Angular la fige (`game.service.spec.ts`, #194) sans la prouver, et la détection au démarrage en dépend. Réouverture : le smoke de la tranche 5, ou un hub qui tolère deux parties actives ; pas séparé : une partie active créée à la main au hub réel, lue par `getLatest`.
 - **Détection au démarrage sans délai maximal** 🟡 : l'appel `GET /games?page=1&limit=1` de l'initializer (#183) n'a pas de délai, alors que `POST /token` en a un de 10 s ; un hub qui ne répond pas retarde l'application. Réouverture : la tranche 5 ; pas séparé : un `timeout` comme celui de `AuthService`, échec ignoré.
 - **Partie active `OPEN` ou `QUESTION_*` sans signal propre après un rechargement** 🟡 : l'état reste initial (#182) ; « Nouvelle partie » et les liens de Contenu restent ouverts, le `409` subsiste, la partie ne se voit que dans la liste (#190). Réouverture : un maître bloqué au smoke de la tranche 5 ; pas séparé : un signal « partie active connue » qui verrouille Contenu et mène à la liste. *Annotation (`docs(specs): add the sync slice to the second milestone on the Angular side`) : l'état reste initial même quand un sync actif arrive : il est ignoré (tranche 4b, décision #191).*
 - **Parties terminées sans « Voir » ni classement** 🟡 : lignes en lecture seule (#185) ; le classement ne survit pas à la session de jeu. Réouverture : US-013 du hub ; voir la dette « Résultats : détail par question et historique ».
@@ -689,3 +689,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **`GET /quizzes?limit=100` est rappelé à chaque page de la liste** 🟡 : l'index des noms n'est pas gardé d'une page à l'autre (#193). Réouverture : une latence vue au smoke ou plus de 100 quiz ; pas séparé : charger l'index une fois, hors du flux de pagination.
 - **Le rendu de la liste et du paginateur n'est pas vu dans un navigateur** 🟡 : tableau, pastilles de statut, paginateur et message d'erreur sont stylés sans maquette (`game-list.scss`, `status-badge.scss`, `paginator.scss`) ; les tests ne vérifient que le contenu et les classes de ton. À regarder au smoke de la tranche.
 - **Le paginateur est masqué quand `total_pages` vaut 1 ou moins : règle hors CDC** 🟡 : reprise d'`US-ANG-004` CA-7 pour la liste des parties ; le CDC d'`US-ANG-006` (CA-3) dit seulement que le paginateur affiche la navigation (#193). Une page vide au-delà de la dernière ne se corrige donc pas par le paginateur. Réouverture : une relecture d'Olivier qui veut « Page 1 sur 1 » toujours affiché, ou le choix du même comportement pour `QuestionList` ; pas séparé : retirer la condition `@if (list.page.totalPages > 1)` de `game-list.html` et ajuster le test « leaves the paginator out ».
+
+## Mesurées pendant `chore(games): read a game and the latest game from the hub`
+
+- **`getById` et `getLatest` n'ont aucun appelant** 🟡 : code dormant voulu (tranche 2 du jalon Parties, #194) ; la forme du modèle `Game` (`id`, `quizId`, `status`, `participants`, sans `createdAt`) n'est confrontée à aucun consommateur ni au hub réel. Réouverture : les tranches 3, 5 et 6b, ou la première lecture réelle ; pas séparé : ajuster `Game` à ce que l'hydratation lit, puis supprimer cette entrée.

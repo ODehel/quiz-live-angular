@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Observable, of, Subject } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { GameListPage, GameService } from './game.service';
 import { GameList } from './game-list';
@@ -150,6 +150,34 @@ describe('GameList', () => {
 
       expect(element(fixture).querySelector('[data-testid="games-empty"]')).toBeNull();
       expect(rows(fixture)).toEqual([]);
+    });
+  });
+
+  describe('when the hub fails', () => {
+    const failure = () => throwError(() => new Error('hub down'));
+
+    it.each([
+      ['the games', () => render(failure(), of(quizzes))],
+      ['the quizzes', () => render(of(pageOf([game()])), failure())],
+      ['both', () => render(failure(), failure())],
+    ])('replaces the whole list with a sober message when %s cannot be loaded', async (_, renderFailing) => {
+      const fixture = renderFailing();
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="games-error"]')?.textContent?.trim())
+        .toBe('Impossible de charger les parties. Rechargez la page pour réessayer.');
+      expect(element(fixture).querySelector('[data-testid="games-table"]')).toBeNull();
+      expect(element(fixture).querySelector('[data-testid="games-empty"]')).toBeNull();
+      expect(element(fixture).querySelectorAll('button')).toHaveLength(0);
+    });
+
+    it('shows no message when everything loads', async () => {
+      const fixture = render(of(pageOf([game()])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="games-error"]')).toBeNull();
     });
   });
 });

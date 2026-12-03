@@ -16,6 +16,8 @@ import { GameListPage, GameService } from './game.service';
 export class GameList {
     protected readonly loaded = signal<{ page: GameListPage; quizNames: Map<string, string> } | null>(null);
 
+    protected readonly failed = signal(false);
+
     protected readonly rows = computed(() => {
         const loaded = this.loaded();
         return (loaded?.page.games ?? []).map(game => ({
@@ -27,9 +29,12 @@ export class GameList {
     constructor() {
         forkJoin({ page: inject(GameService).getAll(1), quizzes: inject(QuizService).list() })
             .pipe(takeUntilDestroyed())
-            .subscribe(({ page, quizzes }) => this.loaded.set({
-                page,
-                quizNames: new Map(quizzes.map(quiz => [quiz.id, quiz.name]))
-            }));
+            .subscribe({
+                next: ({ page, quizzes }) => this.loaded.set({
+                    page,
+                    quizNames: new Map(quizzes.map(quiz => [quiz.id, quiz.name]))
+                }),
+                error: () => this.failed.set(true)
+            });
     }
 }

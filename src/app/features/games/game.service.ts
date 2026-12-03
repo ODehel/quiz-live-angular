@@ -77,11 +77,16 @@ export class GameService {
         );
     }
 
-    getLatest(): Promise<Game> {
+    getLatest(): Promise<Game | null> {
         return firstValueFrom(
             this.http
                 .get<GameListResponse>('/api/v1/games', { params: { page: 1, limit: 1 } })
-                .pipe(map(({ data: [{ id, quiz_id, status, participants }] }) => ({ id, quizId: quiz_id, status, participants }))),
+                .pipe(map(({ data }) => {
+                    const game = data.at(0);
+                    return game === undefined
+                        ? null
+                        : { id: game.id, quizId: game.quiz_id, status: game.status, participants: game.participants };
+                })),
         );
     }
 

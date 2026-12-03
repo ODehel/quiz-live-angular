@@ -256,6 +256,29 @@ describe('GameList', () => {
       expect(rows(fixture).map(row => textIn(row, 'game-quiz'))).toEqual(['Cinéma des années 80']);
     });
 
+    it('drops a page that was asked for, then replaced by another one, when it answers late', async () => {
+      const third = new Subject<GameListPage>();
+      const threePages = (page: number) => (page === 3
+        ? third
+        : of(pageOf([game({ id: `game-${page}`, quizId: page === 1 ? 'quiz-1' : 'quiz-2' })], { page, total: 50, totalPages: 3 })));
+      const fixture = render(threePages, of(quizzes));
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+      expect(getAll).toHaveBeenLastCalledWith(3);
+
+      part(fixture, 'paginator-previous').click();
+      await fixture.whenStable();
+      third.next(pageOf([game({ id: 'game-3', quizId: 'quiz-2' })], { page: 3, total: 50, totalPages: 3 }));
+      third.complete();
+      await fixture.whenStable();
+
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 3');
+      expect(rows(fixture).map(row => textIn(row, 'game-quiz'))).toEqual(['Cinéma des années 80']);
+    });
+
     it('replaces the list with the message when the page asked for cannot be loaded', async () => {
       const fixture = render(page => (page === 1 ? pages(1) : throwError(() => new Error('hub down'))), of(quizzes));
       await fixture.whenStable();

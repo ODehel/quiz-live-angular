@@ -414,16 +414,26 @@ interface FullSync {
 }
 
 function isFullSync(sync: Record<string, unknown>): sync is Record<string, unknown> & FullSync {
+    return hasGameFields(sync) && isStringList(sync['connected_buzzers']) && hasOptionalTimes(sync) && hasRankingWhenCompleted(sync);
+}
+
+function hasGameFields(sync: Record<string, unknown>): boolean {
     return (
         typeof sync['game_id'] === 'string' &&
         GAME_STATUSES.includes(sync['status']) &&
         typeof sync['question_index'] === 'number' &&
         typeof sync['quiz_id'] === 'string' &&
-        isParticipantList(sync['participants']) &&
-        isStringList(sync['connected_buzzers']) &&
-        isOptional(sync['started_at'], 'string') &&
-        isOptional(sync['time_limit'], 'number')
+        isParticipantList(sync['participants'])
     );
+}
+
+function hasOptionalTimes(sync: Record<string, unknown>): boolean {
+    return isOptional(sync['started_at'], 'string') && isOptional(sync['time_limit'], 'number');
+}
+
+// Seul un sync COMPLETED porte un classement (hub #161) : ailleurs `ranking` n'est pas lu.
+function hasRankingWhenCompleted(sync: Record<string, unknown>): boolean {
+    return sync['status'] !== 'COMPLETED' || isListOf(sync['ranking'], isRankingEntry);
 }
 
 function isOptional(value: unknown, type: 'string' | 'number'): boolean {

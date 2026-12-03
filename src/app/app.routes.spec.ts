@@ -284,6 +284,9 @@ describe('routes', () => {
     });
 
     it('sends /pilot/results to the dashboard when no game is known, as after a reload of the page', async () => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: [] }));
+
       await RouterTestingHarness.create('/pilot/results');
 
       expect(TestBed.inject(Router).url).toBe('/dashboard');

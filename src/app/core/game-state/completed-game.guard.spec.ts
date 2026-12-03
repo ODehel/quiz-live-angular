@@ -19,35 +19,41 @@ describe('completedGameGuard', () => {
     });
   });
 
-  const gameIsAt = (status: GameStatus) =>
+  // Le hub répond toujours à l'authentification par un `game_state_sync`, partiel au moins : le guard n'attend que lui (décision #195).
+  const hubHasAnswered = () => incoming.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: [] }));
+
+  const gameIsAt = (status: GameStatus) => {
     gameAt(TestBed.inject(GameStateService), message => incoming.next(JSON.stringify(message)), status);
+    hubHasAnswered();
+  };
 
   const runGuard = () => TestBed.runInInjectionContext(() =>
     completedGameGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
 
-  it('redirects to the dashboard when no game is known, as after a reload of the page', () => {
+  it('redirects to the dashboard when no game is known, as after a reload of the page', async () => {
     TestBed.inject(GameStateService);
+    hubHasAnswered();
 
-    const result = runGuard();
+    const result = await runGuard();
 
     expect(result).toEqual(TestBed.inject(Router).parseUrl('/dashboard'));
   });
 
   it.each<GameStatus>(['PENDING', 'OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'IN_ERROR'])(
-    'redirects to the dashboard when the game is %s', status => {
+    'redirects to the dashboard when the game is %s', async status => {
       TestBed.inject(GameStateService);
       gameIsAt(status);
 
-      const result = runGuard();
+      const result = await runGuard();
 
       expect(result).toEqual(TestBed.inject(Router).parseUrl('/dashboard'));
     });
 
-  it('lets the navigation through when the game is COMPLETED, which the hub announces by game_completed alone', () => {
+  it('lets the navigation through when the game is COMPLETED, which the hub announces by game_completed alone', async () => {
     TestBed.inject(GameStateService);
     incoming.next(JSON.stringify(gameCompleted()));
 
-    const result = runGuard();
+    const result = await runGuard();
 
     expect(result).toBe(true);
   });

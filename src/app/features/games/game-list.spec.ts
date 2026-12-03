@@ -94,5 +94,13 @@ describe('GameList', () => {
       expect(textIn(row, 'game-created')).toBe(localDate('2026-12-02T09:05:00.000Z'));
       expect(textIn(row, 'game-participants')).toBe('3');
     });
+
+    it('shows the id of the quiz when its name is not in the quizzes that the hub listed', async () => {
+      const fixture = render(of(pageOf([game({ quizId: 'quiz-gone' })])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(textIn(rows(fixture)[0], 'game-quiz')).toBe('quiz-gone');
+    });
   });
 });

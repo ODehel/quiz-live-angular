@@ -69,5 +69,21 @@ describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #1
             expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_03']);
             expect(service.state()).toBe(before);
         });
+
+        it.each<[string, unknown]>([
+            ['participants', 'Alice'],
+            ['question_index', '2'],
+            ['quiz_id', 7],
+            ['started_at', 1700000000],
+            ['connected_buzzers', [{ username: 'quiz_buzzer_01' }]],
+        ])('is rejected whole, buzzers included, when %s is %j (decision #42)', (field, value) => {
+            receive({ type: 'buzzer_connected', username: 'quiz_buzzer_09' });
+            const buzzersBefore = service.connectedBuzzers();
+
+            receive(fullSync({ status: 'QUESTION_OPEN', connected_buzzers: ['quiz_buzzer_01'], [field]: value }));
+
+            expect(service.connectedBuzzers()).toBe(buzzersBefore);
+            expect(service.buzzersKnown()).toBe(false);
+        });
     });
 });

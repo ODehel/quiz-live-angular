@@ -25,4 +25,23 @@ describe('Paginator', () => {
     expect(part(fixture, 'paginator-previous').textContent?.trim()).toBe('Précédent');
     expect(part(fixture, 'paginator-next').textContent?.trim()).toBe('Suivant');
   });
+
+  describe('at the edges', () => {
+    const disabled = (fixture: ComponentFixture<Paginator>, testId: string) =>
+      (part(fixture, testId) as HTMLButtonElement).disabled;
+
+    it('disables "Précédent" on the first page, and not "Précédent" on the second', async () => {
+      expect(disabled(await render(1, 3), 'paginator-previous')).toBe(true);
+      expect(disabled(await render(2, 3), 'paginator-previous')).toBe(false);
+    });
+
+    it('disables "Suivant" on the last page, and not on the one before', async () => {
+      expect(disabled(await render(3, 3), 'paginator-next')).toBe(true);
+      expect(disabled(await render(2, 3), 'paginator-next')).toBe(false);
+    });
+
+    it('disables "Suivant" past the last page, which the hub answers with an empty list', async () => {
+      expect(disabled(await render(5, 3), 'paginator-next')).toBe(true);
+    });
+  });
 });

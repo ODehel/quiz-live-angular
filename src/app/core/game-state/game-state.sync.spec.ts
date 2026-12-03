@@ -237,4 +237,62 @@ describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #1
             expect(service.state()).toMatchObject({ gameId: 'game-0', status: 'COMPLETED' });
         });
     });
+
+    describe('the first game_state_sync received (decision #195)', () => {
+        const emissions = (): (() => number) => {
+            let count = 0;
+            service.firstSync$.subscribe(() => count++);
+            return () => count;
+        };
+
+        it('has not come before any game_state_sync', () => {
+            const count = emissions();
+
+            receive({ type: 'buzzer_connected', username: 'quiz_buzzer_01' });
+            receive({ type: 'auth_success' });
+
+            expect(count()).toBe(0);
+        });
+
+        it.each<[string, string]>([
+            ['a partial one', JSON.stringify({ type: 'game_state_sync', connected_buzzers: [] })],
+            ['one with nothing in it', JSON.stringify({ type: 'game_state_sync' })],
+            ['a full one', JSON.stringify(fullSync())],
+            ['a rejected one', JSON.stringify(fullSync({ status: 'RUNNING' }))],
+            ['an active one, which is ignored', JSON.stringify(fullSync({ status: 'OPEN' }))],
+        ])('comes with %s', (_case, data) => {
+            const count = emissions();
+
+            incoming.next(data);
+
+            expect(count()).toBe(1);
+        });
+
+        it('comes once, whatever the number of syncs that follow', () => {
+            const count = emissions();
+
+            receive(fullSync());
+            receive({ type: 'game_state_sync', connected_buzzers: [] });
+
+            expect(count()).toBe(1);
+        });
+
+        it('is told to a late subscriber, once', () => {
+            receive({ type: 'game_state_sync', connected_buzzers: [] });
+            receive({ type: 'game_state_sync', connected_buzzers: [] });
+
+            const count = emissions();
+
+            expect(count()).toBe(1);
+        });
+
+        it('is not forgotten when the game is reset: it is a fact of the connection, not of the game', () => {
+            receive({ type: 'game_state_sync', connected_buzzers: [] });
+            service.reset();
+
+            const count = emissions();
+
+            expect(count()).toBe(1);
+        });
+    });
 });

@@ -168,4 +168,19 @@ describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #1
             expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_05']);
         });
     });
+
+    describe('remaining_seconds of a SPEED question (decision #191 point 3)', () => {
+        it.each<[string, unknown]>([['a number', 14], ['a string', 'fourteen'], ['null', null]])('is neither validated nor stored when it is %s', (_case, remaining_seconds) => {
+            receive(fullSync({ remaining_seconds }));
+
+            expect(service.status()).toBe('PENDING');
+            expect(service.state().remainingSeconds).toBeNull();
+        });
+
+        it('does not stop an active sync from replacing the connected buzzers when it is mistyped', () => {
+            receive(fullSync({ status: 'QUESTION_BUZZED', remaining_seconds: 'fourteen', connected_buzzers: ['quiz_buzzer_06'] }));
+
+            expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_06']);
+        });
+    });
 });

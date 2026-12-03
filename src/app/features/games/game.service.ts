@@ -77,6 +77,10 @@ export class GameService {
         );
     }
 
+    getLatest(): Promise<unknown> {
+        return firstValueFrom(this.http.get('/api/v1/games', { params: { page: 1, limit: 1 } }));
+    }
+
     create(quizId: string, participants: string[]): Promise<CreatedGame> {
         return firstValueFrom(
             this.http

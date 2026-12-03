@@ -22,9 +22,13 @@ describe('routes', () => {
   let hubMessages: Subject<string>;
   let disconnected: ReturnType<typeof signal<boolean>>;
   let refreshHubVersion: ReturnType<typeof vi.fn>;
+  let listedGames: { id: string; quizId: string; status: GameStatus; createdAt: string; participantCount: number }[];
+  let readGame: (id: string) => Promise<unknown>;
 
   beforeEach(() => {
     refreshHubVersion = vi.fn();
+    listedGames = [];
+    readGame = () => new Promise(() => {});
     sessionReady = true;
     hubMessages = new Subject<string>();
     disconnected = signal(false);
@@ -48,7 +52,7 @@ describe('routes', () => {
         { provide: ThemeService, useValue: { list: () => of({ themes: [], total: 0 }) } },
         { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }) } },
         { provide: QuizService, useValue: { list: () => of([]), getById: () => of({ question_ids: [] }) } },
-        { provide: GameService, useValue: { create: () => new Promise(() => {}), getAll: () => of({ games: [], page: 1, total: 0, totalPages: 0 }) } },
+        { provide: GameService, useValue: { create: () => new Promise(() => {}), getAll: () => of({ games: listedGames, page: 1, total: listedGames.length, totalPages: 1 }), getById: (id: string) => readGame(id) } },
         { provide: HealthService, useValue: { hubVersion: signal<string | null>('1.0.0').asReadonly(), refresh: refreshHubVersion } }
       ],
     });
@@ -149,6 +153,43 @@ describe('routes', () => {
 
       expect(TestBed.inject(Router).url).toBe('/games');
       expect(titleOf(harness)).not.toBeNull();
+    });
+
+    describe('the view button of a pending game', () => {
+      const root = (harness: RouterTestingHarness) => harness.fixture.nativeElement as HTMLElement;
+      const openList = async () => {
+        listedGames = [{ id: 'game-1', quizId: 'quiz-1', status: 'PENDING', createdAt: '2026-12-03T09:00:00.000Z', participantCount: 2 }];
+        const harness = await RouterTestingHarness.create('/games');
+        hubMessages.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: ['quiz_buzzer_01'] }));
+        return harness;
+      };
+      const clickView = async (harness: RouterTestingHarness) => {
+        root(harness).querySelector<HTMLButtonElement>('[data-testid="game-view"]')?.click();
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+      };
+
+      it('opens the lobby of that game, with its participants and the buzzers already connected (006 CA-5)', async () => {
+        readGame = async () => ({ id: 'game-1', quizId: 'quiz-1', status: 'PENDING', participants: [{ order: 1, name: 'Alice' }, { order: 2, name: 'Bob' }] });
+        const harness = await openList();
+
+        await clickView(harness);
+
+        expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
+        expect(Array.from(root(harness).querySelectorAll('[data-testid="participant-name"]')).map(name => name.textContent?.trim())).toEqual(['Alice', 'Bob']);
+        expect(Array.from(root(harness).querySelectorAll('[data-testid="buzzer-name"]')).map(name => name.textContent?.trim())).toEqual(['quiz_buzzer_01']);
+        expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: 'game-1', quizId: 'quiz-1', status: 'PENDING' });
+      });
+
+      it('stays on /games, not sent to the dashboard, when the game cannot be read', async () => {
+        readGame = () => Promise.reject(new Error('hub down'));
+        const harness = await openList();
+
+        await clickView(harness);
+
+        expect(TestBed.inject(Router).url).toBe('/games');
+        expect(TestBed.inject(GameStateService).isPiloting()).toBe(false);
+      });
     });
   });
 

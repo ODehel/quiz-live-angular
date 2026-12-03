@@ -1,5 +1,7 @@
 # US-ANG-010 — Robustesse et reconnexion
 
+> **Jalon « Parties »** : le sort de CA-20 (nécessaires, réécrits ou repoussés) est dans [`JALON-parties.md`](JALON-parties.md). Aucun CA de cette US n'est retiré ni renuméroté ; les réécritures sont des décisions (#182 à #190).
+
 ## 📋 Contexte projet
 
 Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/shared/VISION.md) pour la description complète du projet et de ses quatre applications.
@@ -78,7 +80,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-17 | À la réception de `game_state_sync` avec `status: 'QUESTION_OPEN'` ou `'QUESTION_BUZZED'` incluant `started_at` et `time_limit`, le chrono local est recalculé | `remaining = time_limit - (Date.now() - new Date(started_at).getTime()) / 1000` — puis le chrono reprend normalement |
 | CA-18 | À la réception de `game_state_sync` avec `status: 'COMPLETED'`, navigation automatique vers `/pilot/results` | Via `effect()` dans `PlayComponent` |
 | CA-19 | À la réception de `game_state_sync` avec `status: 'IN_ERROR'`, le banner d'erreur bloquant est affiché | Conforme à US-ANG-008 CA-7 |
-| CA-20 | Après une reconnexion, l'état de partie n'est pas réinitialisé quand aucun `game_state_sync` complet n'arrive : le hub n'en envoie ni pour `PENDING`, ni pour `IN_ERROR`, ni pour `COMPLETED` (US-019 CA-15), et la réponse partielle à `request_game_state` ne change que les buzzers (US-ANG-001 CA-31, CA-33) | ⛔ **Bloqué : `GET /api/v1/games` absent du hub (US-010), à rouvrir quand il existe.** Détecter qu'une partie a disparu pendant la coupure relève de `GameStateService.syncInitial()` (US-ANG-001 CA-17 à CA-19). D'ici là, une partie terminée ou en erreur pendant la coupure reste affichée |
+| CA-20 | Après une reconnexion, l'état de partie n'est pas réinitialisé quand aucun `game_state_sync` complet n'arrive : le hub n'en envoie ni pour `PENDING`, ni pour `IN_ERROR`, ni pour `COMPLETED` (US-019 CA-15), et la réponse partielle à `request_game_state` ne change que les buzzers (US-ANG-001 CA-31, CA-33) | **Rouvert par le jalon Parties, puis repoussé** (`GET /api/v1/games` est livré, mais CA-20 reste hors jalon, décision #187 : il rouvre avec le sync complet du hub, US-019 ; [`JALON-parties.md`](JALON-parties.md)). Détecter qu'une partie a disparu pendant la coupure relève de `GameStateService.syncInitial()` (US-ANG-001 CA-17 à CA-19). D'ici là, une partie terminée ou en erreur pendant la coupure reste affichée |
 
 #### Recalcul du chrono après reconnexion
 

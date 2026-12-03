@@ -1,5 +1,7 @@
 # US-ANG-006 — Liste des parties et création
 
+> **Jalon « Parties »** : le sort de CA-1 à CA-12 et CA-26 (nécessaires, réécrits ou repoussés) est dans [`JALON-parties.md`](JALON-parties.md). Aucun CA de cette US n'est retiré ni renuméroté ; les réécritures sont des décisions (#182 à #190).
+
 > **Jalon « première partie réelle »** : les CA nécessaires, repoussés ou réécrits pour une première partie réelle sont dans [`JALON-premiere-partie-reelle.md`](JALON-premiere-partie-reelle.md). Aucun CA de cette US n'est modifié, retiré ni renuméroté.
 
 ## 📋 Contexte projet

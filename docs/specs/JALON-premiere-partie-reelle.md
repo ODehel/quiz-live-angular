@@ -1,6 +1,7 @@
 # Jalon : première partie réelle côté Angular
 
 > **Datation** : relevé d'Angular au HEAD `c49ccb8` (main) et du hub au HEAD `d8ba8f4` (main), le 2026-11-30. Le réel fait foi : re-confronter le code avant chaque tranche.
+> **Mise à jour du 2026-12-03** : le hub sert désormais `GET /api/v1/games` ; les mentions « `GET /games` répond `405` » (§ Objectif « Hub », § 1 lignes 006 et 001, § 4 points 1 et 5) sont périmées pour la liste. Les CA de liste sont rouverts par [`JALON-parties.md`](JALON-parties.md). Le reste de ce document est inchangé.
 > Document de cadrage, pas une US : il ne crée, ne retire et ne renumérote aucun CA. Il dit quels CA des US existantes sont strictement nécessaires pour jouer une première partie réelle de bout en bout, lesquels sont repoussés, et dans quel ordre livrer les tranches. Les réécritures qu'impose le hub réel sont écrites **ici** (section 2), pas dans les US. Modèle de forme : `JALON-premiere-partie-jouable.md` du hub.
 
 ## Objectif

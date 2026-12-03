@@ -44,4 +44,26 @@ describe('Paginator', () => {
       expect(disabled(await render(5, 3), 'paginator-next')).toBe(true);
     });
   });
+
+  describe('on a click', () => {
+    it('asks for the next page on "Suivant"', async () => {
+      const fixture = await render(2, 5);
+      const asked: number[] = [];
+      fixture.componentInstance.pageChange.subscribe(page => asked.push(page));
+
+      part(fixture, 'paginator-next').click();
+
+      expect(asked).toEqual([3]);
+    });
+
+    it('asks for the previous page on "Précédent"', async () => {
+      const fixture = await render(2, 5);
+      const asked: number[] = [];
+      fixture.componentInstance.pageChange.subscribe(page => asked.push(page));
+
+      part(fixture, 'paginator-previous').click();
+
+      expect(asked).toEqual([1]);
+    });
+  });
 });

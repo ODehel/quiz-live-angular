@@ -3,10 +3,15 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom, map, Observable } from 'rxjs';
 import { CreatedGame, GameStatus, StartedGame } from '../../core/game-state/game-state.service';
 
+interface Participant {
+    order: number;
+    name: string;
+}
+
 interface CreatedGameResponse {
     id: string;
     quiz_id: string;
-    participants: { order: number; name: string }[];
+    participants: Participant[];
 }
 
 const GAMES_PER_PAGE = 20;
@@ -15,7 +20,7 @@ interface Game {
     id: string;
     quizId: string;
     status: GameStatus;
-    participants: { order: number; name: string }[];
+    participants: Participant[];
 }
 
 interface GameSummary {
@@ -38,7 +43,7 @@ interface GameResponse {
     quiz_id: string;
     status: GameStatus;
     created_at: string;
-    participants: { order: number; name: string }[];
+    participants: Participant[];
 }
 
 interface GameListResponse {

@@ -98,6 +98,16 @@ describe('GameList', () => {
   });
 
   describe('a row', () => {
+    it('writes the hour on 24 hours: 15:30 reads 15:30, not 03:30', async () => {
+      // Construite à l'heure locale : l'heure affichée ne dépend pas du fuseau de la machine.
+      const afternoon = new Date(2026, 11, 2, 15, 30).toISOString();
+      const fixture = render(of(pageOf([game({ createdAt: afternoon })])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(textIn(rows(fixture)[0], 'game-created')).toBe('02/12/2026 15:30');
+    });
+
     it('shows the name of the quiz, the status of the game, its creation date and its number of participants', async () => {
       const fixture = render(of(pageOf([game()])), of(quizzes));
 

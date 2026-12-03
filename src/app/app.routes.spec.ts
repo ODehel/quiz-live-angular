@@ -15,7 +15,7 @@ import { WebSocketService } from './core/websocket/websocket.service';
 import { SERVER_ADDRESS } from './core/websocket/websocket.providers';
 import { importProvidersFrom, signal } from '@angular/core';
 import { Subject, of } from 'rxjs';
-import { gameAt, gameCompleted, questionChoices, questionResultSummary, questionTitle } from './core/game-state/game-state.test-helpers';
+import { completedSync, gameAt, gameCompleted, questionChoices, questionResultSummary, questionTitle } from './core/game-state/game-state.test-helpers';
 
 describe('routes', () => {
   let sessionReady: boolean;
@@ -253,6 +253,51 @@ describe('routes', () => {
   });
 
   describe('the final results', () => {
+    const podiumNames = (harness: RouterTestingHarness) =>
+      Array.from((harness.fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="podium-name"]')).map(node => node.textContent?.trim());
+
+    it('reopens /pilot/results with the ranking when the page is reloaded and the first sync of the hub carries the finished game (decision #191)', async () => {
+      TestBed.inject(GameStateService);
+
+      const opening = RouterTestingHarness.create('/pilot/results');
+      // Le hub répond après que la navigation a atteint le guard : celui-ci attend.
+      setTimeout(() => hubMessages.next(JSON.stringify(completedSync())));
+      const harness = await opening;
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/results');
+      expect(podiumNames(harness)).toEqual(['Tom', 'Léa', 'Max']);
+    });
+
+    it('takes the master from the pilot screen to the results when a sync says that the same game is COMPLETED, as a game_completed missed during a cut would have', async () => {
+      gameIsAt('QUESTION_CLOSED');
+      const harness = await RouterTestingHarness.create('/pilot/play');
+
+      hubMessages.next(JSON.stringify(completedSync()));
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/results');
+      expect(podiumNames(harness)).toEqual(['Tom', 'Léa', 'Max']);
+    });
+
+    it('keeps the master on the pilot screen when a sync says that another game is COMPLETED (decision #195)', async () => {
+      gameIsAt('QUESTION_CLOSED');
+      const harness = await RouterTestingHarness.create('/pilot/play');
+
+      hubMessages.next(JSON.stringify(completedSync({ game_id: 'game-0' })));
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
+    });
+
+    it('does not take anybody to the results on a COMPLETED sync when no page of the game is open', async () => {
+      const harness = await RouterTestingHarness.create('/dashboard');
+
+      hubMessages.next(JSON.stringify(completedSync()));
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
     it('renders the results screen on /pilot/results once the hub has announced game_completed', async () => {
       TestBed.inject(GameStateService);
       hubMessages.next(JSON.stringify(gameCompleted()));

@@ -1,6 +1,6 @@
 import { Subject } from 'rxjs';
 import { GameStateService, GameStatus } from './game-state.service';
-import { fullSync, gameAt } from './game-state.test-helpers';
+import { completedSync, fullSync, gameAt, gameCompleted } from './game-state.test-helpers';
 
 describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #191 and #195)', () => {
     let incoming: Subject<string>;
@@ -84,6 +84,54 @@ describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #1
 
             expect(service.connectedBuzzers()).toBe(buzzersBefore);
             expect(service.buzzersKnown()).toBe(false);
+        });
+    });
+
+    describe('a COMPLETED game', () => {
+        it('puts the status and the final ranking of the sync in the state, with the game fields of the sync (decision #191)', () => {
+            receive(completedSync());
+
+            expect(service.state()).toMatchObject({
+                gameId: 'game-1',
+                status: 'COMPLETED',
+                quizId: 'quiz-1',
+                finalRanking: gameCompleted()['ranking'],
+            });
+        });
+
+        it('sets the status and the ranking in one single update, so that nobody sees COMPLETED without a ranking (decision #191)', () => {
+            const update = vi.spyOn(service.state, 'update');
+
+            receive(completedSync());
+
+            expect(update).toHaveBeenCalledTimes(1);
+            expect(service.state()).toMatchObject({ status: 'COMPLETED', finalRanking: gameCompleted()['ranking'] });
+        });
+
+        it('replaces the final ranking in memory instead of keeping it', () => {
+            receive(completedSync());
+
+            receive(completedSync({ ranking: [{ rank: 1, participant_name: 'Zoé', cumulative_score: 10, total_time_ms: 1000 }] }));
+
+            expect(service.state().finalRanking).toEqual([{ rank: 1, participant_name: 'Zoé', cumulative_score: 10, total_time_ms: 1000 }]);
+        });
+
+        it('forgets that the next question was requested, so that a late INVALID_STATE does not bring the game back to QUESTION_CLOSED (decisions #175 and #191)', () => {
+            gameIsAt('QUESTION_CLOSED');
+            service.beginNextQuestion();
+
+            receive(completedSync());
+            receive({ type: 'error', code: 'INVALID_STATE' });
+
+            expect(service.status()).toBe('COMPLETED');
+            expect(service.state().nextQuestionRequested).toBe(false);
+        });
+
+        it('replaces the connected buzzers as well', () => {
+            receive(completedSync({ connected_buzzers: ['quiz_buzzer_04'] }));
+
+            expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_04']);
+            expect(service.buzzersKnown()).toBe(true);
         });
     });
 });

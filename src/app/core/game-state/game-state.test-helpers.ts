@@ -145,3 +145,7 @@ export function gameAt(service: GameStateService, receive: (message: Record<stri
   };
   messages[status].forEach(receive);
 }
+
+/** `game_state_sync` d'une partie terminée (US-019 CA-15, hub #161) : le sync complet, plus `ranking` de la forme de `game_completed`. */
+export const completedSync = (changes: Record<string, unknown> = {}): Record<string, unknown> =>
+  fullSync({ status: 'COMPLETED', ranking: gameCompleted()['ranking'], ...changes });

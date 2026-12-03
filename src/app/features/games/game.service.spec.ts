@@ -106,6 +106,18 @@ describe('GameService', () => {
     });
   });
 
+  describe('getAll', () => {
+    it.each([1, 3])('GETs page %i of the games, 20 to a page', page => {
+      service.getAll(page).subscribe();
+
+      const req = httpMock.expectOne(request => request.url === '/api/v1/games');
+      expect(req.request.method).toBe('GET');
+      expect(req.request.params.get('page')).toBe(String(page));
+      expect(req.request.params.get('limit')).toBe('20');
+      req.flush({ data: [], page, limit: 20, total: 0, total_pages: 0 });
+    });
+  });
+
   describe('delete', () => {
     it('sends a DELETE to the game, whose id is in the address, and resolves when the hub answers 204', async () => {
       const deleted = service.delete('game-1');

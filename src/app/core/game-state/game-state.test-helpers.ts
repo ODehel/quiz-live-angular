@@ -1,11 +1,14 @@
+import { GameStateService, GameStatus } from './game-state.service';
+
 /**
  * `game_state_sync` complet (US-ANG-001 CA-20), tel que le décrit le CDC : un seul buzzer connecté par défaut.
+ * `PENDING` par défaut : seul statut que `GameStateService` applique d'un sync complet de partie en cours (décision #191).
  * Renvoie l'objet ; la spec du service le passe en JSON, celle du câblage le sérialise elle-même sur la socket.
  */
 export const fullSync = (changes: Record<string, unknown> = {}): Record<string, unknown> => ({
   type: 'game_state_sync',
   game_id: 'game-1',
-  status: 'OPEN',
+  status: 'PENDING',
   question_index: 2,
   quiz_id: 'quiz-1',
   participants: [{ order: 1, name: 'Alice', cumulative_score: 30 }],
@@ -119,3 +122,30 @@ export const gameCompleted = (changes: Record<string, unknown> = {}): Record<str
   ],
   ...changes,
 });
+
+/**
+ * Amène le service à `status` comme le fait une vraie partie : création, démarrage, puis les messages du hub.
+ * Un sync complet n'amorce plus un statut actif (décision #191). `IN_ERROR` seul vient d'un sync, le hub ne l'émet pas encore.
+ */
+export function gameAt(service: GameStateService, receive: (message: Record<string, unknown>) => void, status: GameStatus): void {
+  if (status === 'IN_ERROR') return receive(fullSync({ status }));
+  service.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Alice' }] });
+  if (status === 'PENDING') return;
+  if (status === 'COMPLETED') return receive(gameCompleted());
+  service.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }] });
+  const messages: Record<GameStatus, Record<string, unknown>[]> = {
+    PENDING: [],
+    OPEN: [],
+    QUESTION_TITLE: [questionTitle()],
+    QUESTION_OPEN: [questionTitle(), questionChoices()],
+    QUESTION_BUZZED: [questionOpen(), buzzLocked()],
+    QUESTION_CLOSED: [questionTitle(), questionChoices(), questionResultSummary()],
+    COMPLETED: [],
+    IN_ERROR: [],
+  };
+  messages[status].forEach(receive);
+}
+
+/** `game_state_sync` d'une partie terminée (US-019 CA-15, hub #161) : le sync complet, plus `ranking` de la forme de `game_completed`. */
+export const completedSync = (changes: Record<string, unknown> = {}): Record<string, unknown> =>
+  fullSync({ status: 'COMPLETED', ranking: gameCompleted()['ranking'], ...changes });

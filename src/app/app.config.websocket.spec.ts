@@ -435,7 +435,7 @@ describe('appConfig WebSocket wiring', () => {
       const gameState = TestBed.inject(GameStateService);
       expect(gameState.state()).toMatchObject({
         gameId: 'game-1',
-        status: 'OPEN',
+        status: 'PENDING',
         questionIndex: 2,
         quizId: 'quiz-1',
         participants: [{ order: 1, name: 'Alice', cumulative_score: 30 }],

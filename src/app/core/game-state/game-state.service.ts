@@ -1,5 +1,5 @@
 import { computed, signal } from '@angular/core';
-import { Observable, Subject } from 'rxjs';
+import { AsyncSubject, Observable, Subject } from 'rxjs';
 import { messageType } from '../websocket/message-type';
 import { OutboundMessage } from '../websocket/websocket.service';
 
@@ -142,16 +142,8 @@ export class GameStateService {
     readonly state = signal<GameState>(INITIAL_STATE);
     readonly status = computed(() => this.state().status);
     readonly isActive = computed(() => {
-        switch (this.status()) {
-            case 'OPEN':
-            case 'QUESTION_TITLE':
-            case 'QUESTION_OPEN':
-            case 'QUESTION_BUZZED':
-            case 'QUESTION_CLOSED':
-                return true;
-            default:
-                return false;
-        }
+        const status = this.status();
+        return status !== null && isActiveStatus(status);
     });
     readonly isPiloting = computed(() => this.isActive() || this.status() === 'PENDING');
     readonly canCorrect = computed(() => this.status() === 'QUESTION_OPEN' && (this.state().allAnswered || this.state().timerEnded));
@@ -166,13 +158,16 @@ export class GameStateService {
         this.state().participants.filter(({ buzzer_username }) => buzzer_username != null && this.buzzers().includes(buzzer_username)),
     );
     readonly expectedAnswerCount = computed(() => this.connectedParticipants().length);
+    private readonly firstSync = new AsyncSubject<void>();
+    // Le premier `game_state_sync` reçu, quel qu'il soit : un fait de la connexion, pas de la partie, que `reset()` n'efface pas (décision #195).
+    readonly firstSync$ = this.firstSync.asObservable();
     private readonly known = signal(false);
     readonly buzzersKnown = this.known.asReadonly();
 
     // Un message de plus se traite en ajoutant une entrée ici : le type du message est la clé, rien d'autre ne change.
     private readonly handlers = new Map<unknown, (data: string) => void>([
         ['auth_success', () => this.requestSync()],
-        ['game_state_sync', data => this.dispatch(JSON.parse(data))],
+        ['game_state_sync', data => this.onSync(data)],
         ['buzzer_connected', data => this.onBuzzerEvent(data, username => this.addBuzzer(username))],
         ['buzzer_disconnected', data => this.onBuzzerEvent(data, username => this.removeBuzzer(username))],
         ['question_title', data => this.when(data, isQuestionTitle, message => this.openTitle(message))],
@@ -210,12 +205,22 @@ export class GameStateService {
         if (username !== undefined) apply(username);
     }
 
+    private onSync(data: string): void {
+        this.firstSync.next();
+        this.firstSync.complete();
+        this.dispatch(JSON.parse(data));
+    }
+
     private dispatch(sync: Record<string, unknown>): void {
         if (!GAME_FIELDS.some(field => Object.hasOwn(sync, field))) {
             this.replaceBuzzers(sync['connected_buzzers']);
             return;
         }
         if (!isFullSync(sync)) return;
+        if (this.ignoresGameOf(sync)) {
+            this.replaceBuzzers(sync.connected_buzzers);
+            return;
+        }
         this.state.update(state => ({
             ...state,
             gameId: sync.game_id,
@@ -225,8 +230,14 @@ export class GameStateService {
             participants: sync.participants,
             startedAt: sync.started_at ?? null,
             timeLimit: sync.time_limit ?? null,
+            ...(sync.status === 'COMPLETED' && { finalRanking: sync['ranking'] as RankingEntry[], nextQuestionRequested: false }),
         }));
         this.replaceBuzzers(sync.connected_buzzers);
+    }
+
+    // Une partie active non PENDING n'est jamais reprise (#182, #191) ; une partie terminee d'une autre partie n'ecrase pas la partie pilotee (#195).
+    private ignoresGameOf(sync: FullSync): boolean {
+        return isActiveStatus(sync.status) || (sync.status === 'COMPLETED' && this.isPiloting() && sync.game_id !== this.state().gameId);
     }
 
     private openTitle(message: QuestionOpening): void {
@@ -382,6 +393,12 @@ const GAME_FIELDS = [
     'time_limit',
 ];
 
+const ACTIVE_STATUSES: readonly GameStatus[] = ['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'];
+
+function isActiveStatus(status: GameStatus): boolean {
+    return ACTIVE_STATUSES.includes(status);
+}
+
 const GAME_STATUSES: readonly unknown[] = [
     'PENDING',
     'OPEN',
@@ -405,16 +422,26 @@ interface FullSync {
 }
 
 function isFullSync(sync: Record<string, unknown>): sync is Record<string, unknown> & FullSync {
+    return hasGameFields(sync) && isStringList(sync['connected_buzzers']) && hasOptionalTimes(sync) && hasRankingWhenCompleted(sync);
+}
+
+function hasGameFields(sync: Record<string, unknown>): boolean {
     return (
         typeof sync['game_id'] === 'string' &&
         GAME_STATUSES.includes(sync['status']) &&
         typeof sync['question_index'] === 'number' &&
         typeof sync['quiz_id'] === 'string' &&
-        isParticipantList(sync['participants']) &&
-        isStringList(sync['connected_buzzers']) &&
-        isOptional(sync['started_at'], 'string') &&
-        isOptional(sync['time_limit'], 'number')
+        isParticipantList(sync['participants'])
     );
+}
+
+function hasOptionalTimes(sync: Record<string, unknown>): boolean {
+    return isOptional(sync['started_at'], 'string') && isOptional(sync['time_limit'], 'number');
+}
+
+// Seul un sync COMPLETED porte un classement (hub #161) : ailleurs `ranking` n'est pas lu.
+function hasRankingWhenCompleted(sync: Record<string, unknown>): boolean {
+    return sync['status'] !== 'COMPLETED' || isListOf(sync['ranking'], isRankingEntry);
 }
 
 function isOptional(value: unknown, type: 'string' | 'number'): boolean {

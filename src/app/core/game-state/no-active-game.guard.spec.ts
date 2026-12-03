@@ -3,8 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { WebSocketService } from '../websocket/websocket.service';
-import { GameStateService } from './game-state.service';
-import { fullSync } from './game-state.test-helpers';
+import { GameStateService, GameStatus } from './game-state.service';
+import { gameAt } from './game-state.test-helpers';
 import { noActiveGameGuard } from './no-active-game.guard';
 
 describe('noActiveGameGuard', () => {
@@ -24,7 +24,8 @@ describe('noActiveGameGuard', () => {
     });
   });
 
-  const gameIsAt = (status: string) => incoming.next(JSON.stringify(fullSync({ status })));
+  const gameIsAt = (status: GameStatus) =>
+    gameAt(TestBed.inject(GameStateService), message => incoming.next(JSON.stringify(message)), status);
 
   const runGuard = () => TestBed.runInInjectionContext(() =>
     noActiveGameGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
@@ -38,7 +39,7 @@ describe('noActiveGameGuard', () => {
     expect(result).toEqual(TestBed.inject(Router).parseUrl('/pilot/lobby'));
   });
 
-  it.each(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
+  it.each<GameStatus>(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
     'redirects to the play page when the game is %s', status => {
       TestBed.inject(GameStateService);
       gameIsAt(status);
@@ -56,7 +57,7 @@ describe('noActiveGameGuard', () => {
     expect(result).toBe(true);
   });
 
-  it.each(['COMPLETED', 'IN_ERROR'])('lets the navigation through when the game is %s', status => {
+  it.each<GameStatus>(['COMPLETED', 'IN_ERROR'])('lets the navigation through when the game is %s', status => {
     TestBed.inject(GameStateService);
     gameIsAt(status);
 
@@ -65,7 +66,7 @@ describe('noActiveGameGuard', () => {
     expect(result).toBe(true);
   });
 
-  it.each(['PENDING', 'OPEN', 'QUESTION_OPEN'])(
+  it.each<GameStatus>(['PENDING', 'OPEN', 'QUESTION_OPEN'])(
     'lets the navigation through when the application is disconnected, even if the game is %s', status => {
       TestBed.inject(GameStateService);
       gameIsAt(status);

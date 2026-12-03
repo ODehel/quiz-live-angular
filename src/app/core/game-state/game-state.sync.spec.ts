@@ -133,5 +133,39 @@ describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #1
             expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_04']);
             expect(service.buzzersKnown()).toBe(true);
         });
+
+        it.each<[string, unknown]>([
+            ['missing', undefined],
+            ['null', null],
+            ['a string', 'Tom'],
+            ['an object', { rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 }],
+            ['a list of null', [null]],
+            ['a list whose rank is a string', [{ rank: '1', participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 }]],
+            ['a list whose participant_name is a number', [{ rank: 1, participant_name: 7, cumulative_score: 220, total_time_ms: 18200 }]],
+            ['a list without total_time_ms', [{ rank: 1, participant_name: 'Tom', cumulative_score: 220 }]],
+        ])('is rejected whole, buzzers included, when its ranking is %s (decisions #42 and #192)', (_case, ranking) => {
+            receive({ type: 'buzzer_connected', username: 'quiz_buzzer_09' });
+            const stateBefore = service.state();
+            const buzzersBefore = service.connectedBuzzers();
+
+            receive(completedSync({ ranking, connected_buzzers: ['quiz_buzzer_01'] }));
+
+            expect(service.state()).toBe(stateBefore);
+            expect(service.connectedBuzzers()).toBe(buzzersBefore);
+        });
+
+        it('accepts an empty ranking, a game that nobody played', () => {
+            receive(completedSync({ ranking: [] }));
+
+            expect(service.state()).toMatchObject({ status: 'COMPLETED', finalRanking: [] });
+        });
+
+        it('does not read the ranking of a sync that is not COMPLETED', () => {
+            receive(fullSync({ ranking: 'Tom', connected_buzzers: ['quiz_buzzer_05'] }));
+
+            expect(service.status()).toBe('PENDING');
+            expect(service.state().finalRanking).toBeNull();
+            expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_05']);
+        });
     });
 });

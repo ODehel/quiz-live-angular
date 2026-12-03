@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom, map, Observable } from 'rxjs';
-import { CreatedGame, StartedGame } from '../../core/game-state/game-state.service';
+import { CreatedGame, GameStatus, StartedGame } from '../../core/game-state/game-state.service';
 
 interface CreatedGameResponse {
     id: string;
@@ -11,12 +11,47 @@ interface CreatedGameResponse {
 
 const GAMES_PER_PAGE = 20;
 
+export interface GameSummary {
+    id: string;
+    quizId: string;
+    status: GameStatus;
+    createdAt: string;
+    participantCount: number;
+}
+
+export interface GameListPage {
+    games: GameSummary[];
+    page: number;
+    total: number;
+    totalPages: number;
+}
+
+interface GameListResponse {
+    data: { id: string; quiz_id: string; status: GameStatus; created_at: string; participants: unknown[] }[];
+    page: number;
+    total: number;
+    total_pages: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class GameService {
     private readonly http = inject(HttpClient);
 
-    getAll(page: number): Observable<unknown> {
-        return this.http.get('/api/v1/games', { params: { page, limit: GAMES_PER_PAGE } });
+    getAll(page: number): Observable<GameListPage> {
+        return this.http
+            .get<GameListResponse>('/api/v1/games', { params: { page, limit: GAMES_PER_PAGE } })
+            .pipe(map(response => ({
+                games: response.data.map(({ id, quiz_id, status, created_at, participants }) => ({
+                    id,
+                    quizId: quiz_id,
+                    status,
+                    createdAt: created_at,
+                    participantCount: participants.length
+                })),
+                page: response.page,
+                total: response.total,
+                totalPages: response.total_pages
+            })));
     }
 
     create(quizId: string, participants: string[]): Promise<CreatedGame> {

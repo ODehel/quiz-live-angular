@@ -424,6 +424,21 @@ describe('GameList', () => {
         expect(rows(fixture)).toHaveLength(1);
         expect(viewButtons(fixture)).not.toEqual([null]);
       });
+
+      it.each<GameStatus>(['OPEN', 'QUESTION_OPEN', 'COMPLETED', 'IN_ERROR'])(
+        'gives the same warning and hydrates nothing when the hub now reads the game %s, not pending', async status => {
+          const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])), of(quizzes));
+          getById.mockResolvedValue({ ...pending, status });
+          await fixture.whenStable();
+
+          await clickView(fixture);
+
+          expect(TestBed.inject(ToastService).notifications().map(({ message, type }) => ({ message, type })))
+            .toEqual([{ message: 'La partie n\'a pas pu être ouverte', type: 'error' }]);
+          expect(initFromGame).not.toHaveBeenCalled();
+          expect(TestBed.inject(Router).url).toBe('/');
+          expect(getAll).toHaveBeenCalledTimes(1);
+        });
     });
   });
 });

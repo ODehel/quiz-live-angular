@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
@@ -401,6 +402,27 @@ describe('GameList', () => {
         expect(initFromGame).toHaveBeenCalledExactlyOnceWith(pending);
         expect(calls).toEqual(['read', 'hydrate:/']);
         expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
+      });
+
+      it.each([
+        { cause: 'the game is gone (404)', failure: () => Promise.reject(new HttpErrorResponse({ status: 404 })) },
+        { cause: 'the hub fails (500)', failure: () => Promise.reject(new HttpErrorResponse({ status: 500 })) },
+        { cause: 'the network is down', failure: () => Promise.reject(new Error('offline')) },
+      ])('warns with "La partie n\'a pas pu être ouverte" and changes nothing when $cause (H9)', async ({ failure }) => {
+        const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])), of(quizzes));
+        getById.mockImplementation(failure);
+        await fixture.whenStable();
+
+        await clickView(fixture);
+
+        const toasts = TestBed.inject(ToastService).notifications();
+        expect(toasts.map(({ message, type, duration }) => ({ message, type, duration })))
+          .toEqual([{ message: 'La partie n\'a pas pu être ouverte', type: 'error', duration: 4000 }]);
+        expect(initFromGame).not.toHaveBeenCalled();
+        expect(TestBed.inject(Router).url).toBe('/');
+        expect(getAll).toHaveBeenCalledTimes(1);
+        expect(rows(fixture)).toHaveLength(1);
+        expect(viewButtons(fixture)).not.toEqual([null]);
       });
     });
   });

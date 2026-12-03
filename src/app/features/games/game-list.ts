@@ -20,7 +20,7 @@ export class GameList {
         const loaded = this.loaded();
         return (loaded?.page.games ?? []).map(game => ({
             ...game,
-            quizName: loaded?.quizNames.get(game.quizId)
+            quizName: loaded?.quizNames.get(game.quizId) ?? game.quizId
         }));
     });
 

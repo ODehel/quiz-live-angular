@@ -32,4 +32,21 @@ describe('StatusBadge', () => {
 
     expect(badgeOf(fixture)?.textContent?.trim()).toBe(label);
   });
+
+  // Couleurs du tableau de mapping d'US-ANG-002 : ambre, bleu, vert, rouge.
+  it.each<[GameStatus, string]>([
+    ['PENDING', 'tone-warning'],
+    ['OPEN', 'tone-info'],
+    ['QUESTION_TITLE', 'tone-info'],
+    ['QUESTION_OPEN', 'tone-info'],
+    ['QUESTION_BUZZED', 'tone-info'],
+    ['QUESTION_CLOSED', 'tone-info'],
+    ['COMPLETED', 'tone-success'],
+    ['IN_ERROR', 'tone-danger'],
+  ])('colours a %s game with %s, and with that tone alone', async (status, tone) => {
+    const fixture = await render(status);
+
+    const tones = Array.from(badgeOf(fixture)?.classList ?? []).filter(name => name.startsWith('tone-'));
+    expect(tones).toEqual([tone]);
+  });
 });

@@ -54,6 +54,10 @@ export class GameService {
             })));
     }
 
+    getById(id: string): Promise<unknown> {
+        return firstValueFrom(this.http.get(`/api/v1/games/${id}`));
+    }
+
     create(quizId: string, participants: string[]): Promise<CreatedGame> {
         return firstValueFrom(
             this.http

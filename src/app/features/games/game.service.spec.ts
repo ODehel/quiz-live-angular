@@ -228,6 +228,42 @@ describe('GameService', () => {
 
       await expect(game).resolves.toBeNull();
     });
+
+    // Verrouille l'hypothèse du jalon Parties (§ 1) : le hub trie du plus récent au plus ancien et refuse
+    // une création tant qu'une partie est active (US-010 CA-7), donc la partie active est la première ligne.
+    // Le test fige ce qu'Angular suppose du hub ; il ne le prouve pas (voir DEBTS.md).
+    it('takes the first row of the page for the latest game, the hub listing the newest first', async () => {
+      const game = service.getLatest();
+
+      httpMock.expectOne(request => request.url === '/api/v1/games').flush({
+        data: [
+          {
+            id: 'game-9', quiz_id: 'quiz-1', status: 'PENDING', created_at: '2026-12-03T10:00:00.000Z',
+            last_updated_at: null, participants: [{ order: 1, name: 'Léa' }],
+          },
+          {
+            id: 'game-8', quiz_id: 'quiz-1', status: 'COMPLETED', created_at: '2026-12-02T10:00:00.000Z',
+            last_updated_at: '2026-12-02T11:00:00.000Z', participants: [{ order: 1, name: 'Léa' }],
+          },
+        ],
+        page: 1, limit: 1, total: 2, total_pages: 2,
+      });
+
+      await expect(game).resolves.toMatchObject({ id: 'game-9', status: 'PENDING' });
+    });
+
+    it('rejects with the refusal of the hub, so that a failed read is not taken for an absence of game', async () => {
+      const game = service.getLatest();
+
+      httpMock.expectOne(request => request.url === '/api/v1/games').flush(
+        { status: 500, error: 'INTERNAL_ERROR', message: 'Unexpected error.' },
+        { status: 500, statusText: 'Internal Server Error' },
+      );
+
+      const refusal = await game.catch((error: unknown) => error);
+      expect(refusal).toBeInstanceOf(HttpErrorResponse);
+      expect(refusal).toMatchObject({ status: 500, error: { error: 'INTERNAL_ERROR' } });
+    });
   });
 
   describe('delete', () => {

@@ -2,8 +2,8 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
-import { GameStateService } from '../../core/game-state/game-state.service';
-import { fullSync, gameCompleted } from '../../core/game-state/game-state.test-helpers';
+import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
+import { gameAt, gameCompleted } from '../../core/game-state/game-state.test-helpers';
 import { GameResults } from './game-results';
 
 @Component({ template: '' })
@@ -138,8 +138,10 @@ describe('GameResults', () => {
 
     it('shows no line, and still the new game button, when the game is COMPLETED with no ranking known', async () => {
       const fixture = render();
-      TestBed.inject(GameStateService).reset();
-      incoming.next(JSON.stringify(fullSync({ status: 'COMPLETED' })));
+      const gameState = TestBed.inject(GameStateService);
+      gameState.reset();
+      // Un sync `COMPLETED` sans classement est rejeté (décision #191) : la garde du composant ne se prouve que par une écriture directe.
+      gameState.state.update(state => ({ ...state, status: 'COMPLETED' }));
       await fixture.whenStable();
 
       expect(textsOf(fixture, 'ranking-name')).toEqual([]);
@@ -163,9 +165,9 @@ describe('GameResults', () => {
       expect(TestBed.inject(Router).url).toBe('/games/new');
     });
 
-    it.each(['PENDING', 'OPEN', 'QUESTION_CLOSED'])('is not offered while another game is %s: the hub allows one active game at a time', async status => {
+    it.each<GameStatus>(['PENDING', 'OPEN', 'QUESTION_CLOSED'])('is not offered while another game is %s: the hub allows one active game at a time', async status => {
       const fixture = render();
-      incoming.next(JSON.stringify(fullSync({ status })));
+      gameAt(TestBed.inject(GameStateService), message => incoming.next(JSON.stringify(message)), status);
       await fixture.whenStable();
 
       expect(button(fixture)).toBeNull();

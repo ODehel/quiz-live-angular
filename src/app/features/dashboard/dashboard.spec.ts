@@ -8,8 +8,8 @@ import { Subject } from 'rxjs';
 import { Mocked } from 'vitest';
 import { Timer, TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
-import { GameStateService } from '../../core/game-state/game-state.service';
-import { fullSync } from '../../core/game-state/game-state.test-helpers';
+import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
+import { gameAt } from '../../core/game-state/game-state.test-helpers';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { QuestionService } from '../questions/question.service';
 import { Dashboard } from './dashboard';
@@ -71,6 +71,11 @@ describe('Dashboard', () => {
   const sync = (buzzers: string[]) => incoming.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: buzzers }));
   const connect = (username: string) => incoming.next(JSON.stringify({ type: 'buzzer_connected', username }));
   const disconnect = (username: string) => incoming.next(JSON.stringify({ type: 'buzzer_disconnected', username }));
+  // Un sync complet n'amorce plus un statut actif (décision #191) : la partie suit son cycle, la liste des buzzers vient d'un sync partiel.
+  const gameIsAt = (status: GameStatus) => {
+    gameAt(TestBed.inject(GameStateService), message => incoming.next(JSON.stringify(message)), status);
+    sync(['quiz_buzzer_01']);
+  };
 
   it('shows 0 when the hub reports that no buzzer is connected', async () => {
     const fixture = render();
@@ -479,7 +484,6 @@ describe('Dashboard', () => {
   describe('the active game banner', () => {
     const bannerOf = (fixture: ComponentFixture<Dashboard>) =>
       element(fixture).querySelector('[data-testid="active-game-banner"]');
-    const syncGame = (changes: Record<string, unknown> = {}) => incoming.next(JSON.stringify(fullSync(changes)));
 
     it('is absent before any game_state_sync', async () => {
       const fixture = render();
@@ -492,13 +496,13 @@ describe('Dashboard', () => {
     it('shows the status of the game being piloted', async () => {
       const fixture = render();
 
-      syncGame({ status: 'OPEN' });
+      gameIsAt('OPEN');
       await fixture.whenStable();
 
       expect(textOf(fixture, 'active-game-status')).toBe('En cours');
     });
 
-    it.each([
+    it.each<[GameStatus, string]>([
       ['PENDING', 'En attente'],
       ['OPEN', 'En cours'],
       ['QUESTION_TITLE', 'En cours'],
@@ -508,16 +512,16 @@ describe('Dashboard', () => {
     ])('shows %s as "%s", never the raw status', async (status, label) => {
       const fixture = render();
 
-      syncGame({ status });
+      gameIsAt(status);
       await fixture.whenStable();
 
       expect(textOf(fixture, 'active-game-status')).toBe(label);
     });
 
-    it.each(['COMPLETED', 'IN_ERROR'])('is absent when the game is %s', async status => {
+    it.each<GameStatus>(['COMPLETED', 'IN_ERROR'])('is absent when the game is %s', async status => {
       const fixture = render();
 
-      syncGame({ status });
+      gameIsAt(status);
       await fixture.whenStable();
 
       expect(bannerOf(fixture)).toBeNull();
@@ -526,7 +530,7 @@ describe('Dashboard', () => {
     it('shows a dash in place of the quiz name, since the hub has no route to read it', async () => {
       const fixture = render();
 
-      syncGame({ quiz_id: 'quiz-1' });
+      gameIsAt('OPEN');
       await fixture.whenStable();
 
       expect(textOf(fixture, 'active-game-name')).toBe('—');
@@ -535,7 +539,7 @@ describe('Dashboard', () => {
     it('shows a single dash for the whole progression, never the question index alone', async () => {
       const fixture = render();
 
-      syncGame({ question_index: 3 });
+      gameIsAt('QUESTION_OPEN');
       await fixture.whenStable();
 
       expect(textOf(fixture, 'active-game-progress')).toBe('—');
@@ -544,7 +548,7 @@ describe('Dashboard', () => {
     it('leaves no residual element in the DOM when absent', async () => {
       const fixture = render();
 
-      syncGame({ status: 'COMPLETED' });
+      gameIsAt('COMPLETED');
       await fixture.whenStable();
 
       expect(element(fixture).querySelector('[data-testid^="active-game"], .active-game-banner')).toBeNull();
@@ -553,7 +557,7 @@ describe('Dashboard', () => {
     it('offers no button to resume the piloting while the pilot routes do not exist', async () => {
       const fixture = render();
 
-      syncGame({ status: 'OPEN' });
+      gameIsAt('OPEN');
       await fixture.whenStable();
 
       expect(element(fixture).querySelector('[data-testid="active-game-banner"] button, [data-testid="active-game-banner"] a')).toBeNull();
@@ -561,22 +565,22 @@ describe('Dashboard', () => {
 
     it('appears when a game starts and follows its status in real time', async () => {
       const fixture = render();
-      syncGame({ status: 'PENDING' });
+      gameIsAt('PENDING');
       await fixture.whenStable();
       expect(textOf(fixture, 'active-game-status')).toBe('En attente');
 
-      syncGame({ status: 'OPEN' });
+      gameIsAt('OPEN');
       await fixture.whenStable();
       expect(textOf(fixture, 'active-game-status')).toBe('En cours');
     });
 
     it('disappears when the game completes', async () => {
       const fixture = render();
-      syncGame({ status: 'OPEN' });
+      gameIsAt('OPEN');
       await fixture.whenStable();
       expect(bannerOf(fixture)).not.toBeNull();
 
-      syncGame({ status: 'COMPLETED' });
+      gameIsAt('COMPLETED');
       await fixture.whenStable();
 
       expect(bannerOf(fixture)).toBeNull();
@@ -584,7 +588,7 @@ describe('Dashboard', () => {
 
     it('is not touched by a game_state_sync without game fields', async () => {
       const fixture = render();
-      syncGame({ status: 'OPEN' });
+      gameIsAt('OPEN');
       await fixture.whenStable();
 
       sync(['alice']);
@@ -596,7 +600,7 @@ describe('Dashboard', () => {
     describe('while the application is disconnected', () => {
       it('is absent although a game is being piloted', async () => {
         const fixture = render();
-        syncGame({ status: 'OPEN' });
+        gameIsAt('OPEN');
         disconnected.set(true);
         await fixture.whenStable();
 
@@ -605,7 +609,7 @@ describe('Dashboard', () => {
 
       it('is back when the application is not disconnected anymore', async () => {
         const fixture = render();
-        syncGame({ status: 'OPEN' });
+        gameIsAt('OPEN');
         disconnected.set(true);
         await fixture.whenStable();
 
@@ -642,12 +646,12 @@ describe('Dashboard', () => {
       expect(header?.querySelector('[data-testid="new-game-button"]')?.textContent?.trim()).toBe('Nouvelle partie');
     });
 
-    it.each(['PENDING', 'OPEN', 'QUESTION_OPEN', 'COMPLETED', 'IN_ERROR'])('is always there, even when the game is %s', async status => {
+    it.each<GameStatus>(['PENDING', 'OPEN', 'QUESTION_OPEN', 'COMPLETED', 'IN_ERROR'])('is always there, even when the game is %s', async status => {
       const fixture = render();
       await fixture.whenStable();
       expect(buttonOf(fixture)).not.toBeNull();
 
-      incoming.next(JSON.stringify(fullSync({ status })));
+      gameIsAt(status);
       await fixture.whenStable();
 
       expect(buttonOf(fixture)?.textContent?.trim()).toBe('Nouvelle partie');
@@ -657,8 +661,8 @@ describe('Dashboard', () => {
       (element(fixture).querySelector('[data-testid="new-game-button"] button') as HTMLButtonElement).click();
       await fixture.whenStable();
     };
-    const syncGame = (fixture: ComponentFixture<Dashboard>, status: string) => {
-      incoming.next(JSON.stringify(fullSync({ status })));
+    const syncGame = (fixture: ComponentFixture<Dashboard>, status: GameStatus) => {
+      gameIsAt(status);
       return fixture.whenStable();
     };
 
@@ -701,7 +705,7 @@ describe('Dashboard', () => {
       expect(TestBed.inject(ToastService).notifications()).toEqual([]);
     });
 
-    it.each(['PENDING', 'OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
+    it.each<GameStatus>(['PENDING', 'OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
       'warns and does not navigate when the game is %s', async status => {
         const fixture = render();
         await syncGame(fixture, status);
@@ -712,7 +716,7 @@ describe('Dashboard', () => {
         expect(TestBed.inject(Router).url).toBe('/');
       });
 
-    it.each(['COMPLETED', 'IN_ERROR'])('leads to /games/new without a toast when the game is %s', async status => {
+    it.each<GameStatus>(['COMPLETED', 'IN_ERROR'])('leads to /games/new without a toast when the game is %s', async status => {
       const fixture = render();
       await syncGame(fixture, status);
 
@@ -756,7 +760,7 @@ describe('Dashboard', () => {
         expect(buttonOf(fixture)?.textContent?.trim()).toBe('Nouvelle partie');
       });
 
-      it.each(['PENDING', 'OPEN', 'QUESTION_CLOSED'])(
+      it.each<GameStatus>(['PENDING', 'OPEN', 'QUESTION_CLOSED'])(
         'leads to /games/new without a toast although the last known game is %s', async status => {
           const fixture = render();
           await syncGame(fixture, status);

@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { activeGameGuard } from './active-game.guard';
-import { GameStateService } from './game-state.service';
-import { fullSync } from './game-state.test-helpers';
+import { GameStateService, GameStatus } from './game-state.service';
+import { gameAt } from './game-state.test-helpers';
 
 describe('activeGameGuard', () => {
   let incoming: Subject<string>;
@@ -19,7 +19,8 @@ describe('activeGameGuard', () => {
     });
   });
 
-  const gameIsAt = (status: string) => incoming.next(JSON.stringify(fullSync({ status })));
+  const gameIsAt = (status: GameStatus) =>
+    gameAt(TestBed.inject(GameStateService), message => incoming.next(JSON.stringify(message)), status);
 
   const runGuard = () => TestBed.runInInjectionContext(() =>
     activeGameGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot));
@@ -41,7 +42,7 @@ describe('activeGameGuard', () => {
     expect(result).toEqual(TestBed.inject(Router).parseUrl('/dashboard'));
   });
 
-  it.each(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
+  it.each<GameStatus>(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
     'lets the navigation through when the game is %s', status => {
       TestBed.inject(GameStateService);
       gameIsAt(status);
@@ -51,7 +52,7 @@ describe('activeGameGuard', () => {
       expect(result).toBe(true);
     });
 
-  it.each(['COMPLETED', 'IN_ERROR'])('redirects to the dashboard when the game is %s', status => {
+  it.each<GameStatus>(['COMPLETED', 'IN_ERROR'])('redirects to the dashboard when the game is %s', status => {
     TestBed.inject(GameStateService);
     gameIsAt(status);
 

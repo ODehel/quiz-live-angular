@@ -134,17 +134,17 @@ describe('GameList', () => {
   });
 
   describe('the table', () => {
-    it('is headed Quiz, Statut, Créée le and Participants', async () => {
+    it('is headed Quiz, Statut, Créée le, Participants and Actions', async () => {
       const fixture = render(of(pageOf([game()])), of(quizzes));
 
       await fixture.whenStable();
 
       const headers = Array.from(element(fixture).querySelectorAll('th')).map(header => header.textContent?.trim());
-      expect(headers).toEqual(['Quiz', 'Statut', 'Créée le', 'Participants']);
+      expect(headers).toEqual(['Quiz', 'Statut', 'Créée le', 'Participants', 'Actions']);
     });
 
-    it('keeps the rows read-only, whatever the status: no button, no link', async () => {
-      const statuses = ['PENDING', 'OPEN', 'QUESTION_OPEN', 'COMPLETED', 'IN_ERROR'] as const;
+    it('keeps the rows that are not pending read-only: no button, no link', async () => {
+      const statuses = ['OPEN', 'QUESTION_OPEN', 'COMPLETED', 'IN_ERROR'] as const;
       const fixture = render(of(pageOf(statuses.map((status, index) => game({ id: `game-${index}`, status })))), of(quizzes));
 
       await fixture.whenStable();

@@ -50,5 +50,24 @@ describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #1
             expect(service.state()).toBe(before);
             expect(service.isPiloting()).toBe(false);
         });
+
+        it.each(ACTIVE)('still replaces the connected buzzers and knows them after a reload when the sync says %s (CA-31, CA-33, decision #140)', status => {
+            receive({ type: 'buzzer_connected', username: 'quiz_buzzer_09' });
+
+            receive(fullSync({ status, connected_buzzers: ['quiz_buzzer_02', 'quiz_buzzer_01'] }));
+
+            expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_02', 'quiz_buzzer_01']);
+            expect(service.buzzersKnown()).toBe(true);
+        });
+
+        it.each(ACTIVE)('replaces the connected buzzers without touching the game in memory when the sync says %s', status => {
+            gameIsAt('PENDING');
+            const before = service.state();
+
+            receive(fullSync({ status, connected_buzzers: ['quiz_buzzer_03'] }));
+
+            expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_03']);
+            expect(service.state()).toBe(before);
+        });
     });
 });

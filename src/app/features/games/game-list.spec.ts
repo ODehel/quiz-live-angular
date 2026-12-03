@@ -25,7 +25,22 @@ describe('GameList', () => {
     return TestBed.createComponent(GameList);
   };
 
+  const game = (overrides: Partial<GameListPage['games'][number]> = {}) => ({
+    id: 'game-1', quizId: 'quiz-1', status: 'COMPLETED' as const, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3,
+    ...overrides,
+  });
+  const quizzes: QuizSummary[] = [{ id: 'quiz-1', name: 'Cinéma des années 80' }, { id: 'quiz-2', name: 'Capitales' }];
+  // L'heure est celle du navigateur : on attend les composantes locales de la date, pas un fuseau figé.
+  const localDate = (iso: string) => {
+    const date = new Date(iso);
+    const two = (value: number) => String(value).padStart(2, '0');
+    return `${two(date.getDate())}/${two(date.getMonth() + 1)}/${date.getFullYear()} ${two(date.getHours())}:${two(date.getMinutes())}`;
+  };
+
   const element = (fixture: ComponentFixture<GameList>) => fixture.nativeElement as HTMLElement;
+  const rows = (fixture: ComponentFixture<GameList>) =>
+    Array.from(element(fixture).querySelectorAll('[data-testid="game-row"]'));
+  const textIn = (row: Element, testId: string) => row.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
 
   it('is titled "Parties"', async () => {
     const fixture = render();
@@ -46,6 +61,20 @@ describe('GameList', () => {
       expect(getAll).toHaveBeenCalledWith(1);
       expect(games.observed).toBe(true);
       expect(quizzes.observed).toBe(true);
+    });
+  });
+
+  describe('a row', () => {
+    it('shows the name of the quiz, the status of the game, its creation date and its number of participants', async () => {
+      const fixture = render(of(pageOf([game()])), of(quizzes));
+
+      await fixture.whenStable();
+
+      const [row] = rows(fixture);
+      expect(textIn(row, 'game-quiz')).toBe('Cinéma des années 80');
+      expect(textIn(row, 'game-status')).toBe('Terminée');
+      expect(textIn(row, 'game-created')).toBe(localDate('2026-12-02T09:05:00.000Z'));
+      expect(textIn(row, 'game-participants')).toBe('3');
     });
   });
 });

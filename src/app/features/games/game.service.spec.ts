@@ -218,6 +218,16 @@ describe('GameService', () => {
         participants: [{ order: 1, name: 'Zoé' }],
       });
     });
+
+    it('resolves with null when the hub has no game', async () => {
+      const game = service.getLatest();
+
+      httpMock.expectOne(request => request.url === '/api/v1/games').flush({
+        data: [], page: 1, limit: 1, total: 0, total_pages: 0,
+      });
+
+      await expect(game).resolves.toBeNull();
+    });
   });
 
   describe('delete', () => {

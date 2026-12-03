@@ -29,4 +29,26 @@ describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #1
             });
         });
     });
+
+    describe('a game that is active and not PENDING', () => {
+        const ACTIVE: GameStatus[] = ['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'];
+
+        it.each(ACTIVE)('leaves the game in memory as it is when the sync says %s, even for the same game (decisions #182 and #195)', status => {
+            gameIsAt('PENDING');
+            const before = service.state();
+
+            receive(fullSync({ status, started_at: '2026-12-03T10:00:00.000Z', time_limit: 30, participants: [{ order: 1, name: 'Alice', cumulative_score: 80, buzzer_username: 'quiz_buzzer_01' }] }));
+
+            expect(service.state()).toBe(before);
+        });
+
+        it.each(ACTIVE)('does not know any game after a reload when the sync says %s', status => {
+            const before = service.state();
+
+            receive(fullSync({ status }));
+
+            expect(service.state()).toBe(before);
+            expect(service.isPiloting()).toBe(false);
+        });
+    });
 });

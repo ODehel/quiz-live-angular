@@ -99,6 +99,7 @@ export class GameList {
             this.toast.add({ message: 'La partie n\'a pas pu être supprimée', type: 'error', duration: TOAST_DURATION });
             return;
         }
+        this.gameState.reset();
         this.pageRequest.update(({ page }) => ({ page }));
         this.toast.add({ message: 'Partie supprimée', type: 'success', duration: TOAST_DURATION });
     }

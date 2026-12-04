@@ -71,7 +71,7 @@ Décisions d'Olivier du 2026-12-03 : #182 à #188, puis #191 (tranche 4b). Const
 - **`initFromGame`** fige `PENDING` et ne remet pas à zéro l'état de question (`game-state.service.ts:348-360`) : il convient parce que la reprise ne vaut que pour `PENDING` ; ne pas l'utiliser pour un autre statut.
 - **`ToastService`** : `ToastNotification` n'a ni lien ni action (`toast.service.ts:4-8`) : CA-26 demande d'abord cette capacité (tranche 6a).
 - **`quizId!` de `features/pilot/play.ts:41`** : `Play` plante si l'état est vide ; toute hydratation pose `quizId`.
-- **Initializer sans délai maximal** : l'appel du démarrage (#183) n'a pas de délai, alors que `POST /token` en a un de 10 s (`auth.service.ts`) ; un hub qui ne répond pas retarderait l'application. Choix à faire dans la tranche 5 (dette 🟡).
+- **Initializer sans délai maximal** : levé par la tranche 5 (décision #198) : l'appel du démarrage a un délai de 10 s, comme `POST /token` ; un dépassement vaut un échec, ignoré (état initial).
 - **La détection n'a pas de signal propre pour `OPEN` et `QUESTION_*`** : l'état reste initial (#182), donc « Nouvelle partie » et les liens de Contenu restent ouverts et le `409` subsiste. Choix de l'agent, à challenger.
 - **`/games` sans garde** (#186) : comme `games/new` (`app.routes.ts:31`), hors du groupe `content` verrouillé par `noActiveGameGuard`.
 - **Sidebar** : les liens sont écrits en dur (`sidebar.ts:23-26`) ; poser la route `/games` n'ajoute pas le lien « Toutes les parties ».
@@ -95,7 +95,7 @@ Une ligne par tranche, une PR chacune. Titres indicatifs (choix de l'agent). « 
 | 3 | `feat(games): resume a pending game from the list` | feat | 006 CA-5 ; hydratation `PENDING` ; erreur de lecture (H9) | oui : lobby retrouvé sur le vrai hub, buzzers resynchronisés | 1, 2 |
 | 4 | `feat(games): delete an active game from the list` | feat | 006 CA-7 (réécrit), 8, 9 | oui : suppression d'une partie `OPEN` ou en question depuis la liste, jamais jouée ainsi ; vérifier l'état du hub (mémoire du pilote) et qu'une autre partie en mémoire n'est pas touchée | 1 |
 | 4b | `chore(game-state): reopen the final ranking from a full game_state_sync and ignore an active game` | chore | 001 CA-20 (réécrit) ; 010 CA-18 (part `COMPLETED`) ; 008 CA-41, part `/pilot/results` (guard qui attend le premier sync) ; 001 CA-30, 31 et 33 inchangés | non : aucun hub réel n'envoie encore le sync complet ; l'observation réelle revient aux smokes hub des tranches 4 et 6 | 0 |
-| 5 | `feat(game-state): find the pending game when the application starts` | feat | 001 CA-17 à 19 ; initializer ; délai maximal à décider | oui : rechargement de la page en plein lobby, sur le vrai hub | 2, 3 |
+| 5 | `feat(game-state): find the pending game when the application starts` | feat | 001 CA-17 à 19 ; initializer ; délai maximal de 10 s (livré, décision #198) | oui : rechargement de la page en plein lobby, sur le vrai hub | 2, 3 |
 | 6a | `chore(toast): let a toast carry an action` | chore | capacité de toast avec lien | non | 0 |
 | 6b | `feat(games): resume the pending game after a refused creation` | feat | 006 CA-26 (réécrit, lobby seulement) | oui, groupé avec la tranche 5 si possible (un seul passage) | 2, 3, 6a |
 | 7 | `feat(dashboard): show the latest games` | feat | 002 CA-1, 13, 16 et part « liste » de 4 et 5 | oui : rendu jamais vu | 1, 3 |

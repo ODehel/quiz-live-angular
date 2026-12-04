@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-04 (`feat(games): delete an active game from the list`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-04 (`feat(game-state): find the pending game when the application starts`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -669,7 +669,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 ## Mesurées pendant `docs(specs): frame the second milestone on the Angular side`
 
 - **« La partie active est `data[0]` » n'est qu'une hypothèse** 🟡 : déduite de US-010 CA-7 du hub (#183), non lue dans son code ; un test d'Angular la fige (`game.service.spec.ts`, #194) sans la prouver, et la détection au démarrage en dépend. Réouverture : le smoke de la tranche 5, ou un hub qui tolère deux parties actives ; pas séparé : une partie active créée à la main au hub réel, lue par `getLatest`.
-- **Détection au démarrage sans délai maximal** 🟡 : l'appel `GET /games?page=1&limit=1` de l'initializer (#183) n'a pas de délai, alors que `POST /token` en a un de 10 s ; un hub qui ne répond pas retarde l'application. Réouverture : la tranche 5 ; pas séparé : un `timeout` comme celui de `AuthService`, échec ignoré.
 - **Partie active `OPEN` ou `QUESTION_*` sans signal propre après un rechargement** 🟡 : l'état reste initial (#182) ; « Nouvelle partie » et les liens de Contenu restent ouverts, le `409` subsiste, la partie ne se voit que dans la liste (#190). Réouverture : un maître bloqué au smoke de la tranche 5 ; pas séparé : un signal « partie active connue » qui verrouille Contenu et mène à la liste. *Un sync actif est ignoré (#191, #195) : l'état reste initial même quand il arrive.*
 - **Parties terminées sans « Voir » ni classement** 🟡 : lignes en lecture seule (#185) ; le classement ne survit pas à la session de jeu. Réouverture : US-013 du hub ; voir la dette « Résultats : détail par question et historique ».
 - **Statuts d'US périmés non corrigés par le jalon** 🟡 : `US-ANG-002` (« la route `/games/new` n'existe pas » ; ⛔ de CA-4 et CA-5, parts « liste » et « Parties jouées »), `US-ANG-010` (« socle sans écran »), `US-ANG-003` et `US-ANG-004` (« ni `PaginatorComponent` », créé depuis `feat(games): list the games with their quiz, status and date`) ; `ARCHITECTURE-TECHNIQUE-ANGULAR.md` l.370 et l.399 (`GET /games` « absent du hub »). Réouverture : la première tranche qui touche chacune de ces US ; pas séparé : une session `docs` qui vérifie chaque statut contre `src/`.
@@ -687,11 +686,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **`GET /quizzes?limit=100` est rappelé à chaque page de la liste** 🟡 : l'index des noms n'est pas gardé d'une page à l'autre (#193). Réouverture : une latence vue au smoke ou plus de 100 quiz ; pas séparé : charger l'index une fois, hors du flux de pagination.
 - **Le rendu de la liste et du paginateur n'est pas vu dans un navigateur** 🟡 : tableau, pastilles de statut, paginateur et message d'erreur sont stylés sans maquette (`game-list.scss`, `status-badge.scss`, `paginator.scss`) ; les tests ne vérifient que le contenu et les classes de ton. À regarder au smoke de la tranche.
 - **Le paginateur est masqué quand `total_pages` vaut 1 ou moins : règle hors CDC** 🟡 : reprise d'`US-ANG-004` CA-7 pour la liste des parties ; le CDC d'`US-ANG-006` (CA-3) dit seulement que le paginateur affiche la navigation (#193). Une page vide au-delà de la dernière ne se corrige donc pas par le paginateur. Réouverture : une relecture d'Olivier qui veut « Page 1 sur 1 » toujours affiché, ou le choix du même comportement pour `QuestionList` ; pas séparé : retirer la condition `@if (list.page.totalPages > 1)` de `game-list.html` et ajuster le test « leaves the paginator out ».
-
-## Mesurées pendant `chore(games): read a game and the latest game from the hub`
-
-- **`getLatest` n'a aucun appelant** 🟡 : code dormant voulu (#194) ; `getById` est lu par « Voir » (#196). Réouverture : les tranches 5 et 6b ; pas séparé : relire la forme de `Game` à ce que l'hydratation lit, puis supprimer cette entrée.
-
 
 ## Mesurées pendant `chore(game-state): reopen the final ranking from a full game_state_sync and ignore an active game`
 
@@ -718,3 +712,10 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **Une ligne dont la partie a déjà disparu reste affichée après un `DELETE` en `404`** 🟡 : toast d'échec, liste non relue (#197 point 4, #165). Réouverture : un maître gêné au smoke ; pas séparé : relire la page courante après tout échec (couvre aussi « Voir », voir la dette de `feat(games): resume a pending game from the list`).
 - **La relecture après suppression refait `GET /quizzes?limit=100`, deux fois en cas de repli** 🟡 : `load(page)` charge l'index des quiz avec chaque page (#197 point 5, voir la dette de `feat(games): list the games with their quiz, status and date`). Réouverture : la même que celle de cette dette.
 - **Une suppression depuis la liste ne prévient ni un autre onglet ni les buzzers** 🟡 : le hub ne diffuse rien à la suppression (#165 point 7) ; l'autre onglet garde son état de pilotage jusqu'au prochain événement refusé. Réouverture : un maître qui pilote dans deux onglets ; pas séparé : un événement du hub (hors Angular).
+
+## Mesurées pendant `feat(game-state): find the pending game when the application starts`
+
+- **Le délai de 10 s de la détection vit dans `GameService.getLatest`, donc vaut pour tout appelant** 🟡 : le choix d'Olivier ne portait que sur le démarrage (#198) ; la tranche 6b, qui relira la dernière partie après un `409`, héritera du même délai sans l'avoir décidé. Réouverture : la tranche 6b ; pas séparé : dire si 10 s convient à un clic, sinon rendre le délai propre à l'appelant.
+- **Un hub lent retarde le démarrage de 10 s de plus, sans indication** 🟡 : l'application n'affiche rien tant que la détection n'a pas répondu ou expiré, en plus des 10 s possibles du `POST /token` (20 s au pire). Inévitable tant que la détection précède les guards (#183). Réouverture : une lenteur vue au smoke de la tranche 5 ; pas séparé : un écran de chargement au démarrage, hors périmètre.
+- **Un échec de la détection ne laisse aucune trace** 🟡 : refus, erreur réseau et dépassement sont ignorés sans journal ni message (CA-17) : un lobby non repris par panne du hub ressemble à une absence de partie, et le `409` d'une création renverrait alors sans lien (tranche 6b). Réouverture : un diagnostic voulu (comme la dette de `connect()`) ; pas séparé : un journal de console.
+- **`flushNoLatestGame` s'appuie sur `vi.waitFor`** 🟡 : sous temps simulé, `vi.waitFor` avance l'horloge de 50 ms à chaque vérification ratée ; aucune spec existante ne s'en ressent (1355 verts), mais une assertion à la milliseconde juste après `startAndOpenSocket` s'en ressentirait. Réouverture : un test de temps simulé qui dérive après le démarrage ; pas séparé : remplacer par un vidage explicite de la file de micro-tâches.

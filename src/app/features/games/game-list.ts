@@ -33,7 +33,8 @@ export class GameList {
     private readonly gameState = inject(GameStateService);
     private readonly router = inject(Router);
     private readonly toast = inject(ToastService);
-    private readonly requestedPage = signal(1);
+    // Un objet par demande : redemander la même page (après une suppression) relance le chargement.
+    private readonly pageRequest = signal({ page: 1 });
     protected readonly loaded = signal<LoadedGames | null>(null);
     // Un échec de l'un des deux appels masque toute la liste (décision #188).
     protected readonly failed = signal(false);
@@ -50,9 +51,9 @@ export class GameList {
 
     constructor() {
         const quizzes = inject(QuizService);
-        toObservable(this.requestedPage)
+        toObservable(this.pageRequest)
             .pipe(
-                switchMap(page => forkJoin({ page: this.games.getAll(page), quizzes: quizzes.list() }).pipe(
+                switchMap(({ page }) => forkJoin({ page: this.games.getAll(page), quizzes: quizzes.list() }).pipe(
                     map(({ page, quizzes }): LoadedGames => ({
                         page,
                         quizNames: new Map(quizzes.map(quiz => [quiz.id, quiz.name]))
@@ -93,9 +94,10 @@ export class GameList {
             variant: 'destructive'
         })) return;
         await this.games.delete(id);
+        this.pageRequest.update(({ page }) => ({ page }));
     }
 
     protected onPageChange(page: number): void {
-        this.requestedPage.set(page);
+        this.pageRequest.set({ page });
     }
 }

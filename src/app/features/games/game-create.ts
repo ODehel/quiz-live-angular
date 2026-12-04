@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { Icon } from '../../shared/ui/icon/icon';
-import { GameStateService } from '../../core/game-state/game-state.service';
+import { CreatedGame, GameStateService } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { GameService } from './game.service';
 import { cleanedName, MAX_PARTICIPANTS, MIN_PARTICIPANTS, ParticipantNameProblem, participantNameProblems } from './participant-names';
@@ -105,10 +105,15 @@ export class GameCreate {
         const message = 'Une partie est déjà en cours';
         const game = await this.games.getLatest();
         if (game?.status === 'PENDING') {
-            this.toast.add({ message, type: 'error', action: { label: 'Reprendre la partie', run: () => this.gameState.initFromGame(game) } });
+            this.toast.add({ message, type: 'error', action: { label: 'Reprendre la partie', run: () => this.resume(game) } });
         } else {
             this.showError(message);
         }
+    }
+
+    private resume(game: CreatedGame): void {
+        this.gameState.initFromGame(game);
+        void this.router.navigate(['/pilot/lobby']);
     }
 
     private showError(message: string): void {

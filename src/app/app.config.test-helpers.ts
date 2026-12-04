@@ -14,14 +14,28 @@ export const startApplication = () => ({
   httpMock: TestBed.inject(HttpTestingController),
 });
 
+const GAMES_URL = (request: { url: string }): boolean => request.url === '/api/v1/games';
+
+/** Répond à la détection de la partie en attente : le hub n'a aucune partie. La demande part après la réponse du token. */
+export const flushNoLatestGame = async (httpMock: HttpTestingController): Promise<void> => {
+  const latestGame = await vi.waitFor(() => httpMock.expectOne(GAMES_URL));
+  latestGame.flush({ data: [], page: 1, limit: 1, total: 0, total_pages: 0 });
+};
+
+/** Répond à la demande de token du démarrage, puis à la détection de la partie en attente : l'initializer attend les deux. */
+export const flushStartup = async (httpMock: HttpTestingController): Promise<void> => {
+  httpMock.expectOne('/api/v1/token')
+    .flush({ token: 'fake-jwt', expiresIn: 3600, tokenType: 'Bearer' });
+  await flushNoLatestGame(httpMock);
+};
+
 const sendFrom = (socket: FakeSocket, type: string): void =>
   socket.onmessage?.(new MessageEvent('message', { data: JSON.stringify({ type }) }));
 
 /** Démarre, répond à la demande de token du démarrage, attend la fin de l'initialisation, ouvre la socket câblée. */
 export const startAndOpenSocket = async (): Promise<FakeSocket> => {
   const { initStatus, httpMock } = startApplication();
-  httpMock.expectOne('/api/v1/token')
-    .flush({ token: 'fake-jwt', expiresIn: 3600, tokenType: 'Bearer' });
+  await flushStartup(httpMock);
   await initStatus.donePromise;
   const [socket] = FakeSocket.instances;
   socket.onopen?.(new Event('open'));

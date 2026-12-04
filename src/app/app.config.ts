@@ -10,6 +10,7 @@ import { SERVER_ADDRESS, WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websock
 import { serverAddress } from './core/websocket/server-address';
 import { GameStateService } from './core/game-state/game-state.service';
 import { WebSocketService } from './core/websocket/websocket.service';
+import { GameService } from './features/games/game.service';
 import { environment } from '../environments/environment';
 
 export const appConfig: ApplicationConfig = {
@@ -51,10 +52,15 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(async () => {
       const authService = inject(AuthService);
       const webSocketService = inject(WebSocketService);
-      inject(GameStateService);
+      const gameState = inject(GameStateService);
+      const games = inject(GameService);
       await authService.initialize();
       if (authService.isReady()) {
         webSocketService.connect();
+        const game = await games.getLatest();
+        if (game?.status === 'PENDING') {
+          gameState.initFromGame(game);
+        }
       }
     })
   ]

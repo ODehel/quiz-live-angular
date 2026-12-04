@@ -144,8 +144,8 @@ describe('GameList', () => {
       expect(headers).toEqual(['Quiz', 'Statut', 'Créée le', 'Participants', 'Actions']);
     });
 
-    it('keeps the rows that are not pending read-only: no button, no link', async () => {
-      const statuses = ['OPEN', 'QUESTION_OPEN', 'COMPLETED', 'IN_ERROR'] as const;
+    it('keeps the finished rows read-only: no button, no link', async () => {
+      const statuses = ['COMPLETED', 'IN_ERROR'] as const;
       const fixture = render(of(pageOf(statuses.map((status, index) => game({ id: `game-${index}`, status })))), of(quizzes));
 
       await fixture.whenStable();
@@ -358,6 +358,20 @@ describe('GameList', () => {
       expect(TestBed.inject(Router).url).toBe('/games/new');
       expect(toasts()).toEqual([]);
     });
+  });
+
+  describe('the delete button', () => {
+    const deleteButtons = (fixture: ComponentFixture<GameList>) =>
+      rows(fixture).map(row => row.querySelector('[data-testid="game-delete"]'));
+
+    it.each<GameStatus>(['PENDING', 'OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
+      'is offered on a %s game and reads "Supprimer" (006 CA-7, decision #184)', async status => {
+        const fixture = render(of(pageOf([game({ status })])), of(quizzes));
+
+        await fixture.whenStable();
+
+        expect(deleteButtons(fixture)[0]?.textContent?.trim()).toBe('Supprimer');
+      });
   });
 
   describe('the view button', () => {

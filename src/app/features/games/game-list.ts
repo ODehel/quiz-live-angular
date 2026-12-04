@@ -98,13 +98,14 @@ export class GameList {
 
     // Supprimer une partie active depuis la liste (US-ANG-006 CA-8, décision #184) ; pas `GameCancellation.run` : il vide l'état de pilotage et quitte la liste.
     protected async onDeleteClick(id: string, quizName: string): Promise<void> {
-        if (!await this.confirmation.ask({
+        const confirmed = await this.confirmation.ask({
             title: 'Supprimer la partie en cours ?',
             message: `La partie « ${quizName} » et ses scores seront supprimés.`,
             confirmLabel: 'Supprimer',
             cancelLabel: 'Poursuivre la partie',
             variant: 'destructive'
-        })) return;
+        });
+        if (!confirmed) return;
         try {
             await this.games.delete(id);
         } catch {

@@ -441,6 +441,19 @@ describe('GameList', () => {
       });
     });
 
+    it('says "Partie supprimée" in a success toast of 4 seconds and stays on the list, without a dashboard detour (006 CA-9)', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
+      ask.mockResolvedValue(true);
+      deleteGame.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await clickDelete(fixture);
+
+      expect(TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration })))
+        .toEqual([{ message: 'Partie supprimée', type: 'success', duration: 4000 }]);
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
     it('changes nothing when the confirmation is refused: no request, no reload, no toast, no navigation', async () => {
       const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
       ask.mockResolvedValue(false);

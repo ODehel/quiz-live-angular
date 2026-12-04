@@ -14,7 +14,7 @@ export const startApplication = () => ({
   httpMock: TestBed.inject(HttpTestingController),
 });
 
-const GAMES_URL = (request: { url: string }): boolean => request.url === '/api/v1/games';
+export const GAMES_URL = (request: { url: string }): boolean => request.url === '/api/v1/games';
 
 /** Répond à la détection de la partie en attente : le hub n'a aucune partie. La demande part après la réponse du token. */
 export const flushNoLatestGame = async (httpMock: HttpTestingController): Promise<void> => {

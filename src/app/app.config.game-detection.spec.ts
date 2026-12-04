@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@a
 import { Router } from '@angular/router';
 import { NEVER } from 'rxjs';
 import { appConfig } from './app.config';
-import { guardAgainstUnhandledErrors, startApplication } from './app.config.test-helpers';
+import { GAMES_URL, guardAgainstUnhandledErrors, startApplication } from './app.config.test-helpers';
 import { ErrorService } from './core/error/error.service';
 import { GameStateService } from './core/game-state/game-state.service';
 import { WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websocket.providers';
@@ -12,8 +12,6 @@ import { FakeSocket } from './core/websocket/websocket.test-helpers';
 
 // L'état de `GameStateService` avant toute partie : celui d'un service que rien n'a touché.
 const initialState = () => new GameStateService({ messages$: NEVER, send: () => {} }).state();
-
-const GAMES_URL = (request: { url: string }) => request.url === '/api/v1/games';
 
 const game = (status: string) => ({
   id: 'game-1',

@@ -74,6 +74,15 @@ describe('Toast', () => {
 
             expect(getActionButton()?.textContent?.trim()).toBe('Reprendre la partie');
         });
+        it('runs the action when the button is clicked', async () => {
+            const run = vi.fn();
+            await renderToast("Une partie est déjà en cours", 'error', undefined, { label: 'Reprendre la partie', run });
+
+            getActionButton()?.click();
+            await fixture.whenStable();
+
+            expect(run).toHaveBeenCalledTimes(1);
+        });
     });
 
     describe("Progress bar management", () => {

@@ -105,7 +105,7 @@ export class GameCreate {
         const message = 'Une partie est déjà en cours';
         const game = await this.games.getLatest();
         if (game?.status === 'PENDING') {
-            this.toast.add({ message, type: 'error', action: { label: 'Reprendre la partie', run: () => {} } });
+            this.toast.add({ message, type: 'error', action: { label: 'Reprendre la partie', run: () => this.gameState.initFromGame(game) } });
         } else {
             this.showError(message);
         }

@@ -11,6 +11,8 @@ import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { GameCreate } from './game-create';
 import { GameService } from './game.service';
 
+type Game = NonNullable<Awaited<ReturnType<GameService['getLatest']>>>;
+
 @Component({ template: '' })
 class LobbyPage {}
 
@@ -409,6 +411,49 @@ describe('GameCreate', () => {
         expect(actionOf()?.label).toBe('Reprendre la partie');
       });
 
+      it('leaves the toast up until it is clicked or closed: no duration (decision #200)', async () => {
+        const fixture = render();
+        getLatest.mockResolvedValue(pendingGame);
+
+        await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+
+        expect(TestBed.inject(ToastService).notifications()[0].duration).toBeUndefined();
+      });
+
+      it('keeps the button disabled, and asks the hub for nothing more, until the toast is shown', async () => {
+        const fixture = render();
+        let answer: (game: Game) => void = () => {};
+        getLatest.mockReturnValue(new Promise<Game>(resolve => { answer = resolve; }));
+
+        await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+        await clickCreate(fixture);
+
+        expect(create).toHaveBeenCalledTimes(1);
+        expect(createButton(fixture)?.disabled).toBe(true);
+        expect(toastsOf()).toEqual([]);
+
+        answer(pendingGame);
+        await vi.waitFor(() => expect(toastsOf()).toHaveLength(1));
+        await fixture.whenStable();
+
+        expect(actionOf()?.label).toBe('Reprendre la partie');
+        expect(createButton(fixture)?.disabled).toBe(false);
+      });
+
+      it('lands on the same lobby when the action is run twice, without reading the hub again', async () => {
+        const fixture = render();
+        await runTheAction(fixture);
+        const once = TestBed.inject(GameStateService).state();
+
+        actionOf()?.run();
+        await fixture.whenStable();
+
+        expect(TestBed.inject(GameStateService).state()).toEqual(once);
+        expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
+        expect(getLatest).toHaveBeenCalledTimes(1);
+        expect(create).toHaveBeenCalledTimes(1);
+      });
+
       const runTheAction = async (fixture: ComponentFixture<GameCreate>) => {
         getLatest.mockResolvedValue(pendingGame);
         await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
@@ -451,6 +496,19 @@ describe('GameCreate', () => {
       it('keeps the plain error toast, with its 4 s duration, when the read fails', async () => {
         const fixture = render();
         getLatest.mockRejectedValue(new Error('hub unreachable'));
+
+        await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+
+        expect(noticeOf()).toEqual({ message: 'Une partie est déjà en cours', type: 'error', duration: 4000, action: undefined });
+      });
+
+      it.each<[string, Game | null]>([
+        ['no game at all', null],
+        ...(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'] as const)
+          .map((status): [string, Game] => [`a ${status} game`, { id: 'game-9', quizId: 'quiz-1', status, participants: [] }]),
+      ])('keeps the plain error toast, with its 4 s duration, when the latest game is %s', async (_label, latest) => {
+        const fixture = render();
+        getLatest.mockResolvedValue(latest);
 
         await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
 

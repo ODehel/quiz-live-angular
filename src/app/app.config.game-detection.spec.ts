@@ -1,6 +1,7 @@
 import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { Router } from '@angular/router';
 import { NEVER } from 'rxjs';
 import { appConfig } from './app.config';
 import { guardAgainstUnhandledErrors, startApplication } from './app.config.test-helpers';
@@ -89,6 +90,28 @@ describe('appConfig game detection at startup', () => {
         { order: 2, name: 'Tom', cumulative_score: 0 },
       ],
     });
+  });
+
+  it('lets the first navigation reach the lobby of the pending game, the guard of the lobby finding the game in progress', async () => {
+    start();
+    answerToken();
+    (await latestGameRequest()).flush(page(game('PENDING')));
+    await initStatus.donePromise;
+
+    await TestBed.inject(Router).navigateByUrl('/pilot/lobby');
+
+    expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
+  });
+
+  it('sends the first navigation to the lobby back to the dashboard when the latest game is not pending', async () => {
+    start();
+    answerToken();
+    (await latestGameRequest()).flush(page(game('OPEN')));
+    await initStatus.donePromise;
+
+    await TestBed.inject(Router).navigateByUrl('/pilot/lobby');
+
+    expect(TestBed.inject(Router).url).toBe('/dashboard');
   });
 
   it.each(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(

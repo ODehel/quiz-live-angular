@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-03 (`chore(games): read a game and the latest game from the hub`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-04 (`feat(games): delete an active game from the list`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -710,3 +710,11 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **Une ligne dont la partie a disparu reste cliquable** 🟡 : après `404` ou un statut changé, le toast s'affiche et la liste n'est pas rechargée (#196, #189 H4). Réouverture : un maître gêné au smoke ; pas séparé : recharger la page courante après l'échec.
 - **Noms de variables du hub périmés côté Angular** 🟡 : `environment.development.ts` et `scripts/smoke-themes*.ps1` citent `ADMIN_PASSWORD` et `BUZZER_DEFAULT_PASSWORD` ; le hub lit `SEED_PASSWORD_ADMIN`, `SEED_PASSWORD_BUZZER_NN` et `JWT_SECRET` (`.env.example` du hub). Complète « Identifiants de développement désalignés du hub local ». Pas séparé : corriger le commentaire et les valeurs par défaut des scripts.
 - **Durée des toasts d'erreur dupliquée dans 4 fichiers** 🟡 : `TOAST_DURATION = 4000` dans `game-list.ts`, `game-create.ts` et `game-cancellation.ts`, et `4000` écrit en dur dans `new-game-opener.ts`. Duplication fortuite assumée (#196). Réouverture : une tranche qui touche l'un d'eux (6a ou 6b) ; pas séparé : une constante partagée par `ToastService`.
+
+## Mesurées pendant `feat(games): delete an active game from the list`
+
+- **« Supprimer » et son dialogue ne sont pas vus dans un navigateur** 🟡 : bouton `btn-secondary` à côté de « Voir », dialogue `destructive` et textes inventés (#197, dont « Poursuivre la partie », repris de #165) ; les tests ne vérifient que le contenu. À regarder au smoke de la tranche, avec l'état du hub (mémoire du pilote) après une suppression en pleine question.
+- **« Supprimer » sans verrou, sans état de chargement, sans `aria-label` propre à la ligne** 🟡 : un double clic rapide peut demander un second `DELETE` (`404`, toast d'échec trompeur) ; toutes les lignes se lisent « Supprimer » au lecteur d'écran (#197). Réouverture : une gêne vue au smoke ; pas séparé : un signal `deleting` et un `aria-label` avec le nom du quiz (avec celui de « Voir »).
+- **Une ligne dont la partie a déjà disparu reste affichée après un `DELETE` en `404`** 🟡 : toast d'échec, liste non relue (#197 point 4, #165). Réouverture : un maître gêné au smoke ; pas séparé : relire la page courante après tout échec (couvre aussi « Voir », voir la dette de `feat(games): resume a pending game from the list`).
+- **La relecture après suppression refait `GET /quizzes?limit=100`, deux fois en cas de repli** 🟡 : `load(page)` charge l'index des quiz avec chaque page (#197 point 5, voir la dette de `feat(games): list the games with their quiz, status and date`). Réouverture : la même que celle de cette dette.
+- **Une suppression depuis la liste ne prévient ni un autre onglet ni les buzzers** 🟡 : le hub ne diffuse rien à la suppression (#165 point 7) ; l'autre onglet garde son état de pilotage jusqu'au prochain événement refusé. Réouverture : un maître qui pilote dans deux onglets ; pas séparé : un événement du hub (hors Angular).

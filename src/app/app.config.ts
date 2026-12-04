@@ -57,7 +57,7 @@ export const appConfig: ApplicationConfig = {
       await authService.initialize();
       if (authService.isReady()) {
         webSocketService.connect();
-        const game = await games.getLatest();
+        const game = await games.getLatest().catch(() => null);
         if (game?.status === 'PENDING') {
           gameState.initFromGame(game);
         }

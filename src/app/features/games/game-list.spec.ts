@@ -443,6 +443,20 @@ describe('GameList', () => {
         expect(getAll).toHaveBeenCalledTimes(3);
         expect(rows(fixture)).toHaveLength(4);
       });
+
+      it('falls back on the last page that exists when the deleted game was alone on the last one', async () => {
+        const fixture = renderWithHub(21);
+        await fixture.whenStable();
+        element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+        await fixture.whenStable();
+        expect(rows(fixture)).toHaveLength(1);
+
+        await clickDelete(fixture);
+
+        expect(getAll.mock.calls.map(([page]) => page)).toEqual([1, 2, 2, 1]);
+        expect(rows(fixture)).toHaveLength(20);
+        expect(element(fixture).querySelector('app-paginator')).toBeNull();
+      });
     });
 
     it('says "Partie supprimée" in a success toast of 4 seconds and stays on the list, without a dashboard detour (006 CA-9)', async () => {

@@ -416,6 +416,18 @@ describe('GameCreate', () => {
         await fixture.whenStable();
       };
 
+      it('goes to the lobby when the action is run, and not before', async () => {
+        const fixture = render();
+        getLatest.mockResolvedValue(pendingGame);
+        await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+        expect(TestBed.inject(Router).url).toBe('/');
+
+        actionOf()?.run();
+        await fixture.whenStable();
+
+        expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
+      });
+
       it('makes that game the game in progress, PENDING, its participants at 0 point, when the action is run', async () => {
         const fixture = render();
 

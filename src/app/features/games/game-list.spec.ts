@@ -491,6 +491,22 @@ describe('GameList', () => {
       expect(reset).toHaveBeenCalledOnce();
     });
 
+    it.each([
+      { memory: 'another game', gameId: 'game-2' },
+      { memory: 'no game', gameId: null },
+    ])('leaves the piloting state alone when $memory is in memory: only the game of the list is deleted (decision #184)', async ({ gameId }) => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
+      ask.mockResolvedValue(true);
+      deleteGame.mockResolvedValue(undefined);
+      gameInMemory.set({ gameId });
+      await fixture.whenStable();
+
+      await clickDelete(fixture);
+
+      expect(deleteGame).toHaveBeenCalledExactlyOnceWith('game-1');
+      expect(reset).not.toHaveBeenCalled();
+    });
+
     it('changes nothing when the confirmation is refused: no request, no reload, no toast, no navigation', async () => {
       const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
       ask.mockResolvedValue(false);

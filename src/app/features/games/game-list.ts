@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { GameStateService, isActiveStatus } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { Paginator } from '../../shared/ui/paginator/paginator';
@@ -28,6 +29,7 @@ interface LoadedGames {
 export class GameList {
     private readonly newGame = inject(NewGameOpener);
     private readonly games = inject(GameService);
+    private readonly confirmation = inject(ConfirmationService);
     private readonly gameState = inject(GameStateService);
     private readonly router = inject(Router);
     private readonly toast = inject(ToastService);
@@ -79,6 +81,17 @@ export class GameList {
         }
         this.gameState.initFromGame(game);
         void this.router.navigate(['/pilot/lobby']);
+    }
+
+    // Supprimer une partie active depuis la liste (US-ANG-006 CA-8, décision #184) ; pas `GameCancellation.run` : il vide l'état de pilotage et quitte la liste.
+    protected async onDeleteClick(quizName: string): Promise<void> {
+        await this.confirmation.ask({
+            title: 'Supprimer la partie en cours ?',
+            message: `La partie « ${quizName} » et ses scores seront supprimés.`,
+            confirmLabel: 'Supprimer',
+            cancelLabel: 'Poursuivre la partie',
+            variant: 'destructive'
+        });
     }
 
     protected onPageChange(page: number): void {

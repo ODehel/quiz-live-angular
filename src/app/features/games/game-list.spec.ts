@@ -413,6 +413,34 @@ describe('GameList', () => {
       expect(deleteGame).toHaveBeenCalledExactlyOnceWith('game-2');
     });
 
+    describe('once the hub has deleted the game', () => {
+      // Un hub doublé : `delete` retire la partie, `getAll` rend les parties restantes, vingt par page.
+      const renderWithHub = (count: number) => {
+        let remaining = Array.from({ length: count }, (_, index) => game({ id: `game-${index + 1}`, status: 'OPEN' }));
+        const fixture = render(page => of(pageOf(
+          remaining.slice((page - 1) * 20, page * 20),
+          { page, total: remaining.length, totalPages: Math.ceil(remaining.length / 20) },
+        )), of(quizzes));
+        ask.mockResolvedValue(true);
+        deleteGame.mockImplementation(async (id: string) => { remaining = remaining.filter(candidate => candidate.id !== id); });
+        return fixture;
+      };
+
+      it('reloads the current page, not the first one, and shows what the hub now lists (006 CA-9)', async () => {
+        const fixture = renderWithHub(25);
+        await fixture.whenStable();
+        element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+        await fixture.whenStable();
+        expect(rows(fixture)).toHaveLength(5);
+
+        await clickDelete(fixture);
+
+        expect(getAll).toHaveBeenLastCalledWith(2);
+        expect(getAll).toHaveBeenCalledTimes(3);
+        expect(rows(fixture)).toHaveLength(4);
+      });
+    });
+
     it('changes nothing when the confirmation is refused: no request, no reload, no toast, no navigation', async () => {
       const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
       ask.mockResolvedValue(false);

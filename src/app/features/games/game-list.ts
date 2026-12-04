@@ -95,6 +95,7 @@ export class GameList {
         })) return;
         await this.games.delete(id);
         this.pageRequest.update(({ page }) => ({ page }));
+        this.toast.add({ message: 'Partie supprimée', type: 'success', duration: TOAST_DURATION });
     }
 
     protected onPageChange(page: number): void {

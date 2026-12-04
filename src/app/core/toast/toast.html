@@ -5,6 +5,6 @@
     <button data-testid="dismissed" (click)="dismissed.emit()"><app-icon name="x" /></button>
     {{ notification().message }}
     @if (notification().action; as action) {
-    <button data-testid="toast-action" type="button">{{ action.label }}</button>
+    <button data-testid="toast-action" type="button" (click)="action.run()">{{ action.label }}</button>
     }
 </div>

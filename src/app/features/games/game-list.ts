@@ -112,7 +112,7 @@ export class GameList {
             return;
         }
         if (this.gameState.state().gameId === id) this.gameState.reset();
-        this.pageRequest.update(({ page }) => ({ page, fallBackOnLastPage: true }));
+        this.pageRequest.set({ page: this.loaded()?.page.page ?? 1, fallBackOnLastPage: true });
         this.toast.add({ message: 'Partie supprimée', type: 'success', duration: TOAST_DURATION });
     }
 

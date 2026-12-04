@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-04 (`feat(game-state): find the pending game when the application starts`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-04 (`chore(toast): let a toast carry an action`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -720,3 +720,8 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **Un échec de la détection ne laisse aucune trace** 🟡 : refus, erreur réseau et dépassement sont ignorés sans journal ni message (CA-17) : un lobby non repris par panne du hub ressemble à une absence de partie, et le `409` d'une création renverrait alors sans lien (tranche 6b). Réouverture : un diagnostic voulu (comme la dette de `connect()`) ; pas séparé : un journal de console.
 - **`flushNoLatestGame` s'appuie sur `vi.waitFor`** 🟡 : sous temps simulé, `vi.waitFor` avance l'horloge de 50 ms à chaque vérification ratée ; aucune spec existante ne s'en ressent (1355 verts), mais une assertion à la milliseconde juste après `startAndOpenSocket` s'en ressentirait. Réouverture : un test de temps simulé qui dérive après le démarrage ; pas séparé : remplacer par un vidage explicite de la file de micro-tâches.
 - **L'ordre `connect()` puis lecture de la partie n'est figé par aucun test** 🟡 : déplacer `connect()` après la lecture laisse verts les 80 tests de `app.config*.spec.ts` (mutant survivant constaté en revue) ; le choix est déclaré non observable (#198, point 2). Réouverture : le smoke de la tranche 5, ou un hub dont le sync `PENDING` n'est plus partiel ; pas séparé : un test d'ordre des appels (socket créée avant la réponse de la lecture).
+
+## Mesurées pendant `chore(toast): let a toast carry an action`
+
+- **Style du bouton d'action du toast sans test, jamais vu dans un navigateur** 🟠 : `[data-testid="toast-action"]` (`toast.scss` : lien souligné sous le message, couleur héritée) n'a aucun rouge honnête en jsdom, comme les autres styles du dépôt. Réouverture : le smoke de la tranche 6b ; pas séparé : une correction de style après relecture visuelle.
+- **Le bouton d'action n'est pas verrouillé contre un double clic synchrone** 🟡 : `run` s'exécute à chaque clic tant que le toast n'est pas retiré du DOM (retrait au rendu suivant) ; aucun test. Réouverture : une action non idempotente à la tranche 6b ; pas séparé : un drapeau « déjà exécutée » dans `Toast`.

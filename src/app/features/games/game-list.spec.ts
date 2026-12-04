@@ -381,8 +381,8 @@ describe('GameList', () => {
   });
 
   describe('a click on the delete button', () => {
-    const clickDelete = async (fixture: ComponentFixture<GameList>) => {
-      element(fixture).querySelector<HTMLButtonElement>('[data-testid="game-delete"]')?.click();
+    const clickDelete = async (fixture: ComponentFixture<GameList>, index = 0) => {
+      element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="game-delete"]')[index].click();
       await fixture.whenStable();
     };
 
@@ -400,6 +400,17 @@ describe('GameList', () => {
         variant: 'destructive',
       });
       expect(deleteGame).not.toHaveBeenCalled();
+    });
+
+    it('deletes the game of the clicked row once the confirmation is accepted (006 CA-9)', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' }), game({ id: 'game-2', status: 'OPEN' })])), of(quizzes));
+      ask.mockResolvedValue(true);
+      deleteGame.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await clickDelete(fixture, 1);
+
+      expect(deleteGame).toHaveBeenCalledExactlyOnceWith('game-2');
     });
   });
 

@@ -49,7 +49,7 @@ describe('GameList', () => {
         { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly(), initFromGame, reset, state: gameInMemory.asReadonly() } },
         { provide: ConfirmationService, useValue: { ask } },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
-        provideRouter([{ path: 'games/new', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }]),
+        provideRouter([{ path: 'games/new', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }, { path: 'dashboard', component: BlankPage }]),
       ],
     });
     return TestBed.createComponent(GameList);
@@ -470,6 +470,16 @@ describe('GameList', () => {
         await clickDelete(fixture);
 
         expect(getAll.mock.calls.map(([page]) => page)).toEqual([1, 2, 2, 2, 1, 1]);
+      });
+
+      it('shows "Aucune partie" when the deleted game was the only one', async () => {
+        const fixture = renderWithHub(1);
+        await fixture.whenStable();
+
+        await clickDelete(fixture);
+
+        expect(getAll.mock.calls.map(([page]) => page)).toEqual([1, 1]);
+        expect(element(fixture).querySelector('[data-testid="games-empty"]')).not.toBeNull();
       });
     });
 

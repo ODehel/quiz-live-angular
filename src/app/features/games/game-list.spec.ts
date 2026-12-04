@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
@@ -17,6 +18,8 @@ describe('GameList', () => {
   let getAll: ReturnType<typeof vi.fn>;
   let getById: ReturnType<typeof vi.fn>;
   let initFromGame: ReturnType<typeof vi.fn>;
+  let deleteGame: ReturnType<typeof vi.fn>;
+  let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
   let piloting: ReturnType<typeof signal<boolean>>;
   let disconnected: ReturnType<typeof signal<boolean>>;
 
@@ -33,11 +36,14 @@ describe('GameList', () => {
     getAll = vi.fn(typeof games === 'function' ? games : () => games);
     getById = vi.fn();
     initFromGame = vi.fn();
+    deleteGame = vi.fn();
+    ask = vi.fn<ConfirmationService['ask']>(() => new Promise<boolean>(() => undefined));
     TestBed.configureTestingModule({
       providers: [
-        { provide: GameService, useValue: { getAll, getById } },
+        { provide: GameService, useValue: { getAll, getById, delete: deleteGame } },
         { provide: QuizService, useValue: { list: () => quizzes } },
         { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly(), initFromGame } },
+        { provide: ConfirmationService, useValue: { ask } },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
         provideRouter([{ path: 'games/new', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }]),
       ],
@@ -372,6 +378,29 @@ describe('GameList', () => {
 
         expect(deleteButtons(fixture)[0]?.textContent?.trim()).toBe('Supprimer');
       });
+  });
+
+  describe('a click on the delete button', () => {
+    const clickDelete = async (fixture: ComponentFixture<GameList>) => {
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="game-delete"]')?.click();
+      await fixture.whenStable();
+    };
+
+    it('asks for a destructive confirmation that names the quiz of the game, before any request (006 CA-8, decision #165)', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
+      await fixture.whenStable();
+
+      await clickDelete(fixture);
+
+      expect(ask).toHaveBeenCalledExactlyOnceWith({
+        title: 'Supprimer la partie en cours ?',
+        message: 'La partie « Cinéma des années 80 » et ses scores seront supprimés.',
+        confirmLabel: 'Supprimer',
+        cancelLabel: 'Poursuivre la partie',
+        variant: 'destructive',
+      });
+      expect(deleteGame).not.toHaveBeenCalled();
+    });
   });
 
   describe('the view button', () => {

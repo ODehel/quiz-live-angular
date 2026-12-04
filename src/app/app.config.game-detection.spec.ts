@@ -1,11 +1,16 @@
 import { ApplicationInitStatus } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { NEVER } from 'rxjs';
 import { appConfig } from './app.config';
 import { guardAgainstUnhandledErrors, startApplication } from './app.config.test-helpers';
+import { ErrorService } from './core/error/error.service';
 import { GameStateService } from './core/game-state/game-state.service';
 import { WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websocket.providers';
 import { FakeSocket } from './core/websocket/websocket.test-helpers';
+
+// L'état de `GameStateService` avant toute partie : celui d'un service que rien n'a touché.
+const initialState = () => new GameStateService({ messages$: NEVER, send: () => {} }).state();
 
 const GAMES_URL = (request: { url: string }) => request.url === '/api/v1/games';
 
@@ -83,6 +88,23 @@ describe('appConfig game detection at startup', () => {
         { order: 1, name: 'Léa', cumulative_score: 0 },
         { order: 2, name: 'Tom', cumulative_score: 0 },
       ],
+    });
+  });
+
+  describe('when the read of the latest game fails', () => {
+    it.each([
+      ['the hub refuses it', (request: TestRequest) => request.flush(null, { status: 500, statusText: 'Internal Server Error' })],
+      ['the network drops it', (request: TestRequest) => request.error(new ProgressEvent('error'))],
+    ])('lets the application start with the initial game state and no error when %s', async (_reason, fail) => {
+      start();
+      answerToken();
+      fail(await latestGameRequest());
+      await initStatus.donePromise;
+
+      expect(initStatus.done).toBe(true);
+      expect(TestBed.inject(GameStateService).state()).toEqual(initialState());
+      expect(TestBed.inject(ErrorService).currentError()).toBeNull();
+      expect(FakeSocket.instances.length).toBe(1);
     });
   });
 });

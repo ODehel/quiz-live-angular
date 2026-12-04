@@ -107,4 +107,34 @@ describe('appConfig game detection at startup', () => {
       expect(FakeSocket.instances.length).toBe(1);
     });
   });
+
+  describe('when the hub never answers about the latest game', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    const startUntilLatestGameIsAsked = async () => {
+      start();
+      answerToken();
+      await vi.advanceTimersByTimeAsync(0);
+      httpMock.expectOne(GAMES_URL);
+    };
+
+    it('keeps waiting for it up to the 10 seconds given', async () => {
+      await startUntilLatestGameIsAsked();
+
+      await vi.advanceTimersByTimeAsync(9_999);
+
+      expect(initStatus.done).toBe(false);
+    });
+
+    it('lets the application start with the initial game state and no error once the 10 seconds have elapsed', async () => {
+      await startUntilLatestGameIsAsked();
+
+      await vi.advanceTimersByTimeAsync(10_000);
+
+      expect(initStatus.done).toBe(true);
+      expect(TestBed.inject(GameStateService).state()).toEqual(initialState());
+      expect(TestBed.inject(ErrorService).currentError()).toBeNull();
+    });
+  });
 });

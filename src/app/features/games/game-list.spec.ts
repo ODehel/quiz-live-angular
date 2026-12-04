@@ -412,6 +412,20 @@ describe('GameList', () => {
 
       expect(deleteGame).toHaveBeenCalledExactlyOnceWith('game-2');
     });
+
+    it('changes nothing when the confirmation is refused: no request, no reload, no toast, no navigation', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
+      ask.mockResolvedValue(false);
+      await fixture.whenStable();
+
+      await clickDelete(fixture);
+
+      expect(deleteGame).not.toHaveBeenCalled();
+      expect(getAll).toHaveBeenCalledTimes(1);
+      expect(rows(fixture)).toHaveLength(1);
+      expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
   });
 
   describe('the view button', () => {

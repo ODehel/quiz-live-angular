@@ -457,6 +457,20 @@ describe('GameList', () => {
         expect(rows(fixture)).toHaveLength(20);
         expect(element(fixture).querySelector('app-paginator')).toBeNull();
       });
+
+      it('reloads the page that is shown, not the one that was asked for before the fall back, at the next deletion', async () => {
+        const fixture = renderWithHub(22);
+        await fixture.whenStable();
+        element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+        await fixture.whenStable();
+        await clickDelete(fixture);
+        await clickDelete(fixture);
+        expect(getAll.mock.calls.map(([page]) => page)).toEqual([1, 2, 2, 2, 1]);
+
+        await clickDelete(fixture);
+
+        expect(getAll.mock.calls.map(([page]) => page)).toEqual([1, 2, 2, 2, 1, 1]);
+      });
     });
 
     it('says "Partie supprimée" in a success toast of 4 seconds and stays on the list, without a dashboard detour (006 CA-9)', async () => {

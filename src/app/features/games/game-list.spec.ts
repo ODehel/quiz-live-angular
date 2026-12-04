@@ -19,6 +19,8 @@ describe('GameList', () => {
   let getById: ReturnType<typeof vi.fn>;
   let initFromGame: ReturnType<typeof vi.fn>;
   let deleteGame: ReturnType<typeof vi.fn>;
+  let reset: ReturnType<typeof vi.fn>;
+  let gameInMemory: ReturnType<typeof signal<{ gameId: string | null }>>;
   let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
   let piloting: ReturnType<typeof signal<boolean>>;
   let disconnected: ReturnType<typeof signal<boolean>>;
@@ -37,12 +39,14 @@ describe('GameList', () => {
     getById = vi.fn();
     initFromGame = vi.fn();
     deleteGame = vi.fn();
+    reset = vi.fn();
+    gameInMemory = signal({ gameId: null });
     ask = vi.fn<ConfirmationService['ask']>(() => new Promise<boolean>(() => undefined));
     TestBed.configureTestingModule({
       providers: [
         { provide: GameService, useValue: { getAll, getById, delete: deleteGame } },
         { provide: QuizService, useValue: { list: () => quizzes } },
-        { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly(), initFromGame } },
+        { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly(), initFromGame, reset, state: gameInMemory.asReadonly() } },
         { provide: ConfirmationService, useValue: { ask } },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
         provideRouter([{ path: 'games/new', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }]),
@@ -451,6 +455,27 @@ describe('GameList', () => {
 
       expect(TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration })))
         .toEqual([{ message: 'Partie supprimée', type: 'success', duration: 4000 }]);
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it.each([
+      { cause: 'the game is gone (404)', failure: () => Promise.reject(new HttpErrorResponse({ status: 404 })) },
+      { cause: 'the hub fails (500)', failure: () => Promise.reject(new HttpErrorResponse({ status: 500 })) },
+      { cause: 'the network is down', failure: () => Promise.reject(new Error('offline')) },
+    ])('warns with "La partie n\'a pas pu être supprimée" and changes nothing when $cause', async ({ failure }) => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
+      ask.mockResolvedValue(true);
+      deleteGame.mockImplementation(failure);
+      gameInMemory.set({ gameId: 'game-1' });
+      await fixture.whenStable();
+
+      await clickDelete(fixture);
+
+      expect(TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration })))
+        .toEqual([{ message: 'La partie n\'a pas pu être supprimée', type: 'error', duration: 4000 }]);
+      expect(getAll).toHaveBeenCalledTimes(1);
+      expect(rows(fixture)).toHaveLength(1);
+      expect(reset).not.toHaveBeenCalled();
       expect(TestBed.inject(Router).url).toBe('/');
     });
 

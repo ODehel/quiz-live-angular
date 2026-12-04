@@ -36,3 +36,16 @@
   transform-origin: left center;
   animation: progress-shrink linear forwards;
 }
+
+[data-testid="toast-action"] {
+  display: block;
+  margin-top: 8px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

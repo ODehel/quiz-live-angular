@@ -145,7 +145,10 @@ export class GameStateService {
         const status = this.status();
         return status !== null && isActiveStatus(status);
     });
-    readonly isPiloting = computed(() => this.isActive() || this.status() === 'PENDING');
+    readonly isPiloting = computed(() => {
+        const status = this.status();
+        return status !== null && isInProgressStatus(status);
+    });
     readonly canCorrect = computed(() => this.status() === 'QUESTION_OPEN' && (this.state().allAnswered || this.state().timerEnded));
     private readonly hubErrors = new Subject<string>();
     // Le code de chaque `error` du hub : l'écran en tire un toast et réactive son bouton (décision #139).
@@ -395,8 +398,13 @@ const GAME_FIELDS = [
 
 const ACTIVE_STATUSES: readonly GameStatus[] = ['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'];
 
-export function isActiveStatus(status: GameStatus): boolean {
+function isActiveStatus(status: GameStatus): boolean {
     return ACTIVE_STATUSES.includes(status);
+}
+
+// Une partie en cours : en attente ou active. Règle unique de `isPiloting` et du bouton « Supprimer » de la liste.
+export function isInProgressStatus(status: GameStatus): boolean {
+    return status === 'PENDING' || isActiveStatus(status);
 }
 
 const GAME_STATUSES: readonly unknown[] = [

@@ -4,7 +4,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
-import { GameStateService, isActiveStatus } from '../../core/game-state/game-state.service';
+import { GameStateService, isInProgressStatus } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
@@ -51,7 +51,7 @@ export class GameList {
             ...game,
             quizName: loaded?.quizNames.get(game.quizId) ?? game.quizId,
             // Toute partie en cours se supprime, `PENDING` compris ; jamais une partie terminée ni en erreur (décision #184).
-            deletable: game.status === 'PENDING' || isActiveStatus(game.status)
+            deletable: isInProgressStatus(game.status)
         }));
     });
 

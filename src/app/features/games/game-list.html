@@ -29,6 +29,9 @@
                             @if (game.status === 'PENDING') {
                                 <button type="button" class="btn-secondary" data-testid="game-view" (click)="onViewClick(game.id)">Voir</button>
                             }
+                            @if (game.deletable) {
+                                <button type="button" class="btn-secondary" data-testid="game-delete" (click)="onDeleteClick(game.id, game.quizName)">Supprimer</button>
+                            }
                         </td>
                     </tr>
                 }

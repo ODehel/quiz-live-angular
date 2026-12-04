@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
@@ -17,6 +18,10 @@ describe('GameList', () => {
   let getAll: ReturnType<typeof vi.fn>;
   let getById: ReturnType<typeof vi.fn>;
   let initFromGame: ReturnType<typeof vi.fn>;
+  let deleteGame: ReturnType<typeof vi.fn>;
+  let reset: ReturnType<typeof vi.fn>;
+  let gameInMemory: ReturnType<typeof signal<{ gameId: string | null }>>;
+  let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
   let piloting: ReturnType<typeof signal<boolean>>;
   let disconnected: ReturnType<typeof signal<boolean>>;
 
@@ -33,13 +38,18 @@ describe('GameList', () => {
     getAll = vi.fn(typeof games === 'function' ? games : () => games);
     getById = vi.fn();
     initFromGame = vi.fn();
+    deleteGame = vi.fn();
+    reset = vi.fn();
+    gameInMemory = signal({ gameId: null });
+    ask = vi.fn<ConfirmationService['ask']>(() => new Promise<boolean>(() => undefined));
     TestBed.configureTestingModule({
       providers: [
-        { provide: GameService, useValue: { getAll, getById } },
+        { provide: GameService, useValue: { getAll, getById, delete: deleteGame } },
         { provide: QuizService, useValue: { list: () => quizzes } },
-        { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly(), initFromGame } },
+        { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly(), initFromGame, reset, state: gameInMemory.asReadonly() } },
+        { provide: ConfirmationService, useValue: { ask } },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
-        provideRouter([{ path: 'games/new', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }]),
+        provideRouter([{ path: 'games/new', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }, { path: 'dashboard', component: BlankPage }]),
       ],
     });
     return TestBed.createComponent(GameList);
@@ -144,8 +154,8 @@ describe('GameList', () => {
       expect(headers).toEqual(['Quiz', 'Statut', 'Créée le', 'Participants', 'Actions']);
     });
 
-    it('keeps the rows that are not pending read-only: no button, no link', async () => {
-      const statuses = ['OPEN', 'QUESTION_OPEN', 'COMPLETED', 'IN_ERROR'] as const;
+    it('keeps the finished rows read-only: no button, no link', async () => {
+      const statuses = ['COMPLETED', 'IN_ERROR'] as const;
       const fixture = render(of(pageOf(statuses.map((status, index) => game({ id: `game-${index}`, status })))), of(quizzes));
 
       await fixture.whenStable();
@@ -357,6 +367,196 @@ describe('GameList', () => {
 
       expect(TestBed.inject(Router).url).toBe('/games/new');
       expect(toasts()).toEqual([]);
+    });
+  });
+
+  describe('the delete button', () => {
+    const deleteButtons = (fixture: ComponentFixture<GameList>) =>
+      rows(fixture).map(row => row.querySelector('[data-testid="game-delete"]'));
+
+    it.each<GameStatus>(['PENDING', 'OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
+      'is offered on a %s game and reads "Supprimer" (006 CA-7, decision #184)', async status => {
+        const fixture = render(of(pageOf([game({ status })])), of(quizzes));
+
+        await fixture.whenStable();
+
+        expect(deleteButtons(fixture)[0]?.textContent?.trim()).toBe('Supprimer');
+      });
+  });
+
+  describe('a click on the delete button', () => {
+    const clickDelete = async (fixture: ComponentFixture<GameList>, index = 0) => {
+      element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="game-delete"]')[index].click();
+      await fixture.whenStable();
+    };
+
+    it('asks for a destructive confirmation that names the quiz of the game, before any request (006 CA-8, decision #165)', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
+      await fixture.whenStable();
+
+      await clickDelete(fixture);
+
+      expect(ask).toHaveBeenCalledExactlyOnceWith({
+        title: 'Supprimer la partie en cours ?',
+        message: 'La partie « Cinéma des années 80 » et ses scores seront supprimés.',
+        confirmLabel: 'Supprimer',
+        cancelLabel: 'Poursuivre la partie',
+        variant: 'destructive',
+      });
+      expect(deleteGame).not.toHaveBeenCalled();
+    });
+
+    it('deletes the game of the clicked row once the confirmation is accepted (006 CA-9)', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' }), game({ id: 'game-2', status: 'OPEN' })])), of(quizzes));
+      ask.mockResolvedValue(true);
+      deleteGame.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await clickDelete(fixture, 1);
+
+      expect(deleteGame).toHaveBeenCalledExactlyOnceWith('game-2');
+    });
+
+    describe('once the hub has deleted the game', () => {
+      // Un hub doublé : `delete` retire la partie, `getAll` rend les parties restantes, vingt par page.
+      const renderWithHub = (count: number) => {
+        let remaining = Array.from({ length: count }, (_, index) => game({ id: `game-${index + 1}`, status: 'OPEN' }));
+        const fixture = render(page => of(pageOf(
+          remaining.slice((page - 1) * 20, page * 20),
+          { page, total: remaining.length, totalPages: Math.ceil(remaining.length / 20) },
+        )), of(quizzes));
+        ask.mockResolvedValue(true);
+        deleteGame.mockImplementation(async (id: string) => { remaining = remaining.filter(candidate => candidate.id !== id); });
+        return fixture;
+      };
+
+      it('reloads the current page, not the first one, and shows what the hub now lists (006 CA-9)', async () => {
+        const fixture = renderWithHub(25);
+        await fixture.whenStable();
+        element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+        await fixture.whenStable();
+        expect(rows(fixture)).toHaveLength(5);
+
+        await clickDelete(fixture);
+
+        expect(getAll).toHaveBeenLastCalledWith(2);
+        expect(getAll).toHaveBeenCalledTimes(3);
+        expect(rows(fixture)).toHaveLength(4);
+      });
+
+      it('falls back on the last page that exists when the deleted game was alone on the last one', async () => {
+        const fixture = renderWithHub(21);
+        await fixture.whenStable();
+        element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+        await fixture.whenStable();
+        expect(rows(fixture)).toHaveLength(1);
+
+        await clickDelete(fixture);
+
+        expect(getAll.mock.calls.map(([page]) => page)).toEqual([1, 2, 2, 1]);
+        expect(rows(fixture)).toHaveLength(20);
+        expect(element(fixture).querySelector('app-paginator')).toBeNull();
+      });
+
+      it('reloads the page that is shown, not the one that was asked for before the fall back, at the next deletion', async () => {
+        const fixture = renderWithHub(22);
+        await fixture.whenStable();
+        element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+        await fixture.whenStable();
+        await clickDelete(fixture);
+        await clickDelete(fixture);
+        expect(getAll.mock.calls.map(([page]) => page)).toEqual([1, 2, 2, 2, 1]);
+
+        await clickDelete(fixture);
+
+        expect(getAll.mock.calls.map(([page]) => page)).toEqual([1, 2, 2, 2, 1, 1]);
+      });
+
+      it('shows "Aucune partie" when the deleted game was the only one', async () => {
+        const fixture = renderWithHub(1);
+        await fixture.whenStable();
+
+        await clickDelete(fixture);
+
+        expect(getAll.mock.calls.map(([page]) => page)).toEqual([1, 1]);
+        expect(element(fixture).querySelector('[data-testid="games-empty"]')).not.toBeNull();
+      });
+    });
+
+    it('says "Partie supprimée" in a success toast of 4 seconds and stays on the list, without a dashboard detour (006 CA-9)', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
+      ask.mockResolvedValue(true);
+      deleteGame.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await clickDelete(fixture);
+
+      expect(TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration })))
+        .toEqual([{ message: 'Partie supprimée', type: 'success', duration: 4000 }]);
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it.each([
+      { cause: 'the game is gone (404)', failure: () => Promise.reject(new HttpErrorResponse({ status: 404 })) },
+      { cause: 'the hub fails (500)', failure: () => Promise.reject(new HttpErrorResponse({ status: 500 })) },
+      { cause: 'the network is down', failure: () => Promise.reject(new Error('offline')) },
+    ])('warns with "La partie n\'a pas pu être supprimée" and changes nothing when $cause', async ({ failure }) => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
+      ask.mockResolvedValue(true);
+      deleteGame.mockImplementation(failure);
+      gameInMemory.set({ gameId: 'game-1' });
+      await fixture.whenStable();
+
+      await clickDelete(fixture);
+
+      expect(TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration })))
+        .toEqual([{ message: 'La partie n\'a pas pu être supprimée', type: 'error', duration: 4000 }]);
+      expect(getAll).toHaveBeenCalledTimes(1);
+      expect(rows(fixture)).toHaveLength(1);
+      expect(reset).not.toHaveBeenCalled();
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it('empties the piloting state when the deleted game is the one in memory, since the hub forgets it with the game (decision #184)', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'QUESTION_OPEN' })])), of(quizzes));
+      ask.mockResolvedValue(true);
+      deleteGame.mockResolvedValue(undefined);
+      gameInMemory.set({ gameId: 'game-1' });
+      await fixture.whenStable();
+
+      await clickDelete(fixture);
+
+      expect(reset).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      { memory: 'another game', gameId: 'game-2' },
+      { memory: 'no game', gameId: null },
+    ])('leaves the piloting state alone when $memory is in memory: only the game of the list is deleted (decision #184)', async ({ gameId }) => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
+      ask.mockResolvedValue(true);
+      deleteGame.mockResolvedValue(undefined);
+      gameInMemory.set({ gameId });
+      await fixture.whenStable();
+
+      await clickDelete(fixture);
+
+      expect(deleteGame).toHaveBeenCalledExactlyOnceWith('game-1');
+      expect(reset).not.toHaveBeenCalled();
+    });
+
+    it('changes nothing when the confirmation is refused: no request, no reload, no toast, no navigation', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
+      ask.mockResolvedValue(false);
+      await fixture.whenStable();
+
+      await clickDelete(fixture);
+
+      expect(deleteGame).not.toHaveBeenCalled();
+      expect(getAll).toHaveBeenCalledTimes(1);
+      expect(rows(fixture)).toHaveLength(1);
+      expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/');
     });
   });
 

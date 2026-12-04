@@ -83,6 +83,16 @@ describe('Toast', () => {
 
             expect(run).toHaveBeenCalledTimes(1);
         });
+        it('emits dismissed after running the action', async () => {
+            const calls: string[] = [];
+            fixture.componentInstance.dismissed.subscribe(() => calls.push('dismissed'));
+            await renderToast("Une partie est déjà en cours", 'error', undefined, { label: 'Reprendre la partie', run: () => calls.push('run') });
+
+            getActionButton()?.click();
+            await fixture.whenStable();
+
+            expect(calls).toEqual(['run', 'dismissed']);
+        });
     });
 
     describe("Progress bar management", () => {

@@ -473,6 +473,23 @@ describe('GameCreate', () => {
         expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
       });
 
+      it('overwrites nothing and goes nowhere when the action is run while a game is already piloted (decision #200)', async () => {
+        const fixture = render();
+        getLatest.mockResolvedValue(pendingGame);
+        await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+        const gameState = TestBed.inject(GameStateService);
+        gameState.initFromGame(pendingGame);
+        gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'buzzer-01' }, { order: 2, buzzer_username: 'buzzer-02' }] });
+        const piloted = gameState.state();
+
+        actionOf()?.run();
+        await fixture.whenStable();
+
+        expect(piloted.status).toBe('OPEN');
+        expect(gameState.state()).toEqual(piloted);
+        expect(TestBed.inject(Router).url).toBe('/');
+      });
+
       it('makes that game the game in progress, PENDING, its participants at 0 point, when the action is run', async () => {
         const fixture = render();
 

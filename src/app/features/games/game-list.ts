@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { GameStateService, isActiveStatus } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
@@ -19,6 +19,11 @@ interface LoadedGames {
     quizNames: Map<string, string>;
 }
 
+// Une page vide alors que des parties existent : la page demandée est au-delà de la dernière.
+function isPastTheEnd(page: GameListPage): boolean {
+    return page.games.length === 0 && page.total > 0;
+}
+
 @Component({
     selector: 'app-game-list',
     templateUrl: './game-list.html',
@@ -29,12 +34,13 @@ interface LoadedGames {
 export class GameList {
     private readonly newGame = inject(NewGameOpener);
     private readonly games = inject(GameService);
+    private readonly quizzes = inject(QuizService);
     private readonly confirmation = inject(ConfirmationService);
     private readonly gameState = inject(GameStateService);
     private readonly router = inject(Router);
     private readonly toast = inject(ToastService);
     // Un objet par demande : redemander la même page (après une suppression) relance le chargement.
-    private readonly pageRequest = signal({ page: 1 });
+    private readonly pageRequest = signal({ page: 1, fallBackOnLastPage: false });
     protected readonly loaded = signal<LoadedGames | null>(null);
     // Un échec de l'un des deux appels masque toute la liste (décision #188).
     protected readonly failed = signal(false);
@@ -50,14 +56,11 @@ export class GameList {
     });
 
     constructor() {
-        const quizzes = inject(QuizService);
         toObservable(this.pageRequest)
             .pipe(
-                switchMap(({ page }) => forkJoin({ page: this.games.getAll(page), quizzes: quizzes.list() }).pipe(
-                    map(({ page, quizzes }): LoadedGames => ({
-                        page,
-                        quizNames: new Map(quizzes.map(quiz => [quiz.id, quiz.name]))
-                    })),
+                switchMap(({ page, fallBackOnLastPage }) => this.load(page).pipe(
+                    // Après une suppression, la page courante peut ne plus exister : le hub répond `200` avec `data: []` (#189 H3).
+                    switchMap(loaded => fallBackOnLastPage && isPastTheEnd(loaded.page) ? this.load(loaded.page.totalPages) : of(loaded)),
                     catchError(() => of(null))
                 )),
                 takeUntilDestroyed()
@@ -66,6 +69,15 @@ export class GameList {
                 this.failed.set(loaded === null);
                 if (loaded !== null) this.loaded.set(loaded);
             });
+    }
+
+    private load(page: number): Observable<LoadedGames> {
+        return forkJoin({ page: this.games.getAll(page), quizzes: this.quizzes.list() }).pipe(
+            map(({ page, quizzes }) => ({
+                page,
+                quizNames: new Map(quizzes.map(quiz => [quiz.id, quiz.name]))
+            }))
+        );
     }
 
     protected onNewGameClick(): void {
@@ -100,11 +112,11 @@ export class GameList {
             return;
         }
         if (this.gameState.state().gameId === id) this.gameState.reset();
-        this.pageRequest.update(({ page }) => ({ page }));
+        this.pageRequest.update(({ page }) => ({ page, fallBackOnLastPage: true }));
         this.toast.add({ message: 'Partie supprimée', type: 'success', duration: TOAST_DURATION });
     }
 
     protected onPageChange(page: number): void {
-        this.pageRequest.set({ page });
+        this.pageRequest.set({ page, fallBackOnLastPage: false });
     }
 }

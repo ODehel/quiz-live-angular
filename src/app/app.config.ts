@@ -13,6 +13,14 @@ import { WebSocketService } from './core/websocket/websocket.service';
 import { GameService } from './features/games/game.service';
 import { environment } from '../environments/environment';
 
+// Une partie en attente est reprise par le lobby (US-ANG-001 CA-18). Tout autre cas, échec de la lecture ou délai dépassé compris, laisse l'état initial.
+async function resumePendingGame(games: GameService, gameState: GameStateService): Promise<void> {
+  const game = await games.getLatest().catch(() => null);
+  if (game?.status === 'PENDING') {
+    gameState.initFromGame(game);
+  }
+}
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
@@ -57,10 +65,7 @@ export const appConfig: ApplicationConfig = {
       await authService.initialize();
       if (authService.isReady()) {
         webSocketService.connect();
-        const game = await games.getLatest().catch(() => null);
-        if (game?.status === 'PENDING') {
-          gameState.initFromGame(game);
-        }
+        await resumePendingGame(games, gameState);
       }
     })
   ]

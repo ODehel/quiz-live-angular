@@ -12,6 +12,7 @@ import { WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websocket.providers';
 import { ClosingFakeSocket, FakeSocket } from './core/websocket/websocket.test-helpers';
 import { fullSync as fullSyncMessage, playerAnswered, questionChoices, questionResultSummary, questionTitle } from './core/game-state/game-state.test-helpers';
 import {
+  flushStartup,
   guardAgainstUnhandledErrors,
   startAndAnnounceExpired,
   startAndAnnounceExpiry,
@@ -47,8 +48,7 @@ describe('appConfig WebSocket wiring', () => {
 
   it('opens the WebSocket on the hub once the session is ready', async () => {
     startApplication();
-    httpMock().expectOne('/api/v1/token')
-      .flush({ token: 'fake-jwt', expiresIn: 3600, tokenType: 'Bearer' });
+    await flushStartup(httpMock());
     await initStatus().donePromise;
 
     expect(FakeSocket.instances.map(socket => socket.url)).toEqual([environment.wsUrl]);
@@ -280,8 +280,7 @@ describe('appConfig WebSocket wiring', () => {
     const startAndCloseWith4004 = async () => {
       TestBed.overrideProvider(WEB_SOCKET_CONSTRUCTOR, { useValue: ClosingFakeSocket });
       startApplication();
-      httpMock().expectOne('/api/v1/token')
-        .flush({ token: 'fake-jwt', expiresIn: 3600, tokenType: 'Bearer' });
+      await flushStartup(httpMock());
       await initStatus().donePromise;
       const socket = FakeSocket.instances[0];
       hubClosesWith(socket, 4004);
@@ -350,8 +349,7 @@ describe('appConfig WebSocket wiring', () => {
       ThrowingSocket.attempts = 0;
       TestBed.overrideProvider(WEB_SOCKET_CONSTRUCTOR, { useValue: constructor });
       startApplication();
-      httpMock().expectOne('/api/v1/token')
-        .flush({ token: 'fake-jwt', expiresIn: 3600, tokenType: 'Bearer' });
+      await flushStartup(httpMock());
       await initStatus().donePromise;
     };
 
@@ -596,8 +594,7 @@ describe('appConfig WebSocket wiring', () => {
       }
       TestBed.overrideProvider(WEB_SOCKET_CONSTRUCTOR, { useValue: ThrowingSocket });
       startApplication();
-      httpMock().expectOne('/api/v1/token')
-        .flush({ token: 'fake-jwt', expiresIn: 3600, tokenType: 'Bearer' });
+      await flushStartup(httpMock());
       await initStatus().donePromise;
       const fixture = topBar();
 

@@ -442,6 +442,22 @@ describe('GameCreate', () => {
       });
     });
 
+    describe('after a 409 ACTIVE_GAME_EXISTS, when the latest game cannot be offered', () => {
+      const noticeOf = () => {
+        const [notice] = TestBed.inject(ToastService).notifications();
+        return { message: notice.message, type: notice.type, duration: notice.duration, action: notice.action };
+      };
+
+      it('keeps the plain error toast, with its 4 s duration, when the read fails', async () => {
+        const fixture = render();
+        getLatest.mockRejectedValue(new Error('hub unreachable'));
+
+        await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+
+        expect(noticeOf()).toEqual({ message: 'Une partie est déjà en cours', type: 'error', duration: 4000, action: undefined });
+      });
+    });
+
     it('warns with an error toast "Le quiz sélectionné n\'existe plus" when the hub refuses with 404 QUIZ_NOT_FOUND', async () => {
       const fixture = render();
 

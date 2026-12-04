@@ -93,7 +93,12 @@ export class GameList {
             cancelLabel: 'Poursuivre la partie',
             variant: 'destructive'
         })) return;
-        await this.games.delete(id);
+        try {
+            await this.games.delete(id);
+        } catch {
+            this.toast.add({ message: 'La partie n\'a pas pu être supprimée', type: 'error', duration: TOAST_DURATION });
+            return;
+        }
         this.pageRequest.update(({ page }) => ({ page }));
         this.toast.add({ message: 'Partie supprimée', type: 'success', duration: TOAST_DURATION });
     }

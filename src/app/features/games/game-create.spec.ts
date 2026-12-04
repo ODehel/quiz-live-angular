@@ -21,17 +21,19 @@ describe('GameCreate', () => {
   ];
   let list: ReturnType<typeof vi.fn<() => Observable<QuizSummary[]>>>;
   let create: ReturnType<typeof vi.fn<GameService['create']>>;
+  let getLatest: ReturnType<typeof vi.fn<GameService['getLatest']>>;
 
   const render = (answer: Observable<QuizSummary[]> = of(quizzes)) => {
     list = vi.fn(() => answer);
     create = vi.fn<GameService['create']>(() => new Promise<never>(() => {}));
+    getLatest = vi.fn<GameService['getLatest']>(() => Promise.resolve(null));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'pilot/lobby', component: LobbyPage }]),
         importProvidersFrom(LucideAngularModule.pick({ Plus, X })),
         { provide: TIMER, useValue: { schedule: vi.fn() } },
         { provide: QuizService, useValue: { list } },
-        { provide: GameService, useValue: { create } },
+        { provide: GameService, useValue: { create, getLatest } },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: NEVER, send: () => {} }) },
       ],
     });
@@ -388,6 +390,24 @@ describe('GameCreate', () => {
       await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
 
       expect(toastsOf()).toEqual([{ message: 'Une partie est déjà en cours', type: 'error' }]);
+    });
+
+    describe('after a 409 ACTIVE_GAME_EXISTS, when the latest game is PENDING (US-ANG-006 CA-26, decision #182)', () => {
+      const pendingGame = {
+        id: 'game-9', quizId: 'quiz-1', status: 'PENDING' as const,
+        participants: [{ order: 1, name: 'Zoé' }, { order: 2, name: 'Max' }],
+      };
+      const actionOf = () => TestBed.inject(ToastService).notifications()[0].action;
+
+      it('offers the action "Reprendre la partie" on the same error toast', async () => {
+        const fixture = render();
+        getLatest.mockResolvedValue(pendingGame);
+
+        await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+
+        expect(toastsOf()).toEqual([{ message: 'Une partie est déjà en cours', type: 'error' }]);
+        expect(actionOf()?.label).toBe('Reprendre la partie');
+      });
     });
 
     it('warns with an error toast "Le quiz sélectionné n\'existe plus" when the hub refuses with 404 QUIZ_NOT_FOUND', async () => {

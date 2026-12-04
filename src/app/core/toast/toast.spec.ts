@@ -68,6 +68,14 @@ describe('Toast', () => {
         });
     });
 
+    describe('action button', () => {
+        it('renders a button with the action label', async () => {
+            await renderToast("Une partie est déjà en cours", 'error', undefined, { label: 'Reprendre la partie', run: () => { } });
+
+            expect(getActionButton()?.textContent?.trim()).toBe('Reprendre la partie');
+        });
+    });
+
     describe("Progress bar management", () => {
         it("doesn't show a progress bar if the toast has no duration", async () => {
             await renderToast("Toast with no progress bar", "info");
@@ -86,8 +94,11 @@ describe('Toast', () => {
             return host.querySelector('[data-testid="progressBar"]');
         }
     });
-    async function renderToast(message: string, type: ToastNotification['type'], duration?: number): Promise<void> {
-        const notification: ToastNotification = { message, type, duration };
+    function getActionButton(): HTMLButtonElement | null {
+        return (fixture.nativeElement as HTMLElement).querySelector('[data-testid="toast-action"]');
+    }
+    async function renderToast(message: string, type: ToastNotification['type'], duration?: number, action?: ToastNotification['action']): Promise<void> {
+        const notification: ToastNotification = { message, type, duration, action };
         fixture.componentRef.setInput('notification', notification);
         await fixture.whenStable();
     }

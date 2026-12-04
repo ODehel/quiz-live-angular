@@ -395,7 +395,7 @@ const GAME_FIELDS = [
 
 const ACTIVE_STATUSES: readonly GameStatus[] = ['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'];
 
-function isActiveStatus(status: GameStatus): boolean {
+export function isActiveStatus(status: GameStatus): boolean {
     return ACTIVE_STATUSES.includes(status);
 }
 

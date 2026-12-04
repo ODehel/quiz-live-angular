@@ -13,4 +13,9 @@ import { Icon } from "../../shared/ui/icon/icon";
 export class Toast {
   readonly notification = input.required<ToastNotification>();
   readonly dismissed = output<void>();
+
+  protected runAction(action: NonNullable<ToastNotification['action']>): void {
+    action.run();
+    this.dismissed.emit();
+  }
 }

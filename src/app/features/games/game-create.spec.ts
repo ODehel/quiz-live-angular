@@ -408,6 +408,26 @@ describe('GameCreate', () => {
         expect(toastsOf()).toEqual([{ message: 'Une partie est déjà en cours', type: 'error' }]);
         expect(actionOf()?.label).toBe('Reprendre la partie');
       });
+
+      const runTheAction = async (fixture: ComponentFixture<GameCreate>) => {
+        getLatest.mockResolvedValue(pendingGame);
+        await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+        actionOf()?.run();
+        await fixture.whenStable();
+      };
+
+      it('makes that game the game in progress, PENDING, its participants at 0 point, when the action is run', async () => {
+        const fixture = render();
+
+        await runTheAction(fixture);
+
+        expect(TestBed.inject(GameStateService).state()).toMatchObject({
+          gameId: 'game-9',
+          quizId: 'quiz-1',
+          status: 'PENDING',
+          participants: [{ order: 1, name: 'Zoé', cumulative_score: 0 }, { order: 2, name: 'Max', cumulative_score: 0 }],
+        });
+      });
     });
 
     it('warns with an error toast "Le quiz sélectionné n\'existe plus" when the hub refuses with 404 QUIZ_NOT_FOUND', async () => {

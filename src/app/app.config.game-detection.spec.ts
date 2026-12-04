@@ -1,0 +1,88 @@
+import { ApplicationInitStatus } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { appConfig } from './app.config';
+import { guardAgainstUnhandledErrors, startApplication } from './app.config.test-helpers';
+import { GameStateService } from './core/game-state/game-state.service';
+import { WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websocket.providers';
+import { FakeSocket } from './core/websocket/websocket.test-helpers';
+
+const GAMES_URL = (request: { url: string }) => request.url === '/api/v1/games';
+
+const game = (status: string) => ({
+  id: 'game-1',
+  quiz_id: 'quiz-1',
+  status,
+  created_at: '2026-12-04T10:00:00.000Z',
+  last_updated_at: null,
+  participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }],
+});
+
+const page = (...data: unknown[]) => ({ data, page: 1, limit: 1, total: data.length, total_pages: data.length });
+
+describe('appConfig game detection at startup', () => {
+  guardAgainstUnhandledErrors({ simulatedTime: false });
+
+  let initStatus: ApplicationInitStatus;
+  let httpMock: HttpTestingController;
+
+  const start = () => {
+    ({ initStatus, httpMock } = startApplication());
+  };
+  const answerToken = () => httpMock.expectOne('/api/v1/token')
+    .flush({ token: 'fake-jwt', expiresIn: 3600, tokenType: 'Bearer' });
+  // La demande part après la réponse du token, au prochain tour de la file de micro-tâches.
+  const latestGameRequest = () => vi.waitFor(() => httpMock.expectOne(GAMES_URL));
+
+  beforeEach(() => {
+    FakeSocket.instances = [];
+    TestBed.configureTestingModule({
+      providers: [
+        ...appConfig.providers,
+        provideHttpClientTesting(),
+        { provide: WEB_SOCKET_CONSTRUCTOR, useValue: FakeSocket },
+      ],
+    });
+  });
+
+  it('asks the hub for the latest game, one to a page, with the session token', async () => {
+    start();
+    expect(httpMock.match(GAMES_URL)).toEqual([]);
+
+    answerToken();
+    const request = await latestGameRequest();
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.params.get('page')).toBe('1');
+    expect(request.request.params.get('limit')).toBe('1');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer fake-jwt');
+  });
+
+  it('holds the application start until the hub has answered about the latest game', async () => {
+    start();
+    answerToken();
+    const request = await latestGameRequest();
+
+    expect(initStatus.done).toBe(false);
+    request.flush(page());
+    await initStatus.donePromise;
+    expect(initStatus.done).toBe(true);
+  });
+
+  it('gives the game state the pending game before the application has started, so before any guard', async () => {
+    start();
+    answerToken();
+    (await latestGameRequest()).flush(page(game('PENDING')));
+    await initStatus.donePromise;
+
+    expect(TestBed.inject(GameStateService).state()).toMatchObject({
+      gameId: 'game-1',
+      quizId: 'quiz-1',
+      status: 'PENDING',
+      participants: [
+        { order: 1, name: 'Léa', cumulative_score: 0 },
+        { order: 2, name: 'Tom', cumulative_score: 0 },
+      ],
+    });
+  });
+});

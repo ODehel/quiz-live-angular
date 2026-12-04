@@ -111,7 +111,9 @@ export class GameCreate {
         }
     }
 
+    // Le toast reste sans durée et survit à la navigation : un clic tardif ne doit pas écraser une partie déjà pilotée (décision #200).
     private resume(game: CreatedGame): void {
+        if (this.gameState.isPiloting()) return;
         this.gameState.initFromGame(game);
         void this.router.navigate(['/pilot/lobby']);
     }

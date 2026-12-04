@@ -479,6 +479,18 @@ describe('GameList', () => {
       expect(TestBed.inject(Router).url).toBe('/');
     });
 
+    it('empties the piloting state when the deleted game is the one in memory, since the hub forgets it with the game (decision #184)', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'QUESTION_OPEN' })])), of(quizzes));
+      ask.mockResolvedValue(true);
+      deleteGame.mockResolvedValue(undefined);
+      gameInMemory.set({ gameId: 'game-1' });
+      await fixture.whenStable();
+
+      await clickDelete(fixture);
+
+      expect(reset).toHaveBeenCalledOnce();
+    });
+
     it('changes nothing when the confirmation is refused: no request, no reload, no toast, no navigation', async () => {
       const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
       ask.mockResolvedValue(false);

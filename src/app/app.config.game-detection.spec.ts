@@ -91,6 +91,35 @@ describe('appConfig game detection at startup', () => {
     });
   });
 
+  it.each(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(
+    'leaves the game state initial when the latest game is %s',
+    async status => {
+      start();
+      answerToken();
+      (await latestGameRequest()).flush(page(game(status)));
+      await initStatus.donePromise;
+
+      expect(TestBed.inject(GameStateService).state()).toEqual(initialState());
+    },
+  );
+
+  it('leaves the game state initial when the hub has no game', async () => {
+    start();
+    answerToken();
+    (await latestGameRequest()).flush(page());
+    await initStatus.donePromise;
+
+    expect(TestBed.inject(GameStateService).state()).toEqual(initialState());
+  });
+
+  it('does not ask for the latest game when the session is not ready', async () => {
+    start();
+    httpMock.expectOne('/api/v1/token').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await initStatus.donePromise;
+
+    httpMock.expectNone(GAMES_URL);
+  });
+
   describe('when the read of the latest game fails', () => {
     it.each([
       ['the hub refuses it', (request: TestRequest) => request.flush(null, { status: 500, statusText: 'Internal Server Error' })],

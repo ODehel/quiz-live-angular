@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { firstValueFrom, map, Observable } from 'rxjs';
+import { firstValueFrom, map, Observable, timeout } from 'rxjs';
 import { CreatedGame, GameStatus, StartedGame } from '../../core/game-state/game-state.service';
 
 interface Participant {
@@ -15,6 +15,7 @@ interface CreatedGameResponse {
 }
 
 const GAMES_PER_PAGE = 20;
+const LATEST_GAME_REQUEST_TIMEOUT_MS = 10_000;
 
 interface Game {
     id: string;
@@ -90,7 +91,7 @@ export class GameService {
         return firstValueFrom(
             this.http
                 .get<GameListResponse>('/api/v1/games', { params: { page: 1, limit: 1 } })
-                .pipe(map(({ data }) => {
+                .pipe(timeout(LATEST_GAME_REQUEST_TIMEOUT_MS), map(({ data }) => {
                     const game = data.at(0);
                     return game === undefined ? null : toGame(game);
                 })),

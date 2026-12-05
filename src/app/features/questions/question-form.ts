@@ -1,8 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { ToastService } from '../../core/toast/toast.service';
 import { ThemeList, ThemeService } from '../themes/theme.service';
-import { AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, TitleProblem, titleProblem } from './question-fields';
-import { QuestionType } from './question.service';
+import { AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, cleanedTitle, TitleProblem, titleProblem } from './question-fields';
+import { CreateQuestionDto, QuestionService, QuestionType } from './question.service';
+
+type Choices = NonNullable<CreateQuestionDto['choices']>;
+
+const TOAST_DURATION = 4000;
 
 const THEME_MESSAGE = 'Le thème est obligatoire';
 
@@ -26,12 +32,15 @@ const ANSWER_MESSAGES: Record<AnswerProblem | ChoiceProblem, string> = {
 })
 export class QuestionForm {
     private readonly destroyRef = inject(DestroyRef);
+    private readonly questions = inject(QuestionService);
+    private readonly router = inject(Router);
+    private readonly toast = inject(ToastService);
 
     protected readonly themes = signal<ThemeList['themes']>([]);
     protected readonly type = signal<QuestionType>('MCQ');
     protected readonly themeId = signal('');
     protected readonly title = signal('');
-    protected readonly choices = signal(['', '', '', '']);
+    protected readonly choices = signal<Choices>(['', '', '', '']);
     // La bonne réponse est la ligne cochée, pas une copie de son texte : elle suit la valeur du choix modifié (CA-21).
     protected readonly correctIndex = signal(0);
     protected readonly answer = signal('');
@@ -56,6 +65,18 @@ export class QuestionForm {
         };
     });
 
+    // La question telle que le hub la reçoit, ou `null` tant qu'un champ du type choisi est en erreur : seul le type choisi compte (CA-26, CA-27).
+    private readonly request = computed<CreateQuestionDto | null>(() => {
+        const base = { theme_id: this.themeId(), title: cleanedTitle(this.title()), level: this.level(), time_limit: this.timeLimit(), points: this.points() };
+        if (base.theme_id === '' || titleProblem(this.title()) !== null) return null;
+        if (this.type() === 'SPEED') {
+            return answerProblem(this.answer()) === null ? { ...base, type: 'SPEED', correct_answer: this.answer().trim() } : null;
+        }
+        if (choiceProblems(this.choices()).some(problem => problem !== null)) return null;
+        const choices = this.choices().map(choice => choice.trim()) as Choices;
+        return { ...base, type: 'MCQ', choices, correct_answer: choices[this.correctIndex()] };
+    });
+
     constructor() {
         inject(ThemeService).list()
             .pipe(takeUntilDestroyed(this.destroyRef))
@@ -78,7 +99,7 @@ export class QuestionForm {
 
     protected onChoiceInput(index: number, event: Event): void {
         const { value } = event.target as HTMLInputElement;
-        this.choices.update(choices => choices.map((choice, position) => (position === index ? value : choice)));
+        this.choices.update(choices => choices.map((choice, position) => (position === index ? value : choice)) as Choices);
         this.touch(`choice-${index}`);
     }
 
@@ -91,8 +112,13 @@ export class QuestionForm {
         this.touch('answer');
     }
 
-    protected onSubmit(): void {
+    protected async onSubmit(): Promise<void> {
         this.submitted.set(true);
+        const request = this.request();
+        if (request === null) return;
+        await this.questions.create(request);
+        this.toast.add({ message: 'Question créée', type: 'success', duration: TOAST_DURATION });
+        void this.router.navigate(['/content/questions']);
     }
 
     private touch(field: string): void {

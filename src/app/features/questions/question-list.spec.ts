@@ -3,6 +3,7 @@ import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { config as rxjsConfig, Observable, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { ThemeList as ThemeListData, ThemeService } from '../themes/theme.service';
 import { Question, QuestionList as QuestionListData, QuestionService } from './question.service';
@@ -152,6 +153,18 @@ describe('QuestionList', () => {
         await clickTrash(fixture, 1);
 
         expect(deleteQuestion).toHaveBeenCalledExactlyOnceWith('question-2');
+      });
+
+      it('does nothing when the deletion is cancelled: no request, no reload, no toast (CA-11)', async () => {
+        const fixture = render(of(questionsOf([mcq])));
+        ask.mockResolvedValue(false);
+        await fixture.whenStable();
+
+        await clickTrash(fixture);
+
+        expect(deleteQuestion).not.toHaveBeenCalled();
+        expect(list).toHaveBeenCalledTimes(1);
+        expect(TestBed.inject(ToastService).notifications()).toEqual([]);
       });
     });
   });

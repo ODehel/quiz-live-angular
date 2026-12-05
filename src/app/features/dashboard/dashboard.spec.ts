@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
@@ -478,6 +478,23 @@ describe('Dashboard', () => {
 
       expect(textOf(fixture, 'latest-games-title')).toBe('Dernières parties');
       expect(textOf(fixture, 'latest-game-quiz')).toBe('Cinéma des années 80');
+    });
+
+    it('shows a dash in its place and leaves the metrics, the banner and the buzzers card as they are when the games cannot be read (002 CA-5, list part)', async () => {
+      const fixture = render();
+      gameIsAt('OPEN');
+
+      latestGames.error(new HttpErrorResponse({ status: 500 }));
+      quizList.next([]);
+      quizList.complete();
+      questionCount.next(7);
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'latest-games-unavailable')).toBe('—');
+      expect(textOf(fixture, 'questions-metric-value')).toBe('7');
+      expect(textOf(fixture, 'buzzers-metric-value')).toBe('1');
+      expect(rowsOf(fixture)).toEqual(['quiz_buzzer_01']);
+      expect(element(fixture).querySelector('[data-testid="active-game-banner"]')).not.toBeNull();
     });
   });
 

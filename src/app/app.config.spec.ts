@@ -178,6 +178,8 @@ describe('appConfig', () => {
     await initStatus.donePromise;
 
     const fixture = TestBed.createComponent(QuestionList);
+    // La page demandée est lue par un effet : les requêtes partent à la première stabilisation.
+    await fixture.whenStable();
     const question = { theme_id: 'theme-1', level: 3, time_limit: 30, points: 200, image_path: '/uploads/a.jpg', audio_path: '/uploads/a.mp3' };
     httpMock.expectOne('/api/v1/questions?page=1&limit=20').flush({
       data: [

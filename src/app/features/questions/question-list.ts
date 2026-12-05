@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin } from 'rxjs';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { forkJoin, map, shareReplay, switchMap } from 'rxjs';
 import { Icon } from '../../shared/ui/icon/icon';
+import { Paginator } from '../../shared/ui/paginator/paginator';
 import { ThemeService } from '../themes/theme.service';
 import { Question, QuestionList as QuestionListData, QuestionService } from './question.service';
 
@@ -17,13 +18,19 @@ interface QuestionCard extends Question {
     templateUrl: './question-list.html',
     styleUrl: './question-list.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [Icon]
+    imports: [Icon, Paginator]
 })
 export class QuestionList {
+    private readonly pageRequest = signal(1);
     private readonly list = signal<{ page: QuestionListData; themeNames: Map<string, string> } | null>(null);
 
-    // Le total est celui du hub : la page n'affiche que les 20 premières questions (pas de pagination encore).
+    // Le total est celui du hub, pas le nombre de cartes de la page affichée.
     protected readonly total = computed(() => this.list()?.page.total);
+    // Le paginateur n'existe que s'il y a plusieurs pages (comme la liste des parties).
+    protected readonly paging = computed(() => {
+        const page = this.list()?.page;
+        return page !== undefined && page.totalPages > 1 ? { page: page.page, totalPages: page.totalPages } : null;
+    });
     protected readonly cards = computed<QuestionCard[]>(() => {
         const list = this.list();
         return (list?.page.questions ?? []).map(question => ({
@@ -34,11 +41,21 @@ export class QuestionList {
     });
 
     constructor() {
-        forkJoin({ page: inject(QuestionService).list(), themes: inject(ThemeService).list() })
-            .pipe(takeUntilDestroyed())
-            .subscribe(({ page, themes }) => this.list.set({
-                page,
-                themeNames: new Map(themes.themes.map(theme => [theme.id, theme.name]))
-            }));
+        const questions = inject(QuestionService);
+        // Les thèmes ne dépendent pas de la page : lus une fois, rejoués aux pages suivantes.
+        const themeNames = inject(ThemeService).list().pipe(
+            map(({ themes }) => new Map(themes.map(theme => [theme.id, theme.name]))),
+            shareReplay(1)
+        );
+        toObservable(this.pageRequest)
+            .pipe(
+                switchMap(page => forkJoin({ page: questions.list(page), themeNames })),
+                takeUntilDestroyed()
+            )
+            .subscribe(list => this.list.set(list));
+    }
+
+    protected onPageChange(page: number): void {
+        this.pageRequest.set(page);
     }
 }

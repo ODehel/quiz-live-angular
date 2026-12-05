@@ -29,13 +29,25 @@ describe('QuestionList', () => {
   };
   const both: Question = { ...speed, id: 'question-4', imagePath: '/uploads/questions/question-4-image.jpg' };
 
-  const questionsOf = (questions: Question[], total = questions.length): QuestionListData => ({ questions, total });
+  const questionsOf = (
+    questions: Question[],
+    total = questions.length,
+    { page = 1, totalPages = 1 } = {},
+  ): QuestionListData => ({ questions, page, total, totalPages });
 
-  const render = (questions: Observable<QuestionListData>, themeList: Observable<ThemeListData> = of(themes)) => {
+  let list: ReturnType<typeof vi.fn>;
+  let listThemes: ReturnType<typeof vi.fn>;
+
+  const render = (
+    questions: Observable<QuestionListData> | ((page: number) => Observable<QuestionListData>),
+    themeList: Observable<ThemeListData> = of(themes),
+  ) => {
+    list = vi.fn(typeof questions === 'function' ? questions : () => questions);
+    listThemes = vi.fn(() => themeList);
     TestBed.configureTestingModule({
       providers: [
-        { provide: QuestionService, useValue: { list: () => questions } },
-        { provide: ThemeService, useValue: { list: () => themeList } },
+        { provide: QuestionService, useValue: { list } },
+        { provide: ThemeService, useValue: { list: listThemes } },
       ],
     });
     stubIconIn(QuestionList);
@@ -233,6 +245,118 @@ describe('QuestionList', () => {
       await fixture.whenStable();
 
       expect(iconsIn(fixture, cards(fixture)[0], 'question-duration')).toEqual(['clock']);
+    });
+  });
+
+  describe('paging', () => {
+    const twoPages = (page: number) => of(page === 1
+      ? questionsOf([mcq], 22, { page: 1, totalPages: 2 })
+      : questionsOf([speed], 22, { page: 2, totalPages: 2 }));
+    const part = (fixture: ComponentFixture<QuestionList>, testId: string) =>
+      element(fixture).querySelector(`[data-testid="${testId}"]`) as HTMLElement;
+
+    it('shows the paginator, on the page and the number of pages of the hub', async () => {
+      const fixture = render(twoPages);
+
+      await fixture.whenStable();
+
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
+    });
+
+    it.each([
+      ['everything fits on one page', questionsOf([mcq], 1, { totalPages: 1 })],
+      ['the hub has no question', questionsOf([], 0, { totalPages: 0 })],
+    ])('leaves the paginator out when %s', async (_case, answer) => {
+      const fixture = render(of(answer));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('app-paginator')).toBeNull();
+    });
+
+    it('asks the hub for the first page only, at first', async () => {
+      const fixture = render(twoPages);
+
+      await fixture.whenStable();
+
+      expect(list).toHaveBeenCalledTimes(1);
+      expect(list).toHaveBeenCalledWith(1);
+    });
+
+    it('loads and shows the next page on "Suivant"', async () => {
+      const fixture = render(twoPages);
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(list).toHaveBeenLastCalledWith(2);
+      expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([speed.title]);
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 2 sur 2');
+    });
+
+    it('loads the previous page again on "Précédent"', async () => {
+      const fixture = render(twoPages);
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-previous').click();
+      await fixture.whenStable();
+
+      expect(list).toHaveBeenLastCalledWith(1);
+      expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([mcq.title]);
+    });
+
+    it('keeps the page in view while the next one is loading', async () => {
+      const second = new Subject<QuestionListData>();
+      const fixture = render(page => (page === 1 ? twoPages(1) : second));
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([mcq.title]);
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
+    });
+
+    it('drops a page that was asked for, then replaced by another one, when it answers late', async () => {
+      const third = new Subject<QuestionListData>();
+      const threePages = (page: number) => (page === 3
+        ? third
+        : of(questionsOf([page === 1 ? mcq : speed], 50, { page, totalPages: 3 })));
+      const fixture = render(threePages);
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+      expect(list).toHaveBeenLastCalledWith(3);
+
+      part(fixture, 'paginator-previous').click();
+      await fixture.whenStable();
+      third.next(questionsOf([plain], 50, { page: 3, totalPages: 3 }));
+      third.complete();
+      await fixture.whenStable();
+
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 3');
+      expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([mcq.title]);
+    });
+
+    it('reads the themes once, not again at each page', async () => {
+      let themeReads = 0;
+      const fixture = render(twoPages, new Observable<ThemeListData>(subscriber => {
+        themeReads += 1;
+        subscriber.next(themes);
+        subscriber.complete();
+      }));
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(themeReads).toBe(1);
+      expect(textIn(cards(fixture)[0], 'question-theme')).toBe('Musique');
     });
   });
 

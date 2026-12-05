@@ -23,7 +23,9 @@ interface QuestionDetail {
 
 export interface QuestionList {
     questions: Question[];
+    page: number;
     total: number;
+    totalPages: number;
 }
 
 interface QuestionListResponse {
@@ -38,7 +40,9 @@ interface QuestionListResponse {
         image_path: string | null;
         audio_path: string | null;
     }[];
+    page: number;
     total: number;
+    total_pages: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -51,9 +55,9 @@ export class QuestionService {
             .pipe(map(response => response.total));
     }
 
-    list(): Observable<QuestionList> {
+    list(page = 1): Observable<QuestionList> {
         return this.http
-            .get<QuestionListResponse>('/api/v1/questions', { params: { page: 1, limit: 20 } })
+            .get<QuestionListResponse>('/api/v1/questions', { params: { page, limit: 20 } })
             .pipe(map(response => ({
                 questions: response.data.map(({ id, theme_id, title, type, level, time_limit, points, image_path, audio_path }) => ({
                     id,
@@ -66,7 +70,9 @@ export class QuestionService {
                     imagePath: image_path,
                     audioPath: audio_path
                 })),
-                total: response.total
+                page: response.page,
+                total: response.total,
+                totalPages: response.total_pages
             })));
     }
 

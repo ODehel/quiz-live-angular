@@ -633,6 +633,68 @@ describe('QuestionForm', () => {
         expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/questions']);
       });
     });
+
+    describe('when the hub refuses the PUT (CA-15, CA-32)', () => {
+      const refusal = (status: number, code: string) =>
+        new HttpErrorResponse({ status, error: { status, error: code, message: 'x' } });
+      const saveRefused = async (failure: HttpErrorResponse) => {
+        const fixture = render(of(themes), { id: 'question-1', content: of(mcqContent) });
+        update.mockRejectedValue(failure);
+        await fixture.whenStable();
+        await click(fixture, 'create-question');
+        return fixture;
+      };
+
+      it('says "Ce titre existe déjà" under the title on a 409 QUESTION_ALREADY_EXISTS, and neither toasts nor leaves', async () => {
+        const fixture = await saveRefused(refusal(409, 'QUESTION_ALREADY_EXISTS'));
+
+        expect(textOf(fixture, 'title-error')).toBe('Ce titre existe déjà');
+        expect(addToast).not.toHaveBeenCalled();
+        expect(navigate).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ['a 404 (question deleted meanwhile)', refusal(404, 'NOT_FOUND')],
+        ['a 400', refusal(400, 'VALIDATION_ERROR')],
+        ['another 409', refusal(409, 'OTHER')],
+        ['a 500', refusal(500, 'INTERNAL')],
+      ])('toasts "Erreur serveur, réessayez", keeps the form and does not leave, on %s', async (_, failure) => {
+        const fixture = await saveRefused(failure);
+
+        expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Erreur serveur, réessayez', type: 'error', duration: 4000 });
+        expect(navigate).not.toHaveBeenCalled();
+        expect(find(fixture, 'title-input')).not.toBeNull();
+        expect(find(fixture, 'title-error')).toBeNull();
+      });
+    });
+
+    describe('a duration the slider has no step for (the API can create a 7 s question)', () => {
+      const oddContent: QuestionContent = { ...mcqContent, timeLimit: 7 };
+
+      it('shows and puts the 7 s that were read as long as the slider is not touched', async () => {
+        const fixture = render(of(themes), { id: 'question-1', content: of(oddContent) });
+        await fixture.whenStable();
+
+        await click(fixture, 'create-question');
+
+        expect(textOf(fixture, 'duration-value')).toBe('7 s');
+        expect(update.mock.calls[0][1]).toMatchObject({ time_limit: 7 });
+      });
+
+      it('puts the new value once the slider is moved', async () => {
+        const fixture = render(of(themes), { id: 'question-1', content: of(oddContent) });
+        await fixture.whenStable();
+        const slider = find<HTMLInputElement>(fixture, 'duration-input') as HTMLInputElement;
+        slider.value = '10';
+        slider.dispatchEvent(new Event('input'));
+        await fixture.whenStable();
+
+        await click(fixture, 'create-question');
+
+        expect(textOf(fixture, 'duration-value')).toBe('10 s');
+        expect(update.mock.calls[0][1]).toMatchObject({ time_limit: 10 });
+      });
+    });
   });
 
   describe('sliders (CA-23 to CA-25)', () => {

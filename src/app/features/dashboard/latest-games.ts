@@ -4,11 +4,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
 import { GameService } from '../games/game.service';
 import { QuizService } from '../quizzes/quiz.service';
 
 const LATEST_GAMES_COUNT = 4;
+const TOAST_DURATION = 4000;
 
 interface LatestGame {
     id: string;
@@ -27,6 +29,7 @@ export class LatestGames {
     private readonly games = inject(GameService);
     private readonly gameState = inject(GameStateService);
     private readonly router = inject(Router);
+    private readonly toast = inject(ToastService);
     protected readonly loading = signal(true);
     // `null` = les parties n'ont pas pu être lues : le gabarit affiche `—`.
     protected readonly rows = signal<LatestGame[] | null>([]);
@@ -49,7 +52,13 @@ export class LatestGames {
 
     // « Voir » une partie en attente (CA-16) : même règle que `GameList.onViewClick` (US-ANG-006 CA-5).
     protected async onViewClick(id: string): Promise<void> {
-        this.gameState.initFromGame(await this.games.getById(id));
+        const game = await this.games.getById(id);
+        // Une partie qui n'est plus en attente depuis l'affichage : rien n'est hydraté (`initFromGame` fige `PENDING`).
+        if (game.status !== 'PENDING') {
+            this.toast.add({ message: 'La partie n\'a pas pu être ouverte', type: 'error', duration: TOAST_DURATION });
+            return;
+        }
+        this.gameState.initFromGame(game);
         void this.router.navigate(['/pilot/lobby']);
     }
 }

@@ -137,4 +137,9 @@ export class QuestionService {
     async create(dto: CreateQuestionDto): Promise<void> {
         await firstValueFrom(this.http.post('/api/v1/questions', dto));
     }
+
+    // La question entière, comme le `PUT` du hub la veut ; sa réponse n'est pas lue non plus (CA-30).
+    async update(id: string, dto: CreateQuestionDto): Promise<void> {
+        await firstValueFrom(this.http.put(`/api/v1/questions/${id}`, dto));
+    }
 }

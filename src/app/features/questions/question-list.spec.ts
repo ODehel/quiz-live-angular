@@ -120,6 +120,29 @@ describe('QuestionList', () => {
       expect(trashes(fixture).map(button => button.getAttribute('aria-label'))).toEqual(['Supprimer la question', 'Supprimer la question']);
       expect(trashes(fixture)[0].querySelector('app-icon')?.getAttribute('name')).toBe('trash-2');
     });
+
+    describe('a click on it', () => {
+      const clickTrash = async (fixture: ComponentFixture<QuestionList>, index = 0) => {
+        trashes(fixture)[index].click();
+        await fixture.whenStable();
+      };
+
+      it('asks for a destructive confirmation that names the question, before any request (CA-11)', async () => {
+        const fixture = render(of(questionsOf([mcq, speed])));
+        await fixture.whenStable();
+
+        await clickTrash(fixture, 1);
+
+        expect(ask).toHaveBeenCalledExactlyOnceWith({
+          title: 'Supprimer la question ?',
+          message: 'La question « Reconnaissez ce morceau de musique classique » sera supprimée.',
+          confirmLabel: 'Supprimer',
+          cancelLabel: 'Annuler',
+          variant: 'destructive',
+        });
+        expect(deleteQuestion).not.toHaveBeenCalled();
+      });
+    });
   });
 
   describe('new question button (CA-13)', () => {

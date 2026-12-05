@@ -193,6 +193,25 @@ describe('LatestGames', () => {
         expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
       });
 
+      it.each([
+        { cause: 'the game is gone (404)', failure: () => Promise.reject(new HttpErrorResponse({ status: 404 })) },
+        { cause: 'the hub fails (500)', failure: () => Promise.reject(new HttpErrorResponse({ status: 500 })) },
+        { cause: 'the network is down', failure: () => Promise.reject(new Error('offline')) },
+      ])('gives the same warning and changes nothing when the read fails because $cause', async ({ failure }) => {
+        const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])), of(quizzes));
+        getById.mockImplementation(failure);
+        await fixture.whenStable();
+
+        await clickView(fixture);
+
+        expect(TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration })))
+          .toEqual([{ message: 'La partie n\'a pas pu être ouverte', type: 'error', duration: 4000 }]);
+        expect(initFromGame).not.toHaveBeenCalled();
+        expect(TestBed.inject(Router).url).toBe('/');
+        expect(getAll).toHaveBeenCalledTimes(1);
+        expect(rows(fixture)).toHaveLength(1);
+      });
+
       it.each<GameStatus>(['OPEN', 'QUESTION_OPEN', 'COMPLETED', 'IN_ERROR'])(
         'warns with "La partie n\'a pas pu être ouverte" and hydrates nothing when the hub now reads the game %s, not pending', async status => {
           const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])), of(quizzes));

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 import { config as rxjsConfig, Observable, of, Subject, throwError } from 'rxjs';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { ThemeList as ThemeListData, ThemeService } from '../themes/theme.service';
@@ -37,6 +38,7 @@ describe('QuestionList', () => {
 
   let list: ReturnType<typeof vi.fn>;
   let listThemes: ReturnType<typeof vi.fn>;
+  let navigate: ReturnType<typeof vi.fn>;
 
   const render = (
     questions: Observable<QuestionListData> | ((page: number) => Observable<QuestionListData>),
@@ -44,10 +46,12 @@ describe('QuestionList', () => {
   ) => {
     list = vi.fn(typeof questions === 'function' ? questions : () => questions);
     listThemes = vi.fn(() => themeList);
+    navigate = vi.fn(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
         { provide: QuestionService, useValue: { list } },
         { provide: ThemeService, useValue: { list: listThemes } },
+        { provide: Router, useValue: { navigate } },
       ],
     });
     stubIconIn(QuestionList);
@@ -71,6 +75,28 @@ describe('QuestionList', () => {
     await fixture.whenStable();
 
     expect(element(fixture).querySelector('[data-testid="questions-title"]')?.textContent?.trim()).toBe('Questions');
+  });
+
+  describe('new question button (CA-13)', () => {
+    const button = (fixture: ComponentFixture<QuestionList>) =>
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="new-question-button"]');
+
+    it('is there from the start, before the hub has answered, and reads "Nouvelle question"', async () => {
+      const fixture = render(new Subject<QuestionListData>(), new Subject<ThemeListData>());
+
+      await fixture.whenStable();
+
+      expect(button(fixture)?.textContent?.trim()).toBe('Nouvelle question');
+    });
+
+    it('opens the creation form when clicked', async () => {
+      const fixture = render(of(questionsOf([mcq])));
+      await fixture.whenStable();
+
+      button(fixture)?.click();
+
+      expect(navigate).toHaveBeenCalledWith(['/content/questions/new']);
+    });
   });
 
   describe('loading', () => {

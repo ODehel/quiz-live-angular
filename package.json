@@ -48,8 +48,14 @@
     "eslint": "^10.14.0",
     "jsdom": "^27.1.0",
     "knip": "^6.49.0",
-    "typescript": "~7.0.2",
+    "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "lucide-angular": {
+      "@angular/core": "$@angular/core",
+      "@angular/common": "$@angular/common"
+    }
   }
 }

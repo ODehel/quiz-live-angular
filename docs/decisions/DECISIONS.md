@@ -679,6 +679,6 @@ Tranche 7 (dernière) du jalon Parties : US-ANG-002 CA-1, CA-13 (réécrit), CA-
 - Une ligne dont la partie a disparu reste cliquable (toast, pas de rechargement).
 - Le clic hydrate la partie lue même si une autre est pilotée (#196 R3).
 - `.catch(() => null)` avale aussi une erreur de programmation (comme `GameList`).
-- Rendu non vu dans un navigateur (smoke à lancer par Olivier) ; `ng build` de production non exécuté dans la session (polices Google refusées par le proxy).
+- Rendu vu en partie au smoke du 2026-12-05 (`dcb6d31`) : liste vide sans message, une ligne avec nom, pastille, date et « Voir », lobby ouvert (confirme les points 5 à 7) ; non vus : l'indicateur de chargement, quatre lignes, autres statuts, l'état du widget hub éteint ; `ng build` de production non exécuté dans la session (polices Google refusées par le proxy).
 
 **Preuve** : 25 tests dans `latest-games.spec.ts`, 2 tests de câblage dans `dashboard.spec.ts`, requêtes de `dashboard.spec.ts` et de `app.config.whole-game.spec.ts` mises à jour ; mutants joués à la main (voir la PR). (feat(dashboard): show the latest games)

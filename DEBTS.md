@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-05 (`feat(dashboard): show the latest games`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-05 (`feat(dashboard): show the latest games`, smoke consigné).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -733,10 +733,13 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `feat(dashboard): show the latest games`
 
-- **Le widget « Dernières parties » n'est pas vu dans un navigateur** 🟠 : `latest-games.scss` (version simple de la maquette, cartes empilées, 640 px) sans test ; `.dash-card` recopié de `dashboard.scss`. Réouverture : un défaut au smoke ou une 3e carte ; pas séparé : un `fix(dashboard)` de présentation avec styles de carte partagés (#201 point 9).
+- **Le style du widget « Dernières parties » reste sans test et en partie non vu** 🟠 : `latest-games.scss` (version simple de la maquette, cartes empilées, 640 px) ; `.dash-card` recopié de `dashboard.scss`. Vu au smoke du 2026-12-05 (`dcb6d31`) : carte, nom, pastille, date, bouton « Voir » ; non vu : quatre lignes, autres statuts, mise en page à plusieurs lignes. Réouverture : un défaut vu, ou une 3e carte ; pas séparé : un `fix(dashboard)` de présentation avec styles de carte partagés (#201 point 9).
 - **L'ouverture d'une partie `PENDING` est écrite dans `GameList`, `LatestGames` et `GameCreate.resume`** 🟡 : duplication assumée (#201 point 7). Réouverture : une règle changée ou un 4e appelant ; pas séparé : une classe `PendingGameOpener` dans `features/games`, comme `NewGameOpener`.
 - **Le format de date `dd/MM/yyyy HH:mm` est écrit dans `game-list.html` et `latest-games.html`** 🟡 : duplication fortuite assumée (#201). Réouverture : un format changé d'un côté seulement ; pas séparé : un format partagé.
 - **Widget sans partie : cadre à titre seul ; `—` ne dit pas pourquoi** 🟡 : #201 point 6 (écarte #189 H10, à valider par Olivier). Réouverture : relecture au smoke ; pas séparé : un texte d'état vide.
 - **Le chargement du widget attend `games` et `quizzes`, sans délai propre** 🟡 : un `quizzes` lent retarde lignes et `—` (#201 point 4). Réouverture : une latence au smoke ; pas séparé : un délai sur `quizzes`.
 - **Le widget n'est jamais rafraîchi** 🟡 : statut du REST à l'ouverture du dashboard (#189 H7). Réouverture : un statut périmé vu au smoke ; pas séparé : un rechargement à la navigation.
+- **Assertion A01 du script de smoke trop stricte (hors dépôt)** 🟡 : au passage du 2026-12-05, A01 (« health 200 et port 3000 ouvert ») a échoué, détail « code 200 » ; le hub répondait et a servi les 11 autres assertions. Hypothèse non prouvée : le test de port vise `localhost` alors que le hub n'écoute qu'en IPv4. Réouverture : un nouveau faux échec de A01 ; pas séparé : relâcher A01 à « health = 200 » ou tester `127.0.0.1`.
+- **L'indicateur de chargement du widget n'a jamais été vu au vrai hub** 🟡 : O04 non observé au smoke du 2026-12-05 (instant trop bref en local, non concluant) ; prouvé en jsdom seulement (CA-4 part « liste »). Réouverture : un hub lent ; pas séparé : un smoke contre un hub ralenti.
+- **Ce que le widget montre hub éteint n'est pas renseigné** 🟡 : O13 vu (dashboard, métriques, carte Buzzers restent), O14 sans commentaire ; le comportement de la liste (CA-5 part « liste ») n'est pas vu au navigateur. Réouverture : un smoke hub éteint avec la liste en échec ; pas séparé : consigner l'état du widget à O14.
 - **Test instable vu une fois : `app.config.websocket.spec.ts`** 🟡 : « restarts the full connection with the current token once the refresh failed three times » a échoué sur une exécution complète de `feat(dashboard): show the latest games`, non reproduit (3 exécutions isolées, 1 complète vertes) ; non prouvé antérieur à la PR. Réouverture : un nouvel échec en CI ; pas séparé : relever le journal et la durée simulée du test.

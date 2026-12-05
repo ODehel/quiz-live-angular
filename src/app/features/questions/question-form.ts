@@ -57,7 +57,7 @@ export class QuestionForm {
     protected readonly timeLimit = signal(30);
     protected readonly points = signal(10);
 
-    // Un champ n'affiche son erreur qu'une fois touché, ou après un clic sur « Créer la question » qui les montre toutes (CA-26).
+    // Un champ n'affiche son erreur qu'une fois touché, ou après un clic sur le bouton d'envoi qui les montre toutes (CA-26).
     private readonly touched = signal<ReadonlySet<string>>(new Set());
     private readonly submitted = signal(false);
     private submitting = false;
@@ -183,13 +183,13 @@ export class QuestionForm {
             this.toast.add({ message: this.editing ? 'Question mise à jour' : 'Question créée', type: 'success', duration: TOAST_DURATION });
             void this.router.navigate(['/content/questions']);
         } catch (error) {
-            this.onCreateFailed(error);
+            this.onSaveFailed(error);
         } finally {
             this.submitting = false;
         }
     }
 
-    private onCreateFailed(error: unknown): void {
+    private onSaveFailed(error: unknown): void {
         if (hubCodeOf(error) === 'QUESTION_ALREADY_EXISTS') {
             this.titleTaken.set(true);
         } else {

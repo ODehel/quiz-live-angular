@@ -162,7 +162,7 @@ describe('QuestionForm', () => {
       const fixture = render();
       await fixture.whenStable();
 
-      await click(fixture, 'create-question');
+      await click(fixture, 'submit-question');
 
       expect(textOf(fixture, 'theme-error')).toBe('Le thème est obligatoire');
       expect(textOf(fixture, 'title-error')).toBe('Le titre doit faire au moins 10 caractères');
@@ -178,7 +178,7 @@ describe('QuestionForm', () => {
       await fixture.whenStable();
       await type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, 'Quelle est la capitale ?');
 
-      await click(fixture, 'create-question');
+      await click(fixture, 'submit-question');
 
       expect(find(fixture, 'title-error')).toBeNull();
       expect(find(fixture, 'title-input')?.getAttribute('aria-invalid')).toBe('false');
@@ -222,7 +222,7 @@ describe('QuestionForm', () => {
       await fixture.whenStable();
       await click(fixture, 'type-speed');
 
-      await click(fixture, 'create-question');
+      await click(fixture, 'submit-question');
       expect(textOf(fixture, 'answer-error')).toBe('Ce champ est obligatoire');
       expect(find(fixture, 'answer-input')?.getAttribute('aria-invalid')).toBe('true');
 
@@ -236,7 +236,7 @@ describe('QuestionForm', () => {
     it('takes the theme as chosen once one is picked', async () => {
       const fixture = render();
       await fixture.whenStable();
-      await click(fixture, 'create-question');
+      await click(fixture, 'submit-question');
       expect(find(fixture, 'theme-error')).not.toBeNull();
 
       const select = find<HTMLSelectElement>(fixture, 'theme-select') as HTMLSelectElement;
@@ -314,7 +314,7 @@ describe('QuestionForm', () => {
       await fixture.whenStable();
       await fillMcq(fixture);
 
-      await click(fixture, 'create-question');
+      await click(fixture, 'submit-question');
 
       expect(create).toHaveBeenCalledTimes(1);
       expect(create).toHaveBeenCalledWith({
@@ -335,7 +335,7 @@ describe('QuestionForm', () => {
       await fillMcq(fixture);
       await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[1], 'Canberra, ACT');
 
-      await click(fixture, 'create-question');
+      await click(fixture, 'submit-question');
 
       expect(create.mock.calls[0][0].correct_answer).toBe('Canberra, ACT');
     });
@@ -347,7 +347,7 @@ describe('QuestionForm', () => {
       await click(fixture, 'type-speed');
       await type(fixture, find<HTMLInputElement>(fixture, 'answer-input') as HTMLInputElement, ' Le Pacifique ');
 
-      await click(fixture, 'create-question');
+      await click(fixture, 'submit-question');
 
       expect(create).toHaveBeenCalledTimes(1);
       expect(create.mock.calls[0][0]).toStrictEqual({
@@ -367,7 +367,7 @@ describe('QuestionForm', () => {
       await fillMcq(fixture);
       await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[0], 'perth');
 
-      await click(fixture, 'create-question');
+      await click(fixture, 'submit-question');
 
       expect(create).not.toHaveBeenCalled();
     });
@@ -378,7 +378,7 @@ describe('QuestionForm', () => {
       await pickAndFill(fixture);
       await type(fixture, find<HTMLInputElement>(fixture, 'answer-input') as HTMLInputElement, '   ');
 
-      await click(fixture, 'create-question');
+      await click(fixture, 'submit-question');
 
       expect(create).not.toHaveBeenCalled();
     });
@@ -389,7 +389,7 @@ describe('QuestionForm', () => {
       await fixture.whenStable();
       await fillMcq(fixture);
 
-      await click(fixture, 'create-question');
+      await click(fixture, 'submit-question');
 
       expect(addToast).toHaveBeenCalledWith({ message: 'Question créée', type: 'success', duration: 4000 });
       expect(navigate).toHaveBeenCalledWith(['/content/questions']);
@@ -405,7 +405,7 @@ describe('QuestionForm', () => {
         await fixture.whenStable();
         await fillMcq(fixture);
 
-        await click(fixture, 'create-question');
+        await click(fixture, 'submit-question');
 
         expect(textOf(fixture, 'title-error')).toBe('Ce titre existe déjà');
         expect(find(fixture, 'title-input')?.getAttribute('aria-invalid')).toBe('true');
@@ -418,7 +418,7 @@ describe('QuestionForm', () => {
         create.mockRejectedValue(refusal(409, 'QUESTION_ALREADY_EXISTS'));
         await fixture.whenStable();
         await fillMcq(fixture);
-        await click(fixture, 'create-question');
+        await click(fixture, 'submit-question');
 
         await typeTitle(fixture, 'Quelle est la capitale de la Nouvelle-Zélande ?');
 
@@ -437,7 +437,7 @@ describe('QuestionForm', () => {
         await fixture.whenStable();
         await fillMcq(fixture);
 
-        await click(fixture, 'create-question');
+        await click(fixture, 'submit-question');
 
         expect(addToast).toHaveBeenCalledWith({ message: 'Erreur serveur, réessayez', type: 'error', duration: 4000 });
         expect(find(fixture, 'title-error')).toBeNull();
@@ -451,13 +451,13 @@ describe('QuestionForm', () => {
         await fixture.whenStable();
         await fillMcq(fixture);
 
-        await click(fixture, 'create-question');
-        await click(fixture, 'create-question');
+        await click(fixture, 'submit-question');
+        await click(fixture, 'submit-question');
         expect(create).toHaveBeenCalledTimes(1);
 
         refuse(refusal(500, 'INTERNAL'));
         await fixture.whenStable();
-        await click(fixture, 'create-question');
+        await click(fixture, 'submit-question');
         expect(create).toHaveBeenCalledTimes(2);
       });
     });
@@ -515,7 +515,7 @@ describe('QuestionForm', () => {
       await fixture.whenStable();
 
       expect(textOf(fixture, 'question-form-title')).toBe('Modifier la question');
-      expect(textOf(fixture, 'create-question')).toBe('Enregistrer les modifications');
+      expect(textOf(fixture, 'submit-question')).toBe('Enregistrer les modifications');
     });
 
     it('keeps the toggle and "Créer la question" when it is a new question', async () => {
@@ -525,7 +525,7 @@ describe('QuestionForm', () => {
 
       expect(find(fixture, 'type-readonly')).toBeNull();
       expect(textOf(fixture, 'question-form-title')).toBe('Nouvelle question');
-      expect(textOf(fixture, 'create-question')).toBe('Créer la question');
+      expect(textOf(fixture, 'submit-question')).toBe('Créer la question');
     });
 
     it('shows no form, blank or not, until the question has been read', async () => {
@@ -534,7 +534,7 @@ describe('QuestionForm', () => {
       await fixture.whenStable();
 
       expect(find(fixture, 'title-input')).toBeNull();
-      expect(find(fixture, 'create-question')).toBeNull();
+      expect(find(fixture, 'submit-question')).toBeNull();
     });
 
     describe('when the question cannot be read (CA-15)', () => {
@@ -574,7 +574,7 @@ describe('QuestionForm', () => {
         const fixture = render(of(themes), { id: 'question-1', content: of(mcqContent) });
         await fixture.whenStable();
 
-        await click(fixture, 'create-question');
+        await click(fixture, 'submit-question');
 
         expect(update).toHaveBeenCalledExactlyOnceWith('question-1', {
           type: 'MCQ', theme_id: 'theme-2', title: 'Quelle est la capitale de l\'Australie ?',
@@ -587,7 +587,7 @@ describe('QuestionForm', () => {
         const fixture = render(of(themes), { id: 'question-2', content: of(speedContent) });
         await fixture.whenStable();
 
-        await click(fixture, 'create-question');
+        await click(fixture, 'submit-question');
 
         expect(update).toHaveBeenCalledExactlyOnceWith('question-2', {
           type: 'SPEED', theme_id: 'theme-1', title: 'Quel est le plus grand océan ?', correct_answer: 'Le Pacifique', level: 2, time_limit: 15, points: 30,
@@ -604,7 +604,7 @@ describe('QuestionForm', () => {
         points.dispatchEvent(new Event('input'));
         await fixture.whenStable();
 
-        await click(fixture, 'create-question');
+        await click(fixture, 'submit-question');
 
         expect(update.mock.calls[0][1]).toMatchObject({
           title: 'Quelle est la capitale de la Suisse ?', choices: ['Sydney', 'Berne', 'Melbourne', 'Perth'], correct_answer: 'Berne', points: 40,
@@ -616,7 +616,7 @@ describe('QuestionForm', () => {
         await fixture.whenStable();
         await type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, 'court');
 
-        await click(fixture, 'create-question');
+        await click(fixture, 'submit-question');
 
         expect(update).not.toHaveBeenCalled();
         expect(textOf(fixture, 'title-error')).toBe('Le titre doit faire au moins 10 caractères');
@@ -627,7 +627,7 @@ describe('QuestionForm', () => {
         update.mockResolvedValue(undefined);
         await fixture.whenStable();
 
-        await click(fixture, 'create-question');
+        await click(fixture, 'submit-question');
 
         expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Question mise à jour', type: 'success', duration: 4000 });
         expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/questions']);
@@ -641,7 +641,7 @@ describe('QuestionForm', () => {
         const fixture = render(of(themes), { id: 'question-1', content: of(mcqContent) });
         update.mockRejectedValue(failure);
         await fixture.whenStable();
-        await click(fixture, 'create-question');
+        await click(fixture, 'submit-question');
         return fixture;
       };
 
@@ -675,7 +675,7 @@ describe('QuestionForm', () => {
         const fixture = render(of(themes), { id: 'question-1', content: of(oddContent) });
         await fixture.whenStable();
 
-        await click(fixture, 'create-question');
+        await click(fixture, 'submit-question');
 
         expect(textOf(fixture, 'duration-value')).toBe('7 s');
         expect(update.mock.calls[0][1]).toMatchObject({ time_limit: 7 });
@@ -689,7 +689,7 @@ describe('QuestionForm', () => {
         slider.dispatchEvent(new Event('input'));
         await fixture.whenStable();
 
-        await click(fixture, 'create-question');
+        await click(fixture, 'submit-question');
 
         expect(textOf(fixture, 'duration-value')).toBe('10 s');
         expect(update.mock.calls[0][1]).toMatchObject({ time_limit: 10 });
@@ -748,7 +748,7 @@ describe('QuestionForm', () => {
       await slide(fixture, 'duration-input', 45);
       await slide(fixture, 'points-input', 25);
 
-      await click(fixture, 'create-question');
+      await click(fixture, 'submit-question');
 
       expect(create.mock.calls[0][0]).toMatchObject({ level: 5, time_limit: 45, points: 25 });
     });

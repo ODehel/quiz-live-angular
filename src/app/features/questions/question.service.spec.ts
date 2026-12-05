@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { QuestionList, QuestionService } from './question.service';
+import { CreateQuestionDto, QuestionList, QuestionService } from './question.service';
 
 describe('QuestionService', () => {
   let service: QuestionService;
@@ -185,6 +185,40 @@ describe('QuestionService', () => {
       httpMock.expectOne('/api/v1/questions/question-1').flush('boom', { status: 404, statusText: 'Not Found' });
 
       expect(failed).toBe(true);
+    });
+  });
+
+  describe('create', () => {
+    const mcq: CreateQuestionDto = {
+      type: 'MCQ',
+      theme_id: 'theme-1',
+      title: 'Quelle est la capitale de l\'Australie ?',
+      choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'],
+      correct_answer: 'Canberra',
+      level: 3,
+      time_limit: 30,
+      points: 10,
+    };
+
+    it('POSTs the whole question to the hub, as the form built it', async () => {
+      const created = service.create(mcq);
+
+      const req = httpMock.expectOne('/api/v1/questions');
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual(mcq);
+      req.flush({ id: 'question-9' }, { status: 201, statusText: 'Created' });
+      await expect(created).resolves.toBeUndefined();
+    });
+
+    it('rejects with the refusal of the hub, so the form can read its code', async () => {
+      const created = service.create(mcq);
+
+      httpMock.expectOne('/api/v1/questions').flush(
+        { status: 409, error: 'QUESTION_ALREADY_EXISTS', message: 'x' },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+      await expect(created).rejects.toMatchObject({ status: 409, error: { error: 'QUESTION_ALREADY_EXISTS' } });
     });
   });
 });

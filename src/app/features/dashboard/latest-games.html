@@ -8,7 +8,7 @@
                 <span class="game-row-name" data-testid="latest-game-quiz">{{game.quizName}}</span>
                 <span class="game-row-meta" data-testid="latest-game-date">{{game.createdAt | date:'dd/MM/yyyy HH:mm'}}</span>
                 @if (game.status === 'PENDING') {
-                    <button type="button" class="btn-secondary" data-testid="latest-game-view">Voir</button>
+                    <button type="button" class="btn-secondary" data-testid="latest-game-view" (click)="onViewClick(game.id)">Voir</button>
                 }
             </li>
         }

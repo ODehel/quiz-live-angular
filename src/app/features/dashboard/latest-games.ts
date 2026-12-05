@@ -1,8 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
-import { GameStatus } from '../../core/game-state/game-state.service';
+import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
 import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
 import { GameService } from '../games/game.service';
 import { QuizService } from '../quizzes/quiz.service';
@@ -23,6 +24,9 @@ interface LatestGame {
     imports: [DatePipe, StatusBadge]
 })
 export class LatestGames {
+    private readonly games = inject(GameService);
+    private readonly gameState = inject(GameStateService);
+    private readonly router = inject(Router);
     protected readonly loading = signal(true);
     // `null` = les parties n'ont pas pu être lues : le gabarit affiche `—`.
     protected readonly rows = signal<LatestGame[] | null>([]);
@@ -30,7 +34,7 @@ export class LatestGames {
     constructor() {
         // Chaque appel gère son erreur seul (CA-5) : sans les quiz on affiche l'identifiant, sans les parties un `—`.
         forkJoin({
-            page: inject(GameService).getAll(1, LATEST_GAMES_COUNT).pipe(catchError(() => of(null))),
+            page: this.games.getAll(1, LATEST_GAMES_COUNT).pipe(catchError(() => of(null))),
             quizzes: inject(QuizService).list().pipe(catchError(() => of([])))
         })
             .pipe(map(({ page, quizzes }) => page && page.games.map(game => ({
@@ -41,5 +45,11 @@ export class LatestGames {
                 this.rows.set(rows);
                 this.loading.set(false);
             });
+    }
+
+    // « Voir » une partie en attente (CA-16) : même règle que `GameList.onViewClick` (US-ANG-006 CA-5).
+    protected async onViewClick(id: string): Promise<void> {
+        this.gameState.initFromGame(await this.games.getById(id));
+        void this.router.navigate(['/pilot/lobby']);
     }
 }

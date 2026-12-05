@@ -3,6 +3,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { forkJoin, map, Observable, of, shareReplay, switchMap } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
+import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
@@ -11,6 +12,12 @@ import { levelDots } from './level-dots';
 import { Question, QuestionList as QuestionListData, QuestionService } from './question.service';
 
 const TOAST_DURATION = 4000;
+const DELETE_FAILED = 'La question n\'a pas pu être supprimée';
+// Les refus du hub qui disent pourquoi (`error` du corps) ; tout autre échec garde le message générique.
+const DELETE_REFUSALS = new Map<unknown, string>([
+    ['QUESTION_IN_QUIZ', 'Cette question appartient à un ou plusieurs quiz'],
+    ['QUESTION_IN_GAME', 'Cette question a été jouée dans une partie']
+]);
 
 interface LoadedQuestions {
     page: QuestionListData;
@@ -99,8 +106,8 @@ export class QuestionList {
         if (!confirmed) return;
         try {
             await this.questions.delete(id);
-        } catch {
-            this.toast.add({ message: 'La question n\'a pas pu être supprimée', type: 'error', duration: TOAST_DURATION });
+        } catch (error) {
+            this.toast.add({ message: DELETE_REFUSALS.get(hubCodeOf(error)) ?? DELETE_FAILED, type: 'error', duration: TOAST_DURATION });
             return;
         }
         this.pageRequest.set({ page: this.list()?.page.page ?? 1, fallBackOnLastPage: true });

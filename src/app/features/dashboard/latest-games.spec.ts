@@ -66,6 +66,14 @@ describe('LatestGames', () => {
     expect(quizzes.observed).toBe(true);
   });
 
+  it('is titled "Dernières parties", whatever the calls answer', async () => {
+    const fixture = render(new Subject<GameListPage>(), new Subject<QuizSummary[]>());
+
+    await fixture.whenStable();
+
+    expect(element(fixture).querySelector('[data-testid="latest-games-title"]')?.textContent?.trim()).toBe('Dernières parties');
+  });
+
   describe('a row', () => {
     it('shows the name of the quiz, the status of the game and its creation date, in the order of the hub (002 CA-13)', async () => {
       const fixture = render(

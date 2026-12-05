@@ -124,6 +124,16 @@ describe('QuestionForm', () => {
     const errorsOf = (fixture: ComponentFixture<QuestionForm>, testId: string) =>
       all(fixture, testId).map(error => error.textContent?.trim());
 
+    it('shows no error on a form nobody has touched', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(find(fixture, 'theme-error')).toBeNull();
+      expect(find(fixture, 'title-error')).toBeNull();
+      expect(all(fixture, 'choice-error')).toEqual([]);
+    });
+
     it('on "Créer la question", highlights every field in error at once and calls nothing (CA-26)', async () => {
       const fixture = render();
       await fixture.whenStable();

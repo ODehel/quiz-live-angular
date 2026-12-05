@@ -142,6 +142,17 @@ describe('QuestionList', () => {
         });
         expect(deleteQuestion).not.toHaveBeenCalled();
       });
+
+      it('deletes the question of the clicked card once the confirmation is accepted (CA-12)', async () => {
+        const fixture = render(of(questionsOf([mcq, speed])));
+        ask.mockResolvedValue(true);
+        deleteQuestion.mockResolvedValue(undefined);
+        await fixture.whenStable();
+
+        await clickTrash(fixture, 1);
+
+        expect(deleteQuestion).toHaveBeenCalledExactlyOnceWith('question-2');
+      });
     });
   });
 

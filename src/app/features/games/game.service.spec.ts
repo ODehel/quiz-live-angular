@@ -118,6 +118,15 @@ describe('GameService', () => {
       req.flush({ data: [], page, limit: 20, total: 0, total_pages: 0 });
     });
 
+    it('GETs the number of games asked for, not 20, when a limit is given', () => {
+      service.getAll(1, 4).subscribe();
+
+      const req = httpMock.expectOne(request => request.url === '/api/v1/games');
+      expect(req.request.params.get('page')).toBe('1');
+      expect(req.request.params.get('limit')).toBe('4');
+      req.flush({ data: [], page: 1, limit: 4, total: 0, total_pages: 0 });
+    });
+
     it('resolves with the games of the page, each with its id, quiz, status, creation date and number of participants, and with the paging of the hub', async () => {
       const result = firstValueFrom(service.getAll(2));
 

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { firstValueFrom, map, Observable } from 'rxjs';
 
 type QuestionType = 'MCQ' | 'SPEED';
 
@@ -14,6 +14,18 @@ export interface Question {
     points: number;
     imagePath: string | null;
     audioPath: string | null;
+}
+
+// Ce que le hub reçoit pour créer une question (US-ANG-003 CA-27) : `choices` pour une MCQ seulement.
+export interface CreateQuestionDto {
+    type: QuestionType;
+    theme_id: string;
+    title: string;
+    choices?: [string, string, string, string];
+    correct_answer: string;
+    level: number;
+    time_limit: number;
+    points: number;
 }
 
 // Ce que le maître de jeu lit d'une question en jeu : sa réponse attendue (décision #138).
@@ -80,5 +92,10 @@ export class QuestionService {
         return this.http
             .get<QuestionDetail>(`/api/v1/questions/${id}`)
             .pipe(map(({ correct_answer }) => ({ correct_answer })));
+    }
+
+    // La réponse du hub n'est pas lue : le formulaire ne s'intéresse qu'au succès ou au refus (décision #209).
+    async create(dto: CreateQuestionDto): Promise<void> {
+        await firstValueFrom(this.http.post('/api/v1/questions', dto));
     }
 }

@@ -5,6 +5,7 @@ import { WebSocketService } from "../../core/websocket/websocket.service";
 import { Button } from "../../shared/ui/button/button";
 import { NewGameOpener } from "../games/new-game-opener";
 import { QuestionService } from "../questions/question.service";
+import { LatestGames } from "./latest-games";
 
 const SUBTITLE_NAMES = 3;
 
@@ -29,7 +30,7 @@ function bannerStatusLabel(status: GameStatus | null): string {
 @Component({
     selector: 'app-dashboard',
     templateUrl: './dashboard.html',
-    imports: [Button],
+    imports: [Button, LatestGames],
     styleUrl: './dashboard.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })

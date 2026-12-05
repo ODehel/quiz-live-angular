@@ -471,7 +471,9 @@ describe('Dashboard', () => {
         games: [{ id: 'game-1', quizId: 'quiz-1', status: 'COMPLETED', createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3 }],
         page: 1, total: 1, totalPages: 1,
       });
+      latestGames.complete();
       quizList.next([{ id: 'quiz-1', name: 'Cinéma des années 80' }]);
+      quizList.complete();
       await fixture.whenStable();
 
       expect(textOf(fixture, 'latest-games-title')).toBe('Dernières parties');

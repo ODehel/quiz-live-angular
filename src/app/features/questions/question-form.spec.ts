@@ -496,6 +496,37 @@ describe('QuestionForm', () => {
       expect(all(fixture, 'choice-input').length).toBe(0);
       expect(find<HTMLSelectElement>(fixture, 'theme-select')?.value).toBe('theme-1');
     });
+
+    it.each([['MCQ', mcqContent], ['SPEED', { type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30 } as QuestionContent]])(
+      'shows the type %s as a plain label, with no toggle to change it (CA-17)', async (expected, content) => {
+        const fixture = render(of(themes), { id: 'question-1', content: of(content) });
+
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'type-readonly')).toBe(expected);
+        expect(find(fixture, 'type-readonly')?.tagName).not.toBe('BUTTON');
+        expect(find(fixture, 'type-mcq')).toBeNull();
+        expect(find(fixture, 'type-speed')).toBeNull();
+      });
+
+    it('is titled "Modifier la question" and offers "Enregistrer les modifications" (CA-30)', async () => {
+      const fixture = render(of(themes), { id: 'question-1', content: of(mcqContent) });
+
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'question-form-title')).toBe('Modifier la question');
+      expect(textOf(fixture, 'create-question')).toBe('Enregistrer les modifications');
+    });
+
+    it('keeps the toggle and "Créer la question" when it is a new question', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(find(fixture, 'type-readonly')).toBeNull();
+      expect(textOf(fixture, 'question-form-title')).toBe('Nouvelle question');
+      expect(textOf(fixture, 'create-question')).toBe('Créer la question');
+    });
   });
 
   describe('sliders (CA-23 to CA-25)', () => {

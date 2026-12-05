@@ -28,28 +28,34 @@
     "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
   },
   "dependencies": {
-    "@angular/cdk": "^21.2.10",
-    "@angular/common": "^21.1.0",
-    "@angular/compiler": "^21.1.0",
-    "@angular/core": "^21.1.0",
-    "@angular/platform-browser": "^21.1.0",
-    "@angular/router": "^21.1.0",
+    "@angular/cdk": "^22.3.0",
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
     "lucide-angular": "^1.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "@angular/build": "^21.1.4",
-    "@angular/cli": "^21.1.4",
-    "@angular/compiler-cli": "^21.1.0",
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.0",
     "@eslint/js": "^10.0.1",
-    "@vitest/coverage-v8": "^4.0.8",
-    "angular-eslint": "~21.4.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "angular-eslint": "~22.8.0",
     "eslint": "^10.14.0",
     "jsdom": "^27.1.0",
     "knip": "^6.49.0",
-    "typescript": "~5.9.2",
+    "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.1",
-    "vitest": "^4.0.8"
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "lucide-angular": {
+      "@angular/core": "$@angular/core",
+      "@angular/common": "$@angular/common"
+    }
   }
 }

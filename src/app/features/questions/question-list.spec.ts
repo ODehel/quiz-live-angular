@@ -202,6 +202,19 @@ describe('QuestionList', () => {
           expect(cards(fixture)).toHaveLength(4);
           expect(toasts()).toEqual([]);
         });
+
+        it('falls back on the last page that exists when the deleted question was alone on the last one (CA-9)', async () => {
+          const many = Array.from({ length: 21 }, (_, index) => ({ ...plain, id: `question-${index}`, title: `Question ${index} ?` }));
+          const fixture = renderWithHub(many);
+          await fixture.whenStable();
+          element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+          await fixture.whenStable();
+
+          await clickTrash(fixture);
+
+          expect(cards(fixture)).toHaveLength(20);
+          expect(element(fixture).querySelector('[data-testid="question-total"]')?.textContent?.trim()).toBe('20 au total');
+        });
       });
 
       it('does nothing when the deletion is cancelled: no request, no reload, no toast (CA-11)', async () => {

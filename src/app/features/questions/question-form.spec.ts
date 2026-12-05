@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of } from 'rxjs';
 import { ThemeList as ThemeListData, ThemeService } from '../themes/theme.service';
+import { QuestionService } from './question.service';
 import { QuestionForm } from './question-form';
 
 describe('QuestionForm', () => {
@@ -13,11 +14,16 @@ describe('QuestionForm', () => {
   };
 
   let listThemes: ReturnType<typeof vi.fn>;
+  let create: ReturnType<typeof vi.fn<QuestionService['create']>>;
 
   const render = (themeList: Observable<ThemeListData> = of(themes)) => {
     listThemes = vi.fn(() => themeList);
+    create = vi.fn<QuestionService['create']>(() => new Promise<never>(() => {}));
     TestBed.configureTestingModule({
-      providers: [{ provide: ThemeService, useValue: { list: listThemes } }],
+      providers: [
+        { provide: ThemeService, useValue: { list: listThemes } },
+        { provide: QuestionService, useValue: { create } },
+      ],
     });
     return TestBed.createComponent(QuestionForm);
   };
@@ -111,6 +117,100 @@ describe('QuestionForm', () => {
       await click(fixture, 'type-mcq');
 
       expect(all<HTMLInputElement>(fixture, 'choice-input').map(input => input.value)).toEqual(['', '', 'Melbourne', '']);
+    });
+  });
+
+  describe('validation', () => {
+    const errorsOf = (fixture: ComponentFixture<QuestionForm>, testId: string) =>
+      all(fixture, testId).map(error => error.textContent?.trim());
+
+    it('on "Créer la question", highlights every field in error at once and calls nothing (CA-26)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'create-question');
+
+      expect(textOf(fixture, 'theme-error')).toBe('Le thème est obligatoire');
+      expect(textOf(fixture, 'title-error')).toBe('Le titre doit faire au moins 10 caractères');
+      expect(errorsOf(fixture, 'choice-error')).toEqual(Array(4).fill('Ce champ est obligatoire'));
+      expect(find(fixture, 'theme-select')?.getAttribute('aria-invalid')).toBe('true');
+      expect(find(fixture, 'title-input')?.getAttribute('aria-invalid')).toBe('true');
+      expect(all(fixture, 'choice-input').map(input => input.getAttribute('aria-invalid'))).toEqual(Array(4).fill('true'));
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('does not mark the fields that are fine', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, 'Quelle est la capitale ?');
+
+      await click(fixture, 'create-question');
+
+      expect(find(fixture, 'title-error')).toBeNull();
+      expect(find(fixture, 'title-input')?.getAttribute('aria-invalid')).toBe('false');
+    });
+
+    it.each([
+      ['too short', 'Court', 'Le titre doit faire au moins 10 caractères'],
+      ['too long', `A${'a'.repeat(250)}`, 'Le titre doit faire 250 caractères au plus'],
+      ['without a capital', 'quelle est la capitale ?', 'Le titre doit commencer par une majuscule'],
+    ])('explains under the title, as soon as it is typed, that it is %s', async (_, title, message) => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, title);
+
+      expect(textOf(fixture, 'title-error')).toBe(message);
+    });
+
+    it('explains under a choice that it is too long, as soon as it is typed, and says nothing of the three others', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[1], 'a'.repeat(41));
+
+      expect(errorsOf(fixture, 'choice-error')).toEqual(['40 caractères maximum']);
+    });
+
+    it('says "Les choix doivent être uniques" under both choices as soon as the second one repeats the first, whatever the case (CA-19)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      const [first, , third] = all<HTMLInputElement>(fixture, 'choice-input');
+
+      await type(fixture, first, 'Sydney');
+      await type(fixture, third, 'sYDNEY');
+
+      expect(errorsOf(fixture, 'choice-error')).toEqual(['Les choix doivent être uniques', 'Les choix doivent être uniques']);
+    });
+
+    it('asks for the expected answer of a SPEED, from 1 to 40 characters, and no longer judges the choices (CA-22)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await click(fixture, 'type-speed');
+
+      await click(fixture, 'create-question');
+      expect(textOf(fixture, 'answer-error')).toBe('Ce champ est obligatoire');
+      expect(find(fixture, 'answer-input')?.getAttribute('aria-invalid')).toBe('true');
+
+      await type(fixture, find<HTMLInputElement>(fixture, 'answer-input') as HTMLInputElement, 'a'.repeat(41));
+      expect(textOf(fixture, 'answer-error')).toBe('40 caractères maximum');
+
+      await click(fixture, 'type-mcq');
+      expect(errorsOf(fixture, 'choice-error')).toEqual(Array(4).fill('Ce champ est obligatoire'));
+    });
+
+    it('takes the theme as chosen once one is picked', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await click(fixture, 'create-question');
+      expect(find(fixture, 'theme-error')).not.toBeNull();
+
+      const select = find<HTMLSelectElement>(fixture, 'theme-select') as HTMLSelectElement;
+      select.value = 'theme-2';
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+
+      expect(find(fixture, 'theme-error')).toBeNull();
     });
   });
 });

@@ -190,14 +190,14 @@ describe('LatestGames', () => {
         const calls: string[] = [];
         const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])), of(quizzes));
         getById.mockImplementation(async () => { calls.push('read'); return pending; });
-        initFromGame.mockImplementation(() => { calls.push(`hydrate:${TestBed.inject(Router).url}`); });
+        initFromGame.mockImplementation(() => { calls.push(`hydrate:${TestBed.inject(Router).url}:${TestBed.inject(Router).currentNavigation() === null ? 'idle' : 'navigating'}`); });
         await fixture.whenStable();
 
         await clickView(fixture);
 
         expect(getById).toHaveBeenCalledExactlyOnceWith('game-1');
         expect(initFromGame).toHaveBeenCalledExactlyOnceWith(pending);
-        expect(calls).toEqual(['read', 'hydrate:/']);
+        expect(calls).toEqual(['read', 'hydrate:/:idle']);
         expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
       });
 

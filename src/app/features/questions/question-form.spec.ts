@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { Observable, of } from 'rxjs';
+import { ToastService } from '../../core/toast/toast.service';
 import { ThemeList as ThemeListData, ThemeService } from '../themes/theme.service';
 import { QuestionService } from './question.service';
 import { QuestionForm } from './question-form';
@@ -15,14 +17,20 @@ describe('QuestionForm', () => {
 
   let listThemes: ReturnType<typeof vi.fn>;
   let create: ReturnType<typeof vi.fn<QuestionService['create']>>;
+  let navigate: ReturnType<typeof vi.fn>;
+  let addToast: ReturnType<typeof vi.fn>;
 
   const render = (themeList: Observable<ThemeListData> = of(themes)) => {
     listThemes = vi.fn(() => themeList);
     create = vi.fn<QuestionService['create']>(() => new Promise<never>(() => {}));
+    navigate = vi.fn(() => Promise.resolve(true));
+    addToast = vi.fn(() => true);
     TestBed.configureTestingModule({
       providers: [
         { provide: ThemeService, useValue: { list: listThemes } },
         { provide: QuestionService, useValue: { create } },
+        { provide: Router, useValue: { navigate } },
+        { provide: ToastService, useValue: { add: addToast } },
       ],
     });
     return TestBed.createComponent(QuestionForm);
@@ -260,6 +268,93 @@ describe('QuestionForm', () => {
       await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[2], 'Melbourne !');
 
       expect(checked(fixture)).toEqual([false, false, true, false]);
+    });
+  });
+
+  describe('creating the question (CA-27)', () => {
+    const pickTheme = async (fixture: ComponentFixture<QuestionForm>, id: string) => {
+      const select = find<HTMLSelectElement>(fixture, 'theme-select') as HTMLSelectElement;
+      select.value = id;
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+    const typeTitle = (fixture: ComponentFixture<QuestionForm>, title: string) =>
+      type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, title);
+    const fillMcq = async (fixture: ComponentFixture<QuestionForm>) => {
+      await pickTheme(fixture, 'theme-1');
+      await typeTitle(fixture, '  Quelle   est la capitale\n de l\'Australie ?  ');
+      const inputs = all<HTMLInputElement>(fixture, 'choice-input');
+      for (const [index, text] of ['Sydney', ' Canberra ', 'Melbourne', 'Perth'].entries()) {
+        await type(fixture, inputs[index], text);
+      }
+      const radio = all<HTMLInputElement>(fixture, 'choice-correct')[1];
+      radio.checked = true;
+      radio.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+
+    it('posts the whole MCQ, with the title and the choices cleaned and the correct answer taken from the checked line', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillMcq(fixture);
+
+      await click(fixture, 'create-question');
+
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(create).toHaveBeenCalledWith({
+        type: 'MCQ',
+        theme_id: 'theme-1',
+        title: 'Quelle est la capitale de l\'Australie ?',
+        choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'],
+        correct_answer: 'Canberra',
+        level: 3,
+        time_limit: 30,
+        points: 10,
+      });
+    });
+
+    it('sends as correct answer the new text of the checked choice when it is edited after the check', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillMcq(fixture);
+      await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[1], 'Canberra, ACT');
+
+      await click(fixture, 'create-question');
+
+      expect(create.mock.calls[0][0].correct_answer).toBe('Canberra, ACT');
+    });
+
+    it('posts a SPEED with its expected answer and without any `choices`, even though the four choices were typed before', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillMcq(fixture);
+      await click(fixture, 'type-speed');
+      await type(fixture, find<HTMLInputElement>(fixture, 'answer-input') as HTMLInputElement, ' Le Pacifique ');
+
+      await click(fixture, 'create-question');
+
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(create.mock.calls[0][0]).toStrictEqual({
+        type: 'SPEED',
+        theme_id: 'theme-1',
+        title: 'Quelle est la capitale de l\'Australie ?',
+        correct_answer: 'Le Pacifique',
+        level: 3,
+        time_limit: 30,
+        points: 10,
+      });
+    });
+
+    it('goes back to the list with the toast "Question créée" once the hub has created the question', async () => {
+      const fixture = render();
+      create.mockResolvedValue(undefined);
+      await fixture.whenStable();
+      await fillMcq(fixture);
+
+      await click(fixture, 'create-question');
+
+      expect(addToast).toHaveBeenCalledWith({ message: 'Question créée', type: 'success', duration: 4000 });
+      expect(navigate).toHaveBeenCalledWith(['/content/questions']);
     });
   });
 });

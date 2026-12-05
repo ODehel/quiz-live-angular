@@ -1,10 +1,10 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { CreatedGame, GameStateService } from '../../core/game-state/game-state.service';
+import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { GameService } from './game.service';
 import { cleanedName, MAX_PARTICIPANTS, MIN_PARTICIPANTS, ParticipantNameProblem, participantNameProblems } from './participant-names';
@@ -16,11 +16,6 @@ const PROBLEM_MESSAGES: Record<ParticipantNameProblem, string> = {
 };
 
 const TOAST_DURATION = 4000;
-
-// Le code d'erreur que le hub met dans le corps de son refus (`{ status, error, message }`).
-function hubCodeOf(error: unknown): unknown {
-    return error instanceof HttpErrorResponse ? error.error?.error : undefined;
-}
 
 interface ParticipantRow {
     name: string;

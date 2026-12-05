@@ -10,9 +10,9 @@
         <label class="field-label" for="question-theme">Thème</label>
         <select class="field-input" id="question-theme" data-testid="theme-select" [attr.aria-invalid]="messages().theme !== null"
             (change)="onThemeChange($event)">
-            <option value="" disabled selected>— Sélectionner un thème —</option>
+            <option value="" disabled [selected]="themeId() === ''">— Sélectionner un thème —</option>
             @for (theme of themes(); track theme.id) {
-                <option [value]="theme.id">{{theme.name}}</option>
+                <option [value]="theme.id" [selected]="theme.id === themeId()">{{theme.name}}</option>
             }
         </select>
         @if (messages().theme; as message) {

@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { ThemeList, ThemeService } from '../themes/theme.service';
 import { levelDots } from './level-dots';
 import { ANSWER_MAX_LENGTH, AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, cleanedTitle, TITLE_MAX_LENGTH, TITLE_MIN_LENGTH, TitleProblem, titleProblem } from './question-fields';
-import { CreateQuestionDto, QuestionService, QuestionType } from './question.service';
+import { CreateQuestionDto, QuestionContent, QuestionService, QuestionType } from './question.service';
 
 type Choices = NonNullable<CreateQuestionDto['choices']>;
 
@@ -38,6 +39,8 @@ export class QuestionForm {
     private readonly questions = inject(QuestionService);
     private readonly router = inject(Router);
     private readonly toast = inject(ToastService);
+    // `/content/questions/:id` ouvre cette question en édition ; `/content/questions/new` n'a pas d'identifiant : création.
+    private readonly questionId = inject(ActivatedRoute).snapshot.paramMap.get('id');
 
     protected readonly themes = signal<ThemeList['themes']>([]);
     protected readonly type = signal<QuestionType>('MCQ');
@@ -86,9 +89,34 @@ export class QuestionForm {
     });
 
     constructor() {
-        inject(ThemeService).list()
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe(({ themes }) => this.themes.set(themes));
+        const themes = inject(ThemeService).list();
+        if (this.questionId === null) {
+            themes
+                .pipe(takeUntilDestroyed(this.destroyRef))
+                .subscribe(list => this.themes.set(list.themes));
+        } else {
+            forkJoin({ list: themes, question: this.questions.read(this.questionId) })
+                .pipe(takeUntilDestroyed(this.destroyRef))
+                .subscribe(({ list, question }) => {
+                    this.themes.set(list.themes);
+                    this.fill(question);
+                });
+        }
+    }
+
+    private fill(question: QuestionContent): void {
+        this.type.set(question.type);
+        this.themeId.set(question.themeId);
+        this.title.set(question.title);
+        if (question.choices === undefined) {
+            this.answer.set(question.correctAnswer);
+        } else {
+            this.choices.set(question.choices);
+            this.correctIndex.set(question.choices.indexOf(question.correctAnswer));
+        }
+        this.level.set(question.level);
+        this.timeLimit.set(question.timeLimit);
+        this.points.set(question.points);
     }
 
     protected onTypeClick(type: QuestionType): void {

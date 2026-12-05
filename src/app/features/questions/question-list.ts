@@ -3,11 +3,14 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { forkJoin, map, shareReplay, switchMap } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { ThemeService } from '../themes/theme.service';
 import { levelDots } from './level-dots';
 import { Question, QuestionList as QuestionListData, QuestionService } from './question.service';
+
+const TOAST_DURATION = 4000;
 
 interface QuestionCard extends Question {
     themeName: string | undefined;
@@ -25,6 +28,7 @@ export class QuestionList {
     private readonly router = inject(Router);
     private readonly questions = inject(QuestionService);
     private readonly confirmation = inject(ConfirmationService);
+    private readonly toast = inject(ToastService);
     private readonly pageRequest = signal(1);
     private readonly list = signal<{ page: QuestionListData; themeNames: Map<string, string> } | null>(null);
 
@@ -75,7 +79,11 @@ export class QuestionList {
             variant: 'destructive'
         });
         if (!confirmed) return;
-        await this.questions.delete(id);
+        try {
+            await this.questions.delete(id);
+        } catch {
+            this.toast.add({ message: 'La question n\'a pas pu être supprimée', type: 'error', duration: TOAST_DURATION });
+        }
     }
 
     protected onNewQuestionClick(): void {

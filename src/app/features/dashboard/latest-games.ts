@@ -16,14 +16,14 @@ const LATEST_GAMES_COUNT = 4;
     imports: [DatePipe, StatusBadge]
 })
 export class LatestGames {
-    protected readonly rows = signal<{ id: string; quizName: string | undefined; status: GameStatus; createdAt: string }[]>([]);
+    protected readonly rows = signal<{ id: string; quizName: string; status: GameStatus; createdAt: string }[]>([]);
 
     constructor() {
         forkJoin({ page: inject(GameService).getAll(1, LATEST_GAMES_COUNT), quizzes: inject(QuizService).list() })
             .pipe(takeUntilDestroyed())
             .subscribe(({ page, quizzes }) => this.rows.set(page.games.map(game => ({
                 ...game,
-                quizName: quizzes.find(quiz => quiz.id === game.quizId)?.name
+                quizName: quizzes.find(quiz => quiz.id === game.quizId)?.name ?? game.quizId
             }))));
     }
 }

@@ -10,6 +10,8 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 > **En tant que** maître de jeu,
 > **je veux** lister, filtrer, créer, modifier et supprimer les questions de la banque, et leur associer des fichiers image ou audio,
+
+> **Jalon « Préparer ses quiz depuis Angular »** (2026-12-05, [JALON-preparer-quiz.md](JALON-preparer-quiz.md), décisions #202 à #207) : sont dans le jalon la pagination (CA-8, CA-9), les actions de ligne (CA-10 à CA-12) et le formulaire (CA-13 à CA-32) ; les filtres (CA-4 à CA-7) et les médias (CA-33 à CA-39) sont **hors jalon** (Q2). Les CA réécrits portent la mention « Réécrit le 2026-12-05 » ; l'ancienne règle est résumée à côté.
 > **afin de** constituer et maintenir le contenu de mes quiz.
 
 ---
@@ -43,16 +45,16 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-8 | `PaginatorComponent` affiche la page courante, le total de pages et les boutons de navigation | Conforme à `{ page, total_pages }` de la réponse serveur |
-| CA-9 | Un clic sur un numéro de page appelle `GET /api/v1/questions?page=N&<filtres_actifs>` | Les filtres actifs sont conservés lors du changement de page |
+| CA-8 | `PaginatorComponent` affiche la page courante, le total de pages et les boutons de navigation | Conforme à `{ page, total_pages }` de la réponse serveur. **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), #206 point 5) : c'est le `Paginator` existant (`shared/ui/paginator` : « Précédent », « Page N sur M », « Suivant », désactivés aux bornes), rendu seulement si `total_pages > 1`, comme la liste des parties (`game-list.html:41`, #193). Tranche 1 |
+| CA-9 | Un clic sur « Précédent » ou « Suivant » appelle `GET /api/v1/questions?page=N&limit=20` | **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), Q8, #206 point 5 ; ancienne règle : numéros de page et filtres actifs conservés, sans objet sans filtres) : aucun paramètre de filtre. Après une suppression (CA-12) qui vide la page courante (`data: []` avec `total` > 0), la dernière page est chargée (motif `isPastTheEnd` de `game-list.ts:23-25` et `63`). Tranche 1 |
 
 #### Actions sur une ligne
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-10 | Le bouton d'édition (crayon) navigue vers `/content/questions/:id` | Le formulaire se charge en mode édition avec les données de la question |
+| CA-10 | Le bouton d'édition (crayon) navigue vers `/content/questions/:id` | Le formulaire se charge en mode édition avec les données de la question. Livré par la tranche 3 (édition), pas la 4 (#206 point 4) |
 | CA-11 | Le bouton de suppression (corbeille) ouvre `ConfirmDialogComponent` avec le titre de la question | La confirmation est requise avant tout appel réseau |
-| CA-12 | Après confirmation, `DELETE /api/v1/questions/:id` est appelé | En cas de `204` : la liste est rechargée ; en cas de `409 QUESTION_IN_QUIZ` : un message d'erreur explicite "Cette question appartient à un ou plusieurs quiz" est affiché sans rechargement |
+| CA-12 | Après confirmation, `DELETE /api/v1/questions/:id` est appelé | **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), #206 point 9, #207 ; ancienne règle : `204` rechargé, `409 QUESTION_IN_QUIZ` en message explicite) : `204` : la page courante est rechargée (la dernière page si elle est vide, CA-9) ; `409 QUESTION_IN_QUIZ` : toast d'erreur « Cette question appartient à un ou plusieurs quiz », sans rechargement ; `409 QUESTION_IN_GAME` : toast d'erreur « Cette question a été jouée dans une partie terminée », sans rechargement (**choix de l'orchestrateur, à challenger** ; à revérifier à la tranche 4 contre ce que la tranche hub 1 aura réellement livré) ; toute autre erreur (`404` compris) : toast d'erreur « La question n'a pas pu être supprimée ». Le code est lu dans `error` du corps. Tranche 4, après la tranche hub 1 (aujourd'hui `500`) |
 
 ---
 
@@ -62,9 +64,9 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-13 | En mode création (`/content/questions/new`), `GET /api/v1/themes` est appelé pour peupler le select de thème | Le formulaire est vide avec les valeurs par défaut : type MCQ, niveau 3, durée 30 s, points 200 |
-| CA-14 | En mode édition (`/content/questions/:id`), `GET /api/v1/questions/:id` et `GET /api/v1/themes` sont appelés en parallèle | Le formulaire est prérempli avec toutes les valeurs de la question existante |
-| CA-15 | En mode édition, si l'ID dans l'URL est inexistant (`404`), le composant navigue vers `/content/questions` avec un toast d'erreur | Pas d'affichage d'un formulaire vide trompeur |
+| CA-13 | En mode création (`/content/questions/new`), `GET /api/v1/themes` est appelé pour peupler le select de thème | Le formulaire est vide avec les valeurs par défaut : type MCQ, niveau 3, durée 30 s, points 10. **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), Q4, #206 points 1 et 10 ; ancienne règle : points 200, hors des bornes du hub) : les thèmes viennent de `ThemeService.list()` (100 au plus). Sans aucun thème : sélecteur vide, formulaire invalide, sans message dédié (dette). Le bouton « Nouvelle question » de la liste arrive avec cette tranche (tranche 2) |
+| CA-14 | En mode édition (`/content/questions/:id`), `GET /api/v1/questions/:id` et `GET /api/v1/themes` sont appelés en parallèle | Le formulaire est prérempli avec toutes les valeurs de la question existante. Précision du jalon : la lecture complète est distincte de `QuestionService.getById` de `Play`, qui ne rend que `correct_answer` (#138) |
+| CA-15 | En mode édition, si l'ID dans l'URL est inexistant (`404`), le composant navigue vers `/content/questions` avec un toast d'erreur | Pas d'affichage d'un formulaire vide trompeur. Précision du jalon (#206 point 8) : `400 INVALID_UUID` à la lecture est traité comme `404` ; un `404` au `PUT` (question supprimée entre-temps) : toast générique de CA-29, sans navigation |
 
 #### Toggle MCQ / SPEED
 
@@ -93,14 +95,14 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | # | Critère | Résultat attendu |
 |---|---|---|
 | CA-23 | Le slider Niveau couvre 1 à 5, avec affichage temps réel de la valeur et de la représentation visuelle (points colorés) | Valeur par défaut : 3 |
-| CA-24 | Le slider Durée couvre 5 à 120 secondes (pas de 5), avec affichage temps réel | Valeur par défaut : 30 s |
-| CA-25 | Le slider Points couvre 50 à 500 (pas de 50), avec affichage temps réel | Valeur par défaut : 200 pts |
+| CA-24 | Le slider Durée couvre 5 à 60 secondes (pas de 5), avec affichage temps réel | Valeur par défaut : 30 s. **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), Q4 ; ancienne règle : 5 à 120 s) : bornes du hub ; la maquette (5 à 120) n'est pas suivie. Une question existante hors pas (ex. 7 s, créée par l'API) n'est pas traitée (dette) |
+| CA-25 | Le slider Points couvre 1 à 50 (pas de 1), avec affichage temps réel | Valeur par défaut : 10 pts. **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), Q4 ; ancienne règle : 50 à 500 par 50, défaut 200) : bornes du hub, le firmware affiche « +N pts » de 1 à 50 |
 
 #### Soumission — création
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-26 | Un clic sur "Créer la question" déclenche la validation complète du formulaire avant tout appel réseau | Si invalide : tous les champs en erreur sont mis en évidence — aucun appel HTTP |
+| CA-26 | Un clic sur "Créer la question" déclenche la validation complète du formulaire avant tout appel réseau | Si invalide : tous les champs en erreur sont mis en évidence — aucun appel HTTP. **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), #206 point 2) : la validation couvre le titre, de 10 à 250 caractères après `trim` et réduction des espaces, commençant par une majuscule, avec un message en ligne ; tout autre `400` du hub (`VALIDATION_ERROR`, `INVALID_THEME`…) : toast générique de CA-29 |
 | CA-27 | Si valide, `POST /api/v1/questions` est appelé avec le payload complet | En cas de `201` : navigation vers `/content/questions` avec toast "Question créée" |
 | CA-28 | En cas de `409 QUESTION_ALREADY_EXISTS` : message d'erreur inline sous le champ titre "Ce titre existe déjà" | Pas de navigation — le formulaire reste ouvert |
 | CA-29 | En cas d'erreur réseau ou `5xx` : toast d'erreur générique "Erreur serveur, réessayez" | Pas de navigation |
@@ -109,13 +111,15 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-30 | Un clic sur "Enregistrer les modifications" appelle `PATCH /api/v1/questions/:id` avec uniquement les champs modifiés | Conforme à la sémantique JSON Merge Patch de l'US-007 — les champs non modifiés sont absents du body |
-| CA-31 | En cas de `200` : navigation vers `/content/questions` avec toast "Question mise à jour" | Si `last_updated_at` inchangé (données identiques), le toast est quand même affiché |
+| CA-30 | Un clic sur "Enregistrer les modifications" appelle `PUT /api/v1/questions/:id` avec la question entière | **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), Q3, #206 point 3 ; ancienne règle : `PATCH` des seuls champs modifiés, US-007 repoussée) : voir « Payload du PUT » ; l'appel est toujours émis, même sans modification |
+| CA-31 | En cas de `200` : navigation vers `/content/questions` avec toast "Question mise à jour" | Si `last_updated_at` inchangé (données identiques), le toast est quand même affiché. Le toast « Aucune modification détectée » est supprimé (#206 point 3) |
 | CA-32 | En cas de `409 QUESTION_ALREADY_EXISTS` : message d'erreur inline sous le champ titre | Même comportement qu'en création |
 
 ---
 
 ### Upload de médias — intégré dans `QuestionFormComponent`
+
+> **Hors jalon** « Préparer ses quiz » (Q2) : CA-33 à CA-39 restent spécifiés, non livrés ; réouverture quand le firmware sait jouer un son (`DEBTS.md`).
 
 | # | Critère | Résultat attendu |
 |---|---|---|
@@ -138,25 +142,25 @@ Voir [CONVENTIONS-TECHNIQUES-ANGULAR.md](CONVENTIONS-TECHNIQUES-ANGULAR.md) pour
 ```typescript
 @Injectable({ providedIn: 'root' })
 export class QuestionService {
-  // Liste paginée avec filtres
+  // Liste paginée avec filtres (jalon : page seule, sans filtre ; aujourd'hui `list()` figé à la page 1)
   getAll(filters: QuestionFilters): Observable<PagedResponse<Question>>;
 
-  // Question par ID
+  // Question par ID (complète, pour l'édition ; distincte du `getById` de `Play`, #138)
   getById(id: string): Observable<Question>;
 
   // Création
   create(dto: CreateQuestionDto): Promise<Question>;
 
-  // Modification partielle (JSON Merge Patch)
-  patch(id: string, changes: Partial<PatchQuestionDto>): Promise<Question>;
+  // Modification complète (PUT, réécrit le 2026-12-05, Q3 ; remplace patch())
+  update(id: string, dto: CreateQuestionDto): Promise<Question>;
 
   // Suppression
   delete(id: string): Promise<void>;
 
-  // Upload de média
+  // Upload de média (hors jalon)
   uploadMedia(id: string, type: 'image' | 'audio', file: File): Promise<MediaUploadResponse>;
 
-  // Suppression de média
+  // Suppression de média (hors jalon)
   deleteMedia(id: string, type: 'image' | 'audio'): Promise<void>;
 }
 ```
@@ -176,7 +180,7 @@ protected readonly formChoices       = signal<[string,string,string,string]>([''
 protected readonly formCorrectAnswer = signal<string>('');
 protected readonly formLevel         = signal<number>(3);
 protected readonly formTimeLimit     = signal<number>(30);
-protected readonly formPoints        = signal<number>(200);
+protected readonly formPoints        = signal<number>(10);
 
 // Médias (lecture seule — mis à jour par les endpoints)
 protected readonly imagePath  = signal<string | null>(null);
@@ -188,23 +192,27 @@ protected readonly isUploading   = signal<'image' | 'audio' | null>(null);
 protected readonly fieldErrors   = signal<Record<string, string>>({});
 ```
 
-### Calcul du payload PATCH (édition uniquement)
+### Payload du PUT (édition uniquement)
+
+Réécrit le 2026-12-05 (Q3, #206 point 3) ; remplace « Calcul du payload PATCH ». Le formulaire envoie la question entière, toujours, même sans modification (le hub répond `200` à un `PUT` identique) :
+
+- `type` (obligatoire pour le hub, immuable : la valeur lue) ;
+- `theme_id`, `title`, `correct_answer`, `level`, `time_limit`, `points` ;
+- `choices` pour une MCQ seulement : **jamais** pour une SPEED (le hub répond `400`) ;
+- **jamais** `id` (le hub l'accepte s'il égale l'URL, mais il n'apporte rien).
 
 ```typescript
-// Comparaison avec l'état initial pour n'envoyer que les champs modifiés
-private buildPatchPayload(original: Question): Partial<PatchQuestionDto> {
-  const patch: Partial<PatchQuestionDto> = {};
-  if (this.formTitle()         !== original.title)          patch.title = this.formTitle();
-  if (this.formThemeId()       !== original.theme_id)       patch.theme_id = this.formThemeId();
-  if (this.formLevel()         !== original.level)          patch.level = this.formLevel();
-  if (this.formTimeLimit()     !== original.time_limit)     patch.time_limit = this.formTimeLimit();
-  if (this.formPoints()        !== original.points)         patch.points = this.formPoints();
-  if (this.formCorrectAnswer() !== original.correct_answer) patch.correct_answer = this.formCorrectAnswer();
-  if (this.formType() === 'MCQ') {
-    const choicesChanged = this.formChoices().some((c, i) => c !== original.choices?.[i]);
-    if (choicesChanged) patch.choices = this.formChoices();
-  }
-  return patch;
+private buildPutPayload(type: QuestionType): CreateQuestionDto {
+  const common = {
+    type,
+    theme_id:       this.formThemeId(),
+    title:          this.formTitle(),
+    correct_answer: this.formCorrectAnswer(),
+    level:          this.formLevel(),
+    time_limit:     this.formTimeLimit(),
+    points:         this.formPoints(),
+  };
+  return type === 'MCQ' ? { ...common, choices: this.formChoices() } : common;
 }
 ```
 
@@ -222,8 +230,6 @@ export interface CreateQuestionDto {
   points:         number;
 }
 
-export type PatchQuestionDto = Partial<Omit<CreateQuestionDto, 'type'>>;
-
 export interface MediaUploadResponse {
   id:              string;
   image_path:      string | null;
@@ -240,10 +246,10 @@ export interface MediaUploadResponse {
 | Liste des thèmes | `GET /api/v1/themes` | US-004 |
 | Question par ID | `GET /api/v1/questions/:id` | US-005 |
 | Création | `POST /api/v1/questions` | US-005 |
-| Modification | `PATCH /api/v1/questions/:id` | US-007 |
+| Modification | `PUT /api/v1/questions/:id` | US-005 |
 | Suppression | `DELETE /api/v1/questions/:id` | US-005 |
-| Upload média | `POST /api/v1/questions/:id/media` | US-016 |
-| Suppression média | `DELETE /api/v1/questions/:id/media/:type` | US-016 |
+| Upload média (hors jalon) | `POST /api/v1/questions/:id/media` | US-016 |
+| Suppression média (hors jalon) | `DELETE /api/v1/questions/:id/media/:type` | US-016 |
 
 ---
 
@@ -251,13 +257,13 @@ export interface MediaUploadResponse {
 
 | Inclus | Exclu |
 |---|---|
-| Liste paginée des questions avec filtres serveur | Recherche full-text dans les titres (YAGNI) |
+| Liste paginée des questions (filtres serveur hors jalon) | Recherche full-text dans les titres (YAGNI) |
 | Filtres : thème, type, niveau (plage), points (plage) | Filtres time_limit (non exposés dans l'UI — YAGNI) |
 | Création MCQ et SPEED avec validation complète | Modification du type après création (immuable côté serveur) |
-| Édition via PATCH (champs modifiés uniquement) | Édition via PUT (non exposé — YAGNI) |
+| Édition via `PUT` (question entière, réécrit le 2026-12-05, Q3) | Édition via `PATCH` (US-007, repoussée) |
 | Upload image (jpeg, png, gif, webp ≤ 10 Mo) | Redimensionnement d'image (YAGNI) |
 | Upload audio (mp3, wav, ogg ≤ 10 Mo) | Prévisualisation audio inline (YAGNI) |
-| Suppression avec garde `QUESTION_IN_QUIZ` | Suppression en lot (YAGNI) |
+| Suppression avec gardes `QUESTION_IN_QUIZ` et `QUESTION_IN_GAME` | Suppression en lot (YAGNI) |
 | `ConfirmDialogComponent` pour suppression et suppression de média | Historique des modifications (YAGNI) |
 | Tests unitaires et d'intégration (couverture ≥ 70 %) | Déploiement / CI-CD |
 
@@ -277,9 +283,9 @@ La validation de taille (≤ 10 Mo) et de type MIME doit être effectuée côté
 
 L'upload est lié à `POST /api/v1/questions/:id/media` qui requiert un `id` existant. En mode création, la question n'existe pas encore — les zones de dépôt sont donc désactivées jusqu'après la soumission réussie du formulaire. Si le maître de jeu souhaite ajouter un média immédiatement après la création, il est redirigé vers la liste ; il peut ensuite rouvrir la question en édition.
 
-### PATCH — ne pas envoyer un payload vide
+### PUT — toujours émis
 
-Si `buildPatchPayload()` retourne un objet vide `{}` (aucun champ modifié), l'appel `PATCH` ne doit pas être émis. Angular navigue directement vers la liste avec un toast "Aucune modification détectée" — conforme au comportement serveur qui retournerait `200` sans mise à jour de `last_updated_at`, mais sans appel réseau inutile (KISS).
+Réécrit le 2026-12-05 (#206 point 3) ; remplace « PATCH — ne pas envoyer un payload vide ». Le `PUT` est émis même si rien n'a changé : le hub répond `200` sans toucher `last_updated_at`, et le toast « Question mise à jour » s'affiche (CA-31). Plus de toast « Aucune modification détectée ».
 
 ### Cohérence des choix et de la bonne réponse MCQ
 
@@ -296,11 +302,12 @@ La validation croisée `correct_answer ∈ choices` est effectuée côté Angula
 | [US-ANG-001 — Initialisation](US-ANG-001-init-session.md) | `AuthService`, `WebSocketService` |
 | [US-005 — CRUD questions (serveur)](https://github.com/ODehel/quiz-live-server/blob/main/docs/specs/US-005-crud-questions.md) | Endpoints POST, GET, PUT, DELETE |
 | [US-006 — Filtrage avancé (serveur)](https://github.com/ODehel/quiz-live-server/blob/main/docs/specs/US-006-questions-filtrage.md) | Paramètres de filtrage |
-| [US-007 — PATCH questions (serveur)](https://github.com/ODehel/quiz-live-server/blob/main/docs/specs/US-007-questions-patch.md) | Sémantique JSON Merge Patch |
+| [US-007 — PATCH questions (serveur)](https://github.com/ODehel/quiz-live-server/blob/main/docs/specs/US-007-questions-patch.md) | Sémantique JSON Merge Patch (repoussée, Q3) |
+| [Jalon « Préparer ses quiz »](JALON-preparer-quiz.md) | Tranches et réécritures du 2026-12-05 |
 | [US-016 — Upload médias (serveur)](https://github.com/ODehel/quiz-live-server/blob/main/docs/specs/US-016-media-upload-questions.md) | Endpoints upload et suppression |
 
 ---
 
-**Dernière mise à jour** : 2026-11-26
-**Statut** : Partiellement implémentée (le 2026-11-26, `feat(questions): list the questions with their total`, décisions #120 à #123) : CA-1 à CA-3 (la liste des 20 premières questions avec leur total ; `QuestionService.list()`, `QuestionList` dans `features/questions/question-list.ts`, route `/content/questions` sous `content`) ; non vue dans un navigateur. Non implémentés : les filtres (CA-4 à CA-7, le hub ne filtre pas la liste), la pagination et `PaginatorComponent` (CA-8 et CA-9), les actions de ligne (CA-10 à CA-12), `QuestionFormComponent` et ses routes (CA-13 à CA-32) et les médias (CA-33 à CA-39). État antérieur (vérifié dans `src/app` le 2026-11-24, `aef383d`) : ni `QuestionService`, `QuestionListComponent`, `QuestionFormComponent` ni `PaginatorComponent`, aucune route des questions (`app.routes.ts` portait que `dashboard`, `themes`, `playground`, `error` ; `themes` est depuis servie sous `/content/themes`). Existent seulement `ConfirmDialogComponent` et `ConfirmationService` (`src/app/core/confirmation/`), que la spec cite et que seul `features/playground` appelle : une brique réutilisable, pas une partie de l'US.
+**Dernière mise à jour** : 2026-12-05 (`docs(specs): frame the quiz preparation milestone on the Angular side`)
+**Statut** : Partiellement implémentée : CA-1 à CA-3 (le 2026-11-26, `feat(questions): list the questions with their total`, décisions #120 à #123 ; `QuestionService.list()`, `QuestionList` dans `features/questions/question-list.ts`, route `/content/questions` sous `content`). Vérifié dans `src/app` le 2026-12-05 (`86cd8fa`) : `Paginator` existe (`shared/ui/paginator`, créé pour la liste des parties, #193) mais n'est pas branché sur `QuestionList` ; `ConfirmationService` est appelé par la liste des parties ; `QuestionService.getById` ne rend que `correct_answer` (`Play`, #138). Non implémentés : CA-8 et CA-9 (tranche 1), CA-13 à CA-29 sauf 14, 15, 17 (tranche 2), CA-10, CA-14, CA-15, CA-17, CA-30 à CA-32 (tranche 3), CA-11 et CA-12 (tranche 4, après la tranche hub 1), selon [JALON-preparer-quiz.md](JALON-preparer-quiz.md). Hors jalon : filtres (CA-4 à CA-7) et médias (CA-33 à CA-39).
 **Sprint** : 2

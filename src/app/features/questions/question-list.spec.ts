@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
@@ -153,6 +154,26 @@ describe('QuestionList', () => {
         await clickTrash(fixture, 1);
 
         expect(deleteQuestion).toHaveBeenCalledExactlyOnceWith('question-2');
+      });
+
+      const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration }));
+
+      it.each([
+        { cause: 'the question is gone (404)', failure: () => Promise.reject(new HttpErrorResponse({ status: 404, error: { status: 404, error: 'QUESTION_NOT_FOUND', message: 'x' } })) },
+        { cause: 'the hub fails (500)', failure: () => Promise.reject(new HttpErrorResponse({ status: 500 })) },
+        { cause: 'another conflict (409)', failure: () => Promise.reject(new HttpErrorResponse({ status: 409, error: { status: 409, error: 'OTHER', message: 'x' } })) },
+        { cause: 'the network is down', failure: () => Promise.reject(new Error('offline')) },
+      ])('warns with "La question n\'a pas pu être supprimée" and reloads nothing when $cause (CA-12)', async ({ failure }) => {
+        const fixture = render(of(questionsOf([mcq])));
+        ask.mockResolvedValue(true);
+        deleteQuestion.mockImplementation(failure);
+        await fixture.whenStable();
+
+        await clickTrash(fixture);
+
+        expect(toasts()).toEqual([{ message: 'La question n\'a pas pu être supprimée', type: 'error', duration: 4000 }]);
+        expect(list).toHaveBeenCalledTimes(1);
+        expect(cards(fixture)).toHaveLength(1);
       });
 
       it('does nothing when the deletion is cancelled: no request, no reload, no toast (CA-11)', async () => {

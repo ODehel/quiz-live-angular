@@ -70,5 +70,13 @@ describe('LatestGames', () => {
       expect(textIn(second, 'latest-game-status')).toBe('En attente');
       expect(textIn(second, 'latest-game-date')).toBe(localDate('2026-12-01T18:45:00.000Z'));
     });
+
+    it('shows the id of the quiz when its name is not in the quizzes that the hub listed (decision #189 H1)', async () => {
+      const fixture = render(of(pageOf([game({ quizId: 'quiz-gone' })])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(textIn(rows(fixture)[0], 'latest-game-quiz')).toBe('quiz-gone');
+    });
   });
 });

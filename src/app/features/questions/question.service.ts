@@ -23,7 +23,9 @@ interface QuestionDetail {
 
 export interface QuestionList {
     questions: Question[];
+    page: number;
     total: number;
+    totalPages: number;
 }
 
 interface QuestionListResponse {
@@ -38,7 +40,9 @@ interface QuestionListResponse {
         image_path: string | null;
         audio_path: string | null;
     }[];
+    page: number;
     total: number;
+    total_pages: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -66,7 +70,9 @@ export class QuestionService {
                     imagePath: image_path,
                     audioPath: audio_path
                 })),
-                total: response.total
+                page: response.page,
+                total: response.total,
+                totalPages: response.total_pages
             })));
     }
 

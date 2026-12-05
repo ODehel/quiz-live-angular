@@ -29,7 +29,11 @@ describe('QuestionList', () => {
   };
   const both: Question = { ...speed, id: 'question-4', imagePath: '/uploads/questions/question-4-image.jpg' };
 
-  const questionsOf = (questions: Question[], total = questions.length): QuestionListData => ({ questions, total });
+  const questionsOf = (
+    questions: Question[],
+    total = questions.length,
+    { page = 1, totalPages = 1 } = {},
+  ): QuestionListData => ({ questions, page, total, totalPages });
 
   const render = (questions: Observable<QuestionListData>, themeList: Observable<ThemeListData> = of(themes)) => {
     TestBed.configureTestingModule({

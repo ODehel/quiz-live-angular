@@ -29,7 +29,8 @@ export class QuestionList {
     private readonly questions = inject(QuestionService);
     private readonly confirmation = inject(ConfirmationService);
     private readonly toast = inject(ToastService);
-    private readonly pageRequest = signal(1);
+    // Un objet par demande : redemander la même page (après une suppression) relance le chargement.
+    private readonly pageRequest = signal({ page: 1 });
     private readonly list = signal<{ page: QuestionListData; themeNames: Map<string, string> } | null>(null);
 
     // Le total est celui du hub, pas le nombre de cartes de la page affichée.
@@ -56,14 +57,14 @@ export class QuestionList {
         );
         toObservable(this.pageRequest)
             .pipe(
-                switchMap(page => forkJoin({ page: this.questions.list(page), themeNames })),
+                switchMap(({ page }) => forkJoin({ page: this.questions.list(page), themeNames })),
                 takeUntilDestroyed()
             )
             .subscribe(list => this.list.set(list));
     }
 
     protected onPageChange(page: number): void {
-        this.pageRequest.set(page);
+        this.pageRequest.set({ page });
     }
 
     protected onEditClick(id: string): void {
@@ -83,7 +84,9 @@ export class QuestionList {
             await this.questions.delete(id);
         } catch {
             this.toast.add({ message: 'La question n\'a pas pu être supprimée', type: 'error', duration: TOAST_DURATION });
+            return;
         }
+        this.pageRequest.set({ page: this.list()?.page.page ?? 1 });
     }
 
     protected onNewQuestionClick(): void {

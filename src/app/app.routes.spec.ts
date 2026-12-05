@@ -113,13 +113,15 @@ describe('routes', () => {
   });
 
   it('renders the question form in edit mode on /content/questions/:id when the session is ready, and still creates on /content/questions/new', async () => {
-    const edit = await RouterTestingHarness.create('/content/questions/0190a1b2-0000-7000-8000-000000000001');
-    const creation = await RouterTestingHarness.create('/content/questions/new');
-
-    const titleOf = (harness: RouterTestingHarness) => (harness.fixture.nativeElement as HTMLElement)
+    const harness = await RouterTestingHarness.create('/content/questions/0190a1b2-0000-7000-8000-000000000001');
+    const titleOf = () => (harness.fixture.nativeElement as HTMLElement)
       .querySelector('[data-testid="question-form-title"]')?.textContent?.trim();
-    expect(titleOf(edit)).toBe('Modifier la question');
-    expect(titleOf(creation)).toBe('Nouvelle question');
+    const editTitle = titleOf();
+
+    await harness.navigateByUrl('/content/questions/new');
+
+    expect(editTitle).toBe('Modifier la question');
+    expect(titleOf()).toBe('Nouvelle question');
   });
 
   it('redirects /content/questions/:id to the error page when the session is not ready', async () => {

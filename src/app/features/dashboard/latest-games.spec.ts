@@ -79,4 +79,34 @@ describe('LatestGames', () => {
       expect(textIn(rows(fixture)[0], 'latest-game-quiz')).toBe('quiz-gone');
     });
   });
+
+  describe('while the calls are pending', () => {
+    const loadingOf = (fixture: ComponentFixture<LatestGames>) =>
+      element(fixture).querySelector('[data-testid="latest-games-loading"]');
+
+    it('shows a loading indicator and no row, then the rows in its place (002 CA-4, list part)', async () => {
+      const games = new Subject<GameListPage>();
+      const fixture = render(games, of(quizzes));
+      await fixture.whenStable();
+      expect(loadingOf(fixture)).not.toBeNull();
+      expect(rows(fixture).length).toBe(0);
+
+      games.next(pageOf([game()]));
+      games.complete();
+      await fixture.whenStable();
+
+      expect(loadingOf(fixture)).toBeNull();
+      expect(rows(fixture).length).toBe(1);
+    });
+
+    it('keeps waiting for the quizzes, so that a row never shows an id that the name replaces a moment later', async () => {
+      const quizzes$ = new Subject<QuizSummary[]>();
+      const fixture = render(of(pageOf([game()])), quizzes$);
+
+      await fixture.whenStable();
+
+      expect(loadingOf(fixture)).not.toBeNull();
+      expect(rows(fixture).length).toBe(0);
+    });
+  });
 });

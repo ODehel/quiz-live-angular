@@ -483,6 +483,19 @@ describe('QuestionForm', () => {
       expect(all<HTMLInputElement>(fixture, 'choice-correct').map(radio => radio.checked)).toEqual([false, true, false, false]);
       expect([textOf(fixture, 'level-value'), textOf(fixture, 'duration-value'), textOf(fixture, 'points-value')]).toEqual(['Niveau 4', '25 s', '12 pts']);
     });
+
+    it('fills a SPEED with its expected answer, and shows no choice', async () => {
+      const fixture = render(of(themes), {
+        id: 'question-2',
+        content: of({ type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30 }),
+      });
+
+      await fixture.whenStable();
+
+      expect(find<HTMLInputElement>(fixture, 'answer-input')?.value).toBe('Le Pacifique');
+      expect(all(fixture, 'choice-input').length).toBe(0);
+      expect(find<HTMLSelectElement>(fixture, 'theme-select')?.value).toBe('theme-1');
+    });
   });
 
   describe('sliders (CA-23 to CA-25)', () => {

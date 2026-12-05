@@ -10,6 +10,13 @@ import { VariantConfigurationService } from "./variant-configuration.service";
 import { AuthService } from "../../../core/authentication/auth.service";
 import { PAGE_RELOADER } from "../../../core/page/page-reloader";
 
+const VARIANT_SOURCE_TOKENS = [
+    '--accent-primary',
+    '--semantic-warning',
+    '--semantic-danger',
+    '--semantic-critical'
+];
+
 describe("ErrorPage", () => {
     let fixture: ComponentFixture<ErrorPage>;
     let mockRouter: { navigate: Mock };
@@ -29,6 +36,12 @@ describe("ErrorPage", () => {
         }).compileComponents();
         stubIconIn(ErrorPage);
         fixture = TestBed.createComponent(ErrorPage);
+    });
+
+    afterEach(() => {
+        for (const token of VARIANT_SOURCE_TOKENS) {
+            document.documentElement.style.removeProperty(token);
+        }
     });
 
     it("renders nothing when there is no error", async () => {
@@ -68,6 +81,10 @@ describe("ErrorPage", () => {
         { variant: 'invalid-credentials', call: s => s.invalidCredentials() },
         { variant: 'session-replaced', call: s => s.sessionReplaced() }
     ])("gives the $variant screen a variant color so its title stays readable", async ({ call }) => {
+        // Les tokens vivent dans styles.scss, absent des tests : jsdom résout var() et renvoie '' sinon.
+        for (const token of VARIANT_SOURCE_TOKENS) {
+            document.documentElement.style.setProperty(token, '#000');
+        }
         call(TestBed.inject(ErrorService));
         await fixture.whenStable();
         const screen: HTMLElement = fixture.nativeElement.querySelector('[data-testid="error-screen"]');

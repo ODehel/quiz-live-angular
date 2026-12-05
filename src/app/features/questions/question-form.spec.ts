@@ -223,4 +223,43 @@ describe('QuestionForm', () => {
       expect(find(fixture, 'theme-error')).toBeNull();
     });
   });
+
+  describe('correct answer of an MCQ (CA-20, CA-21)', () => {
+    const checked = (fixture: ComponentFixture<QuestionForm>) =>
+      all<HTMLInputElement>(fixture, 'choice-correct').map(radio => radio.checked);
+    const pick = async (fixture: ComponentFixture<QuestionForm>, index: number) => {
+      const radio = all<HTMLInputElement>(fixture, 'choice-correct')[index];
+      radio.checked = true;
+      radio.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+
+    it('has one radio per choice, and exactly one is checked from the start: the first', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(checked(fixture)).toEqual([true, false, false, false]);
+    });
+
+    it('moves the check to the radio of the line that is picked, and keeps it on one line', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await pick(fixture, 2);
+
+      expect(checked(fixture)).toEqual([false, false, true, false]);
+    });
+
+    it('keeps the check on its line when the text of that choice is edited, so the radio follows the value', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await pick(fixture, 2);
+
+      await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[2], 'Melbourne');
+      await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[2], 'Melbourne !');
+
+      expect(checked(fixture)).toEqual([false, false, true, false]);
+    });
+  });
 });

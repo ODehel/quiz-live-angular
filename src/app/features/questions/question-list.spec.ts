@@ -263,6 +263,17 @@ describe('QuestionList', () => {
       expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
     });
 
+    it.each([
+      ['everything fits on one page', questionsOf([mcq], 1, { totalPages: 1 })],
+      ['the hub has no question', questionsOf([], 0, { totalPages: 0 })],
+    ])('leaves the paginator out when %s', async (_case, answer) => {
+      const fixture = render(of(answer));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('app-paginator')).toBeNull();
+    });
+
     it('asks the hub for the first page only, at first', async () => {
       const fixture = render(twoPages);
 

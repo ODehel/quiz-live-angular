@@ -247,6 +247,17 @@ describe('QuestionList', () => {
           expect(cards(fixture)).toHaveLength(20);
           expect(element(fixture).querySelector('[data-testid="question-total"]')?.textContent?.trim()).toBe('40 au total');
         });
+
+        it('does not load page 0 when the deletion empties the whole list (CA-9)', async () => {
+          const fixture = renderWithHub([plain]);
+          await fixture.whenStable();
+
+          await clickTrash(fixture);
+
+          expect(list).not.toHaveBeenCalledWith(0);
+          expect(list).toHaveBeenCalledTimes(2);
+          expect(cards(fixture)).toHaveLength(0);
+        });
       });
 
       it('does nothing when the deletion is cancelled: no request, no reload, no toast (CA-11)', async () => {

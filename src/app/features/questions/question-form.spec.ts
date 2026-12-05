@@ -366,6 +366,17 @@ describe('QuestionForm', () => {
       expect(create).not.toHaveBeenCalled();
     });
 
+    it('does not post a SPEED whose expected answer is empty, the rest being fine', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await pickAndFill(fixture);
+      await type(fixture, find<HTMLInputElement>(fixture, 'answer-input') as HTMLInputElement, '   ');
+
+      await click(fixture, 'create-question');
+
+      expect(create).not.toHaveBeenCalled();
+    });
+
     it('goes back to the list with the toast "Question créée" once the hub has created the question', async () => {
       const fixture = render();
       create.mockResolvedValue(undefined);

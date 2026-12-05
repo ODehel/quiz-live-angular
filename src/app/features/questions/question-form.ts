@@ -179,8 +179,8 @@ export class QuestionForm {
         if (request === null || this.submitting) return;
         this.submitting = true;
         try {
-            await this.questions.create(request);
-            this.toast.add({ message: 'Question créée', type: 'success', duration: TOAST_DURATION });
+            await (this.questionId === null ? this.questions.create(request) : this.questions.update(this.questionId, request));
+            this.toast.add({ message: this.editing ? 'Question mise à jour' : 'Question créée', type: 'success', duration: TOAST_DURATION });
             void this.router.navigate(['/content/questions']);
         } catch (error) {
             this.onCreateFailed(error);

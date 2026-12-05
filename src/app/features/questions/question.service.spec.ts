@@ -119,6 +119,22 @@ describe('QuestionService', () => {
       expect(result?.total).toBe(147);
     });
 
+    it('gives the page and the number of pages the hub answers with, not the ones asked for', () => {
+      let result: QuestionList | undefined;
+      service.list(2).subscribe(list => result = list);
+
+      httpMock.expectOne('/api/v1/questions?page=2&limit=20').flush({
+        data: [hubQuestion],
+        page: 2,
+        limit: 20,
+        total: 41,
+        total_pages: 3,
+      });
+
+      expect(result?.page).toBe(2);
+      expect(result?.totalPages).toBe(3);
+    });
+
     it('fails when the hub fails', () => {
       let failed = false;
       service.list().subscribe({ error: () => failed = true });

@@ -77,6 +77,30 @@ describe('QuestionList', () => {
     expect(element(fixture).querySelector('[data-testid="questions-title"]')?.textContent?.trim()).toBe('Questions');
   });
 
+  describe('edit pencil (CA-10)', () => {
+    const pencils = (fixture: ComponentFixture<QuestionList>) =>
+      Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="question-edit"]'));
+
+    it('is on every card, as a button named "Modifier la question", with a pencil icon', async () => {
+      const fixture = render(of(questionsOf([mcq, speed])));
+
+      await fixture.whenStable();
+
+      expect(pencils(fixture).length).toBe(2);
+      expect(pencils(fixture).map(button => button.getAttribute('aria-label'))).toEqual(['Modifier la question', 'Modifier la question']);
+      expect(pencils(fixture)[0].querySelector('app-icon')?.getAttribute('name')).toBe('pencil');
+    });
+
+    it('opens the edit page of its own question, whichever card it is on', async () => {
+      const fixture = render(of(questionsOf([mcq, speed])));
+      await fixture.whenStable();
+
+      pencils(fixture)[1].click();
+
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/questions', 'question-2']);
+    });
+  });
+
   describe('new question button (CA-13)', () => {
     const button = (fixture: ComponentFixture<QuestionList>) =>
       element(fixture).querySelector<HTMLButtonElement>('[data-testid="new-question-button"]');

@@ -2,9 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component } from '@angular/core';
 import { Observable, of, Subject, throwError } from 'rxjs';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
-import { ToastService } from '../../core/toast/toast.service';
 import { GameListPage, GameService } from '../games/game.service';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { LatestGames } from './latest-games';
@@ -16,7 +15,6 @@ describe('LatestGames', () => {
   let getAll: ReturnType<typeof vi.fn>;
   let getById: ReturnType<typeof vi.fn>;
   let initFromGame: ReturnType<typeof vi.fn>;
-  let addToast: ReturnType<typeof vi.fn>;
 
   const pageOf = (games: GameListPage['games']): GameListPage => ({ games, page: 1, total: games.length, totalPages: 1 });
 
@@ -27,13 +25,11 @@ describe('LatestGames', () => {
     getAll = vi.fn(() => games);
     getById = vi.fn();
     initFromGame = vi.fn();
-    addToast = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         { provide: GameService, useValue: { getAll, getById } },
         { provide: QuizService, useValue: { list: () => quizzes } },
         { provide: GameStateService, useValue: { initFromGame } },
-        { provide: ToastService, useValue: { add: addToast } },
         provideRouter([{ path: 'pilot/lobby', component: BlankPage }]),
       ],
     });
@@ -173,5 +169,28 @@ describe('LatestGames', () => {
         expect(viewOf(rows(fixture)[0])).toBeNull();
       },
     );
+
+    describe('a click', () => {
+      const pending = { id: 'game-1', quizId: 'quiz-1', status: 'PENDING' as const, participants: [{ order: 1, name: 'Alice' }, { order: 2, name: 'Bob' }] };
+      const clickView = async (fixture: ComponentFixture<LatestGames>) => {
+        element(fixture).querySelector<HTMLButtonElement>('[data-testid="latest-game-view"]')?.click();
+        await fixture.whenStable();
+      };
+
+      it('reads the game, hydrates the state with it, then opens the lobby (002 CA-16, same rule as 006 CA-5)', async () => {
+        const calls: string[] = [];
+        const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])), of(quizzes));
+        getById.mockImplementation(async () => { calls.push('read'); return pending; });
+        initFromGame.mockImplementation(() => { calls.push(`hydrate:${TestBed.inject(Router).url}`); });
+        await fixture.whenStable();
+
+        await clickView(fixture);
+
+        expect(getById).toHaveBeenCalledExactlyOnceWith('game-1');
+        expect(initFromGame).toHaveBeenCalledExactlyOnceWith(pending);
+        expect(calls).toEqual(['read', 'hydrate:/']);
+        expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
+      });
+    });
   });
 });

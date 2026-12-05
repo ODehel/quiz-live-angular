@@ -74,6 +74,25 @@ describe('LatestGames', () => {
     expect(element(fixture).querySelector('[data-testid="latest-games-title"]')?.textContent?.trim()).toBe('Dernières parties');
   });
 
+  it('stops listening to both calls once it is destroyed, so that a late answer reaches nobody', async () => {
+    const games = new Subject<GameListPage>();
+    const quizzes$ = new Subject<QuizSummary[]>();
+    const fixture = render(games, quizzes$);
+    await fixture.whenStable();
+    expect(games.observed).toBe(true);
+
+    fixture.destroy();
+
+    expect(games.observed).toBe(false);
+    expect(quizzes$.observed).toBe(false);
+    expect(() => {
+      games.next(pageOf([game()]));
+      games.complete();
+      quizzes$.next(quizzes);
+      quizzes$.complete();
+    }).not.toThrow();
+  });
+
   describe('a row', () => {
     it('shows the name of the quiz, the status of the game and its creation date, in the order of the hub (002 CA-13)', async () => {
       const fixture = render(

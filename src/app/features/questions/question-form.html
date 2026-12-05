@@ -3,8 +3,8 @@
 </header>
 <section class="form-section">
     <div class="type-toggle">
-        <button type="button" class="type-button" data-testid="type-mcq" [attr.aria-pressed]="type() === 'MCQ'">MCQ</button>
-        <button type="button" class="type-button" data-testid="type-speed" [attr.aria-pressed]="type() === 'SPEED'">SPEED</button>
+        <button type="button" class="type-button" data-testid="type-mcq" (click)="onTypeClick('MCQ')" [attr.aria-pressed]="type() === 'MCQ'">MCQ</button>
+        <button type="button" class="type-button" data-testid="type-speed" (click)="onTypeClick('SPEED')" [attr.aria-pressed]="type() === 'SPEED'">SPEED</button>
     </div>
     <label class="field-label" for="question-theme">Thème</label>
     <select class="field-input" id="question-theme" data-testid="theme-select">
@@ -13,6 +13,18 @@
             <option [value]="theme.id">{{theme.name}}</option>
         }
     </select>
+    @if (type() === 'MCQ') {
+        <fieldset class="form-section">
+            <legend class="field-label">Propositions</legend>
+            @for (choice of choices(); track $index) {
+                <input class="field-input" data-testid="choice-input" [attr.aria-label]="'Choix ' + ($index + 1)" [value]="choice"
+                    (input)="onChoiceInput($index, $event)" />
+            }
+        </fieldset>
+    } @else {
+        <label class="field-label" for="question-answer">Réponse attendue</label>
+        <input class="field-input" id="question-answer" data-testid="answer-input" [value]="answer()" (input)="onAnswerInput($event)" />
+    }
     <label class="field-label" for="question-level">Niveau</label>
     <input class="field-range" id="question-level" data-testid="level-input" type="range" min="1" max="5" step="1" [value]="level()" />
     <label class="field-label" for="question-duration">Durée</label>

@@ -64,7 +64,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-13 | En mode création (`/content/questions/new`), `GET /api/v1/themes` est appelé pour peupler le select de thème | Le formulaire est vide avec les valeurs par défaut : type MCQ, niveau 3, durée 30 s, points 10. **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), Q4, #206 points 1 et 10 ; ancienne règle : points 200, hors des bornes du hub) : les thèmes viennent de `ThemeService.list()` (100 au plus). Sans aucun thème : sélecteur vide, formulaire invalide, sans message dédié (dette). Le bouton « Nouvelle question » de la liste arrive avec cette tranche (tranche 2) |
+| CA-13 | En mode création (`/content/questions/new`), `GET /api/v1/themes` est appelé pour peupler le select de thème | Le formulaire est vide avec les valeurs par défaut : type MCQ, niveau 3, durée 30 s, points 10. **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), Q4, #206 points 1 et 10 ; ancienne règle : points 200, hors des bornes du hub) : les thèmes viennent de `ThemeService.list()` (100 au plus). Sans aucun thème : sélecteur vide, formulaire invalide, sans message dédié (dette). Le bouton « Nouvelle question » de la liste arrive avec cette tranche (tranche 2) **Implémenté le 2026-12-05** (`feat(questions): create a question`, décision #209) : `QuestionForm` sur `/content/questions/new` (groupe `content`, sous `noActiveGameGuard`) : `ThemeService.list()` (100 au plus) peuple le sélecteur ; défauts MCQ, niveau 3, 30 s, 10 points ; aucun thème : sélecteur réduit à son invite, formulaire invalide, champ thème en erreur comme tout champ obligatoire, sans message propre. « Nouvelle question » dans l'en-tête de `QuestionList`. Non vu dans un navigateur |
 | CA-14 | En mode édition (`/content/questions/:id`), `GET /api/v1/questions/:id` et `GET /api/v1/themes` sont appelés en parallèle | Le formulaire est prérempli avec toutes les valeurs de la question existante. Précision du jalon : la lecture complète est distincte de `QuestionService.getById` de `Play`, qui ne rend que `correct_answer` (#138) |
 | CA-15 | En mode édition, si l'ID dans l'URL est inexistant (`404`), le composant navigue vers `/content/questions` avec un toast d'erreur | Pas d'affichage d'un formulaire vide trompeur. Précision du jalon (#206 point 8) : `400 INVALID_UUID` à la lecture est traité comme `404` ; un `404` au `PUT` (question supprimée entre-temps) : toast générique de CA-29, sans navigation |
 
@@ -72,40 +72,40 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-16 | En mode création, le toggle MCQ / SPEED est actif et bascule l'affichage de la section "Propositions" | MCQ : 4 champs de choix + sélecteur de bonne réponse — SPEED : 1 champ "Réponse attendue" |
+| CA-16 | En mode création, le toggle MCQ / SPEED est actif et bascule l'affichage de la section "Propositions" | MCQ : 4 champs de choix + sélecteur de bonne réponse — SPEED : 1 champ "Réponse attendue" **Implémenté le 2026-12-05** (`feat(questions): create a question`, décision #209) : deux boutons `MCQ` / `SPEED` (`aria-pressed`) ; les saisies des deux types sont gardées. Non vu dans un navigateur |
 | CA-17 | En mode édition, le toggle est **désactivé** (type immuable côté serveur) | L'indicateur de type est affiché en lecture seule — aucune interaction possible |
 
 #### Validation MCQ
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-18 | Les 4 champs de choix sont obligatoires, non vides, maximum 40 caractères chacun | Message d'erreur inline sous le champ en erreur |
-| CA-19 | Les 4 choix doivent être distincts (comparaison insensible à la casse) | Message d'erreur inline "Les choix doivent être uniques" dès la saisie |
-| CA-20 | La bonne réponse est désignée via une case radio sur la ligne du choix correspondant | Exactement une case cochée — le choix coché doit correspondre à l'un des 4 choix saisis |
-| CA-21 | La case radio se déplace automatiquement si la valeur du choix sélectionné est modifiée | La correspondance `correct_answer === choices[i]` est réévaluée à chaque frappe |
+| CA-18 | Les 4 champs de choix sont obligatoires, non vides, maximum 40 caractères chacun | Message d'erreur inline sous le champ en erreur **Implémenté le 2026-12-05** (`feat(questions): create a question`, décision #209) : choix rognés ; message sous chaque champ en erreur une fois touché, tous après le clic sur « Créer la question » (textes inventés : « Ce champ est obligatoire », « 40 caractères maximum », `DEBTS.md`) |
+| CA-19 | Les 4 choix doivent être distincts (comparaison insensible à la casse) | Message d'erreur inline "Les choix doivent être uniques" dès la saisie **Implémenté le 2026-12-05** (`feat(questions): create a question`, décision #209) : tous les exemplaires d'un doublon portent « Les choix doivent être uniques » dès la saisie (`question-fields.ts`) |
+| CA-20 | La bonne réponse est désignée via une case radio sur la ligne du choix correspondant | Exactement une case cochée — le choix coché doit correspondre à l'un des 4 choix saisis **Implémenté le 2026-12-05** (`feat(questions): create a question`, décision #209) : une case radio par ligne, la première cochée au départ ; envoyée : `choices[index]` |
+| CA-21 | La case radio se déplace automatiquement si la valeur du choix sélectionné est modifiée | La correspondance `correct_answer === choices[i]` est réévaluée à chaque frappe **Implémenté le 2026-12-05** (`feat(questions): create a question`, décision #209) : le formulaire retient l'index de la ligne cochée : la case reste sur sa ligne quand le texte change, `correct_answer` est le texte courant |
 
 #### Validation SPEED
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-22 | Le champ "Réponse attendue" est obligatoire, 1–40 caractères | Message d'erreur inline sous le champ |
+| CA-22 | Le champ "Réponse attendue" est obligatoire, 1–40 caractères | Message d'erreur inline sous le champ **Implémenté le 2026-12-05** (`feat(questions): create a question`, décision #209) : réponse rognée, 1 à 40 caractères ; la réponse et les choix ne sont validés que pour leur type |
 
 #### Paramètres (sliders)
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-23 | Le slider Niveau couvre 1 à 5, avec affichage temps réel de la valeur et de la représentation visuelle (points colorés) | Valeur par défaut : 3 |
-| CA-24 | Le slider Durée couvre 5 à 60 secondes (pas de 5), avec affichage temps réel | Valeur par défaut : 30 s. **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), Q4 ; ancienne règle : 5 à 120 s) : bornes du hub ; la maquette (5 à 120) n'est pas suivie. Une question existante hors pas (ex. 7 s, créée par l'API) n'est pas traitée (dette) |
-| CA-25 | Le slider Points couvre 1 à 50 (pas de 1), avec affichage temps réel | Valeur par défaut : 10 pts. **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), Q4 ; ancienne règle : 50 à 500 par 50, défaut 200) : bornes du hub, le firmware affiche « +N pts » de 1 à 50 |
+| CA-23 | Le slider Niveau couvre 1 à 5, avec affichage temps réel de la valeur et de la représentation visuelle (points colorés) | Valeur par défaut : 3 **Implémenté le 2026-12-05** (`feat(questions): create a question`, décision #209) : curseur natif 1 à 5, « Niveau N » et cinq points colorés en temps réel |
+| CA-24 | Le slider Durée couvre 5 à 60 secondes (pas de 5), avec affichage temps réel | Valeur par défaut : 30 s. **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), Q4 ; ancienne règle : 5 à 120 s) : bornes du hub ; la maquette (5 à 120) n'est pas suivie. Une question existante hors pas (ex. 7 s, créée par l'API) n'est pas traitée (dette) **Implémenté le 2026-12-05** (`feat(questions): create a question`, décision #209) : curseur natif 5 à 60 pas 5, « N s » en temps réel ; durée hors pas : dette |
+| CA-25 | Le slider Points couvre 1 à 50 (pas de 1), avec affichage temps réel | Valeur par défaut : 10 pts. **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), Q4 ; ancienne règle : 50 à 500 par 50, défaut 200) : bornes du hub, le firmware affiche « +N pts » de 1 à 50 **Implémenté le 2026-12-05** (`feat(questions): create a question`, décision #209) : curseur natif 1 à 50, « N pts » en temps réel |
 
 #### Soumission — création
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-26 | Un clic sur "Créer la question" déclenche la validation complète du formulaire avant tout appel réseau | Si invalide : tous les champs en erreur sont mis en évidence — aucun appel HTTP. **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), #206 point 2) : la validation couvre le titre, de 10 à 250 caractères après `trim` et réduction des espaces, commençant par une majuscule, avec un message en ligne ; tout autre `400` du hub (`VALIDATION_ERROR`, `INVALID_THEME`…) : toast générique de CA-29 |
-| CA-27 | Si valide, `POST /api/v1/questions` est appelé avec le payload complet | En cas de `201` : navigation vers `/content/questions` avec toast "Question créée" |
-| CA-28 | En cas de `409 QUESTION_ALREADY_EXISTS` : message d'erreur inline sous le champ titre "Ce titre existe déjà" | Pas de navigation — le formulaire reste ouvert |
-| CA-29 | En cas d'erreur réseau ou `5xx` : toast d'erreur générique "Erreur serveur, réessayez" | Pas de navigation |
+| CA-26 | Un clic sur "Créer la question" déclenche la validation complète du formulaire avant tout appel réseau | Si invalide : tous les champs en erreur sont mis en évidence — aucun appel HTTP. **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), #206 point 2) : la validation couvre le titre, de 10 à 250 caractères après `trim` et réduction des espaces, commençant par une majuscule, avec un message en ligne ; tout autre `400` du hub (`VALIDATION_ERROR`, `INVALID_THEME`…) : toast générique de CA-29 **Implémenté le 2026-12-05** (`feat(questions): create a question`, décision #209) : tout est validé avant l'appel, tous les champs en erreur sont marqués (`aria-invalid` et message) ; titre nettoyé (`trim`, blancs réduits), 10 à 250 caractères, majuscule initiale `/^\p{Lu}/u` (règle du hub non lue, dette) ; tout autre refus du hub : toast « Erreur serveur, réessayez » |
+| CA-27 | Si valide, `POST /api/v1/questions` est appelé avec le payload complet | En cas de `201` : navigation vers `/content/questions` avec toast "Question créée" **Implémenté le 2026-12-05** (`feat(questions): create a question`, décision #209) : `QuestionService.create(dto)` (`Promise<void>`, la réponse n'est pas lue) ; `choices` seulement pour une MCQ ; `201` : toast « Question créée » (4 s) puis `/content/questions` |
+| CA-28 | En cas de `409 QUESTION_ALREADY_EXISTS` : message d'erreur inline sous le champ titre "Ce titre existe déjà" | Pas de navigation — le formulaire reste ouvert **Implémenté le 2026-12-05** (`feat(questions): create a question`, décision #209) : le code est lu dans `error` (`hubCodeOf`, extrait en `core/hub/hub-code.ts`) ; « Ce titre existe déjà » sous le titre jusqu'à la frappe suivante dans le titre |
+| CA-29 | En cas d'erreur réseau ou `5xx` : toast d'erreur générique "Erreur serveur, réessayez" | Pas de navigation **Implémenté le 2026-12-05** (`feat(questions): create a question`, décision #209) : toast « Erreur serveur, réessayez » (4 s) pour tout autre échec, `400` du hub compris ; le formulaire reste ouvert |
 
 #### Soumission — édition
 
@@ -149,6 +149,7 @@ export class QuestionService {
   getById(id: string): Observable<Question>;
 
   // Création
+  // Livré : `Promise<void>`, la réponse du `201` n'est pas lue (décision #209)
   create(dto: CreateQuestionDto): Promise<Question>;
 
   // Modification complète (PUT, réécrit le 2026-12-05, Q3 ; remplace patch())
@@ -308,6 +309,6 @@ La validation croisée `correct_answer ∈ choices` est effectuée côté Angula
 
 ---
 
-**Dernière mise à jour** : 2026-12-05 (`feat(questions): page through the questions`)
-**Statut** : Partiellement implémentée : CA-1 à CA-3 (le 2026-11-26, `feat(questions): list the questions with their total`, décisions #120 à #123 ; `QuestionService.list()`, `QuestionList` dans `features/questions/question-list.ts`, route `/content/questions` sous `content`), CA-8 et CA-9 (le 2026-12-05, `feat(questions): page through the questions`, décision #208, sans le repli sur la dernière page de CA-9 : tranche 4 ; `QuestionService.list(page)`, `Paginator` branché). Vérifié dans `src/app` le 2026-12-05 (`86cd8fa`) : `Paginator` existe (`shared/ui/paginator`, créé pour la liste des parties, #193 ; branché sur `QuestionList` le 2026-12-05) ; `ConfirmationService` est appelé par la liste des parties ; `QuestionService.getById` ne rend que `correct_answer` (`Play`, #138). Non implémentés : CA-13 à CA-29 sauf 14, 15, 17 (tranche 2), CA-10, CA-14, CA-15, CA-17, CA-30 à CA-32 (tranche 3), CA-11 et CA-12 (tranche 4, après la tranche hub 1), selon [JALON-preparer-quiz.md](JALON-preparer-quiz.md). Hors jalon : filtres (CA-4 à CA-7) et médias (CA-33 à CA-39).
+**Dernière mise à jour** : 2026-12-05 (`feat(questions): create a question`)
+**Statut** : Partiellement implémentée : CA-1 à CA-3 (le 2026-11-26, `feat(questions): list the questions with their total`, décisions #120 à #123 ; `QuestionService.list()`, `QuestionList` dans `features/questions/question-list.ts`, route `/content/questions` sous `content`), CA-8 et CA-9 (le 2026-12-05, `feat(questions): page through the questions`, décision #208, sans le repli sur la dernière page de CA-9 : tranche 4 ; `QuestionService.list(page)`, `Paginator` branché). CA-13, CA-16, CA-18 à CA-29 (le 2026-12-05, `feat(questions): create a question`, décision #209 ; `QuestionForm` dans `features/questions/question-form.ts`, route `/content/questions/new`, `QuestionService.create`, bouton « Nouvelle question »). Vérifié dans `src/app` le 2026-12-05 (`86cd8fa`) : `Paginator` existe (`shared/ui/paginator`, créé pour la liste des parties, #193 ; branché sur `QuestionList` le 2026-12-05) ; `ConfirmationService` est appelé par la liste des parties ; `QuestionService.getById` ne rend que `correct_answer` (`Play`, #138). Non implémentés : CA-10, CA-14, CA-15, CA-17, CA-30 à CA-32 (tranche 3), CA-11 et CA-12 (tranche 4, après la tranche hub 1), selon [JALON-preparer-quiz.md](JALON-preparer-quiz.md). Hors jalon : filtres (CA-4 à CA-7) et médias (CA-33 à CA-39).
 **Sprint** : 2

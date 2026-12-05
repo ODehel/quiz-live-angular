@@ -1,12 +1,22 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Component } from '@angular/core';
 import { Observable, of, Subject, throwError } from 'rxjs';
+import { provideRouter } from '@angular/router';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { GameListPage, GameService } from '../games/game.service';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { LatestGames } from './latest-games';
 
+@Component({ template: '' })
+class BlankPage {}
+
 describe('LatestGames', () => {
   let getAll: ReturnType<typeof vi.fn>;
+  let getById: ReturnType<typeof vi.fn>;
+  let initFromGame: ReturnType<typeof vi.fn>;
+  let addToast: ReturnType<typeof vi.fn>;
 
   const pageOf = (games: GameListPage['games']): GameListPage => ({ games, page: 1, total: games.length, totalPages: 1 });
 
@@ -15,10 +25,16 @@ describe('LatestGames', () => {
     quizzes: Observable<QuizSummary[]> = of([]),
   ) => {
     getAll = vi.fn(() => games);
+    getById = vi.fn();
+    initFromGame = vi.fn();
+    addToast = vi.fn();
     TestBed.configureTestingModule({
       providers: [
-        { provide: GameService, useValue: { getAll } },
+        { provide: GameService, useValue: { getAll, getById } },
         { provide: QuizService, useValue: { list: () => quizzes } },
+        { provide: GameStateService, useValue: { initFromGame } },
+        { provide: ToastService, useValue: { add: addToast } },
+        provideRouter([{ path: 'pilot/lobby', component: BlankPage }]),
       ],
     });
     return TestBed.createComponent(LatestGames);
@@ -133,6 +149,18 @@ describe('LatestGames', () => {
 
       expect(textIn(rows(fixture)[0], 'latest-game-quiz')).toBe('quiz-1');
       expect(unavailableOf(fixture)).toBeNull();
+    });
+  });
+
+  describe('the view button', () => {
+    const viewOf = (row: Element) => row.querySelector<HTMLButtonElement>('[data-testid="latest-game-view"]');
+
+    it('is offered on a pending game and reads "Voir" (002 CA-16)', async () => {
+      const fixture = render(of(pageOf([game({ status: 'PENDING' })])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(viewOf(rows(fixture)[0])?.textContent?.trim()).toBe('Voir');
     });
   });
 });

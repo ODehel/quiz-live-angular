@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Observable, of } from 'rxjs';
@@ -366,6 +367,61 @@ describe('QuestionForm', () => {
 
       expect(addToast).toHaveBeenCalledWith({ message: 'Question créée', type: 'success', duration: 4000 });
       expect(navigate).toHaveBeenCalledWith(['/content/questions']);
+    });
+
+    describe('when the hub refuses or fails', () => {
+      const refusal = (status: number, code: string) =>
+        new HttpErrorResponse({ status, error: { status, error: code, message: 'x' } });
+
+      it('says "Ce titre existe déjà" under the title on a 409 QUESTION_ALREADY_EXISTS, and neither toasts nor leaves (CA-28)', async () => {
+        const fixture = render();
+        create.mockRejectedValue(refusal(409, 'QUESTION_ALREADY_EXISTS'));
+        await fixture.whenStable();
+        await fillMcq(fixture);
+
+        await click(fixture, 'create-question');
+
+        expect(textOf(fixture, 'title-error')).toBe('Ce titre existe déjà');
+        expect(find(fixture, 'title-input')?.getAttribute('aria-invalid')).toBe('true');
+        expect(addToast).not.toHaveBeenCalled();
+        expect(navigate).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ['a 409 with another code', refusal(409, 'QUESTION_IN_GAME')],
+        ['a 400 VALIDATION_ERROR', refusal(400, 'VALIDATION_ERROR')],
+        ['a 400 INVALID_THEME', refusal(400, 'INVALID_THEME')],
+        ['a 500', new HttpErrorResponse({ status: 500, error: 'boom' })],
+        ['a network failure', new HttpErrorResponse({ status: 0, error: new ProgressEvent('error') })],
+      ])('toasts "Erreur serveur, réessayez" on %s, and neither marks the title nor leaves (CA-29)', async (_, failure) => {
+        const fixture = render();
+        create.mockRejectedValue(failure);
+        await fixture.whenStable();
+        await fillMcq(fixture);
+
+        await click(fixture, 'create-question');
+
+        expect(addToast).toHaveBeenCalledWith({ message: 'Erreur serveur, réessayez', type: 'error', duration: 4000 });
+        expect(find(fixture, 'title-error')).toBeNull();
+        expect(navigate).not.toHaveBeenCalled();
+      });
+
+      it('does not post twice while the hub is still answering, and posts again once it has refused', async () => {
+        const fixture = render();
+        let refuse: (failure: unknown) => void = () => {};
+        create.mockReturnValue(new Promise<never>((_, reject) => { refuse = reject; }));
+        await fixture.whenStable();
+        await fillMcq(fixture);
+
+        await click(fixture, 'create-question');
+        await click(fixture, 'create-question');
+        expect(create).toHaveBeenCalledTimes(1);
+
+        refuse(refusal(500, 'INTERNAL'));
+        await fixture.whenStable();
+        await click(fixture, 'create-question');
+        expect(create).toHaveBeenCalledTimes(2);
+      });
     });
   });
 });

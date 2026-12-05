@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { ThemeList, ThemeService } from '../themes/theme.service';
+import { levelDots } from './level-dots';
 import { AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, cleanedTitle, TitleProblem, titleProblem } from './question-fields';
 import { CreateQuestionDto, QuestionService, QuestionType } from './question.service';
 
@@ -57,7 +58,7 @@ export class QuestionForm {
     // Le hub a refusé le titre saisi (`409 QUESTION_ALREADY_EXISTS`) : vrai jusqu'à la prochaine frappe dans le titre (CA-28).
     private readonly titleTaken = signal(false);
 
-    protected readonly levelDots = computed(() => [1, 2, 3, 4, 5].map(rank => rank <= this.level()));
+    protected readonly levelDots = computed(() => levelDots(this.level()));
 
     protected readonly messages = computed(() => {
         const shown = (field: string) => this.submitted() || this.touched().has(field);

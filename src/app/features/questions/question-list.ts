@@ -4,9 +4,8 @@ import { forkJoin, map, shareReplay, switchMap } from 'rxjs';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { ThemeService } from '../themes/theme.service';
+import { levelDots } from './level-dots';
 import { Question, QuestionList as QuestionListData, QuestionService } from './question.service';
-
-const LEVEL_RANKS = [1, 2, 3, 4, 5];
 
 interface QuestionCard extends Question {
     themeName: string | undefined;
@@ -36,7 +35,7 @@ export class QuestionList {
         return (list?.page.questions ?? []).map(question => ({
             ...question,
             themeName: list?.themeNames.get(question.themeId),
-            levelDots: LEVEL_RANKS.map(rank => rank <= question.level)
+            levelDots: levelDots(question.level)
         }));
     });
 

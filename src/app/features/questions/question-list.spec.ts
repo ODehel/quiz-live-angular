@@ -231,6 +231,22 @@ describe('QuestionList', () => {
           expect(cards(fixture)).toHaveLength(20);
           expect(element(fixture).querySelector('[data-testid="question-total"]')?.textContent?.trim()).toBe('20 au total');
         });
+
+        it('falls back on the last page that exists, which is not the first one, when the last page empties (CA-9)', async () => {
+          const many = Array.from({ length: 41 }, (_, index) => ({ ...plain, id: `question-${index}`, title: `Question ${index} ?` }));
+          const fixture = renderWithHub(many);
+          await fixture.whenStable();
+          for (let step = 0; step < 2; step++) {
+            element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+            await fixture.whenStable();
+          }
+
+          await clickTrash(fixture);
+
+          expect(list).toHaveBeenLastCalledWith(2);
+          expect(cards(fixture)).toHaveLength(20);
+          expect(element(fixture).querySelector('[data-testid="question-total"]')?.textContent?.trim()).toBe('40 au total');
+        });
       });
 
       it('does nothing when the deletion is cancelled: no request, no reload, no toast (CA-11)', async () => {

@@ -54,7 +54,7 @@ export class QuestionForm {
     // Un champ n'affiche son erreur qu'une fois touché, ou après un clic sur « Créer la question » qui les montre toutes (CA-26).
     private readonly touched = signal<ReadonlySet<string>>(new Set());
     private readonly submitted = signal(false);
-    private readonly submitting = signal(false);
+    private submitting = false;
     // Le hub a refusé le titre saisi (`409 QUESTION_ALREADY_EXISTS`) : vrai jusqu'à la prochaine frappe dans le titre (CA-28).
     private readonly titleTaken = signal(false);
 
@@ -136,8 +136,8 @@ export class QuestionForm {
     protected async onSubmit(): Promise<void> {
         this.submitted.set(true);
         const request = this.request();
-        if (request === null || this.submitting()) return;
-        this.submitting.set(true);
+        if (request === null || this.submitting) return;
+        this.submitting = true;
         try {
             await this.questions.create(request);
             this.toast.add({ message: 'Question créée', type: 'success', duration: TOAST_DURATION });
@@ -145,7 +145,7 @@ export class QuestionForm {
         } catch (error) {
             this.onCreateFailed(error);
         } finally {
-            this.submitting.set(false);
+            this.submitting = false;
         }
     }
 

@@ -43,6 +43,8 @@ export class QuestionForm {
     private readonly questionId = inject(ActivatedRoute).snapshot.paramMap.get('id');
 
     protected readonly editing = this.questionId !== null;
+    // Une question en édition n'affiche pas de formulaire avant d'être lue : un formulaire vide tromperait (CA-15).
+    protected readonly ready = signal(this.questionId === null);
     protected readonly themes = signal<ThemeList['themes']>([]);
     protected readonly type = signal<QuestionType>('MCQ');
     protected readonly themeId = signal('');
@@ -98,11 +100,20 @@ export class QuestionForm {
         } else {
             forkJoin({ list: themes, question: this.questions.read(this.questionId) })
                 .pipe(takeUntilDestroyed(this.destroyRef))
-                .subscribe(({ list, question }) => {
-                    this.themes.set(list.themes);
-                    this.fill(question);
+                .subscribe({
+                    next: ({ list, question }) => {
+                        this.themes.set(list.themes);
+                        this.fill(question);
+                        this.ready.set(true);
+                    },
+                    error: () => this.onReadFailed()
                 });
         }
+    }
+
+    private onReadFailed(): void {
+        this.toast.add({ message: 'La question n\'a pas pu être ouverte', type: 'error', duration: TOAST_DURATION });
+        void this.router.navigate(['/content/questions']);
     }
 
     private fill(question: QuestionContent): void {

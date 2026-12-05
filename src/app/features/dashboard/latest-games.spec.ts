@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Observable, of, Subject } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { GameListPage, GameService } from '../games/game.service';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { LatestGames } from './latest-games';
@@ -107,6 +108,31 @@ describe('LatestGames', () => {
 
       expect(loadingOf(fixture)).not.toBeNull();
       expect(rows(fixture).length).toBe(0);
+    });
+  });
+
+  describe('when a call fails (002 CA-5, list part)', () => {
+    const refused = () => throwError(() => new HttpErrorResponse({ status: 500 }));
+    const unavailableOf = (fixture: ComponentFixture<LatestGames>) =>
+      element(fixture).querySelector('[data-testid="latest-games-unavailable"]');
+
+    it('shows a dash instead of the list and stops the loading indicator when the games cannot be read', async () => {
+      const fixture = render(refused(), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(unavailableOf(fixture)?.textContent?.trim()).toBe('—');
+      expect(rows(fixture).length).toBe(0);
+      expect(element(fixture).querySelector('[data-testid="latest-games-loading"]')).toBeNull();
+    });
+
+    it('still shows the games, with the id of their quiz, when only the quizzes cannot be read', async () => {
+      const fixture = render(of(pageOf([game()])), refused());
+
+      await fixture.whenStable();
+
+      expect(textIn(rows(fixture)[0], 'latest-game-quiz')).toBe('quiz-1');
+      expect(unavailableOf(fixture)).toBeNull();
     });
   });
 });

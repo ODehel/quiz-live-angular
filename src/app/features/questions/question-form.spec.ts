@@ -345,6 +345,17 @@ describe('QuestionForm', () => {
       });
     });
 
+    it('does not post an MCQ whose choices repeat each other', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillMcq(fixture);
+      await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[0], 'perth');
+
+      await click(fixture, 'create-question');
+
+      expect(create).not.toHaveBeenCalled();
+    });
+
     it('goes back to the list with the toast "Question créée" once the hub has created the question', async () => {
       const fixture = render();
       create.mockResolvedValue(undefined);

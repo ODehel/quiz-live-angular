@@ -266,4 +266,37 @@ describe('QuestionService', () => {
       await expect(created).rejects.toMatchObject({ status: 409, error: { error: 'QUESTION_ALREADY_EXISTS' } });
     });
   });
+
+  describe('update', () => {
+    const speed: CreateQuestionDto = {
+      type: 'SPEED',
+      theme_id: 'theme-2',
+      title: 'Quel est le plus grand océan ?',
+      correct_answer: 'Le Pacifique',
+      level: 2,
+      time_limit: 15,
+      points: 30,
+    };
+
+    it('PUTs the whole question to its own url, as the form built it', async () => {
+      const updated = service.update('question-2', speed);
+
+      const req = httpMock.expectOne('/api/v1/questions/question-2');
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toEqual(speed);
+      req.flush({ id: 'question-2' });
+      await expect(updated).resolves.toBeUndefined();
+    });
+
+    it('rejects with the refusal of the hub, so the form can read its code', async () => {
+      const updated = service.update('question-2', speed);
+
+      httpMock.expectOne('/api/v1/questions/question-2').flush(
+        { status: 409, error: 'QUESTION_ALREADY_EXISTS', message: 'x' },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+      await expect(updated).rejects.toMatchObject({ status: 409, error: { error: 'QUESTION_ALREADY_EXISTS' } });
+    });
+  });
 });

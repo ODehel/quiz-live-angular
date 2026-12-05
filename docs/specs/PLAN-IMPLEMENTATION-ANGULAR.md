@@ -134,6 +134,8 @@ environment.ts
 
 **Critère de sortie** : le maître de jeu peut créer un quiz en sélectionnant et réordonnant des questions, avec validation du minimum de 10 questions.
 
+> **Annoté le 2026-12-05** ([JALON-preparer-quiz.md](JALON-preparer-quiz.md), décision #202) : US-ANG-005 est la gestion des jingles ; la composition d'un quiz relève d'**US-ANG-011 « composer un quiz »** (à rédiger, Q5) : cases à cocher, ordre des clics, boutons ↑/↓, **pas de glisser-déposer** ni `@angular/cdk/drag-drop`. Les lignes 3.3, 3.4 et le point d'attention ci-dessus sont périmés ; le découpage réel est celui des tranches 5 à 8 du jalon.
+
 ---
 
 ### Sprint 4 — Gestion des jingles et liste des parties
@@ -147,7 +149,7 @@ environment.ts
 | 4.3 | `GameService` (CRUD complet) + tests | — |
 | 4.4 | `GameListComponent` (liste avec statuts, badges) | US-ANG-006 |
 | 4.5 | `GameCreateComponent` (formulaire + aperçu quiz) | US-ANG-007 |
-| 4.6 | `GameResultsComponent` (consultation depuis liste) | US-ANG-011 (partiel) |
+| 4.6 | `GameResultsComponent` (consultation depuis liste) | US-ANG-006 CA-4 (repoussé, #185 ; US-ANG-011 est la composition d'un quiz, corrigé le 2026-12-05) |
 
 **Critère de sortie** : tout le backoffice est fonctionnel end-to-end — thèmes, questions, quiz, jingles, parties.
 
@@ -258,7 +260,7 @@ Sprint 8 │████████            │ Reconnexion + robustesse
 
 **Le guard `noActiveGameGuard`** (comme `activeGameGuard`) doit lire `GameStateService.isPiloting()` qui est un `computed` (vrai pour `PENDING`, `OPEN` et `QUESTION_*` seulement, décisions #86 à #88 ; destination du guard : décision #89). Au moment où le guard s'exécute lors de l'initialisation, le signal peut ne pas encore être à jour si `APP_INITIALIZER` n'est pas encore terminé — c'est pourquoi `APP_INITIALIZER` doit être **bloquant** (`async`) et terminer avant que le Router ne commence à résoudre les routes.
 
-**`QuizFormComponent` et le drag-and-drop** : l'ordre du tableau `selectedQuestionIds` est la source de vérité unique. Ne jamais dériver l'ordre depuis le DOM — toujours depuis le signal.
+**`QuizFormComponent` et l'ordre des questions** : l'ordre du tableau `selectedQuestionIds` est la source de vérité unique. Ne jamais dériver l'ordre depuis le DOM — toujours depuis le signal. (Annoté le 2026-12-05 : pas de glisser-déposer, ordre des clics et boutons ↑/↓, US-ANG-011, Q5.)
 
 ---
 

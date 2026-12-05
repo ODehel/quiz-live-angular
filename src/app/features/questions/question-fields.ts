@@ -1,5 +1,6 @@
 const TITLE_MIN_LENGTH = 10;
 const TITLE_MAX_LENGTH = 250;
+const ANSWER_MAX_LENGTH = 40;
 
 // Le titre tel que le hub le compte : sans espaces autour, chaque suite de blancs réduite à une espace (US-ANG-003 CA-26).
 export function cleanedTitle(title: string): string {
@@ -13,4 +14,25 @@ export function titleProblem(title: string): TitleProblem | null {
     if (cleaned.length < TITLE_MIN_LENGTH) return 'TOO_SHORT';
     if (cleaned.length > TITLE_MAX_LENGTH) return 'TOO_LONG';
     return /^\p{Lu}/u.test(cleaned) ? null : 'NO_CAPITAL';
+}
+
+export type AnswerProblem = 'EMPTY' | 'TOO_LONG';
+
+// La réponse d'une SPEED et chacun des choix d'une MCQ : de 1 à 40 caractères une fois les espaces retirés (CA-18, CA-22).
+export function answerProblem(answer: string): AnswerProblem | null {
+    const length = answer.trim().length;
+    if (length === 0) return 'EMPTY';
+    return length > ANSWER_MAX_LENGTH ? 'TOO_LONG' : null;
+}
+
+export type ChoiceProblem = AnswerProblem | 'DUPLICATE';
+
+// Un doublon est signalé sur tous ses exemplaires : le message apparaît dès la saisie, quelle que soit la ligne modifiée (CA-19).
+export function choiceProblems(choices: readonly string[]): (ChoiceProblem | null)[] {
+    const keyOf = (choice: string) => choice.trim().toLowerCase();
+    return choices.map(choice => {
+        const problem = answerProblem(choice);
+        if (problem !== null) return problem;
+        return choices.filter(other => keyOf(other) === keyOf(choice)).length > 1 ? 'DUPLICATE' : null;
+    });
 }

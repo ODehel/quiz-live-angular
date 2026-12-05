@@ -50,7 +50,7 @@ describe('routes', () => {
         },
         { provide: SERVER_ADDRESS, useValue: 'localhost:3000' },
         { provide: ThemeService, useValue: { list: () => of({ themes: [], total: 0 }) } },
-        { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }) } },
+        { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }), read: () => of({ type: 'SPEED', themeId: '', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30 }) } },
         { provide: QuizService, useValue: { list: () => of([]), getById: () => of({ question_ids: [] }) } },
         { provide: GameService, useValue: { create: () => new Promise(() => {}), getAll: () => of({ games: listedGames, page: 1, total: listedGames.length, totalPages: 1 }), getById: (id: string) => readGame(id) } },
         { provide: HealthService, useValue: { hubVersion: signal<string | null>('1.0.0').asReadonly(), refresh: refreshHubVersion } }
@@ -110,6 +110,26 @@ describe('routes', () => {
     const page = (harness.fixture.nativeElement as HTMLElement)
       .querySelector('[data-testid="question-form-title"]');
     expect(page).not.toBeNull();
+  });
+
+  it('renders the question form in edit mode on /content/questions/:id when the session is ready, and still creates on /content/questions/new', async () => {
+    const harness = await RouterTestingHarness.create('/content/questions/0190a1b2-0000-7000-8000-000000000001');
+    const titleOf = () => (harness.fixture.nativeElement as HTMLElement)
+      .querySelector('[data-testid="question-form-title"]')?.textContent?.trim();
+    const editTitle = titleOf();
+
+    await harness.navigateByUrl('/content/questions/new');
+
+    expect(editTitle).toBe('Modifier la question');
+    expect(titleOf()).toBe('Nouvelle question');
+  });
+
+  it('redirects /content/questions/:id to the error page when the session is not ready', async () => {
+    sessionReady = false;
+
+    await RouterTestingHarness.create('/content/questions/0190a1b2-0000-7000-8000-000000000001');
+
+    expect(TestBed.inject(Router).url).toBe('/error');
   });
 
   it('redirects /content/questions/new to the error page when the session is not ready', async () => {
@@ -707,12 +727,14 @@ describe('routes', () => {
     });
 
     it.each([
-      ['PENDING', '/pilot/lobby'],
-      ['OPEN', '/pilot/play'],
-    ] as const)('sends /content/questions/new to %s game page %s, like every page of the content group', async (status, page) => {
+      ['/content/questions/new', 'PENDING', '/pilot/lobby'],
+      ['/content/questions/new', 'OPEN', '/pilot/play'],
+      ['/content/questions/0190a1b2-0000-7000-8000-000000000001', 'PENDING', '/pilot/lobby'],
+      ['/content/questions/0190a1b2-0000-7000-8000-000000000001', 'OPEN', '/pilot/play'],
+    ] as const)('sends %s to the game page of a %s game, %s, like every page of the content group', async (url, status, page) => {
       gameIsAt(status);
 
-      await RouterTestingHarness.create('/content/questions/new');
+      await RouterTestingHarness.create(url);
 
       expect(failedNavigations).toEqual([]);
       expect(TestBed.inject(Router).url).toBe(page);

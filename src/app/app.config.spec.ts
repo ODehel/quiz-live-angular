@@ -172,7 +172,7 @@ describe('appConfig', () => {
     expect(card?.querySelector('svg')).not.toBeNull();
   });
 
-  it('draws the type, duration and media icons on the question cards', async () => {
+  it('draws the type, duration, media and pencil icons on the question cards', async () => {
     startApplication();
     await flushStartup(httpMock);
     await initStatus.donePromise;
@@ -201,6 +201,7 @@ describe('appConfig', () => {
     expect(iconsOf('question-duration')).toEqual([true, true]);
     expect(iconsOf('question-image')).toEqual([true, true]);
     expect(iconsOf('question-audio')).toEqual([true, true]);
+    expect(iconsOf('question-edit')).toEqual([true, true]);
   });
 
   it('draws the plus icon on the new theme button and the cross in its dialog', async () => {

@@ -60,6 +60,10 @@ export class QuestionList {
         this.pageRequest.set(page);
     }
 
+    protected onEditClick(id: string): void {
+        void this.router.navigate(['/content/questions', id]);
+    }
+
     protected onNewQuestionClick(): void {
         void this.router.navigate(['/content/questions/new']);
     }

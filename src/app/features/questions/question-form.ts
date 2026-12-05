@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { ThemeList, ThemeService } from '../themes/theme.service';
 import { levelDots } from './level-dots';
 import { ANSWER_MAX_LENGTH, AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, cleanedTitle, TITLE_MAX_LENGTH, TITLE_MIN_LENGTH, TitleProblem, titleProblem } from './question-fields';
-import { CreateQuestionDto, QuestionService, QuestionType } from './question.service';
+import { CreateQuestionDto, QuestionContent, QuestionService, QuestionType } from './question.service';
 
 type Choices = NonNullable<CreateQuestionDto['choices']>;
 
@@ -38,7 +39,12 @@ export class QuestionForm {
     private readonly questions = inject(QuestionService);
     private readonly router = inject(Router);
     private readonly toast = inject(ToastService);
+    // `/content/questions/:id` ouvre cette question en édition ; `/content/questions/new` n'a pas d'identifiant : création.
+    private readonly questionId = inject(ActivatedRoute).snapshot.paramMap.get('id');
 
+    protected readonly editing = this.questionId !== null;
+    // Une question en édition n'affiche pas de formulaire avant d'être lue : un formulaire vide tromperait (CA-15).
+    protected readonly ready = signal(this.questionId === null);
     protected readonly themes = signal<ThemeList['themes']>([]);
     protected readonly type = signal<QuestionType>('MCQ');
     protected readonly themeId = signal('');
@@ -51,7 +57,7 @@ export class QuestionForm {
     protected readonly timeLimit = signal(30);
     protected readonly points = signal(10);
 
-    // Un champ n'affiche son erreur qu'une fois touché, ou après un clic sur « Créer la question » qui les montre toutes (CA-26).
+    // Un champ n'affiche son erreur qu'une fois touché, ou après un clic sur le bouton d'envoi qui les montre toutes (CA-26).
     private readonly touched = signal<ReadonlySet<string>>(new Set());
     private readonly submitted = signal(false);
     private submitting = false;
@@ -86,9 +92,43 @@ export class QuestionForm {
     });
 
     constructor() {
-        inject(ThemeService).list()
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe(({ themes }) => this.themes.set(themes));
+        const themes = inject(ThemeService).list();
+        if (this.questionId === null) {
+            themes
+                .pipe(takeUntilDestroyed(this.destroyRef))
+                .subscribe(list => this.themes.set(list.themes));
+        } else {
+            forkJoin({ list: themes, question: this.questions.read(this.questionId) })
+                .pipe(takeUntilDestroyed(this.destroyRef))
+                .subscribe({
+                    next: ({ list, question }) => {
+                        this.themes.set(list.themes);
+                        this.fill(question);
+                        this.ready.set(true);
+                    },
+                    error: () => this.onReadFailed()
+                });
+        }
+    }
+
+    private onReadFailed(): void {
+        this.toast.add({ message: 'La question n\'a pas pu être ouverte', type: 'error', duration: TOAST_DURATION });
+        void this.router.navigate(['/content/questions']);
+    }
+
+    private fill(question: QuestionContent): void {
+        this.type.set(question.type);
+        this.themeId.set(question.themeId);
+        this.title.set(question.title);
+        if (question.choices === undefined) {
+            this.answer.set(question.correctAnswer);
+        } else {
+            this.choices.set(question.choices);
+            this.correctIndex.set(question.choices.indexOf(question.correctAnswer));
+        }
+        this.level.set(question.level);
+        this.timeLimit.set(question.timeLimit);
+        this.points.set(question.points);
     }
 
     protected onTypeClick(type: QuestionType): void {
@@ -139,17 +179,17 @@ export class QuestionForm {
         if (request === null || this.submitting) return;
         this.submitting = true;
         try {
-            await this.questions.create(request);
-            this.toast.add({ message: 'Question créée', type: 'success', duration: TOAST_DURATION });
+            await (this.questionId === null ? this.questions.create(request) : this.questions.update(this.questionId, request));
+            this.toast.add({ message: this.editing ? 'Question mise à jour' : 'Question créée', type: 'success', duration: TOAST_DURATION });
             void this.router.navigate(['/content/questions']);
         } catch (error) {
-            this.onCreateFailed(error);
+            this.onSaveFailed(error);
         } finally {
             this.submitting = false;
         }
     }
 
-    private onCreateFailed(error: unknown): void {
+    private onSaveFailed(error: unknown): void {
         if (hubCodeOf(error) === 'QUESTION_ALREADY_EXISTS') {
             this.titleTaken.set(true);
         } else {

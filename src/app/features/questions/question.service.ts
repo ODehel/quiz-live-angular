@@ -33,6 +33,18 @@ interface QuestionDetail {
     correct_answer: string;
 }
 
+// Ce que le formulaire d'édition lit d'une question : tout ce qu'il peut renvoyer, `choices` pour une MCQ seulement (US-ANG-003 CA-14).
+export interface QuestionContent {
+    type: QuestionType;
+    themeId: string;
+    title: string;
+    choices?: [string, string, string, string];
+    correctAnswer: string;
+    level: number;
+    timeLimit: number;
+    points: number;
+}
+
 export interface QuestionList {
     questions: Question[];
     page: number;
@@ -55,6 +67,17 @@ interface QuestionListResponse {
     page: number;
     total: number;
     total_pages: number;
+}
+
+interface QuestionReadResponse {
+    theme_id: string;
+    title: string;
+    type: QuestionType;
+    choices: [string, string, string, string];
+    correct_answer: string;
+    level: number;
+    time_limit: number;
+    points: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -94,8 +117,29 @@ export class QuestionService {
             .pipe(map(({ correct_answer }) => ({ correct_answer })));
     }
 
+    // Lecture complète pour l'édition : distincte de `getById`, que `Play` lit pour la seule réponse attendue (décision #138).
+    read(id: string): Observable<QuestionContent> {
+        return this.http
+            .get<QuestionReadResponse>(`/api/v1/questions/${id}`)
+            .pipe(map(({ type, theme_id, title, choices, correct_answer, level, time_limit, points }) => ({
+                type,
+                themeId: theme_id,
+                title,
+                ...(type === 'MCQ' ? { choices } : {}),
+                correctAnswer: correct_answer,
+                level,
+                timeLimit: time_limit,
+                points
+            })));
+    }
+
     // La réponse du hub n'est pas lue : le formulaire ne s'intéresse qu'au succès ou au refus (décision #209).
     async create(dto: CreateQuestionDto): Promise<void> {
         await firstValueFrom(this.http.post('/api/v1/questions', dto));
+    }
+
+    // La question entière, comme le `PUT` du hub la veut ; sa réponse n'est pas lue non plus (CA-30).
+    async update(id: string, dto: CreateQuestionDto): Promise<void> {
+        await firstValueFrom(this.http.put(`/api/v1/questions/${id}`, dto));
     }
 }

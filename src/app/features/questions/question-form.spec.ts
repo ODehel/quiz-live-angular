@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
-import { NEVER, Observable, of } from 'rxjs';
+import { NEVER, Observable, of, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
 import { ThemeList as ThemeListData, ThemeService } from '../themes/theme.service';
 import { QuestionContent, QuestionService } from './question.service';
@@ -526,6 +526,43 @@ describe('QuestionForm', () => {
       expect(find(fixture, 'type-readonly')).toBeNull();
       expect(textOf(fixture, 'question-form-title')).toBe('Nouvelle question');
       expect(textOf(fixture, 'create-question')).toBe('Créer la question');
+    });
+
+    it('shows no form, blank or not, until the question has been read', async () => {
+      const fixture = render(of(themes), { id: 'question-1' });
+
+      await fixture.whenStable();
+
+      expect(find(fixture, 'title-input')).toBeNull();
+      expect(find(fixture, 'create-question')).toBeNull();
+    });
+
+    describe('when the question cannot be read (CA-15)', () => {
+      const refusal = (status: number, code: string) =>
+        new HttpErrorResponse({ status, error: { status, error: code, message: 'x' } });
+
+      it.each([
+        ['a 404 NOT_FOUND', refusal(404, 'NOT_FOUND')],
+        ['a 400 INVALID_UUID', refusal(400, 'INVALID_UUID')],
+        ['any other failure', refusal(500, 'INTERNAL')],
+      ])('goes back to the list with an error toast, and shows no form, on %s', async (_, failure) => {
+        const fixture = render(of(themes), { id: 'question-1', content: throwError(() => failure) });
+
+        await fixture.whenStable();
+
+        expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'La question n\'a pas pu être ouverte', type: 'error', duration: 4000 });
+        expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/questions']);
+        expect(find(fixture, 'title-input')).toBeNull();
+      });
+
+      it('goes back to the list when the themes cannot be read either', async () => {
+        const fixture = render(throwError(() => refusal(500, 'INTERNAL')), { id: 'question-1', content: of(mcqContent) });
+
+        await fixture.whenStable();
+
+        expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/questions']);
+        expect(addToast).toHaveBeenCalledTimes(1);
+      });
     });
   });
 

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { ThemeList, ThemeService } from '../themes/theme.service';
 import { AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, cleanedTitle, TitleProblem, titleProblem } from './question-fields';
@@ -11,6 +12,7 @@ type Choices = NonNullable<CreateQuestionDto['choices']>;
 const TOAST_DURATION = 4000;
 
 const THEME_MESSAGE = 'Le thème est obligatoire';
+const TITLE_TAKEN_MESSAGE = 'Ce titre existe déjà';
 
 const TITLE_MESSAGES: Record<TitleProblem, string> = {
     TOO_SHORT: 'Le titre doit faire au moins 10 caractères',
@@ -51,6 +53,9 @@ export class QuestionForm {
     // Un champ n'affiche son erreur qu'une fois touché, ou après un clic sur « Créer la question » qui les montre toutes (CA-26).
     private readonly touched = signal<ReadonlySet<string>>(new Set());
     private readonly submitted = signal(false);
+    private readonly submitting = signal(false);
+    // Le hub a refusé le titre saisi (`409 QUESTION_ALREADY_EXISTS`) : vrai jusqu'à la prochaine frappe dans le titre (CA-28).
+    private readonly titleTaken = signal(false);
 
     protected readonly messages = computed(() => {
         const shown = (field: string) => this.submitted() || this.touched().has(field);
@@ -58,7 +63,7 @@ export class QuestionForm {
         const answerIssue = answerProblem(this.answer());
         return {
             theme: shown('theme') && this.themeId() === '' ? THEME_MESSAGE : null,
-            title: shown('title') && titleIssue !== null ? TITLE_MESSAGES[titleIssue] : null,
+            title: this.titleTaken() ? TITLE_TAKEN_MESSAGE : shown('title') && titleIssue !== null ? TITLE_MESSAGES[titleIssue] : null,
             choices: choiceProblems(this.choices()).map((problem, index) =>
                 shown(`choice-${index}`) && problem !== null ? ANSWER_MESSAGES[problem] : null),
             answer: shown('answer') && answerIssue !== null ? ANSWER_MESSAGES[answerIssue] : null,
@@ -94,6 +99,7 @@ export class QuestionForm {
 
     protected onTitleInput(event: Event): void {
         this.title.set((event.target as HTMLTextAreaElement).value);
+        this.titleTaken.set(false);
         this.touch('title');
     }
 
@@ -115,10 +121,25 @@ export class QuestionForm {
     protected async onSubmit(): Promise<void> {
         this.submitted.set(true);
         const request = this.request();
-        if (request === null) return;
-        await this.questions.create(request);
-        this.toast.add({ message: 'Question créée', type: 'success', duration: TOAST_DURATION });
-        void this.router.navigate(['/content/questions']);
+        if (request === null || this.submitting()) return;
+        this.submitting.set(true);
+        try {
+            await this.questions.create(request);
+            this.toast.add({ message: 'Question créée', type: 'success', duration: TOAST_DURATION });
+            void this.router.navigate(['/content/questions']);
+        } catch (error) {
+            this.onCreateFailed(error);
+        } finally {
+            this.submitting.set(false);
+        }
+    }
+
+    private onCreateFailed(error: unknown): void {
+        if (hubCodeOf(error) === 'QUESTION_ALREADY_EXISTS') {
+            this.titleTaken.set(true);
+        } else {
+            this.toast.add({ message: 'Erreur serveur, réessayez', type: 'error', duration: TOAST_DURATION });
+        }
     }
 
     private touch(field: string): void {

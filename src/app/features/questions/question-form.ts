@@ -42,6 +42,7 @@ export class QuestionForm {
     // `/content/questions/:id` ouvre cette question en édition ; `/content/questions/new` n'a pas d'identifiant : création.
     private readonly questionId = inject(ActivatedRoute).snapshot.paramMap.get('id');
 
+    protected readonly editing = this.questionId !== null;
     protected readonly themes = signal<ThemeList['themes']>([]);
     protected readonly type = signal<QuestionType>('MCQ');
     protected readonly themeId = signal('');

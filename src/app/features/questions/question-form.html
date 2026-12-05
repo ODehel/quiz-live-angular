@@ -1,11 +1,15 @@
 <header class="page-header">
-    <h1 class="page-title" data-testid="question-form-title">Nouvelle question</h1>
+    <h1 class="page-title" data-testid="question-form-title">{{editing ? 'Modifier la question' : 'Nouvelle question'}}</h1>
 </header>
 <section class="form-section">
-    <div class="type-toggle">
-        <button type="button" class="type-button" data-testid="type-mcq" (click)="onTypeClick('MCQ')" [attr.aria-pressed]="type() === 'MCQ'">MCQ</button>
-        <button type="button" class="type-button" data-testid="type-speed" (click)="onTypeClick('SPEED')" [attr.aria-pressed]="type() === 'SPEED'">SPEED</button>
-    </div>
+    @if (editing) {
+        <span class="type-label" data-testid="type-readonly">{{type()}}</span>
+    } @else {
+        <div class="type-toggle">
+            <button type="button" class="type-button" data-testid="type-mcq" (click)="onTypeClick('MCQ')" [attr.aria-pressed]="type() === 'MCQ'">MCQ</button>
+            <button type="button" class="type-button" data-testid="type-speed" (click)="onTypeClick('SPEED')" [attr.aria-pressed]="type() === 'SPEED'">SPEED</button>
+        </div>
+    }
     <div class="field">
         <label class="field-label" for="question-theme">Thème</label>
         <select class="field-input" id="question-theme" data-testid="theme-select" [attr.aria-invalid]="messages().theme !== null"
@@ -89,5 +93,5 @@
     </div>
 </section>
 <footer class="page-footer">
-    <button type="button" class="btn-primary" data-testid="create-question" (click)="onSubmit()">Créer la question</button>
+    <button type="button" class="btn-primary" data-testid="create-question" (click)="onSubmit()">{{editing ? 'Enregistrer les modifications' : 'Créer la question'}}</button>
 </footer>

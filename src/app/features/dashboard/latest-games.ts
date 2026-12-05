@@ -22,6 +22,7 @@ interface LatestGame {
 @Component({
     selector: 'app-latest-games',
     templateUrl: './latest-games.html',
+    styleUrl: './latest-games.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [DatePipe, StatusBadge]
 })

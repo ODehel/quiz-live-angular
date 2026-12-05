@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { config as rxjsConfig, Observable, of, Subject, throwError } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { ThemeList as ThemeListData, ThemeService } from '../themes/theme.service';
 import { Question, QuestionList as QuestionListData, QuestionService } from './question.service';
@@ -39,6 +40,8 @@ describe('QuestionList', () => {
   let list: ReturnType<typeof vi.fn>;
   let listThemes: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.fn>;
+  let deleteQuestion: ReturnType<typeof vi.fn>;
+  let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
 
   const render = (
     questions: Observable<QuestionListData> | ((page: number) => Observable<QuestionListData>),
@@ -47,9 +50,12 @@ describe('QuestionList', () => {
     list = vi.fn(typeof questions === 'function' ? questions : () => questions);
     listThemes = vi.fn(() => themeList);
     navigate = vi.fn(() => Promise.resolve(true));
+    deleteQuestion = vi.fn();
+    ask = vi.fn<ConfirmationService['ask']>(() => new Promise<boolean>(() => undefined));
     TestBed.configureTestingModule({
       providers: [
-        { provide: QuestionService, useValue: { list } },
+        { provide: QuestionService, useValue: { list, delete: deleteQuestion } },
+        { provide: ConfirmationService, useValue: { ask } },
         { provide: ThemeService, useValue: { list: listThemes } },
         { provide: Router, useValue: { navigate } },
       ],
@@ -98,6 +104,21 @@ describe('QuestionList', () => {
       pencils(fixture)[1].click();
 
       expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/questions', 'question-2']);
+    });
+  });
+
+  describe('delete trash (CA-11)', () => {
+    const trashes = (fixture: ComponentFixture<QuestionList>) =>
+      Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="question-delete"]'));
+
+    it('is on every card, as a button named "Supprimer la question", with a trash icon', async () => {
+      const fixture = render(of(questionsOf([mcq, speed])));
+
+      await fixture.whenStable();
+
+      expect(trashes(fixture).length).toBe(2);
+      expect(trashes(fixture).map(button => button.getAttribute('aria-label'))).toEqual(['Supprimer la question', 'Supprimer la question']);
+      expect(trashes(fixture)[0].querySelector('app-icon')?.getAttribute('name')).toBe('trash-2');
     });
   });
 

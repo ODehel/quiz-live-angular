@@ -57,12 +57,12 @@ Décisions d'Olivier du 2026-12-03 : #182 à #188, puis #191 (tranche 4b). Const
 | 001 CA-19 | Inchangé : sans partie active, l'état reste initial. |
 | 001 CA-20 (**décision #191**) | Un sync complet est traité ainsi : `PENDING` appliqué comme aujourd'hui ; partie active non `PENDING` (`OPEN`, `QUESTION_*`) : champs de partie ignorés, `connected_buzzers` remplacé (CA-31, CA-33 inchangés) ; `COMPLETED` valide : statut et `finalRanking` (`ranking` du sync) posés dans le même `state.update`, `nextQuestionRequested` à faux ; `COMPLETED` sans `ranking` ou mal typé : rejeté en entier (#42, #192). `startedAt` et `timeLimit` ne sont plus remplacés pour un sync actif non `PENDING`. `remaining_seconds` n'est ni validé ni stocké. |
 | 010 CA-18, part `COMPLETED` (**décision #191**) | Le sync `COMPLETED` pose `COMPLETED` et le classement ; `Play` monté navigue par son `effect` (`play.ts:86-88`). `completedGameGuard` attend le premier `game_state_sync` reçu (partiel ou complet), 10 s au plus (#192), avant de décider pour `/pilot/results` : un F5 sur les résultats les rouvre. Aucune navigation globale à tout sync `COMPLETED`. |
-| 006 CA-5 (tranche 3) ; 002 CA-16 (tranche 7, même règle, autre écran) | « Voir » sur une partie `PENDING` hydrate `GameStateService` puis navigue vers `/pilot/lobby` (sans hydratation, `activeGameGuard` renverrait `/dashboard`, `active-game.guard.ts:5-6`). Livré par la tranche 3 (#196) pour 006 CA-5 seulement. |
+| 006 CA-5 (tranche 3) ; 002 CA-16 (tranche 7, même règle, autre écran) | « Voir » sur une partie `PENDING` hydrate `GameStateService` puis navigue vers `/pilot/lobby` (sans hydratation, `activeGameGuard` renverrait `/dashboard`, `active-game.guard.ts:5-6`). Livré par la tranche 3 (#196) pour 006 CA-5, par la tranche 7 (#201) pour 002 CA-16. |
 | 006 CA-7 | **Décision #184** : « Supprimer » est visible sur toute partie active (`PENDING`, `OPEN`, `QUESTION_*`), jamais sur `COMPLETED` ni `IN_ERROR`. |
 | 006 CA-8 et CA-9 | Dialogue de confirmation destructif comme #165, avec le nom du quiz (CA-8) ; après `204` : liste rechargée (page courante) et toast « Partie supprimée » en `success` (CA-9), sans retour au dashboard. |
 | 006 CA-26 | **Décision #182** : le toast « Une partie est déjà en cours » porte le lien « Reprendre la partie » seulement si la partie active, relue par `GET /games?page=1&limit=1`, est `PENDING` ; il mène au lobby après hydratation. Sinon (autre statut, appel en échec, plus de partie active) : toast sans lien, comme aujourd'hui (`game-create.ts:91-93`). |
 | 006 CA-2 | Index `quiz_id` vers nom par `GET /quizzes?limit=100` (`QuizService.list`) ; nom absent : le `quiz_id` est affiché (#189). |
-| 002 CA-13 | Le widget « Dernières parties » est affiché avec les quatre dernières parties (`limit=4`) ; il remplace « vide sans message, sans appel » de #68, périmé. Il n'est pas dans le code aujourd'hui (aucune occurrence de « Dernières » dans `src/`). |
+| 002 CA-13 | Le widget « Dernières parties » est affiché avec les quatre dernières parties (`limit=4`) ; il remplace « vide sans message, sans appel » de #68, périmé. Livré par la tranche 7 (#201) : `features/dashboard/latest-games.*` (aucune occurrence de « Dernières » dans `src/` avant elle). |
 
 ## 5. Pièges de code relevés (pour les tranches)
 
@@ -98,7 +98,7 @@ Une ligne par tranche, une PR chacune. Titres indicatifs (choix de l'agent). « 
 | 5 | `feat(game-state): find the pending game when the application starts` | feat | 001 CA-17 à 19 ; initializer ; délai maximal de 10 s (livré, décision #198) | oui : rechargement de la page en plein lobby, sur le vrai hub | 2, 3 |
 | 6a | `chore(toast): let a toast carry an action` | chore | capacité de toast avec lien (livré, décision #199) | non | 0 |
 | 6b | `feat(games): resume the pending game after a refused creation` | feat | 006 CA-26 (réécrit, lobby seulement ; livré, décision #200 ; vu au smoke le 2026-12-05 sur `2da9d88` avec une partie `PENDING` puis `OPEN` : bouton lisible, lobby, double clic, toast sans bouton et disparu seul pour `OPEN` ; non vu : `COMPLETED`, lecture en échec, plus de partie active, garde « ne rien écraser », « Créer » bloqué, délai de 10 s ; hub local sur une branche de session, pas `main`) | oui, groupé avec la tranche 5 si possible (un seul passage) | 2, 3, 6a |
-| 7 | `feat(dashboard): show the latest games` | feat | 002 CA-1, 13, 16 et part « liste » de 4 et 5 | oui : rendu jamais vu | 1, 3 |
+| 7 | `feat(dashboard): show the latest games` | feat | 002 CA-1, 13, 16 et part « liste » de 4 et 5 (livré, décision #201 ; `features/dashboard/latest-games.*` ; smoke à lancer par Olivier : rendu jamais vu) | oui : rendu jamais vu | 1, 3 |
 
 Remarques :
 - Ordre proposé : 1, 2, 3, 4, 4b, 5, 6a, 6b, 7. Ordre global avec le hub (#191) : tranche 4b d'abord, puis les tranches hub 2, 3, 4, 6, 5 (`JALON-partie-reelle-fiable.md`), puis 7 à 10 ; le firmware ne change pas. Le smoke de la tranche 5 du hub ajoute « buzzer réel coupé puis reconnecté en pleine partie ».
@@ -112,4 +112,4 @@ Remarques :
 - **US-ANG-002 CA-3, « Parties jouées »** : `total` de la réponse compte aussi `PENDING`, `OPEN` et `IN_ERROR` ; « jouées » reste à définir.
 - **Nom du quiz de la bannière** (US-ANG-002 CA-6, `dashboard.html:9` affiche `—`) : `GET /quizzes/:id` rend `name` mais `QuizDetail` ne l'expose pas (`quiz.service.ts:14-16`).
 - **US-ANG-006 CA-16** (aperçu du quiz) : repoussé par #148, inchangé.
-- **Statuts d'US périmés non corrigés ici** : US-ANG-001 CA-20 (réécrit par #191, § 4) ; US-006 (« non implémentée »), US-002 (« la route `/games/new` n'existe pas »), US-010 (« socle sans écran ») ; ⛔ de 002 CA-4 et CA-5 (parts « liste » et « Parties jouées »). Liste dans la PR.
+- **Statuts d'US périmés non corrigés ici** : US-ANG-001 CA-20 (réécrit par #191, § 4) ; US-006 (« non implémentée »), US-010 (« socle sans écran ») ; US-002 corrigée par la tranche 7 (#201) sauf la part « Parties jouées » de 002 CA-4 et CA-5. Liste dans la PR.

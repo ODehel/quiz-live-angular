@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { forkJoin, map, shareReplay, switchMap } from 'rxjs';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { ThemeService } from '../themes/theme.service';
+import { levelDots } from './level-dots';
 import { Question, QuestionList as QuestionListData, QuestionService } from './question.service';
-
-const LEVEL_RANKS = [1, 2, 3, 4, 5];
 
 interface QuestionCard extends Question {
     themeName: string | undefined;
@@ -21,6 +21,7 @@ interface QuestionCard extends Question {
     imports: [Icon, Paginator]
 })
 export class QuestionList {
+    private readonly router = inject(Router);
     private readonly pageRequest = signal(1);
     private readonly list = signal<{ page: QuestionListData; themeNames: Map<string, string> } | null>(null);
 
@@ -36,7 +37,7 @@ export class QuestionList {
         return (list?.page.questions ?? []).map(question => ({
             ...question,
             themeName: list?.themeNames.get(question.themeId),
-            levelDots: LEVEL_RANKS.map(rank => rank <= question.level)
+            levelDots: levelDots(question.level)
         }));
     });
 
@@ -57,5 +58,9 @@ export class QuestionList {
 
     protected onPageChange(page: number): void {
         this.pageRequest.set(page);
+    }
+
+    protected onNewQuestionClick(): void {
+        void this.router.navigate(['/content/questions/new']);
     }
 }

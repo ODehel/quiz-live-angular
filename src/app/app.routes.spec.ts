@@ -104,6 +104,22 @@ describe('routes', () => {
     expect(page).not.toBeNull();
   });
 
+  it('renders the question form on /content/questions/new when the session is ready', async () => {
+    const harness = await RouterTestingHarness.create('/content/questions/new');
+
+    const page = (harness.fixture.nativeElement as HTMLElement)
+      .querySelector('[data-testid="question-form-title"]');
+    expect(page).not.toBeNull();
+  });
+
+  it('redirects /content/questions/new to the error page when the session is not ready', async () => {
+    sessionReady = false;
+
+    await RouterTestingHarness.create('/content/questions/new');
+
+    expect(TestBed.inject(Router).url).toBe('/error');
+  });
+
   it('redirects /content/questions to the error page when the session is not ready', async () => {
     sessionReady = false;
 
@@ -688,6 +704,18 @@ describe('routes', () => {
 
       expect(failedNavigations).toEqual([]);
       expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
+    });
+
+    it.each([
+      ['PENDING', '/pilot/lobby'],
+      ['OPEN', '/pilot/play'],
+    ] as const)('sends /content/questions/new to %s game page %s, like every page of the content group', async (status, page) => {
+      gameIsAt(status);
+
+      await RouterTestingHarness.create('/content/questions/new');
+
+      expect(failedNavigations).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe(page);
     });
 
     it('sends /content/questions to the play page when the game is open', async () => {

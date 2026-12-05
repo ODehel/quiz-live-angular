@@ -1,0 +1,93 @@
+<header class="page-header">
+    <h1 class="page-title" data-testid="question-form-title">Nouvelle question</h1>
+</header>
+<section class="form-section">
+    <div class="type-toggle">
+        <button type="button" class="type-button" data-testid="type-mcq" (click)="onTypeClick('MCQ')" [attr.aria-pressed]="type() === 'MCQ'">MCQ</button>
+        <button type="button" class="type-button" data-testid="type-speed" (click)="onTypeClick('SPEED')" [attr.aria-pressed]="type() === 'SPEED'">SPEED</button>
+    </div>
+    <div class="field">
+        <label class="field-label" for="question-theme">Thème</label>
+        <select class="field-input" id="question-theme" data-testid="theme-select" [attr.aria-invalid]="messages().theme !== null"
+            (change)="onThemeChange($event)">
+            <option value="" disabled selected>— Sélectionner un thème —</option>
+            @for (theme of themes(); track theme.id) {
+                <option [value]="theme.id">{{theme.name}}</option>
+            }
+        </select>
+        @if (messages().theme; as message) {
+            <p class="field-error" data-testid="theme-error">{{message}}</p>
+        }
+    </div>
+    <div class="field">
+        <label class="field-label" for="question-title">Titre</label>
+        <textarea class="field-input" id="question-title" data-testid="title-input" rows="3" [attr.aria-invalid]="messages().title !== null"
+            [value]="title()" (input)="onTitleInput($event)"></textarea>
+        @if (messages().title; as message) {
+            <p class="field-error" data-testid="title-error">{{message}}</p>
+        }
+    </div>
+</section>
+<section class="form-section">
+    @if (type() === 'MCQ') {
+        <fieldset class="proposals">
+            <legend class="field-label">Propositions</legend>
+            @for (choice of choices(); track $index) {
+                <div class="field">
+                    <div class="choice-line">
+                        <input type="radio" name="correct-choice" data-testid="choice-correct" [attr.aria-label]="'Bonne réponse : choix ' + ($index + 1)"
+                            [checked]="correctIndex() === $index" (change)="onCorrectChange($index)" />
+                        <input class="field-input" data-testid="choice-input" [attr.aria-label]="'Choix ' + ($index + 1)" [value]="choice"
+                            [attr.aria-invalid]="messages().choices[$index] !== null" (input)="onChoiceInput($index, $event)" />
+                    </div>
+                    @if (messages().choices[$index]; as message) {
+                        <p class="field-error" data-testid="choice-error">{{message}}</p>
+                    }
+                </div>
+            }
+        </fieldset>
+    } @else {
+        <div class="field">
+            <label class="field-label" for="question-answer">Réponse attendue</label>
+            <input class="field-input" id="question-answer" data-testid="answer-input" [attr.aria-invalid]="messages().answer !== null"
+                [value]="answer()" (input)="onAnswerInput($event)" />
+            @if (messages().answer; as message) {
+                <p class="field-error" data-testid="answer-error">{{message}}</p>
+            }
+        </div>
+    }
+</section>
+<section class="form-section">
+    <div class="field">
+        <label class="field-label" for="question-level">Niveau</label>
+        <div class="slider-line">
+            <input class="field-range" id="question-level" data-testid="level-input" type="range" min="1" max="5" step="1" [value]="level()"
+                (input)="onLevelInput($event)" />
+            <span class="level-dots">
+                @for (filled of levelDots(); track $index) {
+                    <span class="level-dot" [class.filled]="filled" data-testid="level-dot"></span>
+                }
+            </span>
+            <span class="slider-value" data-testid="level-value">Niveau {{level()}}</span>
+        </div>
+    </div>
+    <div class="field">
+        <label class="field-label" for="question-duration">Durée</label>
+        <div class="slider-line">
+            <input class="field-range" id="question-duration" data-testid="duration-input" type="range" min="5" max="60" step="5" [value]="timeLimit()"
+                (input)="onTimeLimitInput($event)" />
+            <span class="slider-value" data-testid="duration-value">{{timeLimit()}} s</span>
+        </div>
+    </div>
+    <div class="field">
+        <label class="field-label" for="question-points">Points</label>
+        <div class="slider-line">
+            <input class="field-range" id="question-points" data-testid="points-input" type="range" min="1" max="50" step="1" [value]="points()"
+                (input)="onPointsInput($event)" />
+            <span class="slider-value" data-testid="points-value">{{points()}} pts</span>
+        </div>
+    </div>
+</section>
+<footer class="page-footer">
+    <button type="button" class="btn-primary" data-testid="create-question" (click)="onSubmit()">Créer la question</button>
+</footer>

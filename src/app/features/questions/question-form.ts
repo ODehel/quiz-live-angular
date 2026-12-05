@@ -1,0 +1,163 @@
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { hubCodeOf } from '../../core/hub/hub-code';
+import { ToastService } from '../../core/toast/toast.service';
+import { ThemeList, ThemeService } from '../themes/theme.service';
+import { levelDots } from './level-dots';
+import { ANSWER_MAX_LENGTH, AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, cleanedTitle, TITLE_MAX_LENGTH, TITLE_MIN_LENGTH, TitleProblem, titleProblem } from './question-fields';
+import { CreateQuestionDto, QuestionService, QuestionType } from './question.service';
+
+type Choices = NonNullable<CreateQuestionDto['choices']>;
+
+const TOAST_DURATION = 4000;
+
+const THEME_MESSAGE = 'Le thème est obligatoire';
+const TITLE_TAKEN_MESSAGE = 'Ce titre existe déjà';
+
+const TITLE_MESSAGES: Record<TitleProblem, string> = {
+    TOO_SHORT: `Le titre doit faire au moins ${TITLE_MIN_LENGTH} caractères`,
+    TOO_LONG: `Le titre doit faire ${TITLE_MAX_LENGTH} caractères au plus`,
+    NO_CAPITAL: 'Le titre doit commencer par une majuscule',
+};
+
+const ANSWER_MESSAGES: Record<AnswerProblem | ChoiceProblem, string> = {
+    EMPTY: 'Ce champ est obligatoire',
+    TOO_LONG: `${ANSWER_MAX_LENGTH} caractères maximum`,
+    DUPLICATE: 'Les choix doivent être uniques',
+};
+
+@Component({
+    selector: 'app-question-form',
+    templateUrl: './question-form.html',
+    styleUrl: './question-form.scss',
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class QuestionForm {
+    private readonly destroyRef = inject(DestroyRef);
+    private readonly questions = inject(QuestionService);
+    private readonly router = inject(Router);
+    private readonly toast = inject(ToastService);
+
+    protected readonly themes = signal<ThemeList['themes']>([]);
+    protected readonly type = signal<QuestionType>('MCQ');
+    protected readonly themeId = signal('');
+    protected readonly title = signal('');
+    protected readonly choices = signal<Choices>(['', '', '', '']);
+    // La bonne réponse est la ligne cochée, pas une copie de son texte : elle suit la valeur du choix modifié (CA-21).
+    protected readonly correctIndex = signal(0);
+    protected readonly answer = signal('');
+    protected readonly level = signal(3);
+    protected readonly timeLimit = signal(30);
+    protected readonly points = signal(10);
+
+    // Un champ n'affiche son erreur qu'une fois touché, ou après un clic sur « Créer la question » qui les montre toutes (CA-26).
+    private readonly touched = signal<ReadonlySet<string>>(new Set());
+    private readonly submitted = signal(false);
+    private submitting = false;
+    // Le hub a refusé le titre saisi (`409 QUESTION_ALREADY_EXISTS`) : vrai jusqu'à la prochaine frappe dans le titre (CA-28).
+    private readonly titleTaken = signal(false);
+
+    protected readonly levelDots = computed(() => levelDots(this.level()));
+
+    protected readonly messages = computed(() => {
+        const shown = (field: string) => this.submitted() || this.touched().has(field);
+        const titleIssue = titleProblem(this.title());
+        const answerIssue = answerProblem(this.answer());
+        return {
+            theme: shown('theme') && this.themeId() === '' ? THEME_MESSAGE : null,
+            title: this.titleTaken() ? TITLE_TAKEN_MESSAGE : shown('title') && titleIssue !== null ? TITLE_MESSAGES[titleIssue] : null,
+            choices: choiceProblems(this.choices()).map((problem, index) =>
+                shown(`choice-${index}`) && problem !== null ? ANSWER_MESSAGES[problem] : null),
+            answer: shown('answer') && answerIssue !== null ? ANSWER_MESSAGES[answerIssue] : null,
+        };
+    });
+
+    // La question telle que le hub la reçoit, ou `null` tant qu'un champ du type choisi est en erreur : seul le type choisi compte (CA-26, CA-27).
+    private readonly request = computed<CreateQuestionDto | null>(() => {
+        const base = { theme_id: this.themeId(), title: cleanedTitle(this.title()), level: this.level(), time_limit: this.timeLimit(), points: this.points() };
+        if (base.theme_id === '' || titleProblem(this.title()) !== null) return null;
+        if (this.type() === 'SPEED') {
+            return answerProblem(this.answer()) === null ? { ...base, type: 'SPEED', correct_answer: this.answer().trim() } : null;
+        }
+        if (choiceProblems(this.choices()).some(problem => problem !== null)) return null;
+        const choices = this.choices().map(choice => choice.trim()) as Choices;
+        return { ...base, type: 'MCQ', choices, correct_answer: choices[this.correctIndex()] };
+    });
+
+    constructor() {
+        inject(ThemeService).list()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(({ themes }) => this.themes.set(themes));
+    }
+
+    protected onTypeClick(type: QuestionType): void {
+        this.type.set(type);
+    }
+
+    protected onThemeChange(event: Event): void {
+        this.themeId.set((event.target as HTMLSelectElement).value);
+        this.touch('theme');
+    }
+
+    protected onTitleInput(event: Event): void {
+        this.title.set((event.target as HTMLTextAreaElement).value);
+        this.titleTaken.set(false);
+        this.touch('title');
+    }
+
+    protected onChoiceInput(index: number, event: Event): void {
+        const { value } = event.target as HTMLInputElement;
+        this.choices.update(choices => choices.map((choice, position) => (position === index ? value : choice)) as Choices);
+        this.touch(`choice-${index}`);
+    }
+
+    protected onCorrectChange(index: number): void {
+        this.correctIndex.set(index);
+    }
+
+    protected onAnswerInput(event: Event): void {
+        this.answer.set((event.target as HTMLInputElement).value);
+        this.touch('answer');
+    }
+
+    protected onLevelInput(event: Event): void {
+        this.level.set(Number((event.target as HTMLInputElement).value));
+    }
+
+    protected onTimeLimitInput(event: Event): void {
+        this.timeLimit.set(Number((event.target as HTMLInputElement).value));
+    }
+
+    protected onPointsInput(event: Event): void {
+        this.points.set(Number((event.target as HTMLInputElement).value));
+    }
+
+    protected async onSubmit(): Promise<void> {
+        this.submitted.set(true);
+        const request = this.request();
+        if (request === null || this.submitting) return;
+        this.submitting = true;
+        try {
+            await this.questions.create(request);
+            this.toast.add({ message: 'Question créée', type: 'success', duration: TOAST_DURATION });
+            void this.router.navigate(['/content/questions']);
+        } catch (error) {
+            this.onCreateFailed(error);
+        } finally {
+            this.submitting = false;
+        }
+    }
+
+    private onCreateFailed(error: unknown): void {
+        if (hubCodeOf(error) === 'QUESTION_ALREADY_EXISTS') {
+            this.titleTaken.set(true);
+        } else {
+            this.toast.add({ message: 'Erreur serveur, réessayez', type: 'error', duration: TOAST_DURATION });
+        }
+    }
+
+    private touch(field: string): void {
+        this.touched.update(touched => new Set(touched).add(field));
+    }
+}

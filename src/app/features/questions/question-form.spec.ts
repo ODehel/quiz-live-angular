@@ -1,0 +1,516 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { Observable, of } from 'rxjs';
+import { ToastService } from '../../core/toast/toast.service';
+import { ThemeList as ThemeListData, ThemeService } from '../themes/theme.service';
+import { QuestionService } from './question.service';
+import { QuestionForm } from './question-form';
+
+describe('QuestionForm', () => {
+  const themes: ThemeListData = {
+    themes: [
+      { id: 'theme-1', name: 'Géographie', createdAt: '2026-10-14T12:00:00.000Z', lastUpdatedAt: null },
+      { id: 'theme-2', name: 'Musique', createdAt: '2026-10-15T12:00:00.000Z', lastUpdatedAt: null },
+    ],
+    total: 2,
+  };
+
+  let listThemes: ReturnType<typeof vi.fn>;
+  let create: ReturnType<typeof vi.fn<QuestionService['create']>>;
+  let navigate: ReturnType<typeof vi.fn>;
+  let addToast: ReturnType<typeof vi.fn>;
+
+  const render = (themeList: Observable<ThemeListData> = of(themes)) => {
+    listThemes = vi.fn(() => themeList);
+    create = vi.fn<QuestionService['create']>(() => new Promise<never>(() => {}));
+    navigate = vi.fn(() => Promise.resolve(true));
+    addToast = vi.fn(() => true);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ThemeService, useValue: { list: listThemes } },
+        { provide: QuestionService, useValue: { create } },
+        { provide: Router, useValue: { navigate } },
+        { provide: ToastService, useValue: { add: addToast } },
+      ],
+    });
+    return TestBed.createComponent(QuestionForm);
+  };
+
+  const element = (fixture: ComponentFixture<QuestionForm>) => fixture.nativeElement as HTMLElement;
+  const find = <T extends HTMLElement>(fixture: ComponentFixture<QuestionForm>, testId: string) =>
+    element(fixture).querySelector<T>(`[data-testid="${testId}"]`);
+  const textOf = (fixture: ComponentFixture<QuestionForm>, testId: string) => find(fixture, testId)?.textContent?.trim();
+
+  const all = <T extends HTMLElement>(fixture: ComponentFixture<QuestionForm>, testId: string) =>
+    Array.from(element(fixture).querySelectorAll<T>(`[data-testid="${testId}"]`));
+  const type = async (fixture: ComponentFixture<QuestionForm>, field: HTMLInputElement | HTMLTextAreaElement, text: string) => {
+    field.value = text;
+    field.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  };
+  const click = async (fixture: ComponentFixture<QuestionForm>, testId: string) => {
+    find(fixture, testId)?.click();
+    await fixture.whenStable();
+  };
+
+  const pickAndFill = async (fixture: ComponentFixture<QuestionForm>) => {
+    const select = find<HTMLSelectElement>(fixture, 'theme-select') as HTMLSelectElement;
+    select.value = 'theme-1';
+    select.dispatchEvent(new Event('change'));
+    await type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, 'Quel est le plus grand océan ?');
+    await click(fixture, 'type-speed');
+    await type(fixture, find<HTMLInputElement>(fixture, 'answer-input') as HTMLInputElement, 'Le Pacifique');
+  };
+
+  describe('opening', () => {
+    it('asks the hub for the themes once, and offers them after an unselectable prompt', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(listThemes).toHaveBeenCalledTimes(1);
+      const options = Array.from(find<HTMLSelectElement>(fixture, 'theme-select')?.options ?? []);
+      expect(options.map(option => option.textContent?.trim())).toEqual(['— Sélectionner un thème —', 'Géographie', 'Musique']);
+      expect(options.map(option => option.value)).toEqual(['', 'theme-1', 'theme-2']);
+      expect(options[0].disabled).toBe(true);
+      expect(options[0].selected).toBe(true);
+    });
+
+    it('leaves the selector with its prompt alone when the hub has no theme, and says nothing more', async () => {
+      const fixture = render(of({ themes: [], total: 0 }));
+
+      await fixture.whenStable();
+
+      expect(find<HTMLSelectElement>(fixture, 'theme-select')?.options.length).toBe(1);
+      expect(find(fixture, 'theme-error')).toBeNull();
+    });
+
+    it('starts as an MCQ of level 3, 30 seconds and 10 points, with the bounds of the hub on the sliders (CA-13, CA-23 to CA-25)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(find(fixture, 'type-mcq')?.getAttribute('aria-pressed')).toBe('true');
+      expect(find(fixture, 'type-speed')?.getAttribute('aria-pressed')).toBe('false');
+      const slider = (testId: string) => {
+        const { value, min, max, step } = find<HTMLInputElement>(fixture, testId) as HTMLInputElement;
+        return { value, min, max, step };
+      };
+      expect(slider('level-input')).toEqual({ value: '3', min: '1', max: '5', step: '1' });
+      expect(slider('duration-input')).toEqual({ value: '30', min: '5', max: '60', step: '5' });
+      expect(slider('points-input')).toEqual({ value: '10', min: '1', max: '50', step: '1' });
+    });
+  });
+
+  describe('type toggle (CA-16)', () => {
+    it('shows four choices to fill in for an MCQ, and no expected answer', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(all(fixture, 'choice-input').length).toBe(4);
+      expect(find(fixture, 'answer-input')).toBeNull();
+    });
+
+    it('swaps the four choices for a single "Réponse attendue" field when SPEED is chosen', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'type-speed');
+
+      expect(find(fixture, 'type-speed')?.getAttribute('aria-pressed')).toBe('true');
+      expect(find(fixture, 'type-mcq')?.getAttribute('aria-pressed')).toBe('false');
+      expect(all(fixture, 'choice-input').length).toBe(0);
+      expect(find(fixture, 'answer-input')).not.toBeNull();
+      expect(element(fixture).querySelector('label[for="question-answer"]')?.textContent?.trim()).toBe('Réponse attendue');
+    });
+
+    it('brings the four choices back, as they were typed, when MCQ is chosen again', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[2], 'Melbourne');
+
+      await click(fixture, 'type-speed');
+      await click(fixture, 'type-mcq');
+
+      expect(all<HTMLInputElement>(fixture, 'choice-input').map(input => input.value)).toEqual(['', '', 'Melbourne', '']);
+    });
+  });
+
+  describe('validation', () => {
+    const errorsOf = (fixture: ComponentFixture<QuestionForm>, testId: string) =>
+      all(fixture, testId).map(error => error.textContent?.trim());
+
+    it('shows no error on a form nobody has touched', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(find(fixture, 'theme-error')).toBeNull();
+      expect(find(fixture, 'title-error')).toBeNull();
+      expect(all(fixture, 'choice-error')).toEqual([]);
+    });
+
+    it('on "Créer la question", highlights every field in error at once and calls nothing (CA-26)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'create-question');
+
+      expect(textOf(fixture, 'theme-error')).toBe('Le thème est obligatoire');
+      expect(textOf(fixture, 'title-error')).toBe('Le titre doit faire au moins 10 caractères');
+      expect(errorsOf(fixture, 'choice-error')).toEqual(Array(4).fill('Ce champ est obligatoire'));
+      expect(find(fixture, 'theme-select')?.getAttribute('aria-invalid')).toBe('true');
+      expect(find(fixture, 'title-input')?.getAttribute('aria-invalid')).toBe('true');
+      expect(all(fixture, 'choice-input').map(input => input.getAttribute('aria-invalid'))).toEqual(Array(4).fill('true'));
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('does not mark the fields that are fine', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, 'Quelle est la capitale ?');
+
+      await click(fixture, 'create-question');
+
+      expect(find(fixture, 'title-error')).toBeNull();
+      expect(find(fixture, 'title-input')?.getAttribute('aria-invalid')).toBe('false');
+    });
+
+    it.each([
+      ['too short', 'Court', 'Le titre doit faire au moins 10 caractères'],
+      ['too long', `A${'a'.repeat(250)}`, 'Le titre doit faire 250 caractères au plus'],
+      ['without a capital', 'quelle est la capitale ?', 'Le titre doit commencer par une majuscule'],
+    ])('explains under the title, as soon as it is typed, that it is %s', async (_, title, message) => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, title);
+
+      expect(textOf(fixture, 'title-error')).toBe(message);
+    });
+
+    it('explains under a choice that it is too long, as soon as it is typed, and says nothing of the three others', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[1], 'a'.repeat(41));
+
+      expect(errorsOf(fixture, 'choice-error')).toEqual(['40 caractères maximum']);
+    });
+
+    it('says "Les choix doivent être uniques" under both choices as soon as the second one repeats the first, whatever the case (CA-19)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      const [first, , third] = all<HTMLInputElement>(fixture, 'choice-input');
+
+      await type(fixture, first, 'Sydney');
+      await type(fixture, third, 'sYDNEY');
+
+      expect(errorsOf(fixture, 'choice-error')).toEqual(['Les choix doivent être uniques', 'Les choix doivent être uniques']);
+    });
+
+    it('asks for the expected answer of a SPEED, from 1 to 40 characters, and no longer judges the choices (CA-22)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await click(fixture, 'type-speed');
+
+      await click(fixture, 'create-question');
+      expect(textOf(fixture, 'answer-error')).toBe('Ce champ est obligatoire');
+      expect(find(fixture, 'answer-input')?.getAttribute('aria-invalid')).toBe('true');
+
+      await type(fixture, find<HTMLInputElement>(fixture, 'answer-input') as HTMLInputElement, 'a'.repeat(41));
+      expect(textOf(fixture, 'answer-error')).toBe('40 caractères maximum');
+
+      await click(fixture, 'type-mcq');
+      expect(errorsOf(fixture, 'choice-error')).toEqual(Array(4).fill('Ce champ est obligatoire'));
+    });
+
+    it('takes the theme as chosen once one is picked', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await click(fixture, 'create-question');
+      expect(find(fixture, 'theme-error')).not.toBeNull();
+
+      const select = find<HTMLSelectElement>(fixture, 'theme-select') as HTMLSelectElement;
+      select.value = 'theme-2';
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+
+      expect(find(fixture, 'theme-error')).toBeNull();
+    });
+  });
+
+  describe('correct answer of an MCQ (CA-20, CA-21)', () => {
+    const checked = (fixture: ComponentFixture<QuestionForm>) =>
+      all<HTMLInputElement>(fixture, 'choice-correct').map(radio => radio.checked);
+    const pick = async (fixture: ComponentFixture<QuestionForm>, index: number) => {
+      const radio = all<HTMLInputElement>(fixture, 'choice-correct')[index];
+      radio.checked = true;
+      radio.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+
+    it('has one radio per choice, and exactly one is checked from the start: the first', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(checked(fixture)).toEqual([true, false, false, false]);
+    });
+
+    it('moves the check to the radio of the line that is picked, and keeps it on one line', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await pick(fixture, 2);
+
+      expect(checked(fixture)).toEqual([false, false, true, false]);
+    });
+
+    it('keeps the check on its line when the text of that choice is edited, so the radio follows the value', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await pick(fixture, 2);
+
+      await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[2], 'Melbourne');
+      await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[2], 'Melbourne !');
+
+      expect(checked(fixture)).toEqual([false, false, true, false]);
+    });
+  });
+
+  describe('creating the question (CA-27)', () => {
+    const pickTheme = async (fixture: ComponentFixture<QuestionForm>, id: string) => {
+      const select = find<HTMLSelectElement>(fixture, 'theme-select') as HTMLSelectElement;
+      select.value = id;
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+    const typeTitle = (fixture: ComponentFixture<QuestionForm>, title: string) =>
+      type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, title);
+    const fillMcq = async (fixture: ComponentFixture<QuestionForm>) => {
+      await pickTheme(fixture, 'theme-1');
+      await typeTitle(fixture, '  Quelle   est la capitale\n de l\'Australie ?  ');
+      const inputs = all<HTMLInputElement>(fixture, 'choice-input');
+      for (const [index, text] of ['Sydney', ' Canberra ', 'Melbourne', 'Perth'].entries()) {
+        await type(fixture, inputs[index], text);
+      }
+      const radio = all<HTMLInputElement>(fixture, 'choice-correct')[1];
+      radio.checked = true;
+      radio.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+
+    it('posts the whole MCQ, with the title and the choices cleaned and the correct answer taken from the checked line', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillMcq(fixture);
+
+      await click(fixture, 'create-question');
+
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(create).toHaveBeenCalledWith({
+        type: 'MCQ',
+        theme_id: 'theme-1',
+        title: 'Quelle est la capitale de l\'Australie ?',
+        choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'],
+        correct_answer: 'Canberra',
+        level: 3,
+        time_limit: 30,
+        points: 10,
+      });
+    });
+
+    it('sends as correct answer the new text of the checked choice when it is edited after the check', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillMcq(fixture);
+      await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[1], 'Canberra, ACT');
+
+      await click(fixture, 'create-question');
+
+      expect(create.mock.calls[0][0].correct_answer).toBe('Canberra, ACT');
+    });
+
+    it('posts a SPEED with its expected answer and without any `choices`, even though the four choices were typed before', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillMcq(fixture);
+      await click(fixture, 'type-speed');
+      await type(fixture, find<HTMLInputElement>(fixture, 'answer-input') as HTMLInputElement, ' Le Pacifique ');
+
+      await click(fixture, 'create-question');
+
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(create.mock.calls[0][0]).toStrictEqual({
+        type: 'SPEED',
+        theme_id: 'theme-1',
+        title: 'Quelle est la capitale de l\'Australie ?',
+        correct_answer: 'Le Pacifique',
+        level: 3,
+        time_limit: 30,
+        points: 10,
+      });
+    });
+
+    it('does not post an MCQ whose choices repeat each other', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillMcq(fixture);
+      await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[0], 'perth');
+
+      await click(fixture, 'create-question');
+
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('does not post a SPEED whose expected answer is empty, the rest being fine', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await pickAndFill(fixture);
+      await type(fixture, find<HTMLInputElement>(fixture, 'answer-input') as HTMLInputElement, '   ');
+
+      await click(fixture, 'create-question');
+
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('goes back to the list with the toast "Question créée" once the hub has created the question', async () => {
+      const fixture = render();
+      create.mockResolvedValue(undefined);
+      await fixture.whenStable();
+      await fillMcq(fixture);
+
+      await click(fixture, 'create-question');
+
+      expect(addToast).toHaveBeenCalledWith({ message: 'Question créée', type: 'success', duration: 4000 });
+      expect(navigate).toHaveBeenCalledWith(['/content/questions']);
+    });
+
+    describe('when the hub refuses or fails', () => {
+      const refusal = (status: number, code: string) =>
+        new HttpErrorResponse({ status, error: { status, error: code, message: 'x' } });
+
+      it('says "Ce titre existe déjà" under the title on a 409 QUESTION_ALREADY_EXISTS, and neither toasts nor leaves (CA-28)', async () => {
+        const fixture = render();
+        create.mockRejectedValue(refusal(409, 'QUESTION_ALREADY_EXISTS'));
+        await fixture.whenStable();
+        await fillMcq(fixture);
+
+        await click(fixture, 'create-question');
+
+        expect(textOf(fixture, 'title-error')).toBe('Ce titre existe déjà');
+        expect(find(fixture, 'title-input')?.getAttribute('aria-invalid')).toBe('true');
+        expect(addToast).not.toHaveBeenCalled();
+        expect(navigate).not.toHaveBeenCalled();
+      });
+
+      it('takes "Ce titre existe déjà" back as soon as the title is edited', async () => {
+        const fixture = render();
+        create.mockRejectedValue(refusal(409, 'QUESTION_ALREADY_EXISTS'));
+        await fixture.whenStable();
+        await fillMcq(fixture);
+        await click(fixture, 'create-question');
+
+        await typeTitle(fixture, 'Quelle est la capitale de la Nouvelle-Zélande ?');
+
+        expect(find(fixture, 'title-error')).toBeNull();
+      });
+
+      it.each([
+        ['a 409 with another code', refusal(409, 'QUESTION_IN_GAME')],
+        ['a 400 VALIDATION_ERROR', refusal(400, 'VALIDATION_ERROR')],
+        ['a 400 INVALID_THEME', refusal(400, 'INVALID_THEME')],
+        ['a 500', new HttpErrorResponse({ status: 500, error: 'boom' })],
+        ['a network failure', new HttpErrorResponse({ status: 0, error: new ProgressEvent('error') })],
+      ])('toasts "Erreur serveur, réessayez" on %s, and neither marks the title nor leaves (CA-29)', async (_, failure) => {
+        const fixture = render();
+        create.mockRejectedValue(failure);
+        await fixture.whenStable();
+        await fillMcq(fixture);
+
+        await click(fixture, 'create-question');
+
+        expect(addToast).toHaveBeenCalledWith({ message: 'Erreur serveur, réessayez', type: 'error', duration: 4000 });
+        expect(find(fixture, 'title-error')).toBeNull();
+        expect(navigate).not.toHaveBeenCalled();
+      });
+
+      it('does not post twice while the hub is still answering, and posts again once it has refused', async () => {
+        const fixture = render();
+        let refuse: (failure: unknown) => void = () => {};
+        create.mockReturnValue(new Promise<never>((_, reject) => { refuse = reject; }));
+        await fixture.whenStable();
+        await fillMcq(fixture);
+
+        await click(fixture, 'create-question');
+        await click(fixture, 'create-question');
+        expect(create).toHaveBeenCalledTimes(1);
+
+        refuse(refusal(500, 'INTERNAL'));
+        await fixture.whenStable();
+        await click(fixture, 'create-question');
+        expect(create).toHaveBeenCalledTimes(2);
+      });
+    });
+  });
+
+  describe('sliders (CA-23 to CA-25)', () => {
+    const slide = async (fixture: ComponentFixture<QuestionForm>, testId: string, value: number) => {
+      const slider = find<HTMLInputElement>(fixture, testId) as HTMLInputElement;
+      slider.value = String(value);
+      slider.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    const filledDots = (fixture: ComponentFixture<QuestionForm>) =>
+      all(fixture, 'level-dot').map(dot => dot.classList.contains('filled'));
+
+    it('shows the defaults beside the sliders: level 3 with three coloured dots out of five, 30 s, 10 pts', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'level-value')).toBe('Niveau 3');
+      expect(filledDots(fixture)).toEqual([true, true, true, false, false]);
+      expect(textOf(fixture, 'duration-value')).toBe('30 s');
+      expect(textOf(fixture, 'points-value')).toBe('10 pts');
+    });
+
+    it('follows the level slider as it moves, the dots included', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await slide(fixture, 'level-input', 5);
+      expect([textOf(fixture, 'level-value'), filledDots(fixture)]).toEqual(['Niveau 5', [true, true, true, true, true]]);
+
+      await slide(fixture, 'level-input', 1);
+      expect([textOf(fixture, 'level-value'), filledDots(fixture)]).toEqual(['Niveau 1', [true, false, false, false, false]]);
+    });
+
+    it('follows the duration and points sliders as they move', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await slide(fixture, 'duration-input', 45);
+      await slide(fixture, 'points-input', 25);
+
+      expect(textOf(fixture, 'duration-value')).toBe('45 s');
+      expect(textOf(fixture, 'points-value')).toBe('25 pts');
+    });
+
+    it('posts the values the sliders were left on', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await pickAndFill(fixture);
+      await slide(fixture, 'level-input', 5);
+      await slide(fixture, 'duration-input', 45);
+      await slide(fixture, 'points-input', 25);
+
+      await click(fixture, 'create-question');
+
+      expect(create.mock.calls[0][0]).toMatchObject({ level: 5, time_limit: 45, points: 25 });
+    });
+  });
+});

@@ -3,6 +3,7 @@
     @if (total() !== undefined) {
         <span class="page-count" data-testid="question-total">{{total()}} au total</span>
     }
+    <button type="button" class="btn-primary" data-testid="new-question-button" (click)="onNewQuestionClick()">Nouvelle question</button>
 </header>
 <div class="cards-grid">
     @for (question of cards(); track question.id) {

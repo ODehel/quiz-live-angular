@@ -188,6 +188,51 @@ describe('QuestionService', () => {
     });
   });
 
+  describe('read (the whole question, for the edit form)', () => {
+    it('GETs the question by id and gives all it holds, in camelCase, choices of an MCQ included', () => {
+      let result: unknown;
+      service.read('question-1').subscribe(question => result = question);
+
+      const req = httpMock.expectOne('/api/v1/questions/question-1');
+      expect(req.request.method).toBe('GET');
+      req.flush({
+        id: 'question-1', theme_id: 'theme-1', title: 'Quelle est la capitale de l\'Australie ?', type: 'MCQ',
+        choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'], correct_answer: 'Canberra',
+        level: 4, time_limit: 25, points: 12, image_path: null, audio_path: null,
+        created_at: '2026-10-14T12:00:00.000Z', last_updated_at: null,
+      });
+
+      expect(result).toEqual({
+        type: 'MCQ', themeId: 'theme-1', title: 'Quelle est la capitale de l\'Australie ?',
+        choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'], correctAnswer: 'Canberra', level: 4, timeLimit: 25, points: 12,
+      });
+    });
+
+    it('gives a SPEED without choices, even if the hub sends some', () => {
+      let result: unknown;
+      service.read('question-2').subscribe(question => result = question);
+
+      httpMock.expectOne('/api/v1/questions/question-2').flush({
+        id: 'question-2', theme_id: 'theme-2', title: 'Quel est le plus grand océan ?', type: 'SPEED',
+        choices: ['a', 'b', 'c', 'd'], correct_answer: 'Le Pacifique', level: 2, time_limit: 15, points: 30,
+      });
+
+      expect(result).toEqual({
+        type: 'SPEED', themeId: 'theme-2', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30,
+      });
+    });
+
+    it('fails when the hub fails, with its refusal', () => {
+      let failure: unknown;
+      service.read('question-1').subscribe({ error: error => failure = error });
+
+      httpMock.expectOne('/api/v1/questions/question-1').flush(
+        { status: 404, error: 'NOT_FOUND', message: 'x' }, { status: 404, statusText: 'Not Found' });
+
+      expect(failure).toMatchObject({ status: 404, error: { error: 'NOT_FOUND' } });
+    });
+  });
+
   describe('create', () => {
     const mcq: CreateQuestionDto = {
       type: 'MCQ',

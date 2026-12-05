@@ -517,6 +517,8 @@ describe('a whole game on the wired application', () => {
     deletion.flush(null, { status: 204, statusText: 'No Content' });
     await settle();
     await hubAnswers('/api/v1/questions?limit=1', { data: [], page: 1, limit: 1, total: 10, total_pages: 10 });
+    await hubAnswers('/api/v1/games?page=1&limit=4', { data: [], page: 1, limit: 4, total: 0, total_pages: 0 });
+    await hubAnswers('/api/v1/quizzes?limit=100', { data: [], page: 1, limit: 100, total: 0, total_pages: 0 });
 
     expect(url()).toBe('/dashboard');
     expect(toasts()).toEqual(['Partie annulée']);

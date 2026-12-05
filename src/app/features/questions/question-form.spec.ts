@@ -1,10 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
-import { Observable, of } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { NEVER, Observable, of } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
 import { ThemeList as ThemeListData, ThemeService } from '../themes/theme.service';
-import { QuestionService } from './question.service';
+import { QuestionContent, QuestionService } from './question.service';
 import { QuestionForm } from './question-form';
 
 describe('QuestionForm', () => {
@@ -18,18 +18,24 @@ describe('QuestionForm', () => {
 
   let listThemes: ReturnType<typeof vi.fn>;
   let create: ReturnType<typeof vi.fn<QuestionService['create']>>;
+  let read: ReturnType<typeof vi.fn<QuestionService['read']>>;
+  let update: ReturnType<typeof vi.fn<QuestionService['update']>>;
   let navigate: ReturnType<typeof vi.fn>;
   let addToast: ReturnType<typeof vi.fn>;
 
-  const render = (themeList: Observable<ThemeListData> = of(themes)) => {
+  // `id` : la question ouverte en édition (`/content/questions/:id`) ; sans lui, la création (`/content/questions/new`).
+  const render = (themeList: Observable<ThemeListData> = of(themes), { id, content = NEVER }: { id?: string; content?: Observable<QuestionContent> } = {}) => {
     listThemes = vi.fn(() => themeList);
+    read = vi.fn<QuestionService['read']>(() => content);
+    update = vi.fn<QuestionService['update']>(() => new Promise<never>(() => {}));
     create = vi.fn<QuestionService['create']>(() => new Promise<never>(() => {}));
     navigate = vi.fn(() => Promise.resolve(true));
     addToast = vi.fn(() => true);
     TestBed.configureTestingModule({
       providers: [
         { provide: ThemeService, useValue: { list: listThemes } },
-        { provide: QuestionService, useValue: { create } },
+        { provide: QuestionService, useValue: { create, read, update } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id === undefined ? {} : { id }) } } },
         { provide: Router, useValue: { navigate } },
         { provide: ToastService, useValue: { add: addToast } },
       ],
@@ -454,6 +460,28 @@ describe('QuestionForm', () => {
         await click(fixture, 'create-question');
         expect(create).toHaveBeenCalledTimes(2);
       });
+    });
+  });
+
+  describe('editing a question (CA-14)', () => {
+    const mcqContent: QuestionContent = {
+      type: 'MCQ', themeId: 'theme-2', title: 'Quelle est la capitale de l\'Australie ?',
+      choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'], correctAnswer: 'Canberra', level: 4, timeLimit: 25, points: 12,
+    };
+
+    it('reads the whole question and the themes, both at once, and fills the form with what it holds', async () => {
+      const fixture = render(of(themes), { id: 'question-1', content: of(mcqContent) });
+
+      await fixture.whenStable();
+
+      expect(read).toHaveBeenCalledExactlyOnceWith('question-1');
+      expect(listThemes).toHaveBeenCalledTimes(1);
+      expect(create).not.toHaveBeenCalled();
+      expect(find<HTMLSelectElement>(fixture, 'theme-select')?.value).toBe('theme-2');
+      expect(find<HTMLTextAreaElement>(fixture, 'title-input')?.value).toBe('Quelle est la capitale de l\'Australie ?');
+      expect(all<HTMLInputElement>(fixture, 'choice-input').map(input => input.value)).toEqual(['Sydney', 'Canberra', 'Melbourne', 'Perth']);
+      expect(all<HTMLInputElement>(fixture, 'choice-correct').map(radio => radio.checked)).toEqual([false, true, false, false]);
+      expect([textOf(fixture, 'level-value'), textOf(fixture, 'duration-value'), textOf(fixture, 'points-value')]).toEqual(['Niveau 4', '25 s', '12 pts']);
     });
   });
 

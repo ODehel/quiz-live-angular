@@ -26,7 +26,11 @@ export class QuestionList {
 
     // Le total est celui du hub, pas le nombre de cartes de la page affichée.
     protected readonly total = computed(() => this.list()?.page.total);
-    protected readonly pageData = computed(() => this.list()?.page);
+    // Le paginateur n'existe que s'il y a plusieurs pages (comme la liste des parties).
+    protected readonly paging = computed(() => {
+        const page = this.list()?.page;
+        return page !== undefined && page.totalPages > 1 ? { page: page.page, totalPages: page.totalPages } : null;
+    });
     protected readonly cards = computed<QuestionCard[]>(() => {
         const list = this.list();
         return (list?.page.questions ?? []).map(question => ({

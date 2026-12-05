@@ -5,11 +5,12 @@ import { WebSocketService } from "../../core/websocket/websocket.service";
 import { Button } from "../../shared/ui/button/button";
 import { NewGameOpener } from "../games/new-game-opener";
 import { QuestionService } from "../questions/question.service";
+import { LatestGames } from "./latest-games";
 
 const SUBTITLE_NAMES = 3;
 
 // Libellé français du statut dans la bannière (CA-6, décision #95). Copie locale des libellés de `StatusBadge`
-// (`shared/ui/status-badge`), gardée jusqu'à la tranche 7 du jalon Parties : dette dans `DEBTS.md`.
+// (`shared/ui/status-badge`), gardée même depuis le widget « Dernières parties » (`StatusBadge`, tranche 7) : dette dans `DEBTS.md`.
 // Seuls les statuts de pilotage ont un libellé : `COMPLETED`, `IN_ERROR` et `null` n'affichent pas la bannière.
 function bannerStatusLabel(status: GameStatus | null): string {
     switch (status) {
@@ -29,7 +30,7 @@ function bannerStatusLabel(status: GameStatus | null): string {
 @Component({
     selector: 'app-dashboard',
     templateUrl: './dashboard.html',
-    imports: [Button],
+    imports: [Button, LatestGames],
     styleUrl: './dashboard.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })

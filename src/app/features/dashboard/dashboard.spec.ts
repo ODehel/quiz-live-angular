@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
@@ -11,7 +11,9 @@ import { ToastService } from '../../core/toast/toast.service';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
 import { gameAt } from '../../core/game-state/game-state.test-helpers';
 import { WebSocketService } from '../../core/websocket/websocket.service';
+import { GameListPage, GameService } from '../games/game.service';
 import { QuestionService } from '../questions/question.service';
+import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { Dashboard } from './dashboard';
 
 @Component({ template: '' })
@@ -23,6 +25,8 @@ describe('Dashboard', () => {
   let disconnected: ReturnType<typeof signal<boolean>>;
   let questionCount: Subject<number>;
   let questionCountCalls: number;
+  let latestGames: Subject<GameListPage>;
+  let quizList: Subject<QuizSummary[]>;
 
   const render = () => {
     incoming = new Subject<string>();
@@ -30,6 +34,8 @@ describe('Dashboard', () => {
     disconnected = signal(false);
     questionCount = new Subject<number>();
     questionCountCalls = 0;
+    latestGames = new Subject<GameListPage>();
+    quizList = new Subject<QuizSummary[]>();
     timer = { schedule: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
@@ -38,6 +44,8 @@ describe('Dashboard', () => {
         { provide: GameStateService, useFactory: () => new GameStateService(hub) },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
         { provide: QuestionService, useValue: { count: () => { questionCountCalls++; return questionCount; } } },
+        { provide: GameService, useValue: { getAll: () => latestGames, getById: () => new Promise(() => undefined) } },
+        { provide: QuizService, useValue: { list: () => quizList } },
       ],
     });
     return TestBed.createComponent(Dashboard);
@@ -455,8 +463,43 @@ describe('Dashboard', () => {
     });
   });
 
+  describe('the latest games widget', () => {
+    it('lists the games that the hub answers, with the name of their quiz (002 CA-1 and CA-13)', async () => {
+      const fixture = render();
+
+      latestGames.next({
+        games: [{ id: 'game-1', quizId: 'quiz-1', status: 'COMPLETED', createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3 }],
+        page: 1, total: 1, totalPages: 1,
+      });
+      latestGames.complete();
+      quizList.next([{ id: 'quiz-1', name: 'Cinéma des années 80' }]);
+      quizList.complete();
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'latest-games-title')).toBe('Dernières parties');
+      expect(textOf(fixture, 'latest-game-quiz')).toBe('Cinéma des années 80');
+    });
+
+    it('shows a dash in its place and leaves the metrics, the banner and the buzzers card as they are when the games cannot be read (002 CA-5, list part)', async () => {
+      const fixture = render();
+      gameIsAt('OPEN');
+
+      latestGames.error(new HttpErrorResponse({ status: 500 }));
+      quizList.next([]);
+      quizList.complete();
+      questionCount.next(7);
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'latest-games-unavailable')).toBe('—');
+      expect(textOf(fixture, 'questions-metric-value')).toBe('7');
+      expect(textOf(fixture, 'buzzers-metric-value')).toBe('1');
+      expect(rowsOf(fixture)).toEqual(['quiz_buzzer_01']);
+      expect(element(fixture).querySelector('[data-testid="active-game-banner"]')).not.toBeNull();
+    });
+  });
+
   describe('the requests of the dashboard', () => {
-    it('are one GET of the questions, with a limit of 1 and no page, and nothing else, banner shown included', async () => {
+    it('are one GET of the questions (limit 1, no page), one GET of the latest 4 games and one GET of the quizzes, nothing else, banner shown included', async () => {
       TestBed.configureTestingModule({
         providers: [
           {
@@ -474,6 +517,8 @@ describe('Dashboard', () => {
 
       await fixture.whenStable();
       httpMock.expectOne('/api/v1/questions?limit=1').flush({ data: [], page: 1, limit: 1, total: 3, total_pages: 3 });
+      httpMock.expectOne('/api/v1/games?page=1&limit=4').flush({ data: [], page: 1, limit: 4, total: 0, total_pages: 0 });
+      httpMock.expectOne('/api/v1/quizzes?limit=100').flush({ data: [], page: 1, limit: 100, total: 0, total_pages: 0 });
       await fixture.whenStable();
 
       httpMock.verify();

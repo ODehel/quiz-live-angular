@@ -1,0 +1,19 @@
+<h2 class="dash-card-title" data-testid="latest-games-title">Dernières parties</h2>
+@if (loading()) {
+    <div class="games-loading" role="status" aria-label="Chargement" data-testid="latest-games-loading"></div>
+} @else if (rows(); as games) {
+    <ul class="game-list">
+        @for (game of games; track game.id) {
+            <li class="game-row" data-testid="latest-game">
+                <span data-testid="latest-game-status"><app-status-badge [status]="game.status" /></span>
+                <span class="game-row-name" data-testid="latest-game-quiz">{{game.quizName}}</span>
+                <span class="game-row-meta" data-testid="latest-game-date">{{game.createdAt | date:'dd/MM/yyyy HH:mm'}}</span>
+                @if (game.status === 'PENDING') {
+                    <button type="button" class="btn-secondary" data-testid="latest-game-view" (click)="onViewClick(game.id)">Voir</button>
+                }
+            </li>
+        }
+    </ul>
+} @else {
+    <p class="games-unavailable" data-testid="latest-games-unavailable">—</p>
+}

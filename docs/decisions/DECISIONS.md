@@ -635,3 +635,50 @@ Tranche 6a du jalon Parties, code dormant (aucun appelant : le premier est la tr
 
 ## #200 — feat(games): resume the pending game after a refused creation
 Tranche 6b du jalon Parties : US-ANG-006 CA-26 tel que réécrit par #182, atteignable en production. Après un `409 ACTIVE_GAME_EXISTS`, `GameCreate` relit la dernière partie (`GameService.getLatest`) ; si elle est `PENDING`, le toast « Une partie est déjà en cours » porte l'action « Reprendre la partie » (#199). **Choix d'Olivier (2026-12-04)** : (1) le toast à action est émis **sans `duration`** (il reste jusqu'au clic ou à la croix) ; le toast sans action garde `TOAST_DURATION` (4000 ms) et le même message ; (2) **pas de verrou de double clic dans `Toast`** : un second appel de `run` ne produit aucun effet de bord ; cette idempotence vient de la garde `isPiloting()` du choix 6 (après le premier appel, l'état est piloté et `run` ne fait plus rien), pas de `initFromGame` ; (3) « Créer » reste bloqué pendant la relecture : elle est attendue dans le `try` de `onCreateClick`, `submitting` reste vrai jusqu'à l'affichage du toast (pas de second `POST`) ; (4) le **délai de 10 s** de `getLatest` est hérité sans changement : le toast apparaît au pire 10 s après le refus (constat reporté d'office, hors partie jouée) ; (5) l'hypothèse « la partie active est `data[0]` » est reprise telle quelle (#182, non rouverte) ; (6) **« Ne rien écraser »** : au clic, si `GameStateService.isPiloting()` est vrai, `run` ne fait rien (ni `initFromGame`, ni navigation) ; le toast se ferme quand même (`Toast`) ; sinon `initFromGame(game)` puis navigation vers `/pilot/lobby`. **Scénario du choix 6, relevé par l'agent CODE** : le toast, sans `duration` et dans un conteneur global (`App`), survit à la navigation ; « Voir » dans `/games` puis le démarrage de la partie, puis un clic tardif sur « Reprendre la partie » réécrivaient l'état en dur (`initFromGame` : `PENDING`, `questionIndex` nul, scores à 0, `startedAt` nul, classement nul) pendant une partie jouée. Variantes écartées : (b) hydrater seulement si c'est sûr (même partie `PENDING`) ; une session `docs(specs)` d'abord ; accepter le risque. Contreparties : le clic tardif sur un toast devenu sans objet ferme le toast sans rien faire, sans le dire ; un clic sur un toast périmé alors qu'aucune partie n'est pilotée hydrate une partie lue plus tôt, sans relecture (dette) ; des toasts persistants peuvent s'empiler jusqu'au plafond de 5 (dette). **Dette A3 de #199 soldée** : `run` ne fait ni lecture ni appel qui lève (une mise à jour de signal, puis `void router.navigate`). **Constats reportés d'office** (choix de l'agent, à challenger ; hors partie jouée) : C1 la relecture en échec ou en dépassement, une partie absente ou un statut autre que `PENDING` (`OPEN`, `QUESTION_*`, `COMPLETED`, `IN_ERROR`) donnent le toast actuel, sans action, sans message d'échec ni journal ; C2 un `404 QUIZ_NOT_FOUND` et les autres erreurs ne relisent rien ; C3 `run` navigue vers le lobby de la partie lue même si c'est une autre partie que celle que le maître voulait créer (c'est la partie active du hub, #182) ; C4 `resume` vit dans `GameCreate` (un seul appelant, aucune abstraction ; la logique de « Voir » dans `game-list.ts` reste séparée, duplication de deux lignes assumée). Preuve : 16 tests de plus dans `game-create.spec.ts` (action et libellé, hydratation, navigation, lecture en échec, statuts non `PENDING` et absence de partie, absence de `duration`, bouton bloqué pendant la relecture, deux clics, garde « partie déjà pilotée »), mutants joués à la main (voir la PR) ; non vu dans un navigateur ; `ng build` de production non exécuté dans l'environnement de la session. (feat(games): resume the pending game after a refused creation)
+
+## #201 — feat(dashboard): show the latest games
+Tranche 7 (dernière) du jalon Parties : US-ANG-002 CA-1, CA-13 (réécrit), CA-16 et la part « liste » de CA-4 et CA-5. Remplace le « widget vide sans appel » de #68, périmée.
+
+**Choix d'Olivier (périmètre du brief de la session)**
+- Hors périmètre : CA-14 et CA-15 (seule une partie `PENDING` a « Voir »), la part « Parties jouées » de CA-3 à CA-5 (reste `—`, `total` compte tous les statuts), la métrique « Quiz », la bannière (CA-6).
+- Olivier n'a tranché aucun choix de conception ; tout ce qui suit est un choix de l'agent.
+
+**Choix de l'agent, à challenger** (aucun n'est observable en partie jouée, sauf le 7, qui reprend #196)
+1. Limite : `GameService.getAll(page, limit = GAMES_PER_PAGE)` ; la liste appelle `getAll(page)` (20), le widget `getAll(1, 4)`.
+2. Structure : composant dédié `LatestGames` (`features/dashboard/latest-games.*`, `app-latest-games`), rendu par `Dashboard` avant la carte « Buzzers » ; `Dashboard` est à la complexité ESLint 8 (#128).
+3. Appels indépendants (CA-5) : `forkJoin` de `getAll(1, 4)` et `QuizService.list()` (`GET /quizzes?limit=100`, #189 H1), chacun avec son `catchError`.
+   - `games` en échec : `—` (`latest-games-unavailable`), le reste du dashboard ne change pas.
+   - `quizzes` en échec : les parties s'affichent avec le `quiz_id`.
+   - À la différence de `GameList`, où l'échec de l'un masque tout (#188).
+4. Chargement : un indicateur (`role="status"`, `aria-label="Chargement"`) jusqu'à ce que les deux appels aient répondu ou échoué, pour qu'aucune ligne n'affiche un `quiz_id` que le nom remplace ensuite.
+5. Ligne :
+   - `StatusBadge` (aucun style de badge recopié), nom du quiz (`quiz_id` à défaut), date `dd/MM/yyyy HH:mm` à l'heure du navigateur, comme la liste.
+   - Ni nombre de participants ni lien « Toutes les parties » (la sidebar le porte ; le CA-13 ne les cite pas : YAGNI).
+   - Titre « Dernières parties » (maquette) ; aucun découpage côté client (le hub rend 4 lignes au plus, tri serveur par date décroissante).
+6. Widget sans aucune partie : liste vide sans message, comportement de #68 (le CDC ne dit pas de texte). Écarte la phrase de #189 H10 (« Aucune partie »), non modifiée ; constat reporté d'office, hors partie jouée.
+7. « Voir » : bouton `btn-secondary` (`latest-game-view`) sur une partie `PENDING` seulement.
+   - Au clic : `GameService.getById`. Lecture en échec ou statut lu différent de `PENDING` : toast `error` « La partie n'a pas pu être ouverte » (4000 ms), rien d'hydraté, pas de navigation, widget non rechargé.
+   - Sinon : `GameStateService.initFromGame` puis navigation vers `/pilot/lobby` (#196, US-ANG-006 CA-5).
+   - Logique écrite dans `LatestGames.onViewClick`, sans mutualisation avec `GameList.onViewClick` (YAGNI, dette DRY nommée).
+8. Bannière : `bannerStatusLabel` ne change pas ; la dette « Libellés de statut dupliqués » reste ouverte (mise à jour, non soldée).
+9. Styles : `latest-games.scss` reprend en version simple `.dash-card`, `.dash-card-title` et `.game-row` de la maquette (ni point de statut, ni flèche, ni deux colonnes ; 640 px, cartes empilées), sans test, jamais vu dans un navigateur.
+
+**Variantes écartées**
+- Alourdir `Dashboard` (complexité).
+- Deux signaux indépendants affichant les parties puis les noms (scintillement `quiz_id` puis nom).
+- Masquer tout si `quizzes` échoue, comme `GameList` (CA-5 dit le contraire).
+- « Aucune partie » comme #189 H10 (le brief fige #68).
+- `getAll({ page, limit })` ou une limite obligatoire (la liste serait modifiée sans besoin).
+- Extraire dès maintenant l'ouverture d'une partie `PENDING` en service partagé (YAGNI, comme #196 et #200).
+
+**Contreparties**
+- `GET /quizzes?limit=100` à chaque ouverture du dashboard.
+- `—` retardé tant que `quizzes` est lent (pas de délai propre).
+- Un widget sans partie est un cadre à titre seul.
+- Aucun rafraîchissement tant que le dashboard reste ouvert (#189 H7).
+- Une ligne dont la partie a disparu reste cliquable (toast, pas de rechargement).
+- Le clic hydrate la partie lue même si une autre est pilotée (#196 R3).
+- `.catch(() => null)` avale aussi une erreur de programmation (comme `GameList`).
+- Rendu vu en partie au smoke du 2026-12-05 (`dcb6d31`) : liste vide sans message, une ligne avec nom, pastille, date et « Voir », lobby ouvert (confirme les points 5 à 7) ; non vus : l'indicateur de chargement, quatre lignes, autres statuts, l'état du widget hub éteint ; `ng build` de production non exécuté dans la session (polices Google refusées par le proxy).
+
+**Preuve** : 25 tests dans `latest-games.spec.ts`, 2 tests de câblage dans `dashboard.spec.ts`, requêtes de `dashboard.spec.ts` et de `app.config.whole-game.spec.ts` mises à jour ; mutants joués à la main (voir la PR). (feat(dashboard): show the latest games)

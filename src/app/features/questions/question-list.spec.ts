@@ -308,6 +308,18 @@ describe('QuestionList', () => {
       expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([mcq.title]);
     });
 
+    it('keeps the page in view while the next one is loading', async () => {
+      const second = new Subject<QuestionListData>();
+      const fixture = render(page => (page === 1 ? twoPages(1) : second));
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([mcq.title]);
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
+    });
+
     it('reads the themes once, not again at each page', async () => {
       const fixture = render(twoPages);
       await fixture.whenStable();

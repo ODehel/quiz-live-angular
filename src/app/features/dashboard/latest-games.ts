@@ -52,9 +52,9 @@ export class LatestGames {
 
     // « Voir » une partie en attente (CA-16) : même règle que `GameList.onViewClick` (US-ANG-006 CA-5).
     protected async onViewClick(id: string): Promise<void> {
-        const game = await this.games.getById(id);
-        // Une partie qui n'est plus en attente depuis l'affichage : rien n'est hydraté (`initFromGame` fige `PENDING`).
-        if (game.status !== 'PENDING') {
+        // Une lecture en échec, ou une partie qui n'est plus en attente depuis l'affichage : même message, rien n'est hydraté (`initFromGame` fige `PENDING`).
+        const game = await this.games.getById(id).catch(() => null);
+        if (game?.status !== 'PENDING') {
             this.toast.add({ message: 'La partie n\'a pas pu être ouverte', type: 'error', duration: TOAST_DURATION });
             return;
         }

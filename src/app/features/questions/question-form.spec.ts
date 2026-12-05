@@ -387,6 +387,18 @@ describe('QuestionForm', () => {
         expect(navigate).not.toHaveBeenCalled();
       });
 
+      it('takes "Ce titre existe déjà" back as soon as the title is edited', async () => {
+        const fixture = render();
+        create.mockRejectedValue(refusal(409, 'QUESTION_ALREADY_EXISTS'));
+        await fixture.whenStable();
+        await fillMcq(fixture);
+        await click(fixture, 'create-question');
+
+        await typeTitle(fixture, 'Quelle est la capitale de la Nouvelle-Zélande ?');
+
+        expect(find(fixture, 'title-error')).toBeNull();
+      });
+
       it.each([
         ['a 409 with another code', refusal(409, 'QUESTION_IN_GAME')],
         ['a 400 VALIDATION_ERROR', refusal(400, 'VALIDATION_ERROR')],

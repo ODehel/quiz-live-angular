@@ -7,6 +7,7 @@
                 <span data-testid="latest-game-status"><app-status-badge [status]="game.status" /></span>
                 <span class="game-row-name" data-testid="latest-game-quiz">{{game.quizName}}</span>
                 <span class="game-row-meta" data-testid="latest-game-date">{{game.createdAt | date:'dd/MM/yyyy HH:mm'}}</span>
+                <button type="button" class="btn-secondary" data-testid="latest-game-view">Voir</button>
             </li>
         }
     </ul>

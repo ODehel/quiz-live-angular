@@ -176,6 +176,22 @@ describe('QuestionList', () => {
         expect(cards(fixture)).toHaveLength(1);
       });
 
+      it.each([
+        { code: 'QUESTION_IN_QUIZ', message: 'Cette question appartient à un ou plusieurs quiz' },
+        { code: 'QUESTION_IN_GAME', message: 'Cette question a été jouée dans une partie' },
+      ])('explains the $code refusal in an error toast of 4 seconds, and reloads nothing (CA-12)', async ({ code, message }) => {
+        const fixture = render(of(questionsOf([mcq])));
+        ask.mockResolvedValue(true);
+        deleteQuestion.mockRejectedValue(new HttpErrorResponse({ status: 409, error: { status: 409, error: code, message: 'x' } }));
+        await fixture.whenStable();
+
+        await clickTrash(fixture);
+
+        expect(toasts()).toEqual([{ message, type: 'error', duration: 4000 }]);
+        expect(list).toHaveBeenCalledTimes(1);
+        expect(cards(fixture)).toHaveLength(1);
+      });
+
       describe('once the hub has deleted the question', () => {
         // Un hub doublé : `delete` retire la question, `list` rend les restantes, vingt par page.
         const renderWithHub = (initial: Question[]) => {

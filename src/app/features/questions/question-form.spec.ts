@@ -634,6 +634,22 @@ describe('QuestionForm', () => {
       });
     });
 
+    it('does not put twice while the hub is still answering, and puts again once it has refused', async () => {
+      const fixture = render(of(themes), { id: 'question-1', content: of(mcqContent) });
+      let refuse: (failure: unknown) => void = () => {};
+      update.mockReturnValue(new Promise<never>((_, reject) => { refuse = reject; }));
+      await fixture.whenStable();
+
+      await click(fixture, 'submit-question');
+      await click(fixture, 'submit-question');
+      expect(update).toHaveBeenCalledTimes(1);
+
+      refuse(new HttpErrorResponse({ status: 500, error: { status: 500, error: 'INTERNAL', message: 'x' } }));
+      await fixture.whenStable();
+      await click(fixture, 'submit-question');
+      expect(update).toHaveBeenCalledTimes(2);
+    });
+
     describe('when the hub refuses the PUT (CA-15, CA-32)', () => {
       const refusal = (status: number, code: string) =>
         new HttpErrorResponse({ status, error: { status, error: code, message: 'x' } });

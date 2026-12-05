@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component } from '@angular/core';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { provideRouter } from '@angular/router';
-import { GameStateService } from '../../core/game-state/game-state.service';
+import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { GameListPage, GameService } from '../games/game.service';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
@@ -162,5 +162,16 @@ describe('LatestGames', () => {
 
       expect(viewOf(rows(fixture)[0])?.textContent?.trim()).toBe('Voir');
     });
+
+    it.each<GameStatus>(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(
+      'is not offered on a %s game: only a pending game is opened from the dashboard (002 CA-14 and CA-15 are out of the milestone)',
+      async status => {
+        const fixture = render(of(pageOf([game({ status })])), of(quizzes));
+
+        await fixture.whenStable();
+
+        expect(viewOf(rows(fixture)[0])).toBeNull();
+      },
+    );
   });
 });

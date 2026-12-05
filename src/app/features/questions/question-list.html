@@ -41,3 +41,6 @@
         </article>
     }
 </div>
+@if (pageData(); as data) {
+    <app-paginator [page]="data.page" [totalPages]="data.totalPages" (pageChange)="onPageChange($event)" />
+}

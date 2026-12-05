@@ -176,6 +176,34 @@ describe('QuestionList', () => {
         expect(cards(fixture)).toHaveLength(1);
       });
 
+      describe('once the hub has deleted the question', () => {
+        // Un hub doublé : `delete` retire la question, `list` rend les restantes, vingt par page.
+        const hub = (initial: Question[]) => {
+          let remaining = initial;
+          deleteQuestion.mockImplementation(async (id: string) => { remaining = remaining.filter(candidate => candidate.id !== id); });
+          return (page: number) => {
+            const totalPages = Math.ceil(remaining.length / 20);
+            return of(questionsOf(remaining.slice((page - 1) * 20, page * 20), remaining.length, { page, totalPages }));
+          };
+        };
+
+        it('reloads the page that is shown, not the first one, and drops the card (CA-12)', async () => {
+          const many = Array.from({ length: 25 }, (_, index) => ({ ...plain, id: `question-${index}`, title: `Question ${index} ?` }));
+          const fixture = render(hub(many));
+          ask.mockResolvedValue(true);
+          await fixture.whenStable();
+          element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+          await fixture.whenStable();
+
+          await clickTrash(fixture);
+
+          expect(list).toHaveBeenLastCalledWith(2);
+          expect(list).toHaveBeenCalledTimes(3);
+          expect(cards(fixture)).toHaveLength(4);
+          expect(toasts()).toEqual([]);
+        });
+      });
+
       it('does nothing when the deletion is cancelled: no request, no reload, no toast (CA-11)', async () => {
         const fixture = render(of(questionsOf([mcq])));
         ask.mockResolvedValue(false);

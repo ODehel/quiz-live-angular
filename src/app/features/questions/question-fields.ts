@@ -1,6 +1,6 @@
-const TITLE_MIN_LENGTH = 10;
-const TITLE_MAX_LENGTH = 250;
-const ANSWER_MAX_LENGTH = 40;
+export const TITLE_MIN_LENGTH = 10;
+export const TITLE_MAX_LENGTH = 250;
+export const ANSWER_MAX_LENGTH = 40;
 
 // Le titre tel que le hub le compte : sans espaces autour, chaque suite de blancs réduite à une espace (US-ANG-003 CA-26).
 export function cleanedTitle(title: string): string {

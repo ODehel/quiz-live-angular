@@ -5,7 +5,7 @@ import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { ThemeList, ThemeService } from '../themes/theme.service';
 import { levelDots } from './level-dots';
-import { AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, cleanedTitle, TitleProblem, titleProblem } from './question-fields';
+import { ANSWER_MAX_LENGTH, AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, cleanedTitle, TITLE_MAX_LENGTH, TITLE_MIN_LENGTH, TitleProblem, titleProblem } from './question-fields';
 import { CreateQuestionDto, QuestionService, QuestionType } from './question.service';
 
 type Choices = NonNullable<CreateQuestionDto['choices']>;
@@ -16,14 +16,14 @@ const THEME_MESSAGE = 'Le thème est obligatoire';
 const TITLE_TAKEN_MESSAGE = 'Ce titre existe déjà';
 
 const TITLE_MESSAGES: Record<TitleProblem, string> = {
-    TOO_SHORT: 'Le titre doit faire au moins 10 caractères',
-    TOO_LONG: 'Le titre doit faire 250 caractères au plus',
+    TOO_SHORT: `Le titre doit faire au moins ${TITLE_MIN_LENGTH} caractères`,
+    TOO_LONG: `Le titre doit faire ${TITLE_MAX_LENGTH} caractères au plus`,
     NO_CAPITAL: 'Le titre doit commencer par une majuscule',
 };
 
 const ANSWER_MESSAGES: Record<AnswerProblem | ChoiceProblem, string> = {
     EMPTY: 'Ce champ est obligatoire',
-    TOO_LONG: '40 caractères maximum',
+    TOO_LONG: `${ANSWER_MAX_LENGTH} caractères maximum`,
     DUPLICATE: 'Les choix doivent être uniques',
 };
 

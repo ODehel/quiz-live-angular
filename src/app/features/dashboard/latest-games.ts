@@ -18,12 +18,17 @@ const LATEST_GAMES_COUNT = 4;
 export class LatestGames {
     protected readonly rows = signal<{ id: string; quizName: string; status: GameStatus; createdAt: string }[]>([]);
 
+    protected readonly loading = signal(true);
+
     constructor() {
         forkJoin({ page: inject(GameService).getAll(1, LATEST_GAMES_COUNT), quizzes: inject(QuizService).list() })
             .pipe(takeUntilDestroyed())
-            .subscribe(({ page, quizzes }) => this.rows.set(page.games.map(game => ({
-                ...game,
-                quizName: quizzes.find(quiz => quiz.id === game.quizId)?.name ?? game.quizId
-            }))));
+            .subscribe(({ page, quizzes }) => {
+                this.rows.set(page.games.map(game => ({
+                    ...game,
+                    quizName: quizzes.find(quiz => quiz.id === game.quizId)?.name ?? game.quizId
+                })));
+                this.loading.set(false);
+            });
     }
 }

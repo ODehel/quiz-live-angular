@@ -178,19 +178,19 @@ describe('QuestionList', () => {
 
       describe('once the hub has deleted the question', () => {
         // Un hub doublé : `delete` retire la question, `list` rend les restantes, vingt par page.
-        const hub = (initial: Question[]) => {
+        const renderWithHub = (initial: Question[]) => {
           let remaining = initial;
+          const fixture = render((page: number) => of(questionsOf(
+            remaining.slice((page - 1) * 20, page * 20), remaining.length, { page, totalPages: Math.ceil(remaining.length / 20) },
+          )));
           deleteQuestion.mockImplementation(async (id: string) => { remaining = remaining.filter(candidate => candidate.id !== id); });
-          return (page: number) => {
-            const totalPages = Math.ceil(remaining.length / 20);
-            return of(questionsOf(remaining.slice((page - 1) * 20, page * 20), remaining.length, { page, totalPages }));
-          };
+          ask.mockResolvedValue(true);
+          return fixture;
         };
 
         it('reloads the page that is shown, not the first one, and drops the card (CA-12)', async () => {
           const many = Array.from({ length: 25 }, (_, index) => ({ ...plain, id: `question-${index}`, title: `Question ${index} ?` }));
-          const fixture = render(hub(many));
-          ask.mockResolvedValue(true);
+          const fixture = renderWithHub(many);
           await fixture.whenStable();
           element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
           await fixture.whenStable();

@@ -35,11 +35,19 @@ describe('QuestionList', () => {
     { page = 1, totalPages = 1 } = {},
   ): QuestionListData => ({ questions, page, total, totalPages });
 
-  const render = (questions: Observable<QuestionListData>, themeList: Observable<ThemeListData> = of(themes)) => {
+  let list: ReturnType<typeof vi.fn>;
+  let listThemes: ReturnType<typeof vi.fn>;
+
+  const render = (
+    questions: Observable<QuestionListData> | ((page: number) => Observable<QuestionListData>),
+    themeList: Observable<ThemeListData> = of(themes),
+  ) => {
+    list = vi.fn(typeof questions === 'function' ? questions : () => questions);
+    listThemes = vi.fn(() => themeList);
     TestBed.configureTestingModule({
       providers: [
-        { provide: QuestionService, useValue: { list: () => questions } },
-        { provide: ThemeService, useValue: { list: () => themeList } },
+        { provide: QuestionService, useValue: { list } },
+        { provide: ThemeService, useValue: { list: listThemes } },
       ],
     });
     stubIconIn(QuestionList);
@@ -237,6 +245,67 @@ describe('QuestionList', () => {
       await fixture.whenStable();
 
       expect(iconsIn(fixture, cards(fixture)[0], 'question-duration')).toEqual(['clock']);
+    });
+  });
+
+  describe('paging', () => {
+    const twoPages = (page: number) => of(page === 1
+      ? questionsOf([mcq], 22, { page: 1, totalPages: 2 })
+      : questionsOf([speed], 22, { page: 2, totalPages: 2 }));
+    const part = (fixture: ComponentFixture<QuestionList>, testId: string) =>
+      element(fixture).querySelector(`[data-testid="${testId}"]`) as HTMLElement;
+
+    it('shows the paginator, on the page and the number of pages of the hub', async () => {
+      const fixture = render(twoPages);
+
+      await fixture.whenStable();
+
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
+    });
+
+    it('asks the hub for the first page only, at first', async () => {
+      const fixture = render(twoPages);
+
+      await fixture.whenStable();
+
+      expect(list).toHaveBeenCalledTimes(1);
+      expect(list).toHaveBeenCalledWith(1);
+    });
+
+    it('loads and shows the next page on "Suivant"', async () => {
+      const fixture = render(twoPages);
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(list).toHaveBeenLastCalledWith(2);
+      expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([speed.title]);
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 2 sur 2');
+    });
+
+    it('loads the previous page again on "Précédent"', async () => {
+      const fixture = render(twoPages);
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-previous').click();
+      await fixture.whenStable();
+
+      expect(list).toHaveBeenLastCalledWith(1);
+      expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([mcq.title]);
+    });
+
+    it('reads the themes once, not again at each page', async () => {
+      const fixture = render(twoPages);
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(listThemes).toHaveBeenCalledTimes(1);
+      expect(textIn(cards(fixture)[0], 'question-theme')).toBe('Musique');
     });
   });
 

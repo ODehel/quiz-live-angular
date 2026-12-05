@@ -54,6 +54,15 @@ describe('QuestionForm', () => {
     await fixture.whenStable();
   };
 
+  const pickAndFill = async (fixture: ComponentFixture<QuestionForm>) => {
+    const select = find<HTMLSelectElement>(fixture, 'theme-select') as HTMLSelectElement;
+    select.value = 'theme-1';
+    select.dispatchEvent(new Event('change'));
+    await type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, 'Quel est le plus grand océan ?');
+    await click(fixture, 'type-speed');
+    await type(fixture, find<HTMLInputElement>(fixture, 'answer-input') as HTMLInputElement, 'Le Pacifique');
+  };
+
   describe('opening', () => {
     it('asks the hub for the themes once, and offers them after an unselectable prompt', async () => {
       const fixture = render();
@@ -434,6 +443,63 @@ describe('QuestionForm', () => {
         await click(fixture, 'create-question');
         expect(create).toHaveBeenCalledTimes(2);
       });
+    });
+  });
+
+  describe('sliders (CA-23 to CA-25)', () => {
+    const slide = async (fixture: ComponentFixture<QuestionForm>, testId: string, value: number) => {
+      const slider = find<HTMLInputElement>(fixture, testId) as HTMLInputElement;
+      slider.value = String(value);
+      slider.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    const filledDots = (fixture: ComponentFixture<QuestionForm>) =>
+      all(fixture, 'level-dot').map(dot => dot.classList.contains('filled'));
+
+    it('shows the defaults beside the sliders: level 3 with three coloured dots out of five, 30 s, 10 pts', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'level-value')).toBe('Niveau 3');
+      expect(filledDots(fixture)).toEqual([true, true, true, false, false]);
+      expect(textOf(fixture, 'duration-value')).toBe('30 s');
+      expect(textOf(fixture, 'points-value')).toBe('10 pts');
+    });
+
+    it('follows the level slider as it moves, the dots included', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await slide(fixture, 'level-input', 5);
+      expect([textOf(fixture, 'level-value'), filledDots(fixture)]).toEqual(['Niveau 5', [true, true, true, true, true]]);
+
+      await slide(fixture, 'level-input', 1);
+      expect([textOf(fixture, 'level-value'), filledDots(fixture)]).toEqual(['Niveau 1', [true, false, false, false, false]]);
+    });
+
+    it('follows the duration and points sliders as they move', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await slide(fixture, 'duration-input', 45);
+      await slide(fixture, 'points-input', 25);
+
+      expect(textOf(fixture, 'duration-value')).toBe('45 s');
+      expect(textOf(fixture, 'points-value')).toBe('25 pts');
+    });
+
+    it('posts the values the sliders were left on', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await pickAndFill(fixture);
+      await slide(fixture, 'level-input', 5);
+      await slide(fixture, 'duration-input', 45);
+      await slide(fixture, 'points-input', 25);
+
+      await click(fixture, 'create-question');
+
+      expect(create.mock.calls[0][0]).toMatchObject({ level: 5, time_limit: 45, points: 25 });
     });
   });
 });

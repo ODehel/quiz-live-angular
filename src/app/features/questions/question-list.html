@@ -38,9 +38,14 @@
                         <span class="q-card-meta-item has-media" data-testid="question-audio"><app-icon name="music" [size]="13" /></span>
                     }
                 </div>
-                <button type="button" class="q-card-edit" data-testid="question-edit" aria-label="Modifier la question" (click)="onEditClick(question.id)">
-                    <app-icon name="pencil" [size]="14" />
-                </button>
+                <div class="q-card-actions">
+                    <button type="button" class="q-card-action" data-testid="question-edit" aria-label="Modifier la question" (click)="onEditClick(question.id)">
+                        <app-icon name="pencil" [size]="14" />
+                    </button>
+                    <button type="button" class="q-card-action" data-testid="question-delete" aria-label="Supprimer la question">
+                        <app-icon name="trash-2" [size]="14" />
+                    </button>
+                </div>
             </div>
         </article>
     }

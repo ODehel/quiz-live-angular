@@ -62,9 +62,9 @@ function toGame({ id, quiz_id, status, participants }: GameResponse): Game {
 export class GameService {
     private readonly http = inject(HttpClient);
 
-    getAll(page: number): Observable<GameListPage> {
+    getAll(page: number, limit = GAMES_PER_PAGE): Observable<GameListPage> {
         return this.http
-            .get<GameListResponse>('/api/v1/games', { params: { page, limit: GAMES_PER_PAGE } })
+            .get<GameListResponse>('/api/v1/games', { params: { page, limit } })
             .pipe(map(response => ({
                 games: response.data.map(({ id, quiz_id, status, created_at, participants }) => ({
                     id,

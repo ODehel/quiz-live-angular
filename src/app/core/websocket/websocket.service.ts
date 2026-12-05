@@ -20,7 +20,16 @@ export interface SocketLike {
   close(code?: number, reason?: string): void;
 }
 
-export type OutboundMessage = { readonly type: 'request_game_state' };
+export type OutboundMessage = {
+  readonly type:
+    | 'request_game_state'
+    | 'trigger_title'
+    | 'trigger_choices'
+    | 'trigger_correction'
+    | 'trigger_next_question'
+    | 'validate_answer'
+    | 'invalidate_answer';
+};
 
 export type WebSocketCtor =new (url: string) => SocketLike;
 

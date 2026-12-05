@@ -1,0 +1,258 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component } from '@angular/core';
+import { Observable, of, Subject, throwError } from 'rxjs';
+import { provideRouter, Router } from '@angular/router';
+import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
+import { ToastService } from '../../core/toast/toast.service';
+import { GameListPage, GameService } from '../games/game.service';
+import { QuizService, QuizSummary } from '../quizzes/quiz.service';
+import { LatestGames } from './latest-games';
+
+@Component({ template: '' })
+class BlankPage {}
+
+describe('LatestGames', () => {
+  let getAll: ReturnType<typeof vi.fn>;
+  let getById: ReturnType<typeof vi.fn>;
+  let initFromGame: ReturnType<typeof vi.fn>;
+
+  const pageOf = (games: GameListPage['games']): GameListPage => ({ games, page: 1, total: games.length, totalPages: 1 });
+
+  const render = (
+    games: Observable<GameListPage> = of(pageOf([])),
+    quizzes: Observable<QuizSummary[]> = of([]),
+  ) => {
+    getAll = vi.fn(() => games);
+    getById = vi.fn();
+    initFromGame = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: GameService, useValue: { getAll, getById } },
+        { provide: QuizService, useValue: { list: () => quizzes } },
+        { provide: GameStateService, useValue: { initFromGame } },
+        provideRouter([{ path: 'pilot/lobby', component: BlankPage }]),
+      ],
+    });
+    return TestBed.createComponent(LatestGames);
+  };
+
+  const game = (overrides: Partial<GameListPage['games'][number]> = {}) => ({
+    id: 'game-1', quizId: 'quiz-1', status: 'COMPLETED' as const, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3,
+    ...overrides,
+  });
+  const quizzes: QuizSummary[] = [{ id: 'quiz-1', name: 'Cinéma des années 80' }, { id: 'quiz-2', name: 'Capitales' }];
+  // L'heure est celle du navigateur : on attend les composantes locales de la date, pas un fuseau figé.
+  const localDate = (iso: string) => {
+    const date = new Date(iso);
+    const two = (value: number) => String(value).padStart(2, '0');
+    return `${two(date.getDate())}/${two(date.getMonth() + 1)}/${date.getFullYear()} ${two(date.getHours())}:${two(date.getMinutes())}`;
+  };
+
+  const element = (fixture: ComponentFixture<LatestGames>) => fixture.nativeElement as HTMLElement;
+  const rows = (fixture: ComponentFixture<LatestGames>) =>
+    Array.from(element(fixture).querySelectorAll('[data-testid="latest-game"]'));
+  const textIn = (row: Element, testId: string) => row.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+
+  it('asks the hub for the first page of the games, 4 to the page, and for the quizzes, both at once (002 CA-1)', async () => {
+    const games = new Subject<GameListPage>();
+    const quizzes = new Subject<QuizSummary[]>();
+
+    const fixture: ComponentFixture<LatestGames> = render(games, quizzes);
+    await fixture.whenStable();
+
+    expect(getAll).toHaveBeenCalledExactlyOnceWith(1, 4);
+    expect(games.observed).toBe(true);
+    expect(quizzes.observed).toBe(true);
+  });
+
+  it('is titled "Dernières parties", whatever the calls answer', async () => {
+    const fixture = render(new Subject<GameListPage>(), new Subject<QuizSummary[]>());
+
+    await fixture.whenStable();
+
+    expect(element(fixture).querySelector('[data-testid="latest-games-title"]')?.textContent?.trim()).toBe('Dernières parties');
+  });
+
+  it('stops listening to both calls once it is destroyed, so that a late answer reaches nobody', async () => {
+    const games = new Subject<GameListPage>();
+    const quizzes$ = new Subject<QuizSummary[]>();
+    const fixture = render(games, quizzes$);
+    await fixture.whenStable();
+    expect(games.observed).toBe(true);
+
+    fixture.destroy();
+
+    expect(games.observed).toBe(false);
+    expect(quizzes$.observed).toBe(false);
+    expect(() => {
+      games.next(pageOf([game()]));
+      games.complete();
+      quizzes$.next(quizzes);
+      quizzes$.complete();
+    }).not.toThrow();
+  });
+
+  describe('a row', () => {
+    it('shows the name of the quiz, the status of the game and its creation date, in the order of the hub (002 CA-13)', async () => {
+      const fixture = render(
+        of(pageOf([game(), game({ id: 'game-2', quizId: 'quiz-2', status: 'PENDING', createdAt: '2026-12-01T18:45:00.000Z' })])),
+        of(quizzes),
+      );
+
+      await fixture.whenStable();
+
+      const [first, second] = rows(fixture);
+      expect(rows(fixture).length).toBe(2);
+      expect(textIn(first, 'latest-game-quiz')).toBe('Cinéma des années 80');
+      expect(textIn(first, 'latest-game-status')).toBe('Terminée');
+      expect(textIn(first, 'latest-game-date')).toBe(localDate('2026-12-02T09:05:00.000Z'));
+      expect(textIn(second, 'latest-game-quiz')).toBe('Capitales');
+      expect(textIn(second, 'latest-game-status')).toBe('En attente');
+      expect(textIn(second, 'latest-game-date')).toBe(localDate('2026-12-01T18:45:00.000Z'));
+    });
+
+    it('shows the id of the quiz when its name is not in the quizzes that the hub listed (decision #189 H1)', async () => {
+      const fixture = render(of(pageOf([game({ quizId: 'quiz-gone' })])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(textIn(rows(fixture)[0], 'latest-game-quiz')).toBe('quiz-gone');
+    });
+  });
+
+  describe('while the calls are pending', () => {
+    const loadingOf = (fixture: ComponentFixture<LatestGames>) =>
+      element(fixture).querySelector('[data-testid="latest-games-loading"]');
+
+    it('shows a loading indicator and no row, then the rows in its place (002 CA-4, list part)', async () => {
+      const games = new Subject<GameListPage>();
+      const fixture = render(games, of(quizzes));
+      await fixture.whenStable();
+      expect(loadingOf(fixture)).not.toBeNull();
+      expect(rows(fixture).length).toBe(0);
+
+      games.next(pageOf([game()]));
+      games.complete();
+      await fixture.whenStable();
+
+      expect(loadingOf(fixture)).toBeNull();
+      expect(rows(fixture).length).toBe(1);
+    });
+
+    it('keeps waiting for the quizzes, so that a row never shows an id that the name replaces a moment later', async () => {
+      const quizzes$ = new Subject<QuizSummary[]>();
+      const fixture = render(of(pageOf([game()])), quizzes$);
+
+      await fixture.whenStable();
+
+      expect(loadingOf(fixture)).not.toBeNull();
+      expect(rows(fixture).length).toBe(0);
+    });
+  });
+
+  describe('when a call fails (002 CA-5, list part)', () => {
+    const refused = () => throwError(() => new HttpErrorResponse({ status: 500 }));
+    const unavailableOf = (fixture: ComponentFixture<LatestGames>) =>
+      element(fixture).querySelector('[data-testid="latest-games-unavailable"]');
+
+    it('shows a dash instead of the list and stops the loading indicator when the games cannot be read', async () => {
+      const fixture = render(refused(), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(unavailableOf(fixture)?.textContent?.trim()).toBe('—');
+      expect(rows(fixture).length).toBe(0);
+      expect(element(fixture).querySelector('[data-testid="latest-games-loading"]')).toBeNull();
+    });
+
+    it('still shows the games, with the id of their quiz, when only the quizzes cannot be read', async () => {
+      const fixture = render(of(pageOf([game()])), refused());
+
+      await fixture.whenStable();
+
+      expect(textIn(rows(fixture)[0], 'latest-game-quiz')).toBe('quiz-1');
+      expect(unavailableOf(fixture)).toBeNull();
+    });
+  });
+
+  describe('the view button', () => {
+    const viewOf = (row: Element) => row.querySelector<HTMLButtonElement>('[data-testid="latest-game-view"]');
+
+    it('is offered on a pending game and reads "Voir" (002 CA-16)', async () => {
+      const fixture = render(of(pageOf([game({ status: 'PENDING' })])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(viewOf(rows(fixture)[0])?.textContent?.trim()).toBe('Voir');
+    });
+
+    it.each<GameStatus>(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(
+      'is not offered on a %s game: only a pending game is opened from the dashboard (002 CA-14 and CA-15 are out of the milestone)',
+      async status => {
+        const fixture = render(of(pageOf([game({ status })])), of(quizzes));
+
+        await fixture.whenStable();
+
+        expect(viewOf(rows(fixture)[0])).toBeNull();
+      },
+    );
+
+    describe('a click', () => {
+      const pending = { id: 'game-1', quizId: 'quiz-1', status: 'PENDING' as const, participants: [{ order: 1, name: 'Alice' }, { order: 2, name: 'Bob' }] };
+      const clickView = async (fixture: ComponentFixture<LatestGames>) => {
+        element(fixture).querySelector<HTMLButtonElement>('[data-testid="latest-game-view"]')?.click();
+        await fixture.whenStable();
+      };
+
+      it('reads the game, hydrates the state with it, then opens the lobby (002 CA-16, same rule as 006 CA-5)', async () => {
+        const calls: string[] = [];
+        const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])), of(quizzes));
+        getById.mockImplementation(async () => { calls.push('read'); return pending; });
+        initFromGame.mockImplementation(() => { calls.push(`hydrate:${TestBed.inject(Router).url}:${TestBed.inject(Router).currentNavigation() === null ? 'idle' : 'navigating'}`); });
+        await fixture.whenStable();
+
+        await clickView(fixture);
+
+        expect(getById).toHaveBeenCalledExactlyOnceWith('game-1');
+        expect(initFromGame).toHaveBeenCalledExactlyOnceWith(pending);
+        expect(calls).toEqual(['read', 'hydrate:/:idle']);
+        expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
+      });
+
+      it.each([
+        { cause: 'the game is gone (404)', failure: () => Promise.reject(new HttpErrorResponse({ status: 404 })) },
+        { cause: 'the hub fails (500)', failure: () => Promise.reject(new HttpErrorResponse({ status: 500 })) },
+        { cause: 'the network is down', failure: () => Promise.reject(new Error('offline')) },
+      ])('gives the same warning and changes nothing when the read fails because $cause', async ({ failure }) => {
+        const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])), of(quizzes));
+        getById.mockImplementation(failure);
+        await fixture.whenStable();
+
+        await clickView(fixture);
+
+        expect(TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration })))
+          .toEqual([{ message: 'La partie n\'a pas pu être ouverte', type: 'error', duration: 4000 }]);
+        expect(initFromGame).not.toHaveBeenCalled();
+        expect(TestBed.inject(Router).url).toBe('/');
+        expect(getAll).toHaveBeenCalledTimes(1);
+        expect(rows(fixture)).toHaveLength(1);
+      });
+
+      it.each<GameStatus>(['OPEN', 'QUESTION_OPEN', 'COMPLETED', 'IN_ERROR'])(
+        'warns with "La partie n\'a pas pu être ouverte" and hydrates nothing when the hub now reads the game %s, not pending', async status => {
+          const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])), of(quizzes));
+          getById.mockResolvedValue({ ...pending, status });
+          await fixture.whenStable();
+
+          await clickView(fixture);
+
+          expect(TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration })))
+            .toEqual([{ message: 'La partie n\'a pas pu être ouverte', type: 'error', duration: 4000 }]);
+          expect(initFromGame).not.toHaveBeenCalled();
+          expect(TestBed.inject(Router).url).toBe('/');
+          expect(getAll).toHaveBeenCalledTimes(1);
+        });
+    });
+  });
+});

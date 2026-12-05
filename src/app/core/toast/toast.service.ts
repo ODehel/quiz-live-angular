@@ -5,6 +5,7 @@ export type ToastNotification = {
     message: string;
     type: 'success' | 'error' | 'info' | 'warning';
     duration?: number;
+    action?: { label: string; run: () => void };
 };
 
 @Injectable({ providedIn: 'root' })

@@ -1,0 +1,176 @@
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { Subject } from 'rxjs';
+import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
+import { gameAt, gameCompleted } from '../../core/game-state/game-state.test-helpers';
+import { GameResults } from './game-results';
+
+@Component({ template: '' })
+class AnotherPage {}
+
+// Le classement du hub : Tom devant Léa devant Max, puis Zoé quatrième (rang 4, jamais sur le podium).
+const ranking = [
+  { rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 },
+  { rank: 2, participant_name: 'Léa', cumulative_score: 150, total_time_ms: 21000 },
+  { rank: 3, participant_name: 'Max', cumulative_score: 90, total_time_ms: 25000 },
+  { rank: 4, participant_name: 'Zoé', cumulative_score: 40, total_time_ms: 31500 },
+];
+
+const gameCompletedTie = [
+  { rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 },
+  { rank: 1, participant_name: 'Léa', cumulative_score: 220, total_time_ms: 18200 },
+  { rank: 3, participant_name: 'Max', cumulative_score: 90, total_time_ms: 25000 },
+];
+
+describe('GameResults', () => {
+  let incoming: Subject<string>;
+
+  const render = (finalRanking: Record<string, unknown>[] = ranking) => {
+    incoming = new Subject<string>();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'games/new', component: AnotherPage }]),
+        { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
+      ],
+    });
+    TestBed.inject(GameStateService);
+    incoming.next(JSON.stringify(gameCompleted({ ranking: finalRanking })));
+    return TestBed.createComponent(GameResults);
+  };
+  const element = (fixture: ComponentFixture<GameResults>) => fixture.nativeElement as HTMLElement;
+  const textsOf = (fixture: ComponentFixture<GameResults>, testId: string) =>
+    Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
+
+  describe('the headings (texts of decision #174)', () => {
+    it('names the screen and the list of every participant', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'page-title')).toEqual(['Résultats finaux']);
+      expect(textsOf(fixture, 'ranking-title')).toEqual(['Classement complet']);
+    });
+  });
+
+  describe('the podium (CA-44)', () => {
+    it('shows the participants of rank 3 or better with rank, name, final score and total time', async () => {
+      const fixture = render(ranking.slice(0, 3));
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'podium-rank')).toEqual(['1', '2', '3']);
+      expect(textsOf(fixture, 'podium-name')).toEqual(['Tom', 'Léa', 'Max']);
+      expect(textsOf(fixture, 'podium-score')).toEqual(['220 pts', '150 pts', '90 pts']);
+      expect(textsOf(fixture, 'podium-time')).toEqual(['18,2 s', '21,0 s', '25,0 s']);
+    });
+
+    it('gives the gold, silver and bronze medals to the ranks 1, 2 and 3', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const entries = Array.from(element(fixture).querySelectorAll('[data-testid="podium-entry"]'));
+      expect(entries.map(entry => entry.getAttribute('data-medal'))).toEqual(['gold', 'silver', 'bronze']);
+      expect(textsOf(fixture, 'podium-medal')).toEqual(['Or', 'Argent', 'Bronze']);
+    });
+
+    it('gives two gold medals and no silver one to a tie for the first place: the medal follows the rank, not the line (decision #144)', async () => {
+      const fixture = render([
+        { rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 },
+        { rank: 1, participant_name: 'Léa', cumulative_score: 220, total_time_ms: 18200 },
+        { rank: 3, participant_name: 'Max', cumulative_score: 90, total_time_ms: 25000 },
+        { rank: 4, participant_name: 'Zoé', cumulative_score: 40, total_time_ms: 31500 },
+      ]);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'podium-name')).toEqual(['Tom', 'Léa', 'Max']);
+      expect(textsOf(fixture, 'podium-rank')).toEqual(['1', '1', '3']);
+      const entries = Array.from(element(fixture).querySelectorAll('[data-testid="podium-entry"]'));
+      expect(entries.map(entry => entry.getAttribute('data-medal'))).toEqual(['gold', 'gold', 'bronze']);
+    });
+
+    it('shows more than three lines when several participants share the second place', async () => {
+      const fixture = render([
+        { rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 },
+        { rank: 2, participant_name: 'Léa', cumulative_score: 150, total_time_ms: 21000 },
+        { rank: 2, participant_name: 'Max', cumulative_score: 150, total_time_ms: 21000 },
+        { rank: 2, participant_name: 'Zoé', cumulative_score: 150, total_time_ms: 21000 },
+        { rank: 5, participant_name: 'Sam', cumulative_score: 10, total_time_ms: 40000 },
+      ]);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'podium-name')).toEqual(['Tom', 'Léa', 'Max', 'Zoé']);
+    });
+
+    it('leaves the participants of a rank beyond 3 off the podium', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'podium-name')).toEqual(['Tom', 'Léa', 'Max']);
+    });
+  });
+
+  describe('the full ranking (decision #136)', () => {
+    it('lists every participant of game_completed, the podium ones included, with rank, name, final score and total time', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'ranking-rank')).toEqual(['1', '2', '3', '4']);
+      expect(textsOf(fixture, 'ranking-name')).toEqual(['Tom', 'Léa', 'Max', 'Zoé']);
+      expect(textsOf(fixture, 'ranking-score')).toEqual(['220 pts', '150 pts', '90 pts', '40 pts']);
+      expect(textsOf(fixture, 'ranking-time')).toEqual(['18,2 s', '21,0 s', '25,0 s', '31,5 s']);
+    });
+  });
+
+  describe('the full ranking, beyond the cases above', () => {
+    it('shows the ranks of the hub as they are: tied participants share a rank and the next one skips it (1, 1, 3)', async () => {
+      const fixture = render(gameCompletedTie);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'ranking-rank')).toEqual(['1', '1', '3']);
+    });
+
+    it('shows no line, and still the new game button, when the game is COMPLETED with no ranking known', async () => {
+      const fixture = render();
+      const gameState = TestBed.inject(GameStateService);
+      gameState.reset();
+      // Un sync `COMPLETED` sans classement est rejeté (décision #191) : la garde du composant ne se prouve que par une écriture directe.
+      gameState.state.update(state => ({ ...state, status: 'COMPLETED' }));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'ranking-name')).toEqual([]);
+      expect(textsOf(fixture, 'podium-name')).toEqual([]);
+      expect(element(fixture).querySelector('[data-testid="new-game"]')).not.toBeNull();
+    });
+  });
+
+  describe('the new game button (CA-47)', () => {
+    const button = (fixture: ComponentFixture<GameResults>) =>
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="new-game"]');
+
+    it('leads to the game creation page', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      expect(button(fixture)?.textContent?.trim()).toBe('Nouvelle partie');
+      button(fixture)?.click();
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/games/new');
+    });
+
+    it.each<GameStatus>(['PENDING', 'OPEN', 'QUESTION_CLOSED'])('is not offered while another game is %s: the hub allows one active game at a time', async status => {
+      const fixture = render();
+      gameAt(TestBed.inject(GameStateService), message => incoming.next(JSON.stringify(message)), status);
+      await fixture.whenStable();
+
+      expect(button(fixture)).toBeNull();
+    });
+  });
+});

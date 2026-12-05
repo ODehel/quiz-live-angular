@@ -1,0 +1,22 @@
+<div class="layout">
+    <aside class="players" aria-label="Participants">
+        <app-player-list />
+    </aside>
+    <section class="stage">
+        @if (gameState.status() === 'OPEN') {
+            <button type="button" class="btn-primary" data-testid="trigger-title" [disabled]="waiting()" (click)="triggerTitle()">Déclencher la question</button>
+        }
+        @if (gameState.state().questionType !== null && gameState.status() !== 'OPEN') {
+            <p class="progress" data-testid="progress">{{progress()}}</p>
+            @switch (gameState.state().questionType) {
+                @case ('MCQ') {
+                    <app-mcq-control [waiting]="waiting()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()" />
+                }
+                @case ('SPEED') {
+                    <app-speed-control [waiting]="waiting()" [expectedAnswer]="expectedAnswer()" (validateAnswer)="validateAnswer()" (invalidateAnswer)="invalidateAnswer()" (triggerNext)="triggerNext()" />
+                }
+            }
+        }
+        <button type="button" class="btn-secondary" data-testid="abandon-game" [disabled]="abandoning()" (click)="onAbandonClick()">Abandonner la partie</button>
+    </section>
+</div>

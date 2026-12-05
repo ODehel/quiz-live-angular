@@ -1,0 +1,27 @@
+@let status = gameState.status();
+<h2 class="question-title" data-testid="question-title">{{gameState.state().questionTitle}}</h2>
+<p class="time-limit" data-testid="time-limit">{{gameState.state().timeLimit}} s</p>
+@if (status === 'QUESTION_OPEN') {
+    <!-- `time_limit` arrive avec `question_title` : renseigné dès que le statut est QUESTION_OPEN. -->
+    <app-chrono [seconds]="gameState.state().timeLimit!" [ended]="gameState.state().timerEnded" />
+    <p class="answer-count" data-testid="answer-count">{{gameState.answeredCount()}} / {{gameState.expectedAnswerCount()}}</p>
+}
+<ol class="choices">
+    @for (choice of gameState.state().choices; track $index) {
+        <li class="choice" data-testid="choice" [attr.data-state]="choiceState($index)">
+            <span class="letter" data-testid="choice-letter">{{letters[$index]}}</span>
+            <span class="text" data-testid="choice-text">{{choice}}</span>
+        </li>
+    }
+</ol>
+@switch (status) {
+    @case ('QUESTION_TITLE') {
+        <button type="button" class="btn-primary" data-testid="show-choices" [disabled]="waiting()" (click)="triggerChoices.emit()">Afficher les choix</button>
+    }
+    @case ('QUESTION_OPEN') {
+        <button type="button" class="btn-primary" data-testid="correct" [disabled]="waiting() || !gameState.canCorrect()" (click)="triggerCorrection.emit()">Corriger</button>
+    }
+    @case ('QUESTION_CLOSED') {
+        <button type="button" class="btn-primary" data-testid="next-question" [disabled]="waiting()" (click)="triggerNext.emit()">Question suivante</button>
+    }
+}

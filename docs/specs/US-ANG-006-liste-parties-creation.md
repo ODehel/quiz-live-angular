@@ -1,5 +1,9 @@
 # US-ANG-006 — Liste des parties et création
 
+> **Jalon « Parties »** : le sort de CA-1 à CA-12 et CA-26 (nécessaires, réécrits ou repoussés) est dans [`JALON-parties.md`](JALON-parties.md). Aucun CA de cette US n'est retiré ni renuméroté ; les réécritures sont des décisions (#182 à #190).
+
+> **Jalon « première partie réelle »** : les CA nécessaires, repoussés ou réécrits pour une première partie réelle sont dans [`JALON-premiere-partie-reelle.md`](JALON-premiere-partie-reelle.md). Aucun CA de cette US n'est modifié, retiré ni renuméroté.
+
 ## 📋 Contexte projet
 
 Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/shared/VISION.md) pour la description complète du projet et de ses quatre applications.
@@ -37,7 +41,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | # | Critère | Résultat attendu |
 |---|---|---|
 | CA-4 | Un clic sur "Voir" d'une partie `COMPLETED` ou `IN_ERROR` navigue vers `/games/:id/results` | Accès aux résultats finaux |
-| CA-5 | Un clic sur "Voir" d'une partie `PENDING` navigue vers `/pilot/lobby` | Reprise du lobby |
+| CA-5 | Un clic sur "Voir" d'une partie `PENDING` navigue vers `/pilot/lobby` | Reprise du lobby. **Jalon Parties (#196)** : la partie est lue (`GET /games/:id`) et `GameStateService` est hydraté avant la navigation ; lecture en échec ou statut lu différent de `PENDING` : toast « La partie n'a pas pu être ouverte », rien d'hydraté, on reste sur `/games` |
 | CA-6 | Un clic sur "Voir" d'une partie `OPEN` ou `QUESTION_*` navigue vers `/pilot/play` | Reprise du pilotage en cours |
 
 #### Suppression
@@ -92,7 +96,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-23 | Le bouton "Créer la partie" est désactivé si aucun quiz n'est sélectionné ou si la liste de participants est invalide | Désactivation via `computed` — aucun appel réseau possible dans cet état |
 | CA-24 | Un clic sur "Créer la partie" appelle `POST /api/v1/games` avec `{ quiz_id, participants: [nom1, nom2, ...] }` | Les participants sont envoyés sous forme de tableau de chaînes, dans l'ordre d'ajout |
 | CA-25 | En cas de `201` : `GameStateService.initFromGame()` est appelé, navigation vers `/pilot/lobby` | La partie est immédiatement considérée comme active |
-| CA-26 | En cas de `409 ACTIVE_GAME_EXISTS` : toast d'erreur "Une partie est déjà en cours" avec lien "Reprendre la partie" | Pas de navigation |
+| CA-26 | En cas de `409 ACTIVE_GAME_EXISTS` : toast d'erreur "Une partie est déjà en cours" avec lien "Reprendre la partie" | Pas de navigation. **Implémenté (décision #200)**, tel que réécrit par #182 : le lien n'existe que si la dernière partie relue (`GET /games?page=1&limit=1`) est `PENDING` ; sans durée ; le clic hydrate l'état puis ouvre `/pilot/lobby`, sauf si une partie est déjà pilotée (rien n'est écrasé). Autre statut, lecture en échec ou absence de partie : toast sans lien, 4 s. Vu au smoke le 2026-12-05 sur `2da9d88` (voir le statut) |
 | CA-27 | En cas de `404 QUIZ_NOT_FOUND` : toast d'erreur "Le quiz sélectionné n'existe plus" | Rechargement de la liste des quiz |
 | CA-28 | En cas d'erreur réseau ou `5xx` : toast d'erreur générique | Pas de navigation |
 
@@ -230,6 +234,6 @@ La validation locale utilise `.toLowerCase()` pour être cohérente avec la vali
 
 ---
 
-**Dernière mise à jour** : 2026-11-24
-**Statut** : Spécifiée, non implémentée (vérifié dans `src/app` le 2026-11-24, `aef383d`) : ni `GameService`, `GameListComponent`, `GameCreateComponent`, `StatusBadgeComponent` ni `PaginatorComponent`, aucune route des parties. `GameStateService` (`src/app/core/game-state/game-state.service.ts`) existe mais n'a ni `isPiloting()` ni `initFromGame()`, que la spec cite. Existe aussi `ConfirmDialogComponent` (`src/app/core/confirmation/`), que seul `features/playground` appelle.
+**Dernière mise à jour** : 2026-12-04
+**Statut** : Partiellement implémentée (le 2026-12-04, `feat(games): resume the pending game after a refused creation`, décision #200 : CA-26 implémenté et prouvé en jsdom : action seulement pour une partie `PENDING`, toast sans durée, « Créer » bloqué pendant la relecture, hydratation puis lobby au clic, rien d'écrasé si une partie est déjà pilotée, toast simple sinon ; **vu au smoke le 2026-12-05 sur `2da9d88`** (hub local sur la branche `session/feat-websocket-close-a-connection-that-stops-answering-pings`, `8e0334e`, pas `main` ; ce smoke ne touche pas à ces routes) : `409` après une partie `PENDING` et après une partie `OPEN`, toast avec bouton « Reprendre la partie » lisible et semblable à un lien pour `PENDING`, toujours là après 10 s, clic menant au lobby de la partie avec son participant, double clic rapide : lobby une seule fois, toast fermé ; pour `OPEN` : toast sans bouton, disparu seul après 8 s ; non vu : `COMPLETED`, lecture en échec, plus de partie active, garde « ne rien écraser », « Créer » bloqué pendant la relecture, délai de 10 s, `data[0]` avec plus d'une partie ; puis le 2026-12-03, `feat(games): list the games with their quiz, status and date`, décision #193 ; puis `feat(games): resume a pending game from the list`, décision #196 : CA-5, « Voir » d'une partie `PENDING` hydrate l'état et ouvre `/pilot/lobby`, non vu dans un navigateur ; puis, le 2026-12-04, `feat(games): delete an active game from the list`, décision #197 : CA-7 à CA-9, « Supprimer » sur toute partie active avec confirmation, liste rechargée et toast, non vus dans un navigateur) : CA-1 à CA-3 et CA-10 à CA-12, tels que réécrits par `JALON-parties.md` (`GameService.getAll`, `GameList` dans `features/games/game-list.ts`, route `/games` sans garde, lien « Toutes les parties », `StatusBadge` et `Paginator` minimaux dans `shared/ui`, `NewGameOpener` partagé avec le dashboard) ; non vue dans un navigateur. Non implémentés : `getActive`, `getRecent`, `getCount`, `getResults` ; le formulaire de création (`GameCreate`, CA-13 à CA-28) vient de sessions antérieures, son état n'est pas relevé ici. Repoussés par le jalon : CA-4 et CA-6. État antérieur (vérifié dans `src/app` le 2026-11-24, `aef383d`) : ni `GameService`, `GameListComponent`, `StatusBadgeComponent` ni `PaginatorComponent`, aucune route des parties.
 **Sprint** : 4

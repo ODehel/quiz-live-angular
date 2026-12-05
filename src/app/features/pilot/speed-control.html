@@ -1,0 +1,26 @@
+@let status = gameState.status();
+<h2 class="question-title" data-testid="question-title">{{gameState.state().questionTitle}}</h2>
+@if (expectedAnswer(); as answer) {
+    <p class="expected-answer" data-testid="expected-answer">Réponse attendue : {{answer}}</p>
+}
+@if (status === 'QUESTION_CLOSED') {
+    @if (gameState.state().lastSummarySpeed?.winner; as winner) {
+        <p class="winner" data-testid="winner">{{winner.participant_name}}</p>
+        <p class="winner-points" data-testid="winner-points">+{{winner.points_earned}} points</p>
+    } @else {
+        <p class="winner" data-testid="winner">Aucun gagnant</p>
+    }
+    <button type="button" class="btn-primary" data-testid="next-question" (click)="triggerNext.emit()">Question suivante</button>
+} @else {
+    @let seconds = chronoSeconds();
+    @if (seconds !== null) {
+        <app-chrono [seconds]="seconds" [ended]="gameState.state().timerEnded" [paused]="status === 'QUESTION_BUZZED'" />
+    }
+    @if (gameState.state().currentBuzzer; as buzzer) {
+        <p class="current-buzzer" data-testid="current-buzzer">{{buzzer.name}}</p>
+    }
+    <div class="decision">
+        <button type="button" class="btn-primary" data-testid="validate" [disabled]="status !== 'QUESTION_BUZZED' || waiting()" (click)="validateAnswer.emit()">Valider</button>
+        <button type="button" class="btn-primary" data-testid="invalidate" [disabled]="status !== 'QUESTION_BUZZED' || waiting()" (click)="invalidateAnswer.emit()">Invalider</button>
+    </div>
+}

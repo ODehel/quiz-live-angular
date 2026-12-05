@@ -1,0 +1,139 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { catchError, map, of, switchMap } from 'rxjs';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { ToastService } from '../../core/toast/toast.service';
+import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
+import { GameCancellation } from '../games/game-cancellation';
+import { QuestionService } from '../questions/question.service';
+import { QuizService } from '../quizzes/quiz.service';
+import { McqControl } from './mcq-control';
+import { PlayerList } from './player-list';
+import { SpeedControl } from './speed-control';
+
+const TOAST_DURATION = 4000;
+
+const REFUSALS = new Map([
+  ['ANSWERS_PENDING', 'Des joueurs n\'ont pas encore répondu'],
+  ['INVALID_STATE', 'Cette action n\'est pas possible dans l\'état actuel de la partie'],
+]);
+const UNKNOWN_REFUSAL = 'Le hub a refusé la commande';
+
+@Component({
+  selector: 'app-play',
+  imports: [McqControl, PlayerList, SpeedControl],
+  templateUrl: './play.html',
+  styleUrl: './play.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Play {
+  protected readonly gameState = inject(GameStateService);
+  private readonly hub = inject(WebSocketService);
+  private readonly toast = inject(ToastService);
+  private readonly quizzes = inject(QuizService);
+  private readonly cancellation = inject(GameCancellation);
+  private readonly questions = inject(QuestionService);
+  private readonly router = inject(Router);
+  // `quizId` est posé par `initFromGame` : `activeGameGuard` n'ouvre la route qu'en partie.
+  // Le quiz est lu une fois à l'entrée en jeu (#92, #138) : son nombre de questions est le total, ses `question_ids` donnent la question en cours.
+  private readonly questionIds = toSignal(
+    this.quizzes.getById(this.gameState.state().quizId!).pipe(
+      map(({ question_ids }) => question_ids),
+      catchError(() => of(null)),
+    ),
+    { initialValue: null },
+  );
+  private readonly total = computed(() => this.questionIds()?.length ?? null);
+  // La question SPEED en cours dans le quiz : `question_index` est l'indice de `question_ids` (#138). Rien pour un MCQ ni tant que le quiz est inconnu.
+  private readonly speedQuestionId = computed(() => {
+    const { questionType, questionIndex } = this.gameState.state();
+    return questionType === 'SPEED' && questionIndex !== null ? (this.questionIds()?.[questionIndex] ?? null) : null;
+  });
+  // La réponse porte l'id de sa question : celle d'une question précédente n'est jamais montrée pour la suivante, le temps de sa lecture.
+  // Un échec de lecture ne montre rien : la question reste jouable, sans réponse affichée.
+  private readonly loadedAnswer = toSignal(
+    toObservable(this.speedQuestionId).pipe(
+      switchMap(id =>
+        id === null
+          ? of(null)
+          : this.questions.getById(id).pipe(
+              map(({ correct_answer }) => ({ id, answer: correct_answer })),
+              catchError(() => of(null)),
+            ),
+      ),
+    ),
+    { initialValue: null },
+  );
+  protected readonly expectedAnswer = computed(() => {
+    const loaded = this.loadedAnswer();
+    return loaded !== null && loaded.id === this.speedQuestionId() ? loaded.answer : null;
+  });
+  // `question_index` part de 0 côté hub (#145, point 8) : le maître compte à partir de 1.
+  // Tant que le total est inconnu (chargement ou échec), `—` seul : l'index n'est jamais montré sans le total (#96).
+  // `questionIndex` arrive avec `question_title` : le bloc n'est affiché qu'une fois le titre reçu.
+  protected readonly progress = computed(() => {
+    const total = this.total();
+    return total === null ? '—' : `Question ${this.gameState.state().questionIndex! + 1} / ${total}`;
+  });
+  // Un clic attend la réponse du hub, qui change toujours le statut ; le statut qui change remet l'attente à faux (CA-10).
+  protected readonly waiting = linkedSignal({ source: this.gameState.status, computation: () => false });
+
+  protected readonly abandoning = signal(false);
+
+  constructor() {
+    // La fin de partie vient de `game_completed` : `COMPLETED` est posé localement (CA-6, CA-22, décision #136).
+    effect(() => {
+      if (this.gameState.status() === 'COMPLETED') void this.router.navigate(['/pilot/results']);
+    });
+    this.gameState.hubErrors$.pipe(takeUntilDestroyed()).subscribe(code => {
+      this.waiting.set(false);
+      this.toast.add({ message: REFUSALS.get(code) ?? UNKNOWN_REFUSAL, type: 'error', duration: TOAST_DURATION });
+    });
+  }
+
+  protected triggerTitle(): void {
+    this.send({ type: 'trigger_title' });
+  }
+
+  protected triggerChoices(): void {
+    this.send({ type: 'trigger_choices' });
+  }
+
+  protected triggerCorrection(): void {
+    this.send({ type: 'trigger_correction' });
+  }
+
+  protected validateAnswer(): void {
+    this.send({ type: 'validate_answer' });
+  }
+
+  protected invalidateAnswer(): void {
+    this.send({ type: 'invalidate_answer' });
+  }
+
+  protected triggerNext(): void {
+    // Le hub ne répond pas à cette commande (#135) : le changement local de statut est la réponse, il n'y a rien à attendre.
+    this.gameState.beginNextQuestion();
+    this.hub.send({ type: 'trigger_next_question' });
+  }
+
+  protected async onAbandonClick(): Promise<void> {
+    const gameId = this.gameState.state().gameId;
+    if (gameId === null) return;
+    this.abandoning.set(true);
+    const abandoned = await this.cancellation.run(gameId, {
+      title: 'Abandonner la partie en cours ?',
+      message: 'La partie et ses scores seront supprimés.',
+      confirmLabel: 'Abandonner',
+      cancelLabel: 'Poursuivre la partie',
+      variant: 'destructive',
+    });
+    if (!abandoned) this.abandoning.set(false);
+  }
+
+  private send(message: OutboundMessage): void {
+    this.waiting.set(true);
+    this.hub.send(message);
+  }
+}

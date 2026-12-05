@@ -1,0 +1,87 @@
+:host {
+  display: block;
+  min-height: calc(100vh - var(--topbar-height));
+  padding: 32px;
+  background: var(--bg-base);
+}
+
+.page-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.page-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.btn-primary {
+  margin-left: auto;
+}
+
+.games {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+th,
+td {
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 14px;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+th {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+[data-testid='game-created'] {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+app-paginator {
+  display: block;
+  margin-top: 16px;
+}
+
+.empty-state,
+.error-state {
+  margin: 0;
+  padding: 40px 24px;
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-default);
+  border-radius: 12px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.empty-state {
+  color: var(--text-secondary);
+}
+
+.error-state {
+  color: var(--semantic-danger);
+}

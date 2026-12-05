@@ -1,0 +1,54 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+}
+
+.question-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.current-buzzer {
+  margin: 0;
+  padding: 10px 18px;
+  background: var(--accent-primary-glow);
+  border: 1px solid var(--accent-primary);
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.expected-answer {
+  margin: 0;
+  font-size: 16px;
+  color: var(--accent-secondary);
+}
+
+.winner,
+.winner-points {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.winner-points {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--semantic-success);
+}
+
+.decision {
+  display: flex;
+  gap: 12px;
+}

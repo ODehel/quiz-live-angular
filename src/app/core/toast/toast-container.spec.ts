@@ -46,6 +46,16 @@ describe('ToastContainer', () => {
     await expectRenderedToastsCount(0);
   });
 
+  it('removes the notification when clicking on its action button', async () => {
+    const run = vi.fn();
+    toastService.add({ type: 'error', message: 'Une partie est déjà en cours', action: { label: 'Reprendre la partie', run } });
+    await fixture.whenStable();
+    const button = fixture.nativeElement.querySelector('[data-testid="toast-action"]') as HTMLButtonElement;
+    button.click();
+    await expectRenderedToastsCount(0);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   async function expectRenderedToastsCount(expected: number): Promise<void> {
     await fixture.whenStable();
     const host = fixture.nativeElement as HTMLElement;

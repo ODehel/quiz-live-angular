@@ -1,0 +1,677 @@
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { NEVER, of, Subject, throwError } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
+import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { buzzLocked, buzzUnlocked, gameCompleted, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
+import { TIMER } from '../../core/timer/timer';
+import { ToastService } from '../../core/toast/toast.service';
+import { WebSocketService } from '../../core/websocket/websocket.service';
+import { GameService } from '../games/game.service';
+import { QuestionService } from '../questions/question.service';
+import { QuizService } from '../quizzes/quiz.service';
+import { Play } from './play';
+
+@Component({ template: '' })
+class AnotherPage {}
+
+describe('Play', () => {
+  let incoming: Subject<string>;
+  let send: ReturnType<typeof vi.fn>;
+  let getById: ReturnType<typeof vi.fn<QuizService['getById']>>;
+  let getQuestion: ReturnType<typeof vi.fn<QuestionService['getById']>>;
+  let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
+  let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
+  let schedule: ReturnType<typeof vi.fn<(callback: () => void, delay: number) => void>>;
+
+  // Une partie démarrée de deux participants, comme le lobby la laisse : `OPEN`, aucune question encore posée.
+  const configure = (
+    quiz: ReturnType<QuizService['getById']> = of({ question_ids: ['question-1', 'question-2', 'question-3'] }),
+    question: ReturnType<QuestionService['getById']> = of({ correct_answer: 'Le Pacifique' }),
+  ) => {
+    incoming = new Subject<string>();
+    send = vi.fn();
+    schedule = vi.fn();
+    getById = vi.fn<QuizService['getById']>(() => quiz);
+    getQuestion = vi.fn<QuestionService['getById']>(() => question);
+    remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
+    ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'pilot/play', component: Play }, { path: 'pilot/results', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
+        { provide: GameService, useValue: { delete: remove } },
+        { provide: ConfirmationService, useValue: { ask } },
+        { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
+        { provide: WebSocketService, useValue: { send } },
+        { provide: QuizService, useValue: { getById } },
+        { provide: QuestionService, useValue: { getById: getQuestion } },
+        { provide: MONOTONIC_CLOCK, useValue: { now: () => 0 } },
+        { provide: TIMER, useValue: { schedule } },
+      ],
+    });
+    const gameState = TestBed.inject(GameStateService);
+    gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
+    gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
+  };
+  const render = (quiz?: ReturnType<QuizService['getById']>, question?: ReturnType<QuestionService['getById']>) => {
+    configure(quiz, question);
+    return TestBed.createComponent(Play);
+  };
+  const element = (fixture: ComponentFixture<Play>) => fixture.nativeElement as HTMLElement;
+  const click = async (fixture: ComponentFixture<Play>, testId: string) => {
+    element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.click();
+    await fixture.whenStable();
+  };
+  const textsOf = (fixture: ComponentFixture<Play>, testId: string) =>
+    Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
+
+  it('always shows the players (CA-4), even before the first question', async () => {
+    const fixture = render();
+
+    await fixture.whenStable();
+
+    expect(textsOf(fixture, 'player-name')).toEqual(['Léa', 'Tom']);
+  });
+
+  describe('between two questions (CA-5)', () => {
+    it('asks the hub for the title of the next question at the click on "Déclencher la question"', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'trigger-title');
+
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_title' });
+    });
+
+    it('disables the button after the click, so that a second click sends nothing (CA-10)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'trigger-title');
+      await click(fixture, 'trigger-title');
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(true);
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('during an MCQ question (CA-2)', () => {
+    it('shows the MCQ controls, and no more "Déclencher la question", as soon as the title arrives', async () => {
+      const fixture = render();
+
+      incoming.next(JSON.stringify(questionTitle({ title: 'Capitale de la France ?' })));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'question-title')).toEqual(['Capitale de la France ?']);
+      expect(element(fixture).querySelector('[data-testid="trigger-title"]')).toBeNull();
+    });
+
+    it('moves to the next question at the click on "Question suivante": the hub is asked, and the screen goes back to OPEN at once (CA-21, decision #135)', async () => {
+      const fixture = render();
+      [questionTitle(), questionChoices(), questionResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      await click(fixture, 'next-question');
+
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_next_question' });
+      expect(element(fixture).querySelector('[data-testid="trigger-title"]')).not.toBeNull();
+    });
+
+    it('leaves "Déclencher la question" enabled after "Question suivante": the hub sends nothing back to wait for (CA-21, decision #135)', async () => {
+      const fixture = render();
+      [questionTitle(), questionChoices(), questionResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      await click(fixture, 'next-question');
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(false);
+    });
+
+    it('goes through the whole chain: next question, trigger the title, then the controls of the new question are enabled again (CA-5, CA-10)', async () => {
+      const fixture = render();
+      [questionTitle(), questionChoices(), questionResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      await click(fixture, 'next-question');
+
+      await click(fixture, 'trigger-title');
+
+      expect(send).toHaveBeenLastCalledWith({ type: 'trigger_title' });
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(true);
+
+      incoming.next(JSON.stringify(questionTitle({ question_index: 1, title: 'Capitale de l\'Italie ?' })));
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="show-choices"]')?.disabled).toBe(false);
+    });
+
+    it('goes back to "Question suivante", enabled, when the hub refuses the next question with INVALID_STATE (decision #135)', async () => {
+      const fixture = render();
+      [questionTitle(), questionChoices(), questionResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      await click(fixture, 'next-question');
+
+      incoming.next(JSON.stringify({ type: 'error', code: 'INVALID_STATE', message: 'hub text, not shown' }));
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="next-question"]')?.disabled).toBe(false);
+      expect(element(fixture).querySelector('[data-testid="trigger-title"]')).toBeNull();
+    });
+
+    it('hides the controls of the previous question between two questions: only "Déclencher la question" is left (CA-1, CA-5)', async () => {
+      const fixture = render();
+      [questionTitle(), questionChoices(), questionResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      expect(textsOf(fixture, 'question-title')).toHaveLength(1);
+
+      await click(fixture, 'next-question');
+
+      expect(textsOf(fixture, 'question-title')).toEqual([]);
+    });
+
+    it('asks the hub for the choices at the click on "Afficher les choix", then waits for them (CA-9, CA-10)', async () => {
+      const fixture = render();
+      incoming.next(JSON.stringify(questionTitle()));
+      await fixture.whenStable();
+
+      await click(fixture, 'show-choices');
+      await click(fixture, 'show-choices');
+
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_choices' });
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="show-choices"]')?.disabled).toBe(true);
+    });
+
+    it('asks the hub for the correction at the click on "Corriger", then waits for it (CA-16)', async () => {
+      const fixture = render();
+      [questionTitle(), questionChoices(), { type: 'all_answered' }].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      await click(fixture, 'correct');
+      await click(fixture, 'correct');
+
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_correction' });
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="correct"]')?.disabled).toBe(true);
+    });
+  });
+
+  describe('during a SPEED question (CA-2, CA-23)', () => {
+    it('shows the SPEED controls, and no more "Déclencher la question", as soon as the question opens', async () => {
+      const fixture = render();
+
+      incoming.next(JSON.stringify(questionOpen({ title: 'Plus grand océan ?' })));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'question-title')).toEqual(['Plus grand océan ?']);
+      expect(textsOf(fixture, 'chrono')).toEqual(['20 s']);
+      expect(element(fixture).querySelector('[data-testid="trigger-title"]')).toBeNull();
+      expect(element(fixture).querySelector('[data-testid="show-choices"]')).toBeNull();
+    });
+
+    it('shows the progression over the quiz, as for an MCQ question', async () => {
+      const fixture = render();
+
+      incoming.next(JSON.stringify(questionOpen({ question_index: 2 })));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'progress')).toEqual(['Question 3 / 3']);
+    });
+  });
+
+  describe('the decision of the master on a buzz (CA-28, CA-29)', () => {
+    const holdByBuzzer = async (fixture: ComponentFixture<Play>) => {
+      [questionOpen(), buzzLocked()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+    };
+    const disabled = (fixture: ComponentFixture<Play>, testId: string) =>
+      element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.disabled;
+
+    it.each([
+      ['validate', 'validate_answer'],
+      ['invalidate', 'invalidate_answer'],
+    ])('sends %s_answer at the click, once, and disables both buttons at once', async (testId, type) => {
+      const fixture = render();
+      await holdByBuzzer(fixture);
+
+      await click(fixture, testId);
+      await click(fixture, 'validate');
+      await click(fixture, 'invalidate');
+
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type });
+      expect(disabled(fixture, 'validate')).toBe(true);
+      expect(disabled(fixture, 'invalidate')).toBe(true);
+    });
+
+    it('lets the master decide again, with a toast, when the hub refuses (decision #139)', async () => {
+      const fixture = render();
+      await holdByBuzzer(fixture);
+      await click(fixture, 'validate');
+
+      incoming.next(JSON.stringify({ type: 'error', code: 'INVALID_STATE', message: 'hub text, not shown' }));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([
+        { message: 'Cette action n\'est pas possible dans l\'état actuel de la partie', type: 'error', duration: 4000 },
+      ]);
+      expect(disabled(fixture, 'validate')).toBe(false);
+      expect(disabled(fixture, 'invalidate')).toBe(false);
+    });
+  });
+
+  describe('from the buzz to the next question (CA-32, CA-34)', () => {
+    it('shows the winner when the hub closes the question, then moves to the next question as it does after an MCQ (decision #135)', async () => {
+      const fixture = render();
+      [questionOpen(), buzzLocked()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      await click(fixture, 'validate');
+
+      incoming.next(JSON.stringify(speedResultSummary()));
+      await fixture.whenStable();
+      expect(textsOf(fixture, 'winner')).toEqual(['Tom']);
+      await click(fixture, 'next-question');
+
+      expect(send).toHaveBeenLastCalledWith({ type: 'trigger_next_question' });
+      expect(element(fixture).querySelector('[data-testid="trigger-title"]')).not.toBeNull();
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(false);
+    });
+
+    it('goes back to "Question suivante", enabled, when the hub refuses the next question with INVALID_STATE (decision #135)', async () => {
+      const fixture = render();
+      [questionOpen(), buzzLocked(), speedResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      await click(fixture, 'next-question');
+
+      incoming.next(JSON.stringify({ type: 'error', code: 'INVALID_STATE', message: 'hub text, not shown' }));
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="next-question"]')).not.toBeNull();
+      expect(element(fixture).querySelector('[data-testid="trigger-title"]')).toBeNull();
+    });
+  });
+
+  describe('the expected answer of a SPEED question (decision #138)', () => {
+    const open = async (fixture: ComponentFixture<Play>, changes: Record<string, unknown> = {}) => {
+      incoming.next(JSON.stringify(questionOpen(changes)));
+      await fixture.whenStable();
+    };
+
+    it('reads the question at the index of the quiz, and shows its answer to the master', async () => {
+      const fixture = render();
+
+      await open(fixture, { question_index: 1 });
+
+      expect(getQuestion).toHaveBeenCalledExactlyOnceWith('question-2');
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : Le Pacifique']);
+    });
+
+    it('reads it once per question, not again when a buzzer locks the question, is invalidated or the question closes', async () => {
+      const fixture = render();
+      await open(fixture);
+
+      [buzzLocked(), buzzUnlocked(), buzzLocked(), speedResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      expect(getQuestion).toHaveBeenCalledTimes(1);
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : Le Pacifique']);
+    });
+
+    it('reads nothing for an MCQ question', async () => {
+      const fixture = render();
+
+      incoming.next(JSON.stringify(questionTitle()));
+      await fixture.whenStable();
+
+      expect(getQuestion).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['the question cannot be read', of({ question_ids: ['question-1', 'question-2', 'question-3'] }), throwError(() => new Error('boom'))],
+      ['the quiz cannot be read', throwError(() => new Error('boom')), of({ correct_answer: 'Le Pacifique' })],
+    ])('shows no answer, and the question all the same, when %s', async (_situation, quiz, question) => {
+      const fixture = render(quiz, question);
+
+      await open(fixture);
+
+      expect(textsOf(fixture, 'expected-answer')).toEqual([]);
+      expect(textsOf(fixture, 'question-title')).toEqual(['Quel est le plus grand océan ?']);
+      expect(textsOf(fixture, 'chrono')).toEqual(['20 s']);
+    });
+
+    it('keeps the answer of the current question when the answer of an earlier one arrives late', async () => {
+      const late = new Subject<{ correct_answer: string }>();
+      const fixture = render();
+      getQuestion.mockReturnValueOnce(late).mockReturnValueOnce(of({ correct_answer: 'L\'Everest' }));
+      await open(fixture, { question_index: 0 });
+      await open(fixture, { question_index: 1, title: 'Plus haut sommet ?' });
+
+      late.next({ correct_answer: 'Le Pacifique' });
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : L\'Everest']);
+    });
+
+    it('does not show the answer of the previous question while the answer of the new one is on its way', async () => {
+      const next = new Subject<{ correct_answer: string }>();
+      const fixture = render();
+      getQuestion.mockReturnValueOnce(of({ correct_answer: 'Le Pacifique' })).mockReturnValueOnce(next);
+      await open(fixture, { question_index: 0 });
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : Le Pacifique']);
+      [buzzLocked(), speedResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      await click(fixture, 'next-question');
+
+      await open(fixture, { question_index: 1, title: 'Plus haut sommet ?' });
+
+      expect(textsOf(fixture, 'question-title')).toEqual(['Plus haut sommet ?']);
+      expect(textsOf(fixture, 'expected-answer')).toEqual([]);
+      next.next({ correct_answer: 'L\'Everest' });
+      await fixture.whenStable();
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : L\'Everest']);
+    });
+  });
+
+  describe('the progression of the quiz (CA-8, decisions #92 and #96)', () => {
+    it('shows the number of the question over the number of questions of the quiz: the hub counts from 0, the master from 1', async () => {
+      const fixture = render();
+
+      incoming.next(JSON.stringify(questionTitle({ question_index: 1 })));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'progress')).toEqual(['Question 2 / 3']);
+    });
+
+    it.each([
+      ['is not known yet', NEVER],
+      ['could not be read', throwError(() => new Error('boom'))],
+    ])('shows a dash, and no number alone, while the total %s (decision #96)', async (_situation, quiz) => {
+      const fixture = render(quiz);
+
+      incoming.next(JSON.stringify(questionTitle({ question_index: 1 })));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'progress')).toEqual(['—']);
+    });
+
+    it('asks the hub for the quiz once, when the master comes in, whatever happens next', async () => {
+      const fixture = render();
+
+      [questionTitle(), questionChoices(), questionResultSummary(), questionTitle({ question_index: 1 })].forEach(message =>
+        incoming.next(JSON.stringify(message)),
+      );
+      await fixture.whenStable();
+
+      expect(getById).toHaveBeenCalledExactlyOnceWith('quiz-1');
+    });
+  });
+
+  describe('the wait for the hub, after a click (CA-10)', () => {
+    it('ends when the hub answers, which always changes the status: the button of the next state is not stuck', async () => {
+      const fixture = render();
+      [questionTitle(), questionChoices(), { type: 'all_answered' }].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      await click(fixture, 'correct');
+
+      incoming.next(JSON.stringify(questionResultSummary()));
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="next-question"]')?.disabled).toBe(false);
+    });
+  });
+
+  describe('when the hub refuses a command (CA-17, decision #139)', () => {
+    const askForCorrection = async (fixture: ComponentFixture<Play>) => {
+      [questionTitle(), questionChoices(), { type: 'all_answered' }].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      await click(fixture, 'correct');
+    };
+
+    it('tells the master that players have not answered yet, and lets him click "Corriger" again', async () => {
+      const fixture = render();
+      await askForCorrection(fixture);
+
+      incoming.next(JSON.stringify({ type: 'error', code: 'ANSWERS_PENDING', message: 'Some players have not answered yet.' }));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([
+        { message: 'Des joueurs n\'ont pas encore répondu', type: 'error', duration: 4000 },
+      ]);
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="correct"]')?.disabled).toBe(false);
+    });
+
+    it.each([
+      ['INVALID_STATE', 'Cette action n\'est pas possible dans l\'état actuel de la partie'],
+      ['NO_MORE_QUESTIONS', 'Le hub a refusé la commande'],
+      ['INTERNAL_ERROR', 'Le hub a refusé la commande'],
+    ])('tells the master about %s with the toast "%s"', async (code, message) => {
+      const fixture = render();
+      await askForCorrection(fixture);
+
+      incoming.next(JSON.stringify({ type: 'error', code, message: 'hub text, not shown' }));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([{ message, type: 'error', duration: 4000 }]);
+    });
+  });
+
+  describe('at the end of the game (CA-6, CA-22)', () => {
+    it('goes to the final results as soon as the hub announces game_completed', async () => {
+      configure();
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/pilot/play');
+      [questionTitle(), questionChoices(), questionResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      harness.detectChanges();
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
+
+      incoming.next(JSON.stringify(gameCompleted()));
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/results');
+    });
+  });
+
+  describe('the abandon button (decision #137)', () => {
+    const abandonButton = (fixture: ComponentFixture<Play>) =>
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]');
+
+    it.each([
+      ['OPEN', []],
+      ['QUESTION_TITLE', [questionTitle()]],
+      ['QUESTION_OPEN', [questionTitle(), questionChoices()]],
+      ['QUESTION_CLOSED', [questionTitle(), questionChoices(), questionResultSummary()]],
+    ])('is shown in the status %s, with the label "Abandonner la partie"', async (_status, messages) => {
+      const fixture = render();
+      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      expect(abandonButton(fixture)?.textContent?.trim()).toBe('Abandonner la partie');
+    });
+
+    it('asks for a confirmation, in a destructive dialog fitted to a game in progress, at the click', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(ask).toHaveBeenCalledExactlyOnceWith({
+        title: 'Abandonner la partie en cours ?',
+        message: 'La partie et ses scores seront supprimés.',
+        confirmLabel: 'Abandonner',
+        cancelLabel: 'Poursuivre la partie',
+        variant: 'destructive',
+      });
+    });
+
+    it('asks the hub to delete the game, whose id the game state gives, once confirmed', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(remove).toHaveBeenCalledExactlyOnceWith('game-1');
+    });
+
+    it('forgets the game once the hub has deleted it', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: null, status: null, participants: [] });
+    });
+
+    it('tells the maître de jeu that the game is cancelled', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(TestBed.inject(ToastService).notifications())
+        .toEqual([{ message: 'Partie annulée', type: 'success', duration: 4000 }]);
+    });
+
+    it('goes back to the dashboard once the game is cancelled (decision #146)', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    it('disables the button between the click and the end of the call, so that a second click deletes nothing twice', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+      await click(fixture, 'abandon-game');
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]')?.disabled).toBe(true);
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(remove).toHaveBeenCalledTimes(1);
+    });
+
+    it('enables the button again when the maître de jeu does not confirm', async () => {
+      const fixture = render();
+      ask.mockResolvedValue(false);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]')?.disabled).toBe(false);
+    });
+
+    it('enables the button again when the delete fails, the game staying as it was', async () => {
+      const fixture = render();
+      remove.mockRejectedValue(new HttpErrorResponse({ status: 503 }));
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]')?.disabled).toBe(false);
+    });
+
+    it('changes nothing when the maître de jeu does not confirm: no call, no toast, no navigation, the game as it was', async () => {
+      const fixture = render();
+      ask.mockResolvedValue(false);
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(remove).not.toHaveBeenCalled();
+      expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: 'game-1', status: 'OPEN' });
+      expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it.each([
+      ['a network failure', new HttpErrorResponse({ status: 0 })],
+      ['a 5xx', new HttpErrorResponse({ status: 500 })],
+      ['a 404 NOT_FOUND, which no criterion covers (decision #165)', new HttpErrorResponse({ status: 404, error: { status: 404, error: 'NOT_FOUND' } })],
+    ])('tells the maître de jeu that the game could not be cancelled, keeps the game and stays on the play page after %s', async (_label, failure) => {
+      configure();
+      remove.mockRejectedValue(failure);
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/pilot/play');
+      harness.detectChanges();
+
+      harness.fixture.nativeElement.querySelector('[data-testid="abandon-game"]').click();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
+      expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: 'game-1', status: 'OPEN' });
+      expect(TestBed.inject(ToastService).notifications())
+        .toEqual([{ message: 'La partie n\'a pas pu être annulée', type: 'error', duration: 4000 }]);
+    });
+
+    describe('in the middle of a question', () => {
+      // Le composant est monté par le routeur : c'est la navigation qui le détruit, comme en jeu.
+      const abandonDuringTheQuestion = async () => {
+        configure();
+        remove.mockResolvedValue(undefined);
+        const harness = await RouterTestingHarness.create();
+        await harness.navigateByUrl('/pilot/play');
+        [questionTitle(), questionChoices()].forEach(message => incoming.next(JSON.stringify(message)));
+        harness.detectChanges();
+        const page = harness.fixture.nativeElement as HTMLElement;
+        const chrono = () => page.querySelector('[data-testid="chrono"]');
+        expect(chrono()).not.toBeNull();
+        expect(schedule).toHaveBeenCalledTimes(1);
+        page.querySelector<HTMLButtonElement>('[data-testid="abandon-game"]')?.click();
+        await harness.fixture.whenStable();
+        return { page, chrono, tick: schedule.mock.calls[0][0] };
+      };
+
+      it('leaves the play page, and the chrono with it', async () => {
+        const { chrono } = await abandonDuringTheQuestion();
+
+        expect(TestBed.inject(Router).url).toBe('/dashboard');
+        expect(chrono()).toBeNull();
+      });
+
+      it('leaves no chrono waiting: the tick already scheduled arms nothing more', async () => {
+        const { tick } = await abandonDuringTheQuestion();
+
+        // Le toast « Partie annulée » arme aussi une minuterie : seul compte ce que le tick du chrono ajoute.
+        const armed = schedule.mock.calls.length;
+        tick();
+
+        expect(schedule).toHaveBeenCalledTimes(armed);
+      });
+
+      it('leaves no message of the hub handled by the play page: a late error shows no toast, and nothing is sent', async () => {
+        await abandonDuringTheQuestion();
+
+        incoming.next(JSON.stringify({ type: 'error', code: 'ANSWERS_PENDING', message: 'late' }));
+
+        expect(TestBed.inject(ToastService).notifications().map(toast => toast.message)).toEqual(['Partie annulée']);
+        expect(send).not.toHaveBeenCalled();
+      });
+    });
+
+    it('is shown on a game still PENDING too, where it is the only button: the page offers no other way out (decision #163)', async () => {
+      const fixture = render();
+      TestBed.inject(GameStateService).initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }] });
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelectorAll('button')).toHaveLength(1);
+      expect(abandonButton(fixture)).not.toBeNull();
+    });
+
+    it('does nothing when the game state knows no game id, as the lobby does', async () => {
+      const fixture = render();
+      TestBed.inject(GameStateService).state.update(state => ({ ...state, gameId: null }));
+      await fixture.whenStable();
+
+      await click(fixture, 'abandon-game');
+
+      expect(ask).not.toHaveBeenCalled();
+      expect(remove).not.toHaveBeenCalled();
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]')?.disabled).toBe(false);
+    });
+  });
+});

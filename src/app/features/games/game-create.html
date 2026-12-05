@@ -1,0 +1,42 @@
+<header class="page-header">
+    <h1 class="page-title" data-testid="game-create-title">Nouvelle partie</h1>
+</header>
+<section class="form-section">
+    <label class="field-label" for="quiz-select">Quiz</label>
+    <select class="field-input" id="quiz-select" data-testid="quiz-select" (change)="onQuizChange($event)">
+        <option value="" disabled [selected]="selectedQuizId() === null">— Sélectionner un quiz —</option>
+        @for (quiz of quizzes(); track quiz.id) {
+            <option [value]="quiz.id">{{quiz.name}}</option>
+        }
+    </select>
+    @if (quizzes()?.length === 0) {
+        <p class="hint" data-testid="no-quiz">Aucun quiz disponible</p>
+    }
+</section>
+<fieldset class="form-section">
+    <legend class="field-label">
+        Participants
+        <span class="count" data-testid="participant-count">{{rows().length}} / {{maxParticipants}}</span>
+    </legend>
+    @for (row of rows(); track $index) {
+        <div class="participant" data-testid="participant-row">
+            <div class="participant-line">
+                <input class="field-input" data-testid="participant-input" [attr.aria-label]="'Nom du participant ' + ($index + 1)"
+                    [value]="row.name" (input)="onNameInput($index, $event)" />
+                <button type="button" class="btn-icon" data-testid="remove-participant" [disabled]="!canRemove()"
+                    [attr.aria-label]="'Retirer le participant ' + ($index + 1)" (click)="onRemoveClick($index)">
+                    <app-icon name="x" [size]="16" />
+                </button>
+            </div>
+            @if (messages()[$index]; as message) {
+                <p class="field-error" data-testid="participant-error">{{message}}</p>
+            }
+        </div>
+    }
+    <button type="button" class="btn-secondary" data-testid="add-participant" [disabled]="!canAdd()" (click)="onAddClick()">
+        <app-icon name="plus" [size]="16" />Ajouter
+    </button>
+</fieldset>
+<footer class="page-footer">
+    <button type="button" class="btn-primary" data-testid="create-game" [disabled]="!canCreate()" (click)="onCreateClick()">Créer la partie</button>
+</footer>

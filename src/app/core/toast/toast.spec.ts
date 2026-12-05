@@ -68,6 +68,38 @@ describe('Toast', () => {
         });
     });
 
+    describe('action button', () => {
+        it('renders a button with the action label', async () => {
+            await renderToast("Une partie est déjà en cours", 'error', undefined, { label: 'Reprendre la partie', run: () => { } });
+
+            expect(getActionButton()?.textContent?.trim()).toBe('Reprendre la partie');
+        });
+        it('renders no action button when the toast has no action', async () => {
+            await renderToast("Juste une notification", 'info');
+
+            expect(getActionButton()).toBeNull();
+        });
+        it('runs the action when the button is clicked', async () => {
+            const run = vi.fn();
+            await renderToast("Une partie est déjà en cours", 'error', undefined, { label: 'Reprendre la partie', run });
+
+            getActionButton()?.click();
+            await fixture.whenStable();
+
+            expect(run).toHaveBeenCalledTimes(1);
+        });
+        it('emits dismissed after running the action', async () => {
+            const calls: string[] = [];
+            fixture.componentInstance.dismissed.subscribe(() => calls.push('dismissed'));
+            await renderToast("Une partie est déjà en cours", 'error', undefined, { label: 'Reprendre la partie', run: () => calls.push('run') });
+
+            getActionButton()?.click();
+            await fixture.whenStable();
+
+            expect(calls).toEqual(['run', 'dismissed']);
+        });
+    });
+
     describe("Progress bar management", () => {
         it("doesn't show a progress bar if the toast has no duration", async () => {
             await renderToast("Toast with no progress bar", "info");
@@ -86,8 +118,11 @@ describe('Toast', () => {
             return host.querySelector('[data-testid="progressBar"]');
         }
     });
-    async function renderToast(message: string, type: ToastNotification['type'], duration?: number): Promise<void> {
-        const notification: ToastNotification = { message, type, duration };
+    function getActionButton(): HTMLButtonElement | null {
+        return (fixture.nativeElement as HTMLElement).querySelector('[data-testid="toast-action"]');
+    }
+    async function renderToast(message: string, type: ToastNotification['type'], duration?: number, action?: ToastNotification['action']): Promise<void> {
+        const notification: ToastNotification = { message, type, duration, action };
         fixture.componentRef.setInput('notification', notification);
         await fixture.whenStable();
     }

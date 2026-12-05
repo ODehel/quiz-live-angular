@@ -2,27 +2,33 @@ import { TestBed } from '@angular/core/testing';
 import { NavigationError, Router, provideRouter, withRouterConfig } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
-import { ErrorPage } from './shared/ui/error-page/error-page';
 import { ErrorService } from './core/error/error.service';
 import { AuthService } from './core/authentication/auth.service';
-import { stubIconIn } from './shared/ui/icon/icon.test-helpers';
+import { AppWindow, House, LucideAngularModule, MapPinOff, OctagonAlert, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree } from 'lucide-angular';
 import { ThemeService } from './features/themes/theme.service';
 import { QuestionService } from './features/questions/question.service';
-import { ThemeList } from './features/themes/theme-list';
-import { QuestionList } from './features/questions/question-list';
-import { GameStateService } from './core/game-state/game-state.service';
+import { QuizService } from './features/quizzes/quiz.service';
+import { HealthService } from './core/health/health.service';
+import { GameService } from './features/games/game.service';
+import { GameStateService, GameStatus } from './core/game-state/game-state.service';
 import { WebSocketService } from './core/websocket/websocket.service';
 import { SERVER_ADDRESS } from './core/websocket/websocket.providers';
-import { signal } from '@angular/core';
+import { importProvidersFrom, signal } from '@angular/core';
 import { Subject, of } from 'rxjs';
-import { fullSync } from './core/game-state/game-state.test-helpers';
+import { completedSync, gameAt, gameCompleted, questionChoices, questionResultSummary, questionTitle } from './core/game-state/game-state.test-helpers';
 
 describe('routes', () => {
   let sessionReady: boolean;
   let hubMessages: Subject<string>;
   let disconnected: ReturnType<typeof signal<boolean>>;
+  let refreshHubVersion: ReturnType<typeof vi.fn>;
+  let listedGames: { id: string; quizId: string; status: GameStatus; createdAt: string; participantCount: number }[];
+  let readGame: (id: string) => Promise<unknown>;
 
   beforeEach(() => {
+    refreshHubVersion = vi.fn();
+    listedGames = [];
+    readGame = () => new Promise(() => {});
     sessionReady = true;
     hubMessages = new Subject<string>();
     disconnected = signal(false);
@@ -31,6 +37,7 @@ describe('routes', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
+        importProvidersFrom(LucideAngularModule.pick({ AppWindow, House, MapPinOff, OctagonAlert, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree })),
         { provide: AuthService, useValue: fakeAuthService },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: hubMessages, send: () => {} }) },
         {
@@ -43,13 +50,19 @@ describe('routes', () => {
         },
         { provide: SERVER_ADDRESS, useValue: 'localhost:3000' },
         { provide: ThemeService, useValue: { list: () => of({ themes: [], total: 0 }) } },
-        { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }) } }
+        { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }) } },
+        { provide: QuizService, useValue: { list: () => of([]), getById: () => of({ question_ids: [] }) } },
+        { provide: GameService, useValue: { create: () => new Promise(() => {}), getAll: () => of({ games: listedGames, page: 1, total: listedGames.length, totalPages: 1 }), getById: (id: string) => readGame(id) } },
+        { provide: HealthService, useValue: { hubVersion: signal<string | null>('1.0.0').asReadonly(), refresh: refreshHubVersion } }
       ],
     });
-    stubIconIn(ErrorPage);
-    stubIconIn(ThemeList);
-    stubIconIn(QuestionList);
   });
+
+  // Un sync complet n'amorce plus un statut actif (décision #191) : la partie suit son cycle, les buzzers viennent d'un sync partiel.
+  const gameIsAt = (status: GameStatus) => {
+    gameAt(TestBed.inject(GameStateService), message => hubMessages.next(JSON.stringify(message)), status);
+    hubMessages.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: ['quiz_buzzer_01'] }));
+  };
 
   it('renders the dashboard on /dashboard when the session is ready', async () => {
     const harness = await RouterTestingHarness.create('/dashboard');
@@ -97,6 +110,298 @@ describe('routes', () => {
     await RouterTestingHarness.create('/content/questions');
 
     expect(TestBed.inject(Router).url).toBe('/error');
+  });
+
+  it('renders the game creation page on /games/new when the session is ready', async () => {
+    const harness = await RouterTestingHarness.create('/games/new');
+
+    const page = (harness.fixture.nativeElement as HTMLElement)
+      .querySelector('[data-testid="game-create-title"]');
+    expect(page).not.toBeNull();
+  });
+
+  it('redirects /games/new to the error page when the session is not ready', async () => {
+    sessionReady = false;
+
+    await RouterTestingHarness.create('/games/new');
+
+    expect(TestBed.inject(Router).url).toBe('/error');
+  });
+
+  describe('the list of the games', () => {
+    const titleOf = (harness: RouterTestingHarness) =>
+      (harness.fixture.nativeElement as HTMLElement).querySelector('[data-testid="games-title"]');
+
+    it('renders the games page on /games when the session is ready', async () => {
+      const harness = await RouterTestingHarness.create('/games');
+
+      expect(titleOf(harness)).not.toBeNull();
+    });
+
+    it('redirects /games to the error page when the session is not ready', async () => {
+      sessionReady = false;
+
+      await RouterTestingHarness.create('/games');
+
+      expect(TestBed.inject(Router).url).toBe('/error');
+    });
+
+    it.each<GameStatus>(['PENDING', 'OPEN', 'QUESTION_OPEN'])('stays open while a game is %s, without any guard', async status => {
+      gameIsAt(status);
+
+      const harness = await RouterTestingHarness.create('/games');
+
+      expect(TestBed.inject(Router).url).toBe('/games');
+      expect(titleOf(harness)).not.toBeNull();
+    });
+
+    describe('the view button of a pending game', () => {
+      const root = (harness: RouterTestingHarness) => harness.fixture.nativeElement as HTMLElement;
+      const openList = async () => {
+        listedGames = [{ id: 'game-1', quizId: 'quiz-1', status: 'PENDING', createdAt: '2026-12-03T09:00:00.000Z', participantCount: 2 }];
+        const harness = await RouterTestingHarness.create('/games');
+        hubMessages.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: ['quiz_buzzer_01'] }));
+        return harness;
+      };
+      const clickView = async (harness: RouterTestingHarness) => {
+        root(harness).querySelector<HTMLButtonElement>('[data-testid="game-view"]')?.click();
+        await harness.fixture.whenStable();
+        harness.detectChanges();
+      };
+
+      it('opens the lobby of that game, with its participants and the buzzers already connected (006 CA-5)', async () => {
+        readGame = async () => ({ id: 'game-1', quizId: 'quiz-1', status: 'PENDING', participants: [{ order: 1, name: 'Alice' }, { order: 2, name: 'Bob' }] });
+        const harness = await openList();
+
+        await clickView(harness);
+
+        expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
+        expect(Array.from(root(harness).querySelectorAll('[data-testid="participant-name"]')).map(name => name.textContent?.trim())).toEqual(['Alice', 'Bob']);
+        expect(Array.from(root(harness).querySelectorAll('[data-testid="buzzer-name"]')).map(name => name.textContent?.trim())).toEqual(['quiz_buzzer_01']);
+        expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: 'game-1', quizId: 'quiz-1', status: 'PENDING' });
+      });
+
+      it('stays on /games, not sent to the dashboard, when the game cannot be read', async () => {
+        readGame = () => Promise.reject(new Error('hub down'));
+        const harness = await openList();
+
+        await clickView(harness);
+
+        expect(TestBed.inject(Router).url).toBe('/games');
+        expect(TestBed.inject(GameStateService).isPiloting()).toBe(false);
+      });
+    });
+  });
+
+  describe('the lobby', () => {
+    it('renders the lobby on /pilot/lobby when a game is pending', async () => {
+      gameIsAt('PENDING');
+
+      const harness = await RouterTestingHarness.create('/pilot/lobby');
+
+      expect((harness.fixture.nativeElement as HTMLElement).querySelector('app-lobby')).not.toBeNull();
+    });
+
+    it('shows the top bar and the sidebar around the lobby', async () => {
+      gameIsAt('PENDING');
+
+      const harness = await RouterTestingHarness.create('/pilot/lobby');
+
+      const root = harness.fixture.nativeElement as HTMLElement;
+      expect(root.querySelector('[data-testid="top-bar"]')).not.toBeNull();
+      expect(root.querySelector('[data-testid="sidebar"]')).not.toBeNull();
+    });
+
+    it('redirects /pilot/lobby to the error page when the session is not ready', async () => {
+      sessionReady = false;
+      gameIsAt('PENDING');
+
+      await RouterTestingHarness.create('/pilot/lobby');
+
+      expect(TestBed.inject(Router).url).toBe('/error');
+    });
+
+    it.each<GameStatus>(['COMPLETED', 'IN_ERROR'])('sends /pilot/lobby to the dashboard when the game is %s (CA-1)', async status => {
+      gameIsAt(status);
+
+      await RouterTestingHarness.create('/pilot/lobby');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    it('sends /pilot/lobby to the dashboard when no game is known (CA-1)', async () => {
+      await RouterTestingHarness.create('/pilot/lobby');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+  });
+
+  describe('the pilot screen', () => {
+    it.each<GameStatus>(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_CLOSED'])('renders the pilot screen on /pilot/play when the game is %s (CA-1)', async status => {
+      gameIsAt(status);
+
+      const harness = await RouterTestingHarness.create('/pilot/play');
+
+      expect((harness.fixture.nativeElement as HTMLElement).querySelector('app-play')).not.toBeNull();
+    });
+
+    it('shows the top bar and the sidebar around the pilot screen', async () => {
+      gameIsAt('OPEN');
+
+      const harness = await RouterTestingHarness.create('/pilot/play');
+
+      const root = harness.fixture.nativeElement as HTMLElement;
+      expect(root.querySelector('[data-testid="top-bar"]')).not.toBeNull();
+      expect(root.querySelector('[data-testid="sidebar"]')).not.toBeNull();
+    });
+
+    it('redirects /pilot/play to the error page when the session is not ready', async () => {
+      sessionReady = false;
+      gameIsAt('OPEN');
+
+      await RouterTestingHarness.create('/pilot/play');
+
+      expect(TestBed.inject(Router).url).toBe('/error');
+    });
+
+    it.each<GameStatus>(['COMPLETED', 'IN_ERROR'])('sends /pilot/play to the dashboard when the game is %s', async status => {
+      gameIsAt(status);
+
+      await RouterTestingHarness.create('/pilot/play');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    it('sends /pilot/play to the dashboard when no game is known', async () => {
+      await RouterTestingHarness.create('/pilot/play');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    it('takes the master from the lobby to the pilot screen once the hub has started the game, with the title button ready', async () => {
+      TestBed.overrideProvider(GameService, { useValue: { start: () => Promise.resolve({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }] }) } });
+      gameIsAt('PENDING');
+      const harness = await RouterTestingHarness.create('/pilot/lobby');
+
+      (harness.fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="start-game"]')?.click();
+      await harness.fixture.whenStable();
+
+      const root = harness.fixture.nativeElement as HTMLElement;
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
+      expect(root.querySelector('app-lobby')).toBeNull();
+      expect(root.querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(false);
+    });
+  });
+
+  describe('the final results', () => {
+    const podiumNames = (harness: RouterTestingHarness) =>
+      Array.from((harness.fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="podium-name"]')).map(node => node.textContent?.trim());
+
+    it('reopens /pilot/results with the ranking when the page is reloaded and the first sync of the hub carries the finished game (decision #191)', async () => {
+      TestBed.inject(GameStateService);
+
+      const opening = RouterTestingHarness.create('/pilot/results');
+      // Le hub répond après que la navigation a atteint le guard : celui-ci attend.
+      setTimeout(() => hubMessages.next(JSON.stringify(completedSync())));
+      const harness = await opening;
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/results');
+      expect(podiumNames(harness)).toEqual(['Tom', 'Léa', 'Max']);
+    });
+
+    it('takes the master from the pilot screen to the results when a sync says that the same game is COMPLETED, as a game_completed missed during a cut would have', async () => {
+      gameIsAt('QUESTION_CLOSED');
+      const harness = await RouterTestingHarness.create('/pilot/play');
+
+      hubMessages.next(JSON.stringify(completedSync()));
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/results');
+      expect(podiumNames(harness)).toEqual(['Tom', 'Léa', 'Max']);
+    });
+
+    it('keeps the master on the pilot screen when a sync says that another game is COMPLETED (decision #195)', async () => {
+      gameIsAt('QUESTION_CLOSED');
+      const harness = await RouterTestingHarness.create('/pilot/play');
+
+      hubMessages.next(JSON.stringify(completedSync({ game_id: 'game-0' })));
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
+    });
+
+    it('does not take anybody to the results on a COMPLETED sync when no page of the game is open', async () => {
+      const harness = await RouterTestingHarness.create('/dashboard');
+
+      hubMessages.next(JSON.stringify(completedSync()));
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    it('renders the results screen on /pilot/results once the hub has announced game_completed', async () => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify(gameCompleted()));
+
+      const harness = await RouterTestingHarness.create('/pilot/results');
+
+      expect((harness.fixture.nativeElement as HTMLElement).querySelector('app-game-results')).not.toBeNull();
+    });
+
+    it('shows the top bar and the sidebar around the results screen', async () => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify(gameCompleted()));
+
+      const harness = await RouterTestingHarness.create('/pilot/results');
+
+      const root = harness.fixture.nativeElement as HTMLElement;
+      expect(root.querySelector('[data-testid="top-bar"]')).not.toBeNull();
+      expect(root.querySelector('[data-testid="sidebar"]')).not.toBeNull();
+    });
+
+    it('redirects /pilot/results to the error page when the session is not ready', async () => {
+      sessionReady = false;
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify(gameCompleted()));
+
+      await RouterTestingHarness.create('/pilot/results');
+
+      expect(TestBed.inject(Router).url).toBe('/error');
+    });
+
+    it('sends /pilot/results to the dashboard when no game is known, as after a reload of the page', async () => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: [] }));
+
+      await RouterTestingHarness.create('/pilot/results');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    it.each<GameStatus>(['PENDING', 'OPEN', 'QUESTION_CLOSED', 'IN_ERROR'])('sends /pilot/results to the dashboard when the game is %s', async status => {
+      gameIsAt(status);
+
+      await RouterTestingHarness.create('/pilot/results');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    it('takes the master from the last question to the podium when the hub sends game_completed, and from there to the game creation page', async () => {
+      gameIsAt('OPEN');
+      const harness = await RouterTestingHarness.create('/pilot/play');
+      [questionTitle(), questionChoices(), questionResultSummary(), gameCompleted()].forEach(message => hubMessages.next(JSON.stringify(message)));
+      await harness.fixture.whenStable();
+
+      const root = harness.fixture.nativeElement as HTMLElement;
+      expect(TestBed.inject(Router).url).toBe('/pilot/results');
+      expect(root.querySelector('app-play')).toBeNull();
+      expect(Array.from(root.querySelectorAll('[data-testid="podium-name"]')).map(node => node.textContent?.trim())).toEqual(['Tom', 'Léa', 'Max']);
+
+      root.querySelector<HTMLButtonElement>('[data-testid="new-game"]')?.click();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/games/new');
+    });
   });
 
   it('no longer serves the themes page on /themes', async () => {
@@ -220,6 +525,63 @@ describe('routes', () => {
     });
   });
 
+  describe('the hub version in the top bar', () => {
+    const versionIn = (harness: RouterTestingHarness) =>
+      (harness.fixture.nativeElement as HTMLElement).querySelector('[data-testid="hub-version"]');
+    it.each(['/dashboard', '/content/themes', '/content/questions', '/games/new'])('is shown on %s', async url => {
+      const harness = await RouterTestingHarness.create(url);
+
+      expect(versionIn(harness)?.textContent?.trim()).toBe('· v1.0.0');
+    });
+
+    it.each<[string, GameStatus]>([['/pilot/lobby', 'PENDING'], ['/pilot/play', 'OPEN']])('is shown on %s', async (url, status) => {
+      gameIsAt(status);
+
+      const harness = await RouterTestingHarness.create(url);
+
+      expect(versionIn(harness)?.textContent?.trim()).toBe('· v1.0.0');
+    });
+
+    it('is shown on /pilot/results', async () => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify(gameCompleted()));
+
+      const harness = await RouterTestingHarness.create('/pilot/results');
+
+      expect(versionIn(harness)?.textContent?.trim()).toBe('· v1.0.0');
+    });
+
+    it('is never shown on /error', async () => {
+      TestBed.inject(ErrorService).notFound();
+
+      const harness = await RouterTestingHarness.create('/error');
+
+      expect(versionIn(harness)).toBeNull();
+    });
+
+    it('is asked of the hub once for a visit that crosses several protected pages', async () => {
+      const harness = await RouterTestingHarness.create('/dashboard');
+
+      await harness.navigateByUrl('/content/themes');
+      await harness.navigateByUrl('/content/questions');
+
+      expect(refreshHubVersion).toHaveBeenCalledTimes(1);
+    });
+
+    it('is asked of the hub again once the shell is recreated by a return home from /error', async () => {
+      const harness = await RouterTestingHarness.create('/dashboard');
+      TestBed.inject(ErrorService).notFound();
+      await harness.navigateByUrl('/error');
+      expect(refreshHubVersion).toHaveBeenCalledTimes(1);
+
+      (harness.fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="home-button"]')?.click();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+      expect(refreshHubVersion).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe('the sidebar', () => {
     const sidebarIn = (harness: RouterTestingHarness) =>
       (harness.fixture.nativeElement as HTMLElement).querySelector('[data-testid="sidebar"]');
@@ -288,8 +650,7 @@ describe('routes', () => {
   });
 
   describe('the content pages while a game is in progress', () => {
-    // /pilot/lobby et /pilot/play n'existent pas encore : la navigation de redirection échoue (décision #114).
-    // La promesse se résout au lieu de rejeter, et `failedNavigations` garde l'adresse tentée.
+    // La promesse se résout au lieu de rejeter, et `failedNavigations` garde l'adresse d'une navigation qui échoue : aucune ici.
     let failedNavigations: string[];
 
     beforeEach(() => {
@@ -302,17 +663,13 @@ describe('routes', () => {
       });
     });
 
-    const gameIsAt = (status: string) => {
-      TestBed.inject(GameStateService);
-      hubMessages.next(JSON.stringify(fullSync({ status })));
-    };
-
     it('sends /content/themes to the lobby when the game is pending', async () => {
       gameIsAt('PENDING');
 
       await RouterTestingHarness.create('/content/themes');
 
-      expect(failedNavigations).toEqual(['/pilot/lobby']);
+      expect(failedNavigations).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
     });
 
     it('sends /content/themes to the play page when the game is open', async () => {
@@ -320,7 +677,8 @@ describe('routes', () => {
 
       await RouterTestingHarness.create('/content/themes');
 
-      expect(failedNavigations).toEqual(['/pilot/play']);
+      expect(failedNavigations).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
     });
 
     it('sends /content/questions to the lobby when the game is pending', async () => {
@@ -328,7 +686,8 @@ describe('routes', () => {
 
       await RouterTestingHarness.create('/content/questions');
 
-      expect(failedNavigations).toEqual(['/pilot/lobby']);
+      expect(failedNavigations).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
     });
 
     it('sends /content/questions to the play page when the game is open', async () => {
@@ -336,20 +695,21 @@ describe('routes', () => {
 
       await RouterTestingHarness.create('/content/questions');
 
-      expect(failedNavigations).toEqual(['/pilot/play']);
+      expect(failedNavigations).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
     });
 
     it.each([
       ['/content/themes', '/content/questions'],
       ['/content/questions', '/content/themes'],
-    ])('sends the navigation from %s to %s to the game in progress, once the game has started', async (from, to) => {
+    ])('sends the navigation from %s to %s to the lobby, once the game has been created', async (from, to) => {
       const harness = await RouterTestingHarness.create(from);
       gameIsAt('PENDING');
 
       await harness.navigateByUrl(to);
 
-      expect(failedNavigations).toEqual(['/pilot/lobby']);
-      expect(TestBed.inject(Router).url).toBe(from);
+      expect(failedNavigations).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
     });
 
     it('lets the navigation from /content/themes to /content/questions through when no game is in progress', async () => {

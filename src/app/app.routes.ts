@@ -5,7 +5,14 @@ import { Dashboard } from './features/dashboard/dashboard';
 import { Playground } from './features/playground/playground';
 import { ThemeList } from './features/themes/theme-list';
 import { QuestionList } from './features/questions/question-list';
+import { GameCreate } from './features/games/game-create';
+import { GameList } from './features/games/game-list';
+import { Lobby } from './features/lobby/lobby';
+import { Play } from './features/pilot/play';
+import { GameResults } from './features/games/game-results';
+import { activeGameGuard } from './core/game-state/active-game.guard';
 import { noActiveGameGuard } from './core/game-state/no-active-game.guard';
+import { completedGameGuard } from './core/game-state/completed-game.guard';
 import { errorPageGuard } from './core/error/error-page.guard';
 import { ErrorPage } from './shared/ui/error-page/error-page';
 
@@ -18,6 +25,15 @@ export const routes: Routes = [
         canActivate: [authGuard],
         children: [
             { path: 'dashboard', component: Dashboard },
+            // Liste des parties (US-ANG-006 CA-1 à CA-3) : ouverte pendant une partie, sans garde (décision #186).
+            { path: 'games', component: GameList },
+            // Création d'une partie (US-ANG-006 CA-13 à CA-28) : sans `noActiveGameGuard`, le hub refuse une seconde partie active (`409`, CA-26 ; CA-14 repoussé, décision #148).
+            { path: 'games/new', component: GameCreate },
+            // Lobby (US-ANG-007) puis pilotage (US-ANG-008) : tous deux ne s'ouvrent que pour une partie en cours (CA-1).
+            { path: 'pilot/lobby', component: Lobby, canActivate: [activeGameGuard] },
+            { path: 'pilot/play', component: Play, canActivate: [activeGameGuard] },
+            // Résultats finaux (US-ANG-008 CA-6, CA-22, CA-44, CA-47) : seulement pour une partie terminée par `game_completed` ; sinon retour au dashboard (décision #173).
+            { path: 'pilot/results', component: GameResults, canActivate: [completedGameGuard] },
             // Groupe Contenu (décision #101) : `noActiveGameGuard` est joué à chaque navigation vers un enfant de `content`, d'une page de contenu à une autre aussi (CA-22, décisions #117 et #118) ; `authGuard` reste sur `Shell`.
             { path: 'content', canActivateChild: [noActiveGameGuard], children: [{ path: 'themes', component: ThemeList }, { path: 'questions', component: QuestionList }] }
         ]

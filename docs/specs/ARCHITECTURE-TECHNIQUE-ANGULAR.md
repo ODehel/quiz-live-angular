@@ -31,7 +31,7 @@ src/
 │   │   │   ├── auth.service.ts        ← Auto-login, token JWT, refresh
 │   │   │   ├── websocket.service.ts   ← Connexion WS, reconnexion RxJS
 │   │   │   ├── game-state.service.ts  ← Signals : état courant de la partie
-│   │   │   ├── health.service.ts      ← Version serveur, URL serveur
+│   │   │   ├── health.service.ts      ← Version serveur
 │   │   │   └── toast.service.ts       ← Notifications toast partagées
 │   │   ├── interceptors/
 │   │   │   └── auth.interceptor.ts    ← Injection Bearer sur toutes les requêtes

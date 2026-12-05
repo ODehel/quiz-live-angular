@@ -1,7 +1,7 @@
 import { config, Subject } from 'rxjs';
-import { GameStateService } from './game-state.service'
+import { GameStateService, GameStatus } from './game-state.service'
 import { OutboundMessage } from '../websocket/websocket.service';
-import { fullSync } from './game-state.test-helpers';
+import { fullSync, gameAt } from './game-state.test-helpers';
 
 const fullSyncJson = (changes: Record<string, unknown> = {}): string => JSON.stringify(fullSync(changes));
 
@@ -215,7 +215,7 @@ describe('GameStateService', () => {
 
         expect(service.state()).toMatchObject({
             gameId: 'game-1',
-            status: 'OPEN',
+            status: 'PENDING',
             questionIndex: 2,
             quizId: 'quiz-1',
             participants: [{ order: 1, name: 'Alice', cumulative_score: 30 }],
@@ -288,18 +288,31 @@ describe('GameStateService', () => {
             participants: [],
             startedAt: null,
             timeLimit: null,
+            questionType: null,
+            questionTitle: null,
+            choices: [],
+            playerAnswers: [],
+            allAnswered: false,
+            timerEnded: false,
+            lastSummaryMcq: null,
+            nextQuestionRequested: false,
+            currentBuzzer: null,
+            remainingSeconds: null,
+            invalidatedOrders: [],
+            lastSummarySpeed: null,
+            finalRanking: null,
         });
     });
     it('should take the start time and the time limit of a full game_state_sync that carries them', () => {
-        incoming.next(fullSyncJson({ status: 'QUESTION_OPEN', started_at: '2026-11-23T10:00:00.000Z', time_limit: 30 }));
+        incoming.next(fullSyncJson({ started_at: '2026-11-23T10:00:00.000Z', time_limit: 30 }));
 
         expect(service.state().startedAt).toBe('2026-11-23T10:00:00.000Z');
         expect(service.state().timeLimit).toBe(30);
     });
     it('should reset the start time and the time limit when a full game_state_sync does not carry them', () => {
-        incoming.next(fullSyncJson({ status: 'QUESTION_OPEN', started_at: '2026-11-23T10:00:00.000Z', time_limit: 30 }));
+        incoming.next(fullSyncJson({ started_at: '2026-11-23T10:00:00.000Z', time_limit: 30 }));
 
-        incoming.next(fullSyncJson({ status: 'QUESTION_CLOSED' }));
+        incoming.next(fullSyncJson());
 
         expect(service.state().startedAt).toBeNull();
         expect(service.state().timeLimit).toBeNull();
@@ -310,7 +323,6 @@ describe('GameStateService', () => {
         incoming.next(
             fullSyncJson({
                 game_id: 'game-2',
-                status: 'QUESTION_TITLE',
                 question_index: 0,
                 quiz_id: 'quiz-2',
                 participants: [],
@@ -319,13 +331,13 @@ describe('GameStateService', () => {
 
         expect(service.state()).toMatchObject({
             gameId: 'game-2',
-            status: 'QUESTION_TITLE',
+            status: 'PENDING',
             questionIndex: 0,
             quizId: 'quiz-2',
             participants: [],
         });
     });
-    it.each(['PENDING', 'OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(
+    it.each(['PENDING', 'IN_ERROR'])(
         'should accept the status %s in a full game_state_sync',
         (status) => {
             incoming.next(fullSyncJson({ status }));
@@ -366,7 +378,7 @@ describe('GameStateService', () => {
     it('should keep the phase when a full game_state_sync restores the game', () => {
         service.transitionTo('lobby');
 
-        incoming.next(fullSyncJson({ status: 'QUESTION_OPEN' }));
+        incoming.next(fullSyncJson());
 
         expect(service.state().phase).toBe('lobby');
     });
@@ -375,7 +387,7 @@ describe('GameStateService', () => {
 
         service.transitionTo('playing');
 
-        expect(service.state()).toMatchObject({ phase: 'playing', gameId: 'game-1', status: 'OPEN' });
+        expect(service.state()).toMatchObject({ phase: 'playing', gameId: 'game-1', status: 'PENDING' });
     });
     it.each([
         ['game_id', 'game-1'],
@@ -450,11 +462,11 @@ describe('GameStateService', () => {
         expect(service.status()).toBeNull();
     });
     it('should expose the status carried by the game_state_sync', () => {
-        incoming.next(fullSyncJson({ status: 'QUESTION_OPEN' }));
+        incoming.next(fullSyncJson());
 
-        expect(service.status()).toBe('QUESTION_OPEN');
+        expect(service.status()).toBe('PENDING');
     });
-    it.each([
+    it.each<[GameStatus, boolean]>([
         ['OPEN', true],
         ['QUESTION_TITLE', true],
         ['QUESTION_OPEN', true],
@@ -464,14 +476,14 @@ describe('GameStateService', () => {
         ['COMPLETED', false],
         ['IN_ERROR', false],
     ])('should tell whether a game with the status %s is active: %s', (status, expected) => {
-        incoming.next(fullSyncJson({ status }));
+        gameAt(service, message => incoming.next(JSON.stringify(message)), status);
 
         expect(service.isActive()).toBe(expected);
     });
     it('should not be active before any game is known', () => {
         expect(service.isActive()).toBe(false);
     });
-    it.each([
+    it.each<[GameStatus, boolean]>([
         ['PENDING', true],
         ['OPEN', true],
         ['QUESTION_TITLE', true],
@@ -481,11 +493,122 @@ describe('GameStateService', () => {
         ['COMPLETED', false],
         ['IN_ERROR', false],
     ])('should tell whether a game with the status %s is being piloted: %s', (status, expected) => {
-        incoming.next(fullSyncJson({ status }));
+        gameAt(service, message => incoming.next(JSON.stringify(message)), status);
 
         expect(service.isPiloting()).toBe(expected);
     });
     it('should not be piloting before any game is known', () => {
         expect(service.isPiloting()).toBe(false);
+    });
+    describe('initFromGame', () => {
+        const createdGame = {
+            id: 'game-9',
+            quizId: 'quiz-9',
+            participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }],
+        };
+
+        it('should know the game, its quiz and its status PENDING once the hub has created it', () => {
+            service.initFromGame(createdGame);
+
+            expect(service.state()).toMatchObject({ gameId: 'game-9', quizId: 'quiz-9', status: 'PENDING' });
+        });
+        it('should give each participant its order, its name and no point yet', () => {
+            service.initFromGame(createdGame);
+
+            expect(service.state().participants).toEqual([
+                { order: 1, name: 'Léa', cumulative_score: 0 },
+                { order: 2, name: 'Tom', cumulative_score: 0 },
+            ]);
+        });
+        it('should forget the question, the start time and the time limit of the previous game', () => {
+            incoming.next(fullSyncJson({ question_index: 9, started_at: '2026-11-23T10:00:00.000Z', time_limit: 30 }));
+
+            service.initFromGame(createdGame);
+
+            expect(service.state()).toMatchObject({ questionIndex: null, startedAt: null, timeLimit: null });
+        });
+        it('should count as a game being piloted, so that the content pages are closed', () => {
+            service.initFromGame(createdGame);
+
+            expect(service.isPiloting()).toBe(true);
+        });
+        it('should keep the connected buzzers that the lobby will list', () => {
+            incoming.next('{"type":"game_state_sync","connected_buzzers":["quiz_buzzer_01","quiz_buzzer_02"]}');
+
+            service.initFromGame(createdGame);
+
+            expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
+            expect(service.buzzersKnown()).toBe(true);
+        });
+    });
+    describe('applyStart', () => {
+        const createdGame = {
+            id: 'game-9',
+            quizId: 'quiz-9',
+            participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }],
+        };
+
+        it('should open the game that the hub has started, without touching which game it is', () => {
+            service.initFromGame(createdGame);
+
+            service.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: null }] });
+
+            expect(service.state()).toMatchObject({ gameId: 'game-9', quizId: 'quiz-9', status: 'OPEN' });
+        });
+        it('should keep the buzzer that the hub gave to each participant, with its name and its score', () => {
+            service.initFromGame(createdGame);
+
+            service.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
+
+            expect(service.state().participants).toEqual([
+                { order: 1, name: 'Léa', cumulative_score: 0, buzzer_username: 'quiz_buzzer_01' },
+                { order: 2, name: 'Tom', cumulative_score: 0, buzzer_username: 'quiz_buzzer_02' },
+            ]);
+        });
+        it('should match the buzzers to the participants by order, whatever the order of the hub list', () => {
+            service.initFromGame(createdGame);
+
+            service.applyStart({ participants: [{ order: 2, buzzer_username: 'quiz_buzzer_02' }, { order: 1, buzzer_username: 'quiz_buzzer_01' }] });
+
+            expect(service.state().participants.map(({ name, buzzer_username }) => [name, buzzer_username]))
+                .toEqual([['Léa', 'quiz_buzzer_01'], ['Tom', 'quiz_buzzer_02']]);
+        });
+        it('should give no buzzer to a participant that the hub does not list, as the hub does for a participant without buzzer', () => {
+            service.initFromGame(createdGame);
+
+            service.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }] });
+
+            expect(service.state().participants.map(({ buzzer_username }) => buzzer_username)).toEqual(['quiz_buzzer_01', null]);
+        });
+    });
+
+    describe('reset', () => {
+        const createdGame = { id: 'game-9', quizId: 'quiz-9', participants: [{ order: 1, name: 'Léa' }] };
+
+        it('should forget the game, so that no game is known any more', () => {
+            service.initFromGame(createdGame);
+
+            service.reset();
+
+            expect(service.state()).toMatchObject({
+                gameId: null, quizId: null, status: null, questionIndex: null, participants: [], startedAt: null, timeLimit: null,
+            });
+        });
+        it('should stop counting as a game being piloted, so that the content pages open again', () => {
+            service.initFromGame(createdGame);
+
+            service.reset();
+
+            expect(service.isPiloting()).toBe(false);
+        });
+        it('should keep the connected buzzers, which are a fact of the hub and not of the game', () => {
+            incoming.next('{"type":"game_state_sync","connected_buzzers":["quiz_buzzer_01","quiz_buzzer_02"]}');
+            service.initFromGame(createdGame);
+
+            service.reset();
+
+            expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
+            expect(service.buzzersKnown()).toBe(true);
+        });
     });
 });

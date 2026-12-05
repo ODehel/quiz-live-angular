@@ -1,0 +1,586 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { Subject } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { fullSync } from '../../core/game-state/game-state.test-helpers';
+import { TIMER } from '../../core/timer/timer';
+import { ToastService } from '../../core/toast/toast.service';
+import { GameService } from '../games/game.service';
+import { Lobby } from './lobby';
+
+@Component({ template: '' })
+class AnotherPage {}
+
+describe('Lobby', () => {
+  let incoming: Subject<string>;
+  let start: ReturnType<typeof vi.fn<GameService['start']>>;
+  let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
+  let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
+
+  // Une partie en attente de trois participants, comme celle que la création vient de poser.
+  const render = (names = ['Léa', 'Tom', 'Zoé']) => {
+    incoming = new Subject<string>();
+    start = vi.fn<GameService['start']>(() => new Promise<never>(() => {}));
+    remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
+    ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'pilot/play', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
+        { provide: TIMER, useValue: { schedule: vi.fn() } },
+        { provide: GameService, useValue: { start, delete: remove } },
+        { provide: ConfirmationService, useValue: { ask } },
+        { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
+      ],
+    });
+    TestBed.inject(GameStateService).initFromGame({
+      id: 'game-1',
+      quizId: 'quiz-1',
+      participants: names.map((name, index) => ({ order: index + 1, name })),
+    });
+    return TestBed.createComponent(Lobby);
+  };
+
+  const element = (fixture: ComponentFixture<Lobby>) => fixture.nativeElement as HTMLElement;
+  const textsOf = (fixture: ComponentFixture<Lobby>, testId: string) =>
+    Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
+
+  const connect = (...usernames: string[]) =>
+    usernames.forEach(username => incoming.next(JSON.stringify({ type: 'buzzer_connected', username })));
+
+  const readinessOf = (fixture: ComponentFixture<Lobby>) =>
+    element(fixture).querySelector('[data-testid="readiness"]')?.getAttribute('data-ready');
+
+  const click = async (fixture: ComponentFixture<Lobby>, testId: string) => {
+    element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.click();
+    await fixture.whenStable();
+  };
+  const buttonOf = (fixture: ComponentFixture<Lobby>, testId: string) =>
+    element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
+  const connectAll = () => connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
+
+  describe('the participants', () => {
+    it('lists them with their order and their name, in the order of the game', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'participant-order')).toEqual(['1', '2', '3']);
+      expect(textsOf(fixture, 'participant-name')).toEqual(['Léa', 'Tom', 'Zoé']);
+    });
+
+    it('shows next to each the buzzer of the same rank in the order of connection, not in the order of the usernames', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_03', 'quiz_buzzer_01', 'quiz_buzzer_02');
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_03', 'quiz_buzzer_01', 'quiz_buzzer_02']);
+    });
+
+    it('says "Non connecté" next to the participants that have no buzzer yet', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01');
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'Non connecté', 'Non connecté']);
+    });
+
+    it('greys only the participants that have no buzzer', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01');
+
+      await fixture.whenStable();
+
+      const greyed = Array.from(element(fixture).querySelectorAll('[data-testid="participant-buzzer"]'))
+        .map(node => node.classList.contains('absent'));
+      expect(greyed).toEqual([false, true, true]);
+    });
+  });
+
+  describe('the header', () => {
+    it('says how many participants the game expects', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'participant-count')).toEqual(['3 participants']);
+    });
+
+    it('says "1 participant" in the singular, as a game may have a single one', async () => {
+      const fixture = render(['Léa']);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'participant-count')).toEqual(['1 participant']);
+    });
+  });
+
+  describe('the connected buzzers', () => {
+    it('lists the username of each, in the order of their connection', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_02', 'quiz_buzzer_01');
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_02', 'quiz_buzzer_01']);
+    });
+  });
+
+  describe('the readiness bar', () => {
+    it('is ready when as many buzzers are connected as participants are expected', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
+
+      await fixture.whenStable();
+
+      expect(readinessOf(fixture)).toBe('true');
+    });
+
+    it('stays ready when more buzzers are connected than participants are expected, the extra ones being only listed', async () => {
+      const fixture = render(['Léa']);
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+
+      await fixture.whenStable();
+
+      expect(readinessOf(fixture)).toBe('true');
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01']);
+      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
+    });
+
+    it('is not ready when one buzzer is missing', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+
+      await fixture.whenStable();
+
+      expect(readinessOf(fixture)).toBe('false');
+    });
+
+    it('says how many buzzers are connected out of the participants expected', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'readiness-subtitle')).toEqual(['2 buzzers connectés sur 3 attendus']);
+    });
+
+    it.each([
+      [['Léa', 'Tom', 'Zoé'], ['quiz_buzzer_01'], '1 buzzer connecté sur 3 attendus'],
+      [['Léa'], [], '0 buzzer connecté sur 1 attendu'],
+    ])('uses the singular for 0 and 1 (%#)', async (names, usernames, expected) => {
+      const fixture = render(names);
+      connect(...usernames);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'readiness-subtitle')).toEqual([expected]);
+    });
+  });
+
+  describe('when the hub reports buzzers while the lobby is open', () => {
+    it('follows a buzzer that connects, then one that disconnects, without reload', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
+      await fixture.whenStable();
+      expect(readinessOf(fixture)).toBe('true');
+      incoming.next(JSON.stringify({ type: 'buzzer_disconnected', username: 'quiz_buzzer_02' }));
+      await fixture.whenStable();
+
+      expect(readinessOf(fixture)).toBe('false');
+      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_03']);
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_03', 'Non connecté']);
+      expect(textsOf(fixture, 'readiness-subtitle')).toEqual(['2 buzzers connectés sur 3 attendus']);
+    });
+
+    it('takes the buzzers of the partial sync that answers a reconnection, and keeps the participants (CA-23)', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
+      await fixture.whenStable();
+
+      incoming.next('{"type":"game_state_sync","connected_buzzers":["quiz_buzzer_02"]}');
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_02']);
+      expect(textsOf(fixture, 'participant-name')).toEqual(['Léa', 'Tom', 'Zoé']);
+      expect(readinessOf(fixture)).toBe('false');
+    });
+  });
+
+  describe('the start button', () => {
+    it('asks the hub to start the game, whose id the game state gives, when all the buzzers are connected', async () => {
+      const fixture = render();
+      connectAll();
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(start).toHaveBeenCalledExactlyOnceWith('game-1');
+    });
+
+    it('asks for a confirmation first when fewer buzzers are connected than participants are expected (decision #143)', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(ask).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        title: 'Lancer la partie maintenant ?',
+        confirmLabel: 'Lancer maintenant',
+        cancelLabel: 'Attendre encore',
+        variant: 'info',
+        contextRows: [{ key: 'Buzzers connectés', value: '2 / 3', tone: 'warning' }],
+      }));
+      expect(start).toHaveBeenCalledExactlyOnceWith('game-1');
+    });
+
+    it('does not call the hub when the maître de jeu waits for the buzzers, and is enabled again', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01');
+      ask.mockResolvedValue(false);
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(start).not.toHaveBeenCalled();
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(false);
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it('opens one confirmation only, however many times it is clicked while the dialog is open', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01');
+      ask.mockReturnValue(new Promise<never>(() => {}));
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+      await click(fixture, 'start-game');
+
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(true);
+    });
+
+    it.each([
+      ['as many buzzers as participants', ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03']],
+      ['more buzzers than participants', ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03', 'quiz_buzzer_04']],
+    ])('starts at once, without confirmation, with %s (decision #143)', async (_label, usernames) => {
+      const fixture = render();
+      connect(...usernames);
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(ask).not.toHaveBeenCalled();
+      expect(start).toHaveBeenCalledTimes(1);
+    });
+
+    it('starts without any buzzer when the maître de jeu confirms, the hub leaving every participant without buzzer', async () => {
+      const fixture = render();
+      start.mockResolvedValue({ participants: [{ order: 1, buzzer_username: null }, { order: 2, buzzer_username: null }, { order: 3, buzzer_username: null }] });
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(TestBed.inject(GameStateService).state().status).toBe('OPEN');
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
+    });
+
+    it('does not go to the play page, nor open the game, as long as the hub has not answered, even when a sync says OPEN (decision #130)', async () => {
+      const fixture = render();
+      connectAll();
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+      incoming.next(JSON.stringify(fullSync({ status: 'OPEN', participants: [{ order: 1, name: 'Léa', cumulative_score: 0 }] })));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it.each([
+      ['a network failure', new HttpErrorResponse({ status: 0 })],
+      ['a 5xx', new HttpErrorResponse({ status: 500 })],
+      ['a 422 INVALID_TRANSITION, which no criterion covers (decision #152)', new HttpErrorResponse({ status: 422, error: { status: 422, error: 'INVALID_TRANSITION' } })],
+      ['a 404 NOT_FOUND, which no criterion covers (decision #152)', new HttpErrorResponse({ status: 404, error: { status: 404, error: 'NOT_FOUND' } })],
+    ])('leaves the game pending and stays in the lobby after %s', async (_label, failure) => {
+      const fixture = render();
+      connectAll();
+      start.mockRejectedValue(failure);
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      const { state } = TestBed.inject(GameStateService);
+      expect(state().status).toBe('PENDING');
+      expect(state().participants.map(participant => participant.buzzer_username)).toEqual([undefined, undefined, undefined]);
+      expect(TestBed.inject(Router).url).toBe('/');
+      expect(TestBed.inject(ToastService).notifications().map(toast => toast.message)).toEqual(['Impossible de démarrer la partie']);
+    });
+
+    it('stays disabled once the game is open, the hub refusing a second start', async () => {
+      const fixture = render();
+      connectAll();
+      start.mockResolvedValue({ participants: [] });
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(true);
+    });
+
+    it('does nothing when the game state knows no game id', async () => {
+      const fixture = render();
+      connectAll();
+      TestBed.inject(GameStateService).state.update(state => ({ ...state, gameId: null }));
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(start).not.toHaveBeenCalled();
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(false);
+    });
+
+    it('opens the game locally and keeps the buzzer that the hub gave to each participant, when the hub answers 200 (decision #130)', async () => {
+      const fixture = render();
+      connectAll();
+      start.mockResolvedValue({ participants: [
+        { order: 1, buzzer_username: 'quiz_buzzer_01' },
+        { order: 2, buzzer_username: 'quiz_buzzer_02' },
+        { order: 3, buzzer_username: 'quiz_buzzer_03' },
+      ] });
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      const { state } = TestBed.inject(GameStateService);
+      expect(state().status).toBe('OPEN');
+      expect(state().participants.map(participant => participant.buzzer_username))
+        .toEqual(['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03']);
+    });
+
+    it('is disabled while the hub has not answered, so that a double click does not start twice', async () => {
+      const fixture = render();
+      connectAll();
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(true);
+    });
+
+    it('tells the maître de jeu that the game could not start, when the hub does not answer (CA-18)', async () => {
+      const fixture = render();
+      connectAll();
+      start.mockRejectedValue(new HttpErrorResponse({ status: 503 }));
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(TestBed.inject(ToastService).notifications())
+        .toEqual([{ message: 'Impossible de démarrer la partie', type: 'error', duration: 4000 }]);
+    });
+
+    it('is enabled again after a failure, so that the maître de jeu can try again (CA-18)', async () => {
+      const fixture = render();
+      connectAll();
+      start.mockRejectedValue(new HttpErrorResponse({ status: 503 }));
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(false);
+    });
+
+    it('goes to the play page once the hub has answered the start, not because of a sync (decision #130)', async () => {
+      const fixture = render();
+      connectAll();
+      start.mockResolvedValue({ participants: [] });
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
+    });
+  });
+
+  describe('the cancel button', () => {
+    it('asks for a confirmation before deleting the pending game (CA-20)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(ask).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+        title: 'Supprimer la partie en attente ?',
+        confirmLabel: 'Supprimer',
+        cancelLabel: 'Garder la partie',
+        variant: 'destructive',
+      }));
+    });
+
+    it('asks the hub to delete the game, whose id the game state gives, once confirmed (CA-21)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(remove).toHaveBeenCalledExactlyOnceWith('game-1');
+    });
+
+    it('forgets the game once the hub has deleted it (CA-21)', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: null, status: null, participants: [] });
+    });
+
+    it('tells the maître de jeu that the game is cancelled (CA-21)', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(TestBed.inject(ToastService).notifications())
+        .toEqual([{ message: 'Partie annulée', type: 'success', duration: 4000 }]);
+    });
+
+    it('goes back to the dashboard, not to the list of the games, which does not exist (decision #146)', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    it('tells the maître de jeu that the game could not be cancelled, when the hub does not answer (CA-22)', async () => {
+      const fixture = render();
+      remove.mockRejectedValue(new HttpErrorResponse({ status: 503 }));
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(TestBed.inject(ToastService).notifications())
+        .toEqual([{ message: 'La partie n\'a pas pu être annulée', type: 'error', duration: 4000 }]);
+    });
+
+    it('disables both buttons while the hub has not answered the delete, so that nothing starts a game being deleted', async () => {
+      const fixture = render();
+      connectAll();
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(buttonOf(fixture, 'cancel-game')?.disabled).toBe(true);
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(true);
+    });
+
+    it('enables the buttons again when the maître de jeu does not confirm', async () => {
+      const fixture = render();
+      ask.mockResolvedValue(false);
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(buttonOf(fixture, 'cancel-game')?.disabled).toBe(false);
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(false);
+    });
+
+    it('enables the buttons again when the delete fails, the game staying in the lobby (CA-22)', async () => {
+      const fixture = render();
+      remove.mockRejectedValue(new HttpErrorResponse({ status: 503 }));
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(buttonOf(fixture, 'cancel-game')?.disabled).toBe(false);
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(false);
+    });
+
+    it.each([
+      ['a network failure', new HttpErrorResponse({ status: 0 })],
+      ['a 5xx', new HttpErrorResponse({ status: 500 })],
+      ['a 404 NOT_FOUND, which no criterion covers (decision #152)', new HttpErrorResponse({ status: 404, error: { status: 404, error: 'NOT_FOUND' } })],
+    ])('keeps the game and stays in the lobby after %s (CA-22)', async (_label, failure) => {
+      const fixture = render();
+      connectAll();
+      remove.mockRejectedValue(failure);
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(TestBed.inject(GameStateService).status()).toBe('PENDING');
+      expect(TestBed.inject(GameStateService).state().gameId).toBe('game-1');
+      expect(TestBed.inject(Router).url).toBe('/');
+      expect(TestBed.inject(ToastService).notifications().map(toast => toast.message)).toEqual(['La partie n\'a pas pu être annulée']);
+    });
+
+    it('forgets nothing, says nothing and goes nowhere as long as the hub has not answered the delete', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(TestBed.inject(GameStateService).status()).toBe('PENDING');
+      expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it('opens one confirmation only, however many times it is clicked while the dialog is open', async () => {
+      const fixture = render();
+      ask.mockReturnValue(new Promise<never>(() => {}));
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+      await click(fixture, 'cancel-game');
+
+      expect(ask).toHaveBeenCalledTimes(1);
+      expect(buttonOf(fixture, 'start-game')?.disabled).toBe(true);
+    });
+
+    it('is disabled while the hub has not answered the start, so that the game is not deleted under it', async () => {
+      const fixture = render();
+      connectAll();
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(buttonOf(fixture, 'cancel-game')?.disabled).toBe(true);
+    });
+
+    it('does nothing when the game state knows no game id', async () => {
+      const fixture = render();
+      TestBed.inject(GameStateService).state.update(state => ({ ...state, gameId: null }));
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(ask).not.toHaveBeenCalled();
+      expect(remove).not.toHaveBeenCalled();
+    });
+
+    it('keeps the game when the maître de jeu does not confirm (CA-20)', async () => {
+      const fixture = render();
+      ask.mockResolvedValue(false);
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-game');
+
+      expect(remove).not.toHaveBeenCalled();
+      expect(TestBed.inject(GameStateService).status()).toBe('PENDING');
+    });
+  });
+});

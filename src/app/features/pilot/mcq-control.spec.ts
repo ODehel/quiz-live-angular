@@ -1,0 +1,258 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
+import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { playerAnswered, questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
+import { TIMER } from '../../core/timer/timer';
+import { McqControl } from './mcq-control';
+
+describe('McqControl', () => {
+  let incoming: Subject<string>;
+
+  // Le chrono de la question ouverte ne passe que par ces doublures : aucun vrai délai dans ces tests.
+  const render = (waiting = false) => {
+    incoming = new Subject<string>();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
+        { provide: MONOTONIC_CLOCK, useValue: { now: () => 0 } },
+        { provide: TIMER, useValue: { schedule: () => {} } },
+      ],
+    });
+    const fixture = TestBed.createComponent(McqControl);
+    fixture.componentRef.setInput('waiting', waiting);
+    return fixture;
+  };
+  const receive = (message: Record<string, unknown>) => incoming.next(JSON.stringify(message));
+  const element = (fixture: ComponentFixture<McqControl>) => fixture.nativeElement as HTMLElement;
+  const click = async (fixture: ComponentFixture<McqControl>, testId: string) => {
+    element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.click();
+    await fixture.whenStable();
+  };
+  const isDisabled = (fixture: ComponentFixture<McqControl>, testId: string) =>
+    element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.disabled;
+  const textsOf = (fixture: ComponentFixture<McqControl>, testId: string) =>
+    Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
+  const statesOf = (fixture: ComponentFixture<McqControl>) =>
+    Array.from(element(fixture).querySelectorAll('[data-testid="choice"]')).map(node => node.getAttribute('data-state'));
+  const textOf = (fixture: ComponentFixture<McqControl>, testId: string) =>
+    element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+
+  describe('when the title is shown', () => {
+    it('shows the title of the question and its time limit', async () => {
+      const fixture = render();
+
+      receive(questionTitle({ title: 'Capitale de la France ?', time_limit: 20 }));
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'question-title')).toBe('Capitale de la France ?');
+      expect(textOf(fixture, 'time-limit')).toBe('20 s');
+    });
+
+    it('asks to show the choices at the click on "Afficher les choix"', async () => {
+      const fixture = render();
+      const asked = vi.fn();
+      fixture.componentInstance.triggerChoices.subscribe(asked);
+      receive(questionTitle());
+      await fixture.whenStable();
+
+      await click(fixture, 'show-choices');
+
+      expect(asked).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      [false, false],
+      [true, true],
+    ])('has "Afficher les choix" disabled = %s while waiting for the hub = %s (decision #139)', async (waiting, disabled) => {
+      const fixture = render(waiting);
+      receive(questionTitle());
+
+      await fixture.whenStable();
+
+      expect(isDisabled(fixture, 'show-choices')).toBe(disabled);
+    });
+  });
+
+  describe('when the choices are shown', () => {
+    const openQuestion = (choices: Record<string, unknown> = questionChoices()) => {
+      receive(questionTitle());
+      receive(choices);
+    };
+
+    it('shows the four choices, lettered A to D in the order of the question, and no more "Afficher les choix"', async () => {
+      const fixture = render();
+
+      openQuestion(questionChoices({ choices: ['Berlin', 'Paris', 'Rome', 'Madrid'] }));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'choice-letter')).toEqual(['A', 'B', 'C', 'D']);
+      expect(textsOf(fixture, 'choice-text')).toEqual(['Berlin', 'Paris', 'Rome', 'Madrid']);
+      expect(element(fixture).querySelector('[data-testid="show-choices"]')).toBeNull();
+    });
+
+    it('starts the chrono from the time limit of the question', async () => {
+      const fixture = render();
+
+      receive(questionTitle({ time_limit: 25 }));
+      receive(questionChoices({ time_limit: 25 }));
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'chrono')).toBe('25 s');
+    });
+
+    it('freezes the chrono at zero when the hub says that the time is over (CA-15)', async () => {
+      const fixture = render();
+      openQuestion();
+
+      receive({ type: 'timer_end' });
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'chrono')).toBe('0 s');
+    });
+
+    describe('the answers received over the answers expected (CA-13, decision #140)', () => {
+      const startGameWithBuzzers = () => {
+        const gameState = TestBed.inject(GameStateService);
+        gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
+        gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
+        receive({ type: 'buzzer_connected', username: 'quiz_buzzer_01' });
+        receive({ type: 'buzzer_connected', username: 'quiz_buzzer_02' });
+      };
+
+      it('starts at 0 over the players connected, and counts each answer', async () => {
+        const fixture = render();
+        startGameWithBuzzers();
+        openQuestion();
+        await fixture.whenStable();
+        expect(textOf(fixture, 'answer-count')).toBe('0 / 2');
+
+        receive(playerAnswered({ participant_order: 1 }));
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'answer-count')).toBe('1 / 2');
+      });
+
+      it('follows the players whose buzzer disconnects and connects again', async () => {
+        const fixture = render();
+        startGameWithBuzzers();
+        openQuestion();
+
+        receive({ type: 'buzzer_disconnected', username: 'quiz_buzzer_02' });
+        await fixture.whenStable();
+        expect(textOf(fixture, 'answer-count')).toBe('0 / 1');
+
+        receive({ type: 'buzzer_connected', username: 'quiz_buzzer_02' });
+        await fixture.whenStable();
+        expect(textOf(fixture, 'answer-count')).toBe('0 / 2');
+      });
+    });
+
+    it.each([
+      ['the time is not over and the hub did not say that every player answered', true, undefined],
+      ['the hub says that every player answered (CA-14)', false, { type: 'all_answered' }],
+      ['the hub says that the time is over (CA-15)', false, { type: 'timer_end' }],
+    ])('when %s: "Corriger" disabled = %s', async (_situation, disabled, message) => {
+      const fixture = render();
+      openQuestion();
+      if (message !== undefined) receive(message);
+
+      await fixture.whenStable();
+
+      expect(isDisabled(fixture, 'correct')).toBe(disabled);
+    });
+
+    it('asks for the correction at the click on "Corriger", once it is possible (CA-16)', async () => {
+      const fixture = render();
+      const asked = vi.fn();
+      fixture.componentInstance.triggerCorrection.subscribe(asked);
+      openQuestion();
+      receive({ type: 'all_answered' });
+      await fixture.whenStable();
+
+      await click(fixture, 'correct');
+
+      expect(asked).toHaveBeenCalledTimes(1);
+    });
+
+    it('has "Corriger" disabled again while waiting for the hub after the click, even if everything is answered (CA-16, decision #139)', async () => {
+      const fixture = render(true);
+      openQuestion();
+      receive({ type: 'all_answered' });
+
+      await fixture.whenStable();
+
+      expect(isDisabled(fixture, 'correct')).toBe(true);
+    });
+  });
+
+  describe('once the question is corrected', () => {
+    const closeQuestion = (summary: Record<string, unknown> = questionResultSummary({ correct_answer: 'C' })) => {
+      receive(questionTitle());
+      receive(questionChoices());
+      receive(summary);
+    };
+
+    it('highlights the correct answer and greys the others (CA-18)', async () => {
+      const fixture = render();
+
+      closeQuestion(questionResultSummary({ correct_answer: 'C' }));
+      await fixture.whenStable();
+
+      expect(statesOf(fixture)).toEqual(['wrong', 'wrong', 'correct', 'wrong']);
+    });
+
+    it('does not highlight any choice when the hub gives no correct answer', async () => {
+      const fixture = render();
+
+      closeQuestion(questionResultSummary({ correct_answer: null }));
+      await fixture.whenStable();
+
+      expect(statesOf(fixture)).toEqual(['wrong', 'wrong', 'wrong', 'wrong']);
+    });
+
+    it.each([
+      [false, false],
+      [true, true],
+    ])('has "Question suivante" disabled = %s while waiting for the hub = %s (CA-21)', async (waiting, disabled) => {
+      const fixture = render(waiting);
+
+      closeQuestion();
+      await fixture.whenStable();
+
+      expect(isDisabled(fixture, 'next-question')).toBe(disabled);
+    });
+
+    it('asks for the next question at the click on "Question suivante" (CA-21)', async () => {
+      const fixture = render();
+      const asked = vi.fn();
+      fixture.componentInstance.triggerNext.subscribe(asked);
+      closeQuestion();
+      await fixture.whenStable();
+
+      await click(fixture, 'next-question');
+
+      expect(asked).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('the controls of each state', () => {
+    const present = (fixture: ComponentFixture<McqControl>) =>
+      ['show-choices', 'chrono', 'answer-count', 'correct', 'next-question'].filter(
+        testId => element(fixture).querySelector(`[data-testid="${testId}"]`) !== null,
+      );
+
+    it.each([
+      ['the title is shown', ['show-choices'], [questionTitle()]],
+      ['the choices are shown', ['chrono', 'answer-count', 'correct'], [questionTitle(), questionChoices()]],
+      ['the question is corrected', ['next-question'], [questionTitle(), questionChoices(), questionResultSummary()]],
+    ])('when %s, only %j is there', async (_state, expected, messages) => {
+      const fixture = render();
+
+      messages.forEach(receive);
+      await fixture.whenStable();
+
+      expect(present(fixture)).toEqual(expected);
+    });
+  });
+});

@@ -8,6 +8,7 @@ import { ErrorService } from './core/error/error.service';
 import { ErrorPage } from './shared/ui/error-page/error-page';
 import { ThemeList } from './features/themes/theme-list';
 import { QuestionList } from './features/questions/question-list';
+import { flushNoLatestGame, flushStartup } from './app.config.test-helpers';
 import { InertSocket } from './core/websocket/websocket.test-helpers';
 import { SERVER_ADDRESS, WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websocket.providers';
 import { serverAddress } from './core/websocket/server-address';
@@ -38,6 +39,7 @@ describe('appConfig', () => {
     expect(initStatus.done).toBe(false);
 
     req.flush({ token: 'fake-jwt', expiresIn: 3600, tokenType: 'Bearer' });
+    await flushNoLatestGame(httpMock);
     await initStatus.donePromise;
 
     expect(initStatus.done).toBe(true);
@@ -45,8 +47,7 @@ describe('appConfig', () => {
 
   it('attaches the session token to the requests made once started', async () => {
     startApplication();
-    httpMock.expectOne('/api/v1/token')
-      .flush({ token: 'fake-jwt', expiresIn: 3600, tokenType: 'Bearer' });
+    await flushStartup(httpMock);
     await initStatus.donePromise;
 
     TestBed.inject(HttpClient).get('/some-url').subscribe();
@@ -128,8 +129,7 @@ describe('appConfig', () => {
 
   it('draws the icon of the session replaced error', async () => {
     startApplication();
-    httpMock.expectOne('/api/v1/token')
-      .flush({ token: 'fake-jwt', expiresIn: 3600, tokenType: 'Bearer' });
+    await flushStartup(httpMock);
     await initStatus.donePromise;
     TestBed.inject(ErrorService).sessionReplaced();
 
@@ -142,8 +142,7 @@ describe('appConfig', () => {
 
   it('draws the refresh icon on the error page button when the session was replaced', async () => {
     startApplication();
-    httpMock.expectOne('/api/v1/token')
-      .flush({ token: 'fake-jwt', expiresIn: 3600, tokenType: 'Bearer' });
+    await flushStartup(httpMock);
     await initStatus.donePromise;
     TestBed.inject(ErrorService).sessionReplaced();
 
@@ -156,8 +155,7 @@ describe('appConfig', () => {
 
   it('draws the generic icon on the theme cards', async () => {
     startApplication();
-    httpMock.expectOne('/api/v1/token')
-      .flush({ token: 'fake-jwt', expiresIn: 3600, tokenType: 'Bearer' });
+    await flushStartup(httpMock);
     await initStatus.donePromise;
 
     const fixture = TestBed.createComponent(ThemeList);
@@ -176,8 +174,7 @@ describe('appConfig', () => {
 
   it('draws the type, duration and media icons on the question cards', async () => {
     startApplication();
-    httpMock.expectOne('/api/v1/token')
-      .flush({ token: 'fake-jwt', expiresIn: 3600, tokenType: 'Bearer' });
+    await flushStartup(httpMock);
     await initStatus.donePromise;
 
     const fixture = TestBed.createComponent(QuestionList);
@@ -206,8 +203,7 @@ describe('appConfig', () => {
 
   it('draws the plus icon on the new theme button and the cross in its dialog', async () => {
     startApplication();
-    httpMock.expectOne('/api/v1/token')
-      .flush({ token: 'fake-jwt', expiresIn: 3600, tokenType: 'Bearer' });
+    await flushStartup(httpMock);
     await initStatus.donePromise;
 
     const fixture = TestBed.createComponent(ThemeList);
@@ -225,8 +221,7 @@ describe('appConfig', () => {
 
   it('does not navigate when the token request succeeds', async () => {
     startApplication();
-    httpMock.expectOne('/api/v1/token')
-      .flush({ token: 'fake-jwt', expiresIn: 3600, tokenType: 'Bearer' });
+    await flushStartup(httpMock);
     await initStatus.donePromise;
     await TestBed.inject(ApplicationRef).whenStable();
 

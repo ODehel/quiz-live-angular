@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { forkJoin, map, shareReplay, switchMap } from 'rxjs';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
@@ -20,6 +21,7 @@ interface QuestionCard extends Question {
     imports: [Icon, Paginator]
 })
 export class QuestionList {
+    private readonly router = inject(Router);
     private readonly pageRequest = signal(1);
     private readonly list = signal<{ page: QuestionListData; themeNames: Map<string, string> } | null>(null);
 
@@ -56,5 +58,9 @@ export class QuestionList {
 
     protected onPageChange(page: number): void {
         this.pageRequest.set(page);
+    }
+
+    protected onNewQuestionClick(): void {
+        void this.router.navigate(['/content/questions/new']);
     }
 }

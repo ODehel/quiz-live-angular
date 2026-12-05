@@ -23,6 +23,7 @@ interface QuestionCard extends Question {
 })
 export class QuestionList {
     private readonly router = inject(Router);
+    private readonly questions = inject(QuestionService);
     private readonly confirmation = inject(ConfirmationService);
     private readonly pageRequest = signal(1);
     private readonly list = signal<{ page: QuestionListData; themeNames: Map<string, string> } | null>(null);
@@ -44,7 +45,6 @@ export class QuestionList {
     });
 
     constructor() {
-        const questions = inject(QuestionService);
         // Les thèmes ne dépendent pas de la page : lus une fois, rejoués aux pages suivantes.
         const themeNames = inject(ThemeService).list().pipe(
             map(({ themes }) => new Map(themes.map(theme => [theme.id, theme.name]))),
@@ -52,7 +52,7 @@ export class QuestionList {
         );
         toObservable(this.pageRequest)
             .pipe(
-                switchMap(page => forkJoin({ page: questions.list(page), themeNames })),
+                switchMap(page => forkJoin({ page: this.questions.list(page), themeNames })),
                 takeUntilDestroyed()
             )
             .subscribe(list => this.list.set(list));
@@ -66,14 +66,16 @@ export class QuestionList {
         void this.router.navigate(['/content/questions', id]);
     }
 
-    protected async onDeleteClick(title: string): Promise<void> {
-        await this.confirmation.ask({
+    protected async onDeleteClick({ id, title }: Question): Promise<void> {
+        const confirmed = await this.confirmation.ask({
             title: 'Supprimer la question ?',
             message: `La question « ${title} » sera supprimée.`,
             confirmLabel: 'Supprimer',
             cancelLabel: 'Annuler',
             variant: 'destructive'
         });
+        if (!confirmed) return;
+        await this.questions.delete(id);
     }
 
     protected onNewQuestionClick(): void {

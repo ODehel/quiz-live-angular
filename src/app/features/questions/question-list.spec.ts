@@ -320,14 +320,42 @@ describe('QuestionList', () => {
       expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
     });
 
+    it('drops a page that was asked for, then replaced by another one, when it answers late', async () => {
+      const third = new Subject<QuestionListData>();
+      const threePages = (page: number) => (page === 3
+        ? third
+        : of(questionsOf([page === 1 ? mcq : speed], 50, { page, totalPages: 3 })));
+      const fixture = render(threePages);
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+      expect(list).toHaveBeenLastCalledWith(3);
+
+      part(fixture, 'paginator-previous').click();
+      await fixture.whenStable();
+      third.next(questionsOf([plain], 50, { page: 3, totalPages: 3 }));
+      third.complete();
+      await fixture.whenStable();
+
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 3');
+      expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([mcq.title]);
+    });
+
     it('reads the themes once, not again at each page', async () => {
-      const fixture = render(twoPages);
+      let themeReads = 0;
+      const fixture = render(twoPages, new Observable<ThemeListData>(subscriber => {
+        themeReads += 1;
+        subscriber.next(themes);
+        subscriber.complete();
+      }));
       await fixture.whenStable();
 
       part(fixture, 'paginator-next').click();
       await fixture.whenStable();
 
-      expect(listThemes).toHaveBeenCalledTimes(1);
+      expect(themeReads).toBe(1);
       expect(textIn(cards(fixture)[0], 'question-theme')).toBe('Musique');
     });
   });

@@ -97,7 +97,7 @@ Une ligne par tranche, une PR chacune. Titres indicatifs (choix de l'agent). « 
 | 4b | `chore(game-state): reopen the final ranking from a full game_state_sync and ignore an active game` | chore | 001 CA-20 (réécrit) ; 010 CA-18 (part `COMPLETED`) ; 008 CA-41, part `/pilot/results` (guard qui attend le premier sync) ; 001 CA-30, 31 et 33 inchangés | non : aucun hub réel n'envoie encore le sync complet ; l'observation réelle revient aux smokes hub des tranches 4 et 6 | 0 |
 | 5 | `feat(game-state): find the pending game when the application starts` | feat | 001 CA-17 à 19 ; initializer ; délai maximal de 10 s (livré, décision #198) | oui : rechargement de la page en plein lobby, sur le vrai hub | 2, 3 |
 | 6a | `chore(toast): let a toast carry an action` | chore | capacité de toast avec lien (livré, décision #199) | non | 0 |
-| 6b | `feat(games): resume the pending game after a refused creation` | feat | 006 CA-26 (réécrit, lobby seulement ; livré, décision #200) | oui, groupé avec la tranche 5 si possible (un seul passage) | 2, 3, 6a |
+| 6b | `feat(games): resume the pending game after a refused creation` | feat | 006 CA-26 (réécrit, lobby seulement ; livré, décision #200 ; vu au smoke le 2026-12-05 sur `2da9d88` avec une partie `PENDING` puis `OPEN` : bouton lisible, lobby, double clic, toast sans bouton et disparu seul pour `OPEN` ; non vu : `COMPLETED`, lecture en échec, plus de partie active, garde « ne rien écraser », « Créer » bloqué, délai de 10 s ; hub local sur une branche de session, pas `main`) | oui, groupé avec la tranche 5 si possible (un seul passage) | 2, 3, 6a |
 | 7 | `feat(dashboard): show the latest games` | feat | 002 CA-1, 13, 16 et part « liste » de 4 et 5 | oui : rendu jamais vu | 1, 3 |
 
 Remarques :

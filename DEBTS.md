@@ -723,7 +723,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `chore(toast): let a toast carry an action`
 
-- **Style du bouton d'action du toast sans test, jamais vu dans un navigateur** 🟠 : `[data-testid="toast-action"]` (`toast.scss` : lien souligné sous le message, couleur héritée) n'a aucun rouge honnête en jsdom, comme les autres styles du dépôt. Réouverture : le smoke de `feat(games): resume the pending game after a refused creation` (sa réouverture) ; pas séparé : une correction de style après relecture visuelle.
 - **Le toast n'a ni `aria-label` propre sur l'action ni rôle `status`/`alert`** 🟡 : le libellé du bouton est son seul nom accessible (A5, #199) ; l'absence de rôle sur le toast préexiste. Réouverture : une passe d'accessibilité ; pas séparé : `role="status"` (ou `alert` pour `error`) sur l'hôte de `Toast`.
 
 ## Mesurées pendant `feat(games): resume the pending game after a refused creation`

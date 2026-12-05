@@ -23,6 +23,23 @@ describe('LatestGames', () => {
     return TestBed.createComponent(LatestGames);
   };
 
+  const game = (overrides: Partial<GameListPage['games'][number]> = {}) => ({
+    id: 'game-1', quizId: 'quiz-1', status: 'COMPLETED' as const, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3,
+    ...overrides,
+  });
+  const quizzes: QuizSummary[] = [{ id: 'quiz-1', name: 'Cinéma des années 80' }, { id: 'quiz-2', name: 'Capitales' }];
+  // L'heure est celle du navigateur : on attend les composantes locales de la date, pas un fuseau figé.
+  const localDate = (iso: string) => {
+    const date = new Date(iso);
+    const two = (value: number) => String(value).padStart(2, '0');
+    return `${two(date.getDate())}/${two(date.getMonth() + 1)}/${date.getFullYear()} ${two(date.getHours())}:${two(date.getMinutes())}`;
+  };
+
+  const element = (fixture: ComponentFixture<LatestGames>) => fixture.nativeElement as HTMLElement;
+  const rows = (fixture: ComponentFixture<LatestGames>) =>
+    Array.from(element(fixture).querySelectorAll('[data-testid="latest-game"]'));
+  const textIn = (row: Element, testId: string) => row.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+
   it('asks the hub for the first page of the games, 4 to the page, and for the quizzes, both at once (002 CA-1)', async () => {
     const games = new Subject<GameListPage>();
     const quizzes = new Subject<QuizSummary[]>();
@@ -33,5 +50,25 @@ describe('LatestGames', () => {
     expect(getAll).toHaveBeenCalledExactlyOnceWith(1, 4);
     expect(games.observed).toBe(true);
     expect(quizzes.observed).toBe(true);
+  });
+
+  describe('a row', () => {
+    it('shows the name of the quiz, the status of the game and its creation date, in the order of the hub (002 CA-13)', async () => {
+      const fixture = render(
+        of(pageOf([game(), game({ id: 'game-2', quizId: 'quiz-2', status: 'PENDING', createdAt: '2026-12-01T18:45:00.000Z' })])),
+        of(quizzes),
+      );
+
+      await fixture.whenStable();
+
+      const [first, second] = rows(fixture);
+      expect(rows(fixture).length).toBe(2);
+      expect(textIn(first, 'latest-game-quiz')).toBe('Cinéma des années 80');
+      expect(textIn(first, 'latest-game-status')).toBe('Terminée');
+      expect(textIn(first, 'latest-game-date')).toBe(localDate('2026-12-02T09:05:00.000Z'));
+      expect(textIn(second, 'latest-game-quiz')).toBe('Capitales');
+      expect(textIn(second, 'latest-game-status')).toBe('En attente');
+      expect(textIn(second, 'latest-game-date')).toBe(localDate('2026-12-01T18:45:00.000Z'));
+    });
   });
 });

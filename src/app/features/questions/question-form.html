@@ -27,6 +27,8 @@
         <fieldset class="form-section">
             <legend class="field-label">Propositions</legend>
             @for (choice of choices(); track $index) {
+                <input type="radio" name="correct-choice" data-testid="choice-correct" [attr.aria-label]="'Bonne réponse : choix ' + ($index + 1)"
+                    [checked]="correctIndex() === $index" (change)="onCorrectChange($index)" />
                 <input class="field-input" data-testid="choice-input" [attr.aria-label]="'Choix ' + ($index + 1)" [value]="choice"
                     [attr.aria-invalid]="messages().choices[$index] !== null" (input)="onChoiceInput($index, $event)" />
                 @if (messages().choices[$index]; as message) {

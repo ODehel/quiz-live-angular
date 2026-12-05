@@ -32,6 +32,8 @@ export class QuestionForm {
     protected readonly themeId = signal('');
     protected readonly title = signal('');
     protected readonly choices = signal(['', '', '', '']);
+    // La bonne réponse est la ligne cochée, pas une copie de son texte : elle suit la valeur du choix modifié (CA-21).
+    protected readonly correctIndex = signal(0);
     protected readonly answer = signal('');
     protected readonly level = signal(3);
     protected readonly timeLimit = signal(30);
@@ -78,6 +80,10 @@ export class QuestionForm {
         const { value } = event.target as HTMLInputElement;
         this.choices.update(choices => choices.map((choice, position) => (position === index ? value : choice)));
         this.touch(`choice-${index}`);
+    }
+
+    protected onCorrectChange(index: number): void {
+        this.correctIndex.set(index);
     }
 
     protected onAnswerInput(event: Event): void {

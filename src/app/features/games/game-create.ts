@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { Icon } from '../../shared/ui/icon/icon';
-import { GameStateService } from '../../core/game-state/game-state.service';
+import { CreatedGame, GameStateService } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { GameService } from './game.service';
 import { cleanedName, MAX_PARTICIPANTS, MIN_PARTICIPANTS, ParticipantNameProblem, participantNameProblems } from './participant-names';
@@ -80,16 +80,16 @@ export class GameCreate {
             this.gameState.initFromGame(await this.games.create(request.quizId, request.names));
             void this.router.navigate(['/pilot/lobby']);
         } catch (error) {
-            this.onCreateFailed(error);
+            await this.onCreateFailed(error);
         } finally {
             this.submitting.set(false);
         }
     }
 
-    private onCreateFailed(error: unknown): void {
+    private async onCreateFailed(error: unknown): Promise<void> {
         switch (hubCodeOf(error)) {
             case 'ACTIVE_GAME_EXISTS':
-                this.showError('Une partie est déjà en cours');
+                await this.showActiveGameError();
                 break;
             case 'QUIZ_NOT_FOUND':
                 this.showError('Le quiz sélectionné n\'existe plus');
@@ -99,6 +99,23 @@ export class GameCreate {
             default:
                 this.showError('La partie n\'a pas pu être créée');
         }
+    }
+
+    private async showActiveGameError(): Promise<void> {
+        const message = 'Une partie est déjà en cours';
+        const game = await this.games.getLatest().catch(() => null);
+        if (game?.status === 'PENDING') {
+            this.toast.add({ message, type: 'error', action: { label: 'Reprendre la partie', run: () => this.resume(game) } });
+        } else {
+            this.showError(message);
+        }
+    }
+
+    // Le toast reste sans durée et survit à la navigation : un clic tardif ne doit pas écraser une partie déjà pilotée (décision #200).
+    private resume(game: CreatedGame): void {
+        if (this.gameState.isPiloting()) return;
+        this.gameState.initFromGame(game);
+        void this.router.navigate(['/pilot/lobby']);
     }
 
     private showError(message: string): void {

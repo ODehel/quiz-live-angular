@@ -11,6 +11,8 @@ import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { GameCreate } from './game-create';
 import { GameService } from './game.service';
 
+type Game = NonNullable<Awaited<ReturnType<GameService['getLatest']>>>;
+
 @Component({ template: '' })
 class LobbyPage {}
 
@@ -21,17 +23,19 @@ describe('GameCreate', () => {
   ];
   let list: ReturnType<typeof vi.fn<() => Observable<QuizSummary[]>>>;
   let create: ReturnType<typeof vi.fn<GameService['create']>>;
+  let getLatest: ReturnType<typeof vi.fn<GameService['getLatest']>>;
 
   const render = (answer: Observable<QuizSummary[]> = of(quizzes)) => {
     list = vi.fn(() => answer);
     create = vi.fn<GameService['create']>(() => new Promise<never>(() => {}));
+    getLatest = vi.fn<GameService['getLatest']>(() => Promise.resolve(null));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'pilot/lobby', component: LobbyPage }]),
         importProvidersFrom(LucideAngularModule.pick({ Plus, X })),
         { provide: TIMER, useValue: { schedule: vi.fn() } },
         { provide: QuizService, useValue: { list } },
-        { provide: GameService, useValue: { create } },
+        { provide: GameService, useValue: { create, getLatest } },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: NEVER, send: () => {} }) },
       ],
     });
@@ -388,6 +392,145 @@ describe('GameCreate', () => {
       await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
 
       expect(toastsOf()).toEqual([{ message: 'Une partie est déjà en cours', type: 'error' }]);
+    });
+
+    describe('after a 409 ACTIVE_GAME_EXISTS, when the latest game is PENDING (US-ANG-006 CA-26, decision #182)', () => {
+      const pendingGame = {
+        id: 'game-9', quizId: 'quiz-1', status: 'PENDING' as const,
+        participants: [{ order: 1, name: 'Zoé' }, { order: 2, name: 'Max' }],
+      };
+      const actionOf = () => TestBed.inject(ToastService).notifications()[0].action;
+
+      it('offers the action "Reprendre la partie" on the same error toast', async () => {
+        const fixture = render();
+        getLatest.mockResolvedValue(pendingGame);
+
+        await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+
+        expect(toastsOf()).toEqual([{ message: 'Une partie est déjà en cours', type: 'error' }]);
+        expect(actionOf()?.label).toBe('Reprendre la partie');
+      });
+
+      it('leaves the toast up until it is clicked or closed: no duration (decision #200)', async () => {
+        const fixture = render();
+        getLatest.mockResolvedValue(pendingGame);
+
+        await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+
+        expect(TestBed.inject(ToastService).notifications()[0].duration).toBeUndefined();
+      });
+
+      it('keeps the button disabled, and asks the hub for nothing more, until the toast is shown', async () => {
+        const fixture = render();
+        let answer: (game: Game) => void = () => {};
+        getLatest.mockReturnValue(new Promise<Game>(resolve => { answer = resolve; }));
+
+        await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+        await clickCreate(fixture);
+
+        expect(create).toHaveBeenCalledTimes(1);
+        expect(createButton(fixture)?.disabled).toBe(true);
+        expect(toastsOf()).toEqual([]);
+
+        answer(pendingGame);
+        await vi.waitFor(() => expect(toastsOf()).toHaveLength(1));
+        await fixture.whenStable();
+
+        expect(actionOf()?.label).toBe('Reprendre la partie');
+        expect(createButton(fixture)?.disabled).toBe(false);
+      });
+
+      it('lands on the same lobby when the action is run twice, without reading the hub again', async () => {
+        const fixture = render();
+        await runTheAction(fixture);
+        const once = TestBed.inject(GameStateService).state();
+
+        actionOf()?.run();
+        await fixture.whenStable();
+
+        expect(TestBed.inject(GameStateService).state()).toEqual(once);
+        expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
+        expect(getLatest).toHaveBeenCalledTimes(1);
+        expect(create).toHaveBeenCalledTimes(1);
+      });
+
+      const runTheAction = async (fixture: ComponentFixture<GameCreate>) => {
+        getLatest.mockResolvedValue(pendingGame);
+        await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+        actionOf()?.run();
+        await fixture.whenStable();
+      };
+
+      it('goes to the lobby when the action is run, and not before', async () => {
+        const fixture = render();
+        getLatest.mockResolvedValue(pendingGame);
+        await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+        expect(TestBed.inject(Router).url).toBe('/');
+
+        actionOf()?.run();
+        await fixture.whenStable();
+
+        expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
+      });
+
+      it('overwrites nothing and goes nowhere when the action is run while a game is already piloted (decision #200)', async () => {
+        const fixture = render();
+        getLatest.mockResolvedValue(pendingGame);
+        await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+        const gameState = TestBed.inject(GameStateService);
+        gameState.initFromGame(pendingGame);
+        gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'buzzer-01' }, { order: 2, buzzer_username: 'buzzer-02' }] });
+        const piloted = gameState.state();
+
+        actionOf()?.run();
+        await fixture.whenStable();
+
+        expect(piloted.status).toBe('OPEN');
+        expect(gameState.state()).toEqual(piloted);
+        expect(TestBed.inject(Router).url).toBe('/');
+      });
+
+      it('makes that game the game in progress, PENDING, its participants at 0 point, when the action is run', async () => {
+        const fixture = render();
+
+        await runTheAction(fixture);
+
+        expect(TestBed.inject(GameStateService).state()).toMatchObject({
+          gameId: 'game-9',
+          quizId: 'quiz-1',
+          status: 'PENDING',
+          participants: [{ order: 1, name: 'Zoé', cumulative_score: 0 }, { order: 2, name: 'Max', cumulative_score: 0 }],
+        });
+      });
+    });
+
+    describe('after a 409 ACTIVE_GAME_EXISTS, when the latest game cannot be offered', () => {
+      const noticeOf = () => {
+        const [notice] = TestBed.inject(ToastService).notifications();
+        return { message: notice.message, type: notice.type, duration: notice.duration, action: notice.action };
+      };
+
+      it('keeps the plain error toast, with its 4 s duration, when the read fails', async () => {
+        const fixture = render();
+        getLatest.mockRejectedValue(new Error('hub unreachable'));
+
+        await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+
+        expect(noticeOf()).toEqual({ message: 'Une partie est déjà en cours', type: 'error', duration: 4000, action: undefined });
+      });
+
+      it.each<[string, Game | null]>([
+        ['no game at all', null],
+        ...(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'] as const)
+          .map((status): [string, Game] => [`a ${status} game`, { id: 'game-9', quizId: 'quiz-1', status, participants: [] }]),
+      ])('keeps the plain error toast, with its 4 s duration, when the latest game is %s', async (_label, latest) => {
+        const fixture = render();
+        getLatest.mockResolvedValue(latest);
+
+        await refusedWith(fixture, 409, 'ACTIVE_GAME_EXISTS');
+
+        expect(noticeOf()).toEqual({ message: 'Une partie est déjà en cours', type: 'error', duration: 4000, action: undefined });
+      });
     });
 
     it('warns with an error toast "Le quiz sélectionné n\'existe plus" when the hub refuses with 404 QUIZ_NOT_FOUND', async () => {

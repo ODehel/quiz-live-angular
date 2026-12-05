@@ -75,6 +75,14 @@ describe('QuestionService', () => {
       req.flush({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 });
     });
 
+    it('GETs the page asked for, always 20 questions at a time', () => {
+      service.list(3).subscribe();
+
+      const req = httpMock.expectOne('/api/v1/questions?page=3&limit=20');
+      expect(req.request.method).toBe('GET');
+      req.flush({ data: [], page: 3, limit: 20, total: 41, total_pages: 3 });
+    });
+
     it('gives each question with the fields the list shows, in the hub order', () => {
       let result: QuestionList | undefined;
       service.list().subscribe(list => result = list);

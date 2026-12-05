@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { forkJoin, map, shareReplay, switchMap } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { ThemeService } from '../themes/theme.service';
@@ -22,6 +23,7 @@ interface QuestionCard extends Question {
 })
 export class QuestionList {
     private readonly router = inject(Router);
+    private readonly confirmation = inject(ConfirmationService);
     private readonly pageRequest = signal(1);
     private readonly list = signal<{ page: QuestionListData; themeNames: Map<string, string> } | null>(null);
 
@@ -62,6 +64,16 @@ export class QuestionList {
 
     protected onEditClick(id: string): void {
         void this.router.navigate(['/content/questions', id]);
+    }
+
+    protected async onDeleteClick(title: string): Promise<void> {
+        await this.confirmation.ask({
+            title: 'Supprimer la question ?',
+            message: `La question « ${title} » sera supprimée.`,
+            confirmLabel: 'Supprimer',
+            cancelLabel: 'Annuler',
+            variant: 'destructive'
+        });
     }
 
     protected onNewQuestionClick(): void {

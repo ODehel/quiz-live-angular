@@ -42,7 +42,7 @@
                     <button type="button" class="q-card-action" data-testid="question-edit" aria-label="Modifier la question" (click)="onEditClick(question.id)">
                         <app-icon name="pencil" [size]="14" />
                     </button>
-                    <button type="button" class="q-card-action" data-testid="question-delete" aria-label="Supprimer la question">
+                    <button type="button" class="q-card-action" data-testid="question-delete" aria-label="Supprimer la question" (click)="onDeleteClick(question.title)">
                         <app-icon name="trash-2" [size]="14" />
                     </button>
                 </div>

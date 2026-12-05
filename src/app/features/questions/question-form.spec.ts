@@ -564,6 +564,75 @@ describe('QuestionForm', () => {
         expect(addToast).toHaveBeenCalledTimes(1);
       });
     });
+
+    describe('saving (CA-30, CA-31)', () => {
+      const speedContent: QuestionContent = {
+        type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30,
+      };
+
+      it('puts the whole MCQ as it was read, `type` included and no `id`, even though nothing was modified', async () => {
+        const fixture = render(of(themes), { id: 'question-1', content: of(mcqContent) });
+        await fixture.whenStable();
+
+        await click(fixture, 'create-question');
+
+        expect(update).toHaveBeenCalledExactlyOnceWith('question-1', {
+          type: 'MCQ', theme_id: 'theme-2', title: 'Quelle est la capitale de l\'Australie ?',
+          choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'], correct_answer: 'Canberra', level: 4, time_limit: 25, points: 12,
+        });
+        expect(create).not.toHaveBeenCalled();
+      });
+
+      it('puts a SPEED with its answer and without any `choices`', async () => {
+        const fixture = render(of(themes), { id: 'question-2', content: of(speedContent) });
+        await fixture.whenStable();
+
+        await click(fixture, 'create-question');
+
+        expect(update).toHaveBeenCalledExactlyOnceWith('question-2', {
+          type: 'SPEED', theme_id: 'theme-1', title: 'Quel est le plus grand océan ?', correct_answer: 'Le Pacifique', level: 2, time_limit: 15, points: 30,
+        });
+      });
+
+      it('puts what was changed: the cleaned title, the new text of the checked choice, the sliders', async () => {
+        const fixture = render(of(themes), { id: 'question-1', content: of(mcqContent) });
+        await fixture.whenStable();
+        await type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, '  Quelle   est la capitale\n de la Suisse ?  ');
+        await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[1], 'Berne');
+        const points = find<HTMLInputElement>(fixture, 'points-input') as HTMLInputElement;
+        points.value = '40';
+        points.dispatchEvent(new Event('input'));
+        await fixture.whenStable();
+
+        await click(fixture, 'create-question');
+
+        expect(update.mock.calls[0][1]).toMatchObject({
+          title: 'Quelle est la capitale de la Suisse ?', choices: ['Sydney', 'Berne', 'Melbourne', 'Perth'], correct_answer: 'Berne', points: 40,
+        });
+      });
+
+      it('does not put a question that has become invalid, and shows what is wrong', async () => {
+        const fixture = render(of(themes), { id: 'question-1', content: of(mcqContent) });
+        await fixture.whenStable();
+        await type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, 'court');
+
+        await click(fixture, 'create-question');
+
+        expect(update).not.toHaveBeenCalled();
+        expect(textOf(fixture, 'title-error')).toBe('Le titre doit faire au moins 10 caractères');
+      });
+
+      it('toasts "Question mise à jour" and goes back to the list once the hub has answered 200, with no "Aucune modification détectée"', async () => {
+        const fixture = render(of(themes), { id: 'question-1', content: of(mcqContent) });
+        update.mockResolvedValue(undefined);
+        await fixture.whenStable();
+
+        await click(fixture, 'create-question');
+
+        expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Question mise à jour', type: 'success', duration: 4000 });
+        expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/questions']);
+      });
+    });
   });
 
   describe('sliders (CA-23 to CA-25)', () => {

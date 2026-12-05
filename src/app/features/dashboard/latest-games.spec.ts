@@ -4,6 +4,7 @@ import { Component } from '@angular/core';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { provideRouter, Router } from '@angular/router';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { GameListPage, GameService } from '../games/game.service';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { LatestGames } from './latest-games';
@@ -191,6 +192,21 @@ describe('LatestGames', () => {
         expect(calls).toEqual(['read', 'hydrate:/']);
         expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
       });
+
+      it.each<GameStatus>(['OPEN', 'QUESTION_OPEN', 'COMPLETED', 'IN_ERROR'])(
+        'warns with "La partie n\'a pas pu être ouverte" and hydrates nothing when the hub now reads the game %s, not pending', async status => {
+          const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])), of(quizzes));
+          getById.mockResolvedValue({ ...pending, status });
+          await fixture.whenStable();
+
+          await clickView(fixture);
+
+          expect(TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration })))
+            .toEqual([{ message: 'La partie n\'a pas pu être ouverte', type: 'error', duration: 4000 }]);
+          expect(initFromGame).not.toHaveBeenCalled();
+          expect(TestBed.inject(Router).url).toBe('/');
+          expect(getAll).toHaveBeenCalledTimes(1);
+        });
     });
   });
 });

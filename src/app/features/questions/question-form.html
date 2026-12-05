@@ -45,11 +45,21 @@
         }
     }
     <label class="field-label" for="question-level">Niveau</label>
-    <input class="field-range" id="question-level" data-testid="level-input" type="range" min="1" max="5" step="1" [value]="level()" />
+    <input class="field-range" id="question-level" data-testid="level-input" type="range" min="1" max="5" step="1" [value]="level()" (input)="onLevelInput($event)" />
+    <div class="level-display">
+        <span class="level-dots">
+            @for (filled of levelDots(); track $index) {
+                <span class="level-dot" [class.filled]="filled" data-testid="level-dot"></span>
+            }
+        </span>
+        <span class="slider-value" data-testid="level-value">Niveau {{level()}}</span>
+    </div>
     <label class="field-label" for="question-duration">Durée</label>
-    <input class="field-range" id="question-duration" data-testid="duration-input" type="range" min="5" max="60" step="5" [value]="timeLimit()" />
+    <input class="field-range" id="question-duration" data-testid="duration-input" type="range" min="5" max="60" step="5" [value]="timeLimit()" (input)="onTimeLimitInput($event)" />
+    <span class="slider-value" data-testid="duration-value">{{timeLimit()}} s</span>
     <label class="field-label" for="question-points">Points</label>
-    <input class="field-range" id="question-points" data-testid="points-input" type="range" min="1" max="50" step="1" [value]="points()" />
+    <input class="field-range" id="question-points" data-testid="points-input" type="range" min="1" max="50" step="1" [value]="points()" (input)="onPointsInput($event)" />
+    <span class="slider-value" data-testid="points-value">{{points()}} pts</span>
 </section>
 <footer class="page-footer">
     <button type="button" class="btn-primary" data-testid="create-question" (click)="onSubmit()">Créer la question</button>

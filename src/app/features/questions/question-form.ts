@@ -57,6 +57,8 @@ export class QuestionForm {
     // Le hub a refusé le titre saisi (`409 QUESTION_ALREADY_EXISTS`) : vrai jusqu'à la prochaine frappe dans le titre (CA-28).
     private readonly titleTaken = signal(false);
 
+    protected readonly levelDots = computed(() => [1, 2, 3, 4, 5].map(rank => rank <= this.level()));
+
     protected readonly messages = computed(() => {
         const shown = (field: string) => this.submitted() || this.touched().has(field);
         const titleIssue = titleProblem(this.title());
@@ -116,6 +118,18 @@ export class QuestionForm {
     protected onAnswerInput(event: Event): void {
         this.answer.set((event.target as HTMLInputElement).value);
         this.touch('answer');
+    }
+
+    protected onLevelInput(event: Event): void {
+        this.level.set(Number((event.target as HTMLInputElement).value));
+    }
+
+    protected onTimeLimitInput(event: Event): void {
+        this.timeLimit.set(Number((event.target as HTMLInputElement).value));
+    }
+
+    protected onPointsInput(event: Event): void {
+        this.points.set(Number((event.target as HTMLInputElement).value));
     }
 
     protected async onSubmit(): Promise<void> {

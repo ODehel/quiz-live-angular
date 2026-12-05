@@ -51,9 +51,9 @@ export class QuestionService {
             .pipe(map(response => response.total));
     }
 
-    list(): Observable<QuestionList> {
+    list(page = 1): Observable<QuestionList> {
         return this.http
-            .get<QuestionListResponse>('/api/v1/questions', { params: { page: 1, limit: 20 } })
+            .get<QuestionListResponse>('/api/v1/questions', { params: { page, limit: 20 } })
             .pipe(map(response => ({
                 questions: response.data.map(({ id, theme_id, title, type, level, time_limit, points, image_path, audio_path }) => ({
                     id,

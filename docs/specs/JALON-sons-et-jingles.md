@@ -16,7 +16,7 @@ Le maître de jeu gère ses jingles depuis Angular (liste, envoi d'un fichier, s
 
 - **Hub `main`** : US-016, US-017 et US-018 sont spécifiées, aucune n'est codée (`DEBTS.md` du hub : « tous les CA », `image_path` et `audio_path` valent `null`). Pas de route `/api/v1/sounds`, ni `play_sound`, ni `trigger_system_sound`, ni `play_system_sound` dans `src/`.
 - **Angular `main`** : ni `SoundService`, ni `SoundList`, ni `SoundPanel`, ni route `/content/sounds`, ni lien « Jingles » dans la sidebar ; `OutboundMessage` ne porte ni `play_sound` ni `trigger_system_sound`. `Play` n'a pas de colonne de sons (le bouton de classement y est faute de panneau, #218).
-- **Buzzer** : US-FW-021 (sons système WAV dans LittleFS, jingle en flux HTTP, haut-parleur I²S) est rédigée ; le format réellement lu n'est pas tranché côté firmware.
+- **Buzzer** : US-FW-021 (sons système WAV dans LittleFS, jingle en flux HTTP, haut-parleur I²S) est rédigée. Le firmware (PR 197, `JALON-images-et-sons.md`) a tranché : lecteur WAV maison, plus de mp3 ni d'ogg ; les sons système au lot A, les jingles seulement au lot C (flux WAV). Le hub (PR 332, décision #194) n'accepte plus que jpeg et wav à l'upload.
 
 ## 2. Tranches (une PR chacune)
 
@@ -35,7 +35,8 @@ Les tranches Angular 2 à 6 attendent les tranches hub correspondantes (cadrées
 
 | CA | Ce que le jalon applique |
 |---|---|
-| 005 CA-5, CA-8 (#222) | Inchangés : mp3, wav, ogg, 10 Mo, comme le hub. Pas d'avertissement sur le format lu par le buzzer ; un format illisible est une dette firmware. |
+| 005 CA-5 (#225) | **wav seulement**, ≤ 10 Mo : le hub a retenu jpeg et wav (hub #194), le buzzer ne lit que le wav (lecteur maison, firmware #197). Remplace « mp3, wav, ogg » de #222. Le contrôle local porte sur le MIME wav (`audio/wav`, `audio/x-wav`, `audio/wave`) ou l'extension `.wav`, et le fichier est envoyé avec le type `audio/wav`, le seul que le hub accepte. Message inline « Seuls les fichiers wav sont acceptés » (même message pour `400 INVALID_MEDIA_TYPE`). |
+| 005 CA-8 (#225) | Inchangé : 10 Mo, la limite du hub tant que le budget mémoire du buzzer n'est pas fixé (hub, § 4). Si le hub la change, CA-5 et CA-8 suivent. |
 | 005 CA-16 (#223) | Repoussé : pas de select de ciblage. |
 | 005 CA-17 (#223) | `play_sound` sans `targets` : broadcast. |
 | 008 CA-4 (#223) | `SoundPanel` monté dans `Play`, livré par les tranches 5 et 6. |
@@ -53,4 +54,5 @@ Les tranches Angular 2 à 6 attendent les tranches hub correspondantes (cadrées
 
 - Pas d'écoute avant envoi : le maître découvre son jingle sur le buzzer. Réouverture : un maître qui le demande.
 - Le panneau est dans `Play` tout le temps (US-ANG-008 CA-4) : l'encombrement sur la page de pilotage n'a pas été vu dans un navigateur.
-- Le format réellement joué par le buzzer n'est pas tranché ; le jalon ne le contraint pas (#222).
+- Le format est maintenant contraint (wav, #225) : débit et fréquence du wav ne sont pas contrôlés (le hub ne vérifie que le type et la taille) ; un wav trop lourd pour le buzzer reste muet. Le buzzer ne lit les jingles qu'au lot C : d'ici là, le panneau les envoie sans effet audible.
+- Un wav de 10 Mo dure plusieurs minutes en 16 kHz mono ; la limite sera sans doute abaissée quand le firmware fixera son budget.

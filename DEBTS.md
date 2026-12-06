@@ -886,6 +886,12 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 - **Médias des questions (US-ANG-003 CA-33 à 39, US-016 du hub)** 🟠 : repoussés derrière les sons (#222). Réouverture : CrowPanel Advanced et décision de format.
 - **Ciblage des buzzers d'un jingle (US-ANG-005 CA-16)** 🟡 : broadcast seulement (#223). Réouverture : un deuxième CrowPanel.
-- **Format audio lu par le buzzer non contraint** 🟠 : Angular accepte mp3, wav, ogg (#222) ; un format illisible reste muet sans avertissement. Réouverture : le firmware tranche les formats d'US-FW-021.
+- ~~**Format audio lu par le buzzer non contraint**~~ ✅ : levée par #225 (wav seulement, comme le hub et le buzzer).
 - **Écoute d'un jingle avant envoi** 🟡 : absente (US-ANG-005 CA-2, YAGNI). Réouverture : un maître qui le demande.
 - **Hub sans US-016, 017, 018** 🟠 : les tranches Angular 2 à 6 du jalon attendent les tranches hub.
+
+## Mesurées pendant `docs(specs): align the jingles on the hub and buzzer formats`
+
+- **Débit et fréquence du wav non contrôlés** 🟡 : le hub ne vérifie que le type MIME et la taille ; un wav hors budget du buzzer reste muet sans avertissement. Réouverture : le cadrage firmware du lot C fixe le débit.
+- **Taille maximale de 10 Mo** 🟡 : limite du hub, provisoire (budget mémoire du buzzer). Réouverture : le hub la change.
+- **Jingles sans effet audible avant le lot C** 🟡 : le buzzer ne les lit pas encore ; le panneau les envoie quand même. Réouverture : lot C du firmware.

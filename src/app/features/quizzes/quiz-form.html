@@ -5,7 +5,10 @@
     <section class="form-section">
         <div class="field">
             <label class="field-label" for="quiz-name">Nom</label>
-            <input class="field-input" id="quiz-name" data-testid="name-input" [value]="name()" />
+            <input class="field-input" id="quiz-name" data-testid="name-input" [attr.aria-invalid]="nameMessage() !== null" [value]="name()" (input)="onNameInput($event)" />
+            @if (nameMessage(); as message) {
+                <p class="field-error" data-testid="name-error">{{message}}</p>
+            }
         </div>
     </section>
     <div class="panels">

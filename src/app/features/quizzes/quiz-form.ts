@@ -4,11 +4,18 @@ import { Router, RouterLink } from '@angular/router';
 import { ToastService } from '../../core/toast/toast.service';
 import { levelDots } from '../questions/level-dots';
 import { QuestionService, QuizBankQuestion } from '../questions/question.service';
-import { MIN_QUESTIONS } from './quiz-fields';
+import { MIN_QUESTIONS, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NameProblem, nameProblem } from './quiz-fields';
 
 const TOAST_DURATION = 4000;
 // La taille de la page lue par `QuestionService.listForQuiz` (US-ANG-011 CA-12).
 const PAGE_SIZE = 100;
+
+// Un seul message à la fois, dans l'ordre : longueur, majuscule, caractères (CA-14).
+const NAME_MESSAGES: Record<NameProblem, string> = {
+    BAD_LENGTH: `Le nom doit faire entre ${NAME_MIN_LENGTH} et ${NAME_MAX_LENGTH} caractères`,
+    NO_CAPITAL: 'Le nom doit commencer par une majuscule',
+    BAD_CHARACTERS: 'Lettres, chiffres, espaces, apostrophes et tirets seulement ; le nom finit par une lettre ou un chiffre',
+};
 
 @Component({
     selector: 'app-quiz-form',
@@ -23,6 +30,12 @@ export class QuizForm {
     // Les 100 questions les plus récentes ; `null` tant qu'elles ne sont pas arrivées : pas de formulaire avant la lecture (CA-1).
     protected readonly bank = signal<{ questions: QuizBankQuestion[]; total: number } | null>(null);
     protected readonly name = signal('');
+    // Le champ n'affiche son erreur qu'une fois touché (CA-14).
+    private readonly nameTouched = signal(false);
+    protected readonly nameMessage = computed(() => {
+        const problem = nameProblem(this.name());
+        return this.nameTouched() && problem !== null ? NAME_MESSAGES[problem] : null;
+    });
     protected readonly levelDots = levelDots;
     protected readonly minQuestions = MIN_QUESTIONS;
     protected readonly pageSize = PAGE_SIZE;
@@ -67,5 +80,10 @@ export class QuizForm {
             [moved[index], moved[index + offset]] = [moved[index + offset], moved[index]];
             return moved;
         });
+    }
+
+    protected onNameInput(event: Event): void {
+        this.name.set((event.target as HTMLInputElement).value);
+        this.nameTouched.set(true);
     }
 }

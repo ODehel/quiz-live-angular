@@ -240,6 +240,26 @@ describe('QuizForm', () => {
     });
   });
 
+  describe('when the hub has no question (CA-5)', () => {
+    it('says so, with a link to create one, and still shows "0 / 10 minimum"', async () => {
+      const fixture = render(of({ questions: [], total: 0 }));
+
+      await fixture.whenStable();
+
+      expect(find(fixture, 'no-questions')?.textContent).toContain('Aucune question : créez-en d\'abord');
+      expect(find(fixture, 'no-questions-link')?.getAttribute('href')).toBe('/content/questions/new');
+      expect(find(fixture, 'counter')?.textContent?.trim()).toBe('0 / 10 minimum');
+    });
+
+    it('says nothing of the kind when the hub has questions', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(find(fixture, 'no-questions')).toBeNull();
+    });
+  });
+
   describe('when the questions cannot be read (CA-4)', () => {
     it('goes back to the list of the quizzes with an error toast, and never shows the form', async () => {
       const fixture = render(throwError(() => new Error('hub down')));

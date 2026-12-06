@@ -188,6 +188,17 @@ describe('QuizList', () => {
       expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
     });
 
+    it.each([
+      ['everything fits on one page', pageOf([geography], 1, { totalPages: 1 })],
+      ['the hub has no quiz', pageOf([], 0, { totalPages: 0 })],
+    ])('leaves the paginator out when %s', async (_case, answer) => {
+      const fixture = render(of(answer));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('app-paginator')).toBeNull();
+    });
+
     it('loads and shows the next page on "Suivant", then the previous one on "Précédent"', async () => {
       const fixture = render(twoPages);
       await fixture.whenStable();

@@ -124,6 +124,20 @@ export const gameCompleted = (changes: Record<string, unknown> = {}): Record<str
 });
 
 /**
+ * `intermediate_ranking` du hub (`sendIntermediateRanking`, `ws-route.ts`, US-014 CA-3) : tous les participants, avec `participant_order` et `buzzer_username`
+ * que l'écran ne lit pas. Par défaut : Tom devant Léa, Max sans buzzer.
+ */
+export const intermediateRanking = (changes: Record<string, unknown> = {}): Record<string, unknown> => ({
+  type: 'intermediate_ranking',
+  ranking: [
+    { rank: 1, participant_name: 'Tom', participant_order: 2, buzzer_username: 'quiz_buzzer_02', cumulative_score: 220, total_time_ms: 18200 },
+    { rank: 2, participant_name: 'Léa', participant_order: 1, buzzer_username: 'quiz_buzzer_01', cumulative_score: 90, total_time_ms: 25000 },
+    { rank: 3, participant_name: 'Max', participant_order: 3, buzzer_username: null, cumulative_score: 0, total_time_ms: 0 },
+  ],
+  ...changes,
+});
+
+/**
  * Amène le service à `status` comme le fait une vraie partie : création, démarrage, puis les messages du hub.
  * Un sync complet n'amorce plus un statut actif (décision #191). `IN_ERROR` seul vient d'un sync, le hub ne l'émet pas encore.
  */

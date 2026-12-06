@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { ToastService } from '../../core/toast/toast.service';
+import { levelDots } from '../questions/level-dots';
 import { QuestionService, QuizBankQuestion } from '../questions/question.service';
 
 const TOAST_DURATION = 4000;
@@ -18,6 +19,7 @@ export class QuizForm {
     // Les 100 questions les plus récentes ; `null` tant qu'elles ne sont pas arrivées : pas de formulaire avant la lecture (CA-1).
     protected readonly bank = signal<{ questions: QuizBankQuestion[]; total: number } | null>(null);
     protected readonly name = signal('');
+    protected readonly levelDots = levelDots;
 
     constructor() {
         inject(QuestionService)

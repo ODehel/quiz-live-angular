@@ -8,6 +8,27 @@
             <input class="field-input" id="quiz-name" data-testid="name-input" [value]="name()" />
         </div>
     </section>
+    <div class="panels">
+        <section class="panel" aria-labelledby="bank-heading">
+            <h2 class="panel-title" id="bank-heading">Questions disponibles</h2>
+            <ul class="question-list">
+                @for (question of bank()?.questions; track question.id) {
+                    <li class="question-row" data-testid="bank-question">
+                        <label class="question-label">
+                            <input type="checkbox" data-testid="bank-checkbox" />
+                            <span class="question-title" data-testid="bank-title">{{question.title}}</span>
+                        </label>
+                        <span class="question-type" data-testid="bank-type">{{question.type}}</span>
+                        <span class="level-dots">
+                            @for (filled of levelDots(question.level); track $index) {
+                                <span class="level-dot" [class.filled]="filled" data-testid="level-dot"></span>
+                            }
+                        </span>
+                    </li>
+                }
+            </ul>
+        </section>
+    </div>
 } @else {
     <p class="loading-state" data-testid="quiz-form-loading">Chargement...</p>
 }

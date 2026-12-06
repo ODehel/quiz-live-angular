@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-06 (`feat(quizzes): edit a quiz`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-06 (`feat(quizzes): delete a quiz`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -754,7 +754,7 @@ Points laissés ouverts par le cadrage du 2026-12-05 (Q2 à Q10, #202), puis ré
 - **Parties terminées supprimées en cascade avec leur quiz (pas de `SET NULL`)** 🟡 : Q6 ; leur trace disparaît. Réouverture : livraison d'US-013 (historique des résultats).
 - **US-007 (`PATCH`) non utilisée** 🟡 : l'édition envoie la question entière (Q3). Réouverture : besoin de modifier un seul champ sans renvoyer toute la question.
 - **Médias absents (US-016, US-ANG-003 CA-33 à 39)** 🟡 : Q2. Réouverture : le firmware sait jouer un son.
-- **N de « Supprimer le quiz et ses N parties terminées ? » lu sur une seule page de 100 parties** 🟡 : `GET /games?page=1&limit=100` à la confirmation (#204) ; au-delà, N est sous-estimé. Réouverture : la 101e partie ; pas séparé : un compte côté hub, ou toutes les pages.
+- **N de « Supprimer le quiz et ses N parties terminées ? » lu sur une seule page de 100 parties** 🟡 : `GET /games?page=1&limit=100` à la confirmation (#204) ; au-delà, N est sous-estimé. Livré par `feat(quizzes): delete a quiz` (#216). Réouverture : la 101e partie ; pas séparé : un compte côté hub, ou toutes les pages.
 - **Formulaire de question sans aucun thème : sélecteur vide, sans message** 🟡 : le formulaire est invalide et rien ne dit pourquoi (#206 point 10). Réouverture : un maître bloqué sur un hub sans thème ; pas séparé : un message avec un lien vers `/content/themes`.
 
 ## Mesurées pendant `feat(questions): page through the questions`
@@ -839,3 +839,11 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Crayon, titre « Modifier le quiz » et ligne « Question hors des 100 plus récentes » non vus dans un navigateur** 🟡 : DOM seulement (jsdom) ; `.quiz-card-action` recopie `.q-card-action` de `question-list.scss`, sans test de style. Réouverture : le smoke de la tranche 7.
 - **Une question hors de la page chargée n'affiche pas son type** 🟡 : titre inconnu (CA-11), la banque ne la connaît pas ; ligne sans type ni niveau. Réouverture : le cas vu en usage ; pas séparé : une lecture de la question par id.
 - **`PUT` jamais observé sur le vrai hub, ni la relecture d'un quiz modifié** 🟡 : tests avec `HttpTestingController` seulement. Réouverture : le smoke de la tranche 7 (`PUT` réel, quiz joué ensuite).
+
+## Mesurées pendant `feat(quizzes): delete a quiz`
+
+- **Corbeille, dialogue et toasts non vus dans un navigateur, `DELETE` et `QUIZ_IN_USE` jamais observés sur le vrai hub** 🟡 : tests avec doublures (`QuizService`, `GameService`, `ConfirmationService`) et `HttpTestingController`. Le code `QUIZ_IN_USE` n'était pas dans `error-codes.ts` du hub à `aa7293a` ; à constater au smoke (quiz sans partie, avec partie terminée, avec partie active). Style de la corbeille recopié du crayon, sans test.
+- **N compte une partie active comme « terminée »** 🟡 : le dialogue dit « parties terminées » pour tout `quiz_id` égal (décision #216) ; avec une partie active le hub refuse ensuite (`403`). Réouverture : un filtre par statut (`COMPLETED`, `IN_ERROR`) si Olivier juge le libellé trompeur ; pas séparé : un filtre dans `onDeleteClick` et son test.
+- **Échec de `GET /games` = même toast que l'échec de `DELETE`** 🟡 : « Le quiz n'a pas pu être supprimé » ne dit pas laquelle des deux lectures a échoué. Réouverture : un message distinct si le smoke montre la confusion.
+- **Budget du bundle initial dépassé de 8,70 kB** 🟡 : 508,70 kB pour 500 kB (507,22 kB après la tranche 7, +1,48 kB), même cause que l'entrée de `feat(quizzes): compose a new quiz`.
+- **Échec du rechargement après une suppression réussie** 🟡 : `failed` passe à `true` et un toast « Erreur lors du chargement » s'affiche, la liste gardée à l'écran montre encore le quiz supprimé. Non testé ; comportement hérité du chargement initial.

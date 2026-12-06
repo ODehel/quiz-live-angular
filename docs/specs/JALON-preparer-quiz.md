@@ -56,7 +56,7 @@ CA-1 à 3 d'US-ANG-003 sont déjà livrés (#120, #121). Détail des réécritur
 | 003 CA-30, CA-31 | `PUT` de la question entière (avec `type`, sans `choices` pour une SPEED, jamais `id`), émis même sans modification ; `200` : liste et toast « Question mise à jour » ; « Aucune modification détectée » supprimé | Q3, #206 (3) |
 | 004 CA-2 | Nom, `question_summary.total`, dates | Q9, #205 |
 | 004 CA-11 | Confirmation « Supprimer le quiz et ses N parties terminées ? » (N = 0 : « Supprimer le quiz ? »), N lu sur une page `GET /games?page=1&limit=100` ; `204` : liste rechargée, toast « Quiz supprimé » | Q6, #204 |
-| 004 CA-12 | `403 QUIZ_IN_USE` gardé, à revérifier à la tranche 8 contre la tranche hub 3 | #206 (11) |
+| 004 CA-12 | `403 QUIZ_IN_USE` gardé, livré par la tranche 8 (code lu dans le corps ; non revérifié contre le hub réel) | #206 (11), #216 |
 
 ## 4. Pièges de code relevés (pour les tranches)
 
@@ -71,7 +71,7 @@ CA-1 à 3 d'US-ANG-003 sont déjà livrés (#120, #121). Détail des réécritur
 - **Durée hors pas** : Angular ne produit que des multiples de 5 ; une question existante à 7 s (créée par l'API) est ouverte en édition avec sa valeur lue, gardée tant que le curseur n'est pas touché (tranche 3, #210 ; dette 🟡).
 - **Maquettes** `quiz-buzzer-question-form.html` (durée 5 à 120, points 50 à 500 par 50, défauts 30 s et 200 pts) et `quiz-buzzer-question-form-speed.html` (durée 5 à 60, défauts 15 s et 300 pts) : les bornes du hub priment (Q4) ; l'écart de maquette est noté, la maquette n'est pas modifiée (#206 (7)).
 - **Réponse d'un `POST` ou `PUT` de quiz non lue** : seuls le statut et `error` comptent ; succès : liste et toast (#206 (12)). La forme de la réponse du `PUT` d'un quiz n'est pas fixée par le hub.
-- **N de la confirmation (tranche 8)** : Q-B dit « compter les `quiz_id` égaux » sur une page de 100 ; une partie active du même quiz serait comptée aussi (le hub refuse alors par `403`, CA-12), et l'échec de `GET /games` à la confirmation n'est pas tranché : **à trancher à la session de la tranche 8**, non décidé ici.
+- **N de la confirmation (tranche 8)** : Q-B dit « compter les `quiz_id` égaux » sur une page de 100 ; une partie active du même quiz serait comptée aussi (le hub refuse alors par `403`, CA-12), et l'échec de `GET /games` à la confirmation n'est pas tranché : **tranché à la tranche 8** (décision #216) : échec de `GET /games` = toast, ni dialogue ni suppression ; partie active comptée dans N.
 - **Après une suppression en cascade** (tranche 8), le sync d'Angular montre la plus récente partie terminée restante (constat de la session hub ; aucun code Angular).
 
 ## 5. Tranches ordonnées
@@ -88,7 +88,7 @@ Une ligne par tranche, une PR chacune. Titres du cadrage. « Smoke » : `oui` = 
 | 5 | `feat(quizzes): list the quizzes` (**livrée**, #212 ; smoke attendu) | feat | 004 CA-1, 2 (réécrit), 4, 7, 13 à 18 ; route `/content/quizzes`, lien « Quiz » | oui : rendu jamais vu | 0 |
 | 6 | `feat(quizzes): compose a new quiz` (**livrée**, #214 ; smoke attendu) | feat | US-ANG-011 ; 004 CA-9 (« Nouveau quiz ») | oui | 5 ; **`docs(specs): write US-ANG-011, compose a quiz`** |
 | 7 | `feat(quizzes): edit a quiz` (**livrée**, #215 ; smoke attendu) | feat | 004 CA-8 ; part édition d'US-ANG-011 | oui : `PUT` réel, quiz joué ensuite | 6 ; **tranche hub 2** |
-| 8 | `feat(quizzes): delete a quiz` | feat | 004 CA-10, 11 (réécrit), 12 | oui : cascade des parties terminées, `403` d'une partie active | 5 ; **tranche hub 3** |
+| 8 | `feat(quizzes): delete a quiz` (**livrée**, décision #216 ; smoke attendu) | feat | 004 CA-10, 11 (réécrit), 12 | oui : cascade des parties terminées, `403` d'une partie active | 5 ; **tranche hub 3** |
 
 Remarques :
 - Les tranches 4, 7 et 8 sont bloquées par le hub (`500`, `405`, `405` aujourd'hui), comme le prévoit le cadrage. Ordre proposé : 1, 2, 3, 5, puis 4, 6, 7, 8 selon les livraisons du hub et d'US-ANG-011.

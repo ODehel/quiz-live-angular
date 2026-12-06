@@ -12,6 +12,7 @@ interface QuizListResponse {
 }
 
 export interface QuizDetail {
+    name: string;
     question_ids: string[];
 }
 
@@ -65,7 +66,7 @@ export class QuizService {
     getById(id: string): Observable<QuizDetail> {
         return this.http
             .get<QuizDetail>(`/api/v1/quizzes/${id}`)
-            .pipe(map(({ question_ids }) => ({ question_ids })));
+            .pipe(map(({ name, question_ids }) => ({ name, question_ids })));
     }
 
     // La réponse du hub n'est pas lue : le formulaire ne s'intéresse qu'au succès ou au refus ; le refus remonte tel quel, le composant lit son code (décision #206 point 12).

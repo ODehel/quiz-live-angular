@@ -30,7 +30,7 @@ describe('Play', () => {
 
   // Une partie démarrée de deux participants, comme le lobby la laisse : `OPEN`, aucune question encore posée.
   const configure = (
-    quiz: ReturnType<QuizService['getById']> = of({ question_ids: ['question-1', 'question-2', 'question-3'] }),
+    quiz: ReturnType<QuizService['getById']> = of({ name: 'Géographie', question_ids: ['question-1', 'question-2', 'question-3'] }),
     question: ReturnType<QuestionService['getById']> = of({ correct_answer: 'Le Pacifique' }),
   ) => {
     incoming = new Subject<string>();
@@ -327,7 +327,7 @@ describe('Play', () => {
     });
 
     it.each([
-      ['the question cannot be read', of({ question_ids: ['question-1', 'question-2', 'question-3'] }), throwError(() => new Error('boom'))],
+      ['the question cannot be read', of({ name: 'Géographie', question_ids: ['question-1', 'question-2', 'question-3'] }), throwError(() => new Error('boom'))],
       ['the quiz cannot be read', throwError(() => new Error('boom')), of({ correct_answer: 'Le Pacifique' })],
     ])('shows no answer, and the question all the same, when %s', async (_situation, quiz, question) => {
       const fixture = render(quiz, question);

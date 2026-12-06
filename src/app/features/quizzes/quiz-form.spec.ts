@@ -632,4 +632,47 @@ describe('QuizForm', () => {
       expect(find(fixture, 'name-input')).toBeNull();
     });
   });
+
+  describe('a question of the quiz beyond the page loaded (CA-11)', () => {
+    const outside = 'Question hors des 100 plus récentes';
+    const detail: QuizDetail = { name: 'Soirée famille', question_ids: ['question-1', 'question-999', 'question-2'] };
+    const rows = (fixture: ComponentFixture<QuizForm>) => Array.from(element(fixture).querySelectorAll<HTMLElement>('[data-testid="selected-question"]'));
+    const titles = (fixture: ComponentFixture<QuizForm>) => rows(fixture).map(row => row.querySelector('[data-testid="selected-title"]')?.textContent?.trim());
+    const press = async (fixture: ComponentFixture<QuizForm>, row: number, testId: string) => {
+      rows(fixture)[row].querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.click();
+      await fixture.whenStable();
+    };
+
+    it('stays in the questions of the quiz, at its place, as "Question hors des 100 plus récentes", counted, with its three buttons', async () => {
+      const fixture = render(of({ ...bankOf(12), total: 150 }), { id: 'quiz-1', quiz: of(detail) });
+
+      await fixture.whenStable();
+
+      expect(titles(fixture)).toEqual(['Question 1', outside, 'Question 2']);
+      expect(find(fixture, 'counter')?.textContent?.trim()).toBe('3 / 10 minimum');
+      const buttons = ['move-up', 'move-down', 'remove'].map(testId => rows(fixture)[1].querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`));
+      expect(buttons.map(button => button?.getAttribute('aria-label'))).toEqual([`Monter ${outside}`, `Descendre ${outside}`, `Retirer ${outside}`]);
+      expect(buttons.map(button => button?.disabled)).toEqual([false, false, false]);
+    });
+
+    it('moves with "↑" and "↓" like any other question', async () => {
+      const fixture = render(of({ ...bankOf(12), total: 150 }), { id: 'quiz-1', quiz: of(detail) });
+      await fixture.whenStable();
+
+      await press(fixture, 1, 'move-up');
+      expect(titles(fixture)).toEqual([outside, 'Question 1', 'Question 2']);
+
+      await press(fixture, 0, 'move-down');
+      expect(titles(fixture)).toEqual(['Question 1', outside, 'Question 2']);
+    });
+
+    it('is removed by "Retirer", and only then', async () => {
+      const fixture = render(of({ ...bankOf(12), total: 150 }), { id: 'quiz-1', quiz: of(detail) });
+      await fixture.whenStable();
+
+      await press(fixture, 1, 'remove');
+
+      expect(titles(fixture)).toEqual(['Question 1', 'Question 2']);
+    });
+  });
 });

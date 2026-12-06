@@ -298,5 +298,13 @@ describe('QuizList', () => {
 
       expect(cards(fixture).map(card => textIn(card, 'quiz-name'))).toEqual(['Cinéma']);
     });
+
+    it('does not warn when the load succeeds', async () => {
+      const fixture = render(of(pageOf([geography])));
+
+      await fixture.whenStable();
+
+      expect(toasts()).toEqual([]);
+    });
   });
 });

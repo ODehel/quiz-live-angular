@@ -1,0 +1,71 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { gameAt, intermediateRanking } from '../../core/game-state/game-state.test-helpers';
+import { Ranking } from './ranking';
+
+describe('Ranking', () => {
+  let incoming: Subject<string>;
+  let gameState: GameStateService;
+  let fixture: ComponentFixture<Ranking>;
+
+  const receive = (message: Record<string, unknown>) => incoming.next(JSON.stringify(message));
+  const element = () => fixture.nativeElement as HTMLElement;
+  const textsOf = (testId: string) => Array.from(element().querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
+
+  beforeEach(async () => {
+    incoming = new Subject<string>();
+    TestBed.configureTestingModule({
+      providers: [{ provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) }],
+    });
+    gameState = TestBed.inject(GameStateService);
+    gameAt(gameState, receive, 'QUESTION_CLOSED');
+    receive(intermediateRanking());
+    fixture = TestBed.createComponent(Ranking);
+    await fixture.whenStable();
+  });
+
+  it('lists the participants in the order of the hub, one row each (CA-38)', () => {
+    expect(textsOf('ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
+  });
+
+  it('shows the rank of each participant, a tie included (CA-38)', async () => {
+    receive(intermediateRanking({ ranking: [
+      { rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 },
+      { rank: 1, participant_name: 'Léa', cumulative_score: 220, total_time_ms: 18200 },
+      { rank: 3, participant_name: 'Max', cumulative_score: 90, total_time_ms: 25000 },
+    ] }));
+    await fixture.whenStable();
+
+    expect(textsOf('ranking-rank')).toEqual(['1', '1', '3']);
+  });
+
+  it('shows the cumulative score of each participant (CA-38)', () => {
+    expect(textsOf('ranking-score')).toEqual(['220 pts', '90 pts', '0 pts']);
+  });
+
+  it('shows the cumulative time of each participant, in seconds (CA-38)', () => {
+    expect(textsOf('ranking-time')).toEqual(['18,2 s', '25,0 s', '0,0 s']);
+  });
+
+  it('closes on the close button: the ranking goes from the game state (CA-39)', async () => {
+    element().querySelector<HTMLButtonElement>('[data-testid="close"]')?.click();
+    await fixture.whenStable();
+
+    expect(gameState.state().ranking).toBeNull();
+  });
+
+  it('closes on Escape, as the close button says (mockup)', async () => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+
+    expect(gameState.state().ranking).toBeNull();
+  });
+
+  it('does not close on another key', async () => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await fixture.whenStable();
+
+    expect(gameState.state().ranking).not.toBeNull();
+  });
+});

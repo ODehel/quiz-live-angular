@@ -185,8 +185,8 @@ export class GameStateService {
         ['all_answered', () => this.state.update(state => ({ ...state, allAnswered: true }))],
         ['timer_end', () => this.state.update(state => ({ ...state, timerEnded: true }))],
         ['question_result_summary', data => this.onResultSummary(data)],
-        ['game_completed', data => this.when(data, isGameCompleted, message => this.complete(message))],
-        ['intermediate_ranking', data => this.when(data, isGameCompleted, message => this.showRanking(message))],
+        ['game_completed', data => this.when(data, hasRanking, message => this.complete(message))],
+        ['intermediate_ranking', data => this.when(data, hasRanking, message => this.showRanking(message))],
         ['error', data => this.when(data, isHubError, message => this.onHubError(message))],
     ]);
 
@@ -528,7 +528,8 @@ function isPlayerAnswer(message: unknown): message is PlayerAnswer {
     return hasFieldsOf(message, { participant_order: 'number', participant_name: 'string', answer: 'string', time_ms: 'number' });
 }
 
-function isGameCompleted(message: unknown): message is { ranking: RankingEntry[] } {
+// Le classement complet que portent `game_completed` et `intermediate_ranking` : un seul garde pour les deux messages.
+function hasRanking(message: unknown): message is { ranking: RankingEntry[] } {
     return isRecord(message) && isListOf(message['ranking'], isRankingEntry);
 }
 

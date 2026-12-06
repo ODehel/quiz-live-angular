@@ -151,6 +151,14 @@ describe('QuizList', () => {
       expect(textIn(cards(fixture)[0], 'quiz-created')).toBe(expected);
     });
 
+    it('shows no modification date when the quiz was never modified', async () => {
+      const fixture = render(of(pageOf([dated(at(1), null)])));
+
+      await fixture.whenStable();
+
+      expect(cards(fixture)[0].querySelector('[data-testid="quiz-updated"]')).toBeNull();
+    });
+
     it.each([
       ['today', at(6), 'Modifié aujourd\'hui'],
       ['yesterday', at(5), 'Modifié hier'],

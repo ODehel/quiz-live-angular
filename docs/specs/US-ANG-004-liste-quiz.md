@@ -48,7 +48,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-8 | Le bouton d'édition (crayon) navigue vers `/content/quizzes/:id` | Le formulaire se charge en mode édition ([US-ANG-011](US-ANG-011-composer-quiz.md), CA-2, 27). Affiché avec la tranche 7, pas avant (#206 point 15) |
+| CA-8 | Le bouton d'édition (crayon) navigue vers `/content/quizzes/:id` | Le formulaire se charge en mode édition ([US-ANG-011](US-ANG-011-composer-quiz.md), CA-2, 27). Affiché avec la tranche 7, pas avant (#206 point 15) ; livré le 2026-12-06 (#215) |
 | CA-9 | Le bouton "Nouveau quiz" navigue vers `/content/quizzes/new` | Le formulaire se charge en mode création ([US-ANG-011](US-ANG-011-composer-quiz.md), CA-1, 27). Affiché avec la tranche 6, pas avant (#206 point 15) |
 | CA-10 | Le bouton de suppression (corbeille) ouvre `ConfirmDialogComponent` avec le nom du quiz | La confirmation est requise avant tout appel réseau. Affiché avec la tranche 8 (après la tranche hub 3 ; aujourd'hui `405`) |
 | CA-11 | Après confirmation, `DELETE /api/v1/quizzes/:id` est appelé | En cas de `204` : la liste est rechargée avec toast "Quiz supprimé". **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), Q6, #204) : à la confirmation (CA-10), une seule page `GET /api/v1/games?page=1&limit=100` est lue et N = nombre de parties dont `quiz_id` est celui du quiz ; le dialogue dit « Supprimer le quiz et ses N parties terminées ? », ou « Supprimer le quiz ? » si N = 0. Au-delà de 100 parties, N peut être sous-estimé (dette « la 101e partie »). Le hub supprime ces parties en cascade (US-008 CA-39). Non tranché, à la tranche 8 : l'échec de `GET /games` à la confirmation, et une partie active du même quiz comptée dans N (le hub refuse alors par CA-12) |
@@ -198,6 +198,6 @@ La route est ajoutée comme enfant de `content` avec le même guard `noActiveGam
 
 ---
 
-**Dernière mise à jour** : 2026-12-06 (`feat(quizzes): list the quizzes`)
-**Statut** : Partiellement implémentée (2026-12-06, `feat(quizzes): list the quizzes`, #212) : **livrés** CA-1, 2, 4, 7 et 13 à 18 (tranche 5) : `QuizService.getAll`, `QuizList` (`features/quizzes/quiz-list.*`), route `/content/quizzes`, lien « Quiz » de la sidebar ; rendu non vérifié, smoke d'Olivier attendu. Puis CA-9 (« Nouveau quiz ») livré par la tranche 6 (`feat(quizzes): compose a new quiz`, #214). **Restent** : CA-8 (tranche 7), CA-10 à 12 (tranche 8) ; CA-3, 5 et 6 repoussés. Voir [JALON-preparer-quiz.md](JALON-preparer-quiz.md).
+**Dernière mise à jour** : 2026-12-06 (`feat(quizzes): edit a quiz`)
+**Statut** : Partiellement implémentée (2026-12-06, `feat(quizzes): list the quizzes`, #212) : **livrés** CA-1, 2, 4, 7 et 13 à 18 (tranche 5) : `QuizService.getAll`, `QuizList` (`features/quizzes/quiz-list.*`), route `/content/quizzes`, lien « Quiz » de la sidebar ; rendu non vérifié, smoke d'Olivier attendu. Puis CA-9 (« Nouveau quiz ») livré par la tranche 6 (`feat(quizzes): compose a new quiz`, #214). Puis CA-8 (crayon, route `/content/quizzes/:id`) livré par la tranche 7 (`feat(quizzes): edit a quiz`, #215), non vu dans un navigateur. **Restent** : CA-10 à 12 (tranche 8) ; CA-3, 5 et 6 repoussés. Voir [JALON-preparer-quiz.md](JALON-preparer-quiz.md).
 **Sprint** : 3

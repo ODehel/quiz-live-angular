@@ -20,6 +20,11 @@
                         <span data-testid="quiz-updated">Modifié {{quiz.updated}}</span>
                     }
                 </p>
+                <div class="quiz-card-actions">
+                    <button type="button" class="quiz-card-action" data-testid="quiz-edit" aria-label="Modifier le quiz" (click)="onEditClick(quiz.id)">
+                        <app-icon name="pencil" [size]="14" />
+                    </button>
+                </div>
             </article>
         }
     </div>

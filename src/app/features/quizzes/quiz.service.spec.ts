@@ -105,7 +105,7 @@ describe('QuizService', () => {
       req.flush({ id: 'quiz-1', name: 'Géographie', question_ids: [], created_at: '2026-11-01T10:00:00.000Z', last_updated_at: null });
     });
 
-    it('gives the ids of the questions, in the order of the quiz, and nothing else (decision #92: their number is the total)', () => {
+    it('gives the name and the ids of the questions, in the order of the quiz, and nothing else (decision #92: their number is the total; CA-2: the name fills the form)', () => {
       let result: unknown;
       service.getById('quiz-1').subscribe(quiz => result = quiz);
 
@@ -117,7 +117,7 @@ describe('QuizService', () => {
         last_updated_at: null,
       });
 
-      expect(result).toEqual({ question_ids: ['question-3', 'question-1', 'question-2'] });
+      expect(result).toEqual({ name: 'Géographie', question_ids: ['question-3', 'question-1', 'question-2'] });
     });
 
     it('fails when the hub fails, so that the screen can tell an unknown total from a total of zero', () => {
@@ -152,6 +152,31 @@ describe('QuizService', () => {
       );
 
       await expect(created).rejects.toMatchObject({ status: 409, error: { error: 'QUIZ_ALREADY_EXISTS' } });
+    });
+  });
+
+  describe('update', () => {
+    const quiz = { name: 'Soirée famille', question_ids: ['question-3', 'question-1', 'question-2'] };
+
+    it('PUTs the name and the ids of the questions, in order, to the quiz, and nothing else (CA-21)', async () => {
+      const updated = service.update('quiz-1', quiz);
+
+      const req = httpMock.expectOne('/api/v1/quizzes/quiz-1');
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toEqual(quiz);
+      req.flush({ id: 'quiz-1' });
+      await expect(updated).resolves.toBeUndefined();
+    });
+
+    it('rejects with the refusal of the hub, so the form can read its code (CA-23, CA-24)', async () => {
+      const updated = service.update('quiz-1', quiz);
+
+      httpMock.expectOne('/api/v1/quizzes/quiz-1').flush(
+        { status: 409, error: 'QUIZ_ALREADY_EXISTS', message: 'x' },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+      await expect(updated).rejects.toMatchObject({ status: 409, error: { error: 'QUIZ_ALREADY_EXISTS' } });
     });
   });
 });

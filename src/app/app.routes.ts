@@ -38,7 +38,7 @@ export const routes: Routes = [
             // Résultats finaux (US-ANG-008 CA-6, CA-22, CA-44, CA-47) : seulement pour une partie terminée par `game_completed` ; sinon retour au dashboard (décision #173).
             { path: 'pilot/results', component: GameResults, canActivate: [completedGameGuard] },
             // Groupe Contenu (décision #101) : `noActiveGameGuard` est joué à chaque navigation vers un enfant de `content`, d'une page de contenu à une autre aussi (CA-22, décisions #117 et #118) ; `authGuard` reste sur `Shell`.
-            { path: 'content', canActivateChild: [noActiveGameGuard], children: [{ path: 'themes', component: ThemeList }, { path: 'questions', component: QuestionList }, { path: 'questions/new', component: QuestionForm }, { path: 'questions/:id', component: QuestionForm }, { path: 'quizzes', component: QuizList }, { path: 'quizzes/new', component: QuizForm }] }
+            { path: 'content', canActivateChild: [noActiveGameGuard], children: [{ path: 'themes', component: ThemeList }, { path: 'questions', component: QuestionList }, { path: 'questions/new', component: QuestionForm }, { path: 'questions/:id', component: QuestionForm }, { path: 'quizzes', component: QuizList }, { path: 'quizzes/new', component: QuizForm }, { path: 'quizzes/:id', component: QuizForm }] }
         ]
     },
     { path: 'playground', component: Playground },

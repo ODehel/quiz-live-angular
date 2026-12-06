@@ -228,6 +228,6 @@ Aucune garde côté hub (Q7, #203) : `noActiveGameGuard` couvre les routes du fo
 
 ---
 
-**Dernière mise à jour** : 2026-12-06 (`feat(quizzes): compose a new quiz`)
-**Statut** : Partiellement implémentée (2026-12-06, `feat(quizzes): compose a new quiz`, #214) : **livrés** CA-1, 4 à 20, 25, 26 et le bouton « Nouveau quiz » de CA-27 (tranche 6) : `QuizForm` (`features/quizzes/quiz-form.*`), `quiz-fields.ts`, `QuizService.create`, `QuestionService.listForQuiz`, route `/content/quizzes/new` ; rendu non vérifié, smoke d'Olivier attendu. **Restent** (tranche 7, `feat(quizzes): edit a quiz`, après la tranche hub 2) : CA-2, 3, 21 à 24 et le crayon de CA-27 ; `QuizService.update` et `getById` (nom), route `:id`. Le lien « créez d'abord un quiz » de `GameCreate` n'existe pas (dette, #214).
+**Dernière mise à jour** : 2026-12-06 (`feat(quizzes): edit a quiz`)
+**Statut** : Implémentée (2026-12-06) : tranche 6 `feat(quizzes): compose a new quiz` (#214) : CA-1, 4 à 10, 13 à 20, 25, 26, bouton « Nouveau quiz » de CA-27 ; tranche 7 `feat(quizzes): edit a quiz` (#215) : CA-2, 3, 11 (laissé de côté par la tranche 6, livré ici : voir #215), 21 à 24, route `/content/quizzes/:id`, crayon de CA-27, `QuizService.update` et `getById` (nom) ; le lien « créez d'abord un quiz » de `GameCreate` (US-ANG-006 CA-17) est livré. CA-12 (avis au-delà de 100) livré par la tranche 6. Rendu et `PUT` non vus au navigateur ni sur le vrai hub, smoke d'Olivier attendu.
 **Sprint** : 3

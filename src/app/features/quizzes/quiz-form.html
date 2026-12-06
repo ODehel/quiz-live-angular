@@ -1,5 +1,5 @@
 <header class="page-header">
-    <h1 class="page-title" data-testid="quiz-form-title">Nouveau quiz</h1>
+    <h1 class="page-title" data-testid="quiz-form-title">{{editing ? 'Modifier le quiz' : 'Nouveau quiz'}}</h1>
 </header>
 @if (bank()) {
     <section class="form-section">
@@ -45,7 +45,9 @@
                     <li class="question-row" data-testid="selected-question">
                         <span class="question-rank" data-testid="selected-rank">{{$index + 1}}</span>
                         <span class="question-title" data-testid="selected-title">{{question.title}}</span>
-                        <span class="question-type" data-testid="selected-type">{{question.type}}</span>
+                        @if (question.type) {
+                            <span class="question-type" data-testid="selected-type">{{question.type}}</span>
+                        }
                         <button type="button" class="row-button" data-testid="move-up" [attr.aria-label]="'Monter ' + question.title" [disabled]="$first" (click)="onMove($index, -1)">↑</button>
                         <button type="button" class="row-button" data-testid="move-down" [attr.aria-label]="'Descendre ' + question.title" [disabled]="$last" (click)="onMove($index, 1)">↓</button>
                         <button type="button" class="row-button" data-testid="remove" [attr.aria-label]="'Retirer ' + question.title" (click)="onToggle(question.id)">Retirer</button>
@@ -56,7 +58,7 @@
     </div>
     <footer class="page-footer">
         <button type="button" class="btn-secondary" data-testid="cancel-quiz" (click)="onCancel()">Annuler</button>
-        <button type="button" class="btn-primary" data-testid="submit-quiz" (click)="onSubmit()">Créer le quiz</button>
+        <button type="button" class="btn-primary" data-testid="submit-quiz" (click)="onSubmit()">{{editing ? 'Enregistrer les modifications' : 'Créer le quiz'}}</button>
     </footer>
 } @else {
     <p class="loading-state" data-testid="quiz-form-loading">Chargement...</p>

@@ -1,11 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
-import { Observable, of, Subject, throwError } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
 import { QuestionService, QuizBankQuestion } from '../questions/question.service';
 import { QuizForm } from './quiz-form';
-import { QuizService } from './quiz.service';
+import { QuizDetail, QuizService } from './quiz.service';
 
 describe('QuizForm', () => {
   type Bank = { questions: QuizBankQuestion[]; total: number };
@@ -22,19 +22,25 @@ describe('QuizForm', () => {
 
   let listForQuiz: ReturnType<typeof vi.fn<QuestionService['listForQuiz']>>;
   let create: ReturnType<typeof vi.fn<QuizService['create']>>;
+  let update: ReturnType<typeof vi.fn<QuizService['update']>>;
+  let getById: ReturnType<typeof vi.fn<QuizService['getById']>>;
   let navigate: ReturnType<typeof vi.fn>;
   let addToast: ReturnType<typeof vi.fn>;
 
-  const render = (bank: Observable<Bank> = of(bankOf(12))) => {
+  // `edit` ouvre le formulaire sur `/content/quizzes/:id` ; sans lui, c'est la création.
+  const render = (bank: Observable<Bank> = of(bankOf(12)), edit?: { id: string; quiz: Observable<QuizDetail> }) => {
     listForQuiz = vi.fn<QuestionService['listForQuiz']>(() => bank);
     create = vi.fn<QuizService['create']>(() => new Promise<never>(() => {}));
+    update = vi.fn<QuizService['update']>(() => new Promise<never>(() => {}));
+    getById = vi.fn<QuizService['getById']>(() => edit?.quiz ?? NEVER);
     addToast = vi.fn(() => true);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: QuestionService, useValue: { listForQuiz } },
-        { provide: QuizService, useValue: { create } },
+        { provide: QuizService, useValue: { create, update, getById } },
         { provide: ToastService, useValue: { add: addToast } },
+        ...(edit ? [{ provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: edit.id }) } } }] : []),
       ],
     });
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
@@ -554,6 +560,238 @@ describe('QuizForm', () => {
       expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes']);
       expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Les questions n\'ont pas pu être chargées', type: 'error', duration: 4000 });
       expect(find(fixture, 'name-input')).toBeNull();
+    });
+  });
+
+  describe('opening in edit mode (CA-2)', () => {
+    const detail: QuizDetail = { name: 'Soirée famille', question_ids: ['question-3', 'question-1', 'question-2'] };
+    const chosenTitles = (fixture: ComponentFixture<QuizForm>) =>
+      Array.from(element(fixture).querySelectorAll('[data-testid="selected-title"]')).map(title => title.textContent?.trim());
+
+    it('reads the quiz by its id and the questions, both at once, and shows "Chargement..." until both have arrived', async () => {
+      const quiz = new Subject<QuizDetail>();
+      const bank = new Subject<Bank>();
+      const fixture = render(bank, { id: 'quiz-1', quiz });
+
+      await fixture.whenStable();
+
+      expect(getById).toHaveBeenCalledExactlyOnceWith('quiz-1');
+      expect(listForQuiz).toHaveBeenCalledTimes(1);
+      expect(find(fixture, 'quiz-form-loading')).not.toBeNull();
+
+      bank.next(bankOf(12));
+      bank.complete();
+      await fixture.whenStable();
+      expect(find(fixture, 'quiz-form-loading')).not.toBeNull();
+      expect(find(fixture, 'name-input')).toBeNull();
+
+      quiz.next(detail);
+      quiz.complete();
+      await fixture.whenStable();
+      expect(find(fixture, 'quiz-form-loading')).toBeNull();
+      expect(find(fixture, 'name-input')).not.toBeNull();
+    });
+
+    it('fills in the name of the quiz, and the questions in the order of the quiz, their boxes checked', async () => {
+      const fixture = render(of(bankOf(12)), { id: 'quiz-1', quiz: of(detail) });
+
+      await fixture.whenStable();
+
+      expect(find<HTMLInputElement>(fixture, 'name-input')?.value).toBe('Soirée famille');
+      expect(chosenTitles(fixture)).toEqual(['Question 3', 'Question 1', 'Question 2']);
+      expect(Array.from(element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="bank-checkbox"]')).slice(0, 4).map(box => box.checked)).toEqual([true, true, true, false]);
+      expect(find(fixture, 'counter')?.textContent?.trim()).toBe('3 / 10 minimum');
+      expect(find(fixture, 'name-error')).toBeNull();
+    });
+  });
+
+  describe('when the quiz cannot be read (CA-3)', () => {
+    it.each([
+      ['a 404', new HttpErrorResponse({ status: 404, error: { status: 404, error: 'NOT_FOUND', message: 'x' } })],
+      ['a 400 INVALID_UUID', new HttpErrorResponse({ status: 400, error: { status: 400, error: 'INVALID_UUID', message: 'x' } })],
+      ['a 500', new HttpErrorResponse({ status: 500 })],
+    ])('goes back to the list of the quizzes with "Le quiz n\'a pas pu être ouvert" on %s, and never shows a form', async (_, error) => {
+      const fixture = render(of(bankOf(12)), { id: 'quiz-1', quiz: throwError(() => error) });
+
+      await fixture.whenStable();
+
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes']);
+      expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Le quiz n\'a pas pu être ouvert', type: 'error', duration: 4000 });
+      expect(find(fixture, 'name-input')).toBeNull();
+    });
+  });
+
+  describe('when the questions cannot be read while editing (CA-4)', () => {
+    it('says the questions could not be loaded, not that the quiz could not be opened, and never shows the form', async () => {
+      const fixture = render(throwError(() => new Error('hub down')), { id: 'quiz-1', quiz: of({ name: 'Soirée famille', question_ids: [] }) });
+
+      await fixture.whenStable();
+
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes']);
+      expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Les questions n\'ont pas pu être chargées', type: 'error', duration: 4000 });
+      expect(find(fixture, 'name-input')).toBeNull();
+    });
+  });
+
+  describe('a question of the quiz beyond the page loaded (CA-11)', () => {
+    const outside = 'Question hors des 100 plus récentes';
+    const detail: QuizDetail = { name: 'Soirée famille', question_ids: ['question-1', 'question-999', 'question-2'] };
+    const rows = (fixture: ComponentFixture<QuizForm>) => Array.from(element(fixture).querySelectorAll<HTMLElement>('[data-testid="selected-question"]'));
+    const titles = (fixture: ComponentFixture<QuizForm>) => rows(fixture).map(row => row.querySelector('[data-testid="selected-title"]')?.textContent?.trim());
+    const press = async (fixture: ComponentFixture<QuizForm>, row: number, testId: string) => {
+      rows(fixture)[row].querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.click();
+      await fixture.whenStable();
+    };
+
+    it('stays in the questions of the quiz, at its place, as "Question hors des 100 plus récentes", counted, with its three buttons', async () => {
+      const fixture = render(of({ ...bankOf(12), total: 150 }), { id: 'quiz-1', quiz: of(detail) });
+
+      await fixture.whenStable();
+
+      expect(titles(fixture)).toEqual(['Question 1', outside, 'Question 2']);
+      expect(find(fixture, 'counter')?.textContent?.trim()).toBe('3 / 10 minimum');
+      const buttons = ['move-up', 'move-down', 'remove'].map(testId => rows(fixture)[1].querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`));
+      expect(buttons.map(button => button?.getAttribute('aria-label'))).toEqual([`Monter ${outside}`, `Descendre ${outside}`, `Retirer ${outside}`]);
+      expect(buttons.map(button => button?.disabled)).toEqual([false, false, false]);
+    });
+
+    it('moves with "↑" and "↓" like any other question', async () => {
+      const fixture = render(of({ ...bankOf(12), total: 150 }), { id: 'quiz-1', quiz: of(detail) });
+      await fixture.whenStable();
+
+      await press(fixture, 1, 'move-up');
+      expect(titles(fixture)).toEqual([outside, 'Question 1', 'Question 2']);
+
+      await press(fixture, 0, 'move-down');
+      expect(titles(fixture)).toEqual(['Question 1', outside, 'Question 2']);
+    });
+
+    it('is removed by "Retirer", and only then', async () => {
+      const fixture = render(of({ ...bankOf(12), total: 150 }), { id: 'quiz-1', quiz: of(detail) });
+      await fixture.whenStable();
+
+      await press(fixture, 1, 'remove');
+
+      expect(titles(fixture)).toEqual(['Question 1', 'Question 2']);
+    });
+  });
+
+  describe('saving the quiz being edited (CA-15, CA-21, CA-22)', () => {
+    const ids = ['question-3', 'question-1', 'question-999', 'question-2', 'question-4', 'question-5', 'question-6', 'question-7', 'question-8', 'question-9'];
+    const opened = async (quiz: QuizDetail = { name: 'Soirée famille', question_ids: ids }) => {
+      const fixture = render(of(bankOf(12)), { id: 'quiz-1', quiz: of(quiz) });
+      await fixture.whenStable();
+      return fixture;
+    };
+
+    it('reads "Enregistrer les modifications" on the button', async () => {
+      const fixture = await opened();
+
+      expect(find(fixture, 'submit-quiz')?.textContent?.trim()).toBe('Enregistrer les modifications');
+    });
+
+    it('sends the whole quiz to its id, with the cleaned name and the ids in the order of the quiz, the question beyond the page included, and no id of the quiz', async () => {
+      const fixture = await opened();
+      await fillName(fixture, '  Soirée   des  amis ');
+
+      await submit(fixture);
+
+      expect(update).toHaveBeenCalledExactlyOnceWith('quiz-1', { name: 'Soirée des amis', question_ids: ids });
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('sends the quiz even when nothing was changed', async () => {
+      const fixture = await opened();
+
+      await submit(fixture);
+
+      expect(update).toHaveBeenCalledExactlyOnceWith('quiz-1', { name: 'Soirée famille', question_ids: ids });
+    });
+
+    it('validates before any request, like the creation: a name gone bad or fewer than 10 questions send nothing', async () => {
+      const fixture = await opened();
+      await fillName(fixture, 'soirée');
+      await submit(fixture);
+      expect(find(fixture, 'name-error')?.textContent?.trim()).toBe('Le nom doit commencer par une majuscule');
+
+      await fillName(fixture, 'Soirée famille');
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="remove"]')?.click();
+      await fixture.whenStable();
+      await submit(fixture);
+
+      expect(find(fixture, 'counter')?.dataset['state']).toBe('error');
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('goes back to the list with the toast "Quiz mis à jour" once the hub accepted it, and not before', async () => {
+      const fixture = await opened();
+      let accept: () => void = () => {};
+      update.mockReturnValue(new Promise<void>(resolve => accept = resolve));
+
+      await submit(fixture);
+      expect(navigate).not.toHaveBeenCalled();
+      expect(addToast).not.toHaveBeenCalled();
+
+      accept();
+      await fixture.whenStable();
+
+      expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Quiz mis à jour', type: 'success', duration: 4000 });
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes']);
+    });
+  });
+
+  describe('when the hub refuses the quiz being edited (CA-23, CA-24)', () => {
+    const refusal = (status: number, code: string) => new HttpErrorResponse({ status, error: { status, error: code, message: 'x' } });
+    const refused = async (error: unknown) => {
+      const ids = Array.from({ length: 10 }, (_, index) => `question-${index + 1}`);
+      const fixture = render(of(bankOf(12)), { id: 'quiz-1', quiz: of({ name: 'Soirée famille', question_ids: ids }) });
+      update.mockRejectedValue(error);
+      await fixture.whenStable();
+      await submit(fixture);
+      return fixture;
+    };
+
+    it('says "Ce nom existe déjà" under the name on QUIZ_ALREADY_EXISTS, like the creation, without toast nor navigation', async () => {
+      const fixture = await refused(refusal(409, 'QUIZ_ALREADY_EXISTS'));
+
+      expect(find(fixture, 'name-error')?.textContent?.trim()).toBe('Ce nom existe déjà');
+      expect(addToast).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+
+      await fillName(fixture, 'Soirée famille 2');
+      expect(find(fixture, 'name-error')).toBeNull();
+    });
+
+    it('asks to reload the page on QUESTION_NOT_FOUND, like the creation', async () => {
+      const fixture = await refused(refusal(404, 'QUESTION_NOT_FOUND'));
+
+      expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Une question du quiz n\'existe plus, rechargez la page', type: 'error', duration: 4000 });
+      expect(navigate).not.toHaveBeenCalled();
+      expect(find(fixture, 'name-input')).not.toBeNull();
+    });
+
+    it.each([
+      ['a 404 NOT_FOUND (quiz deleted meanwhile)', refusal(404, 'NOT_FOUND')],
+      ['a 400', refusal(400, 'UNKNOWN_FIELDS')],
+      ['a 500', new HttpErrorResponse({ status: 500 })],
+      ['a network failure', new HttpErrorResponse({ status: 0, error: new ProgressEvent('error') })],
+    ])('says "Erreur serveur, réessayez" on %s, without navigation, the form staying open', async (_, error) => {
+      const fixture = await refused(error);
+
+      expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Erreur serveur, réessayez', type: 'error', duration: 4000 });
+      expect(navigate).not.toHaveBeenCalled();
+      expect(find<HTMLInputElement>(fixture, 'name-input')?.value).toBe('Soirée famille');
+    });
+
+    it('does not send a second PUT while the first is on its way', async () => {
+      const ids = Array.from({ length: 10 }, (_, index) => `question-${index + 1}`);
+      const fixture = render(of(bankOf(12)), { id: 'quiz-1', quiz: of({ name: 'Soirée famille', question_ids: ids }) });
+      await fixture.whenStable();
+
+      await submit(fixture);
+      await submit(fixture);
+
+      expect(update).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { catchError, EMPTY, switchMap } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
 import { dayLabel } from '../../shared/format/day-label';
+import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { PagedResponse, Quiz, QuizService } from './quiz.service';
 
@@ -15,7 +16,7 @@ const TOAST_DURATION = 4000;
     templateUrl: './quiz-list.html',
     styleUrl: './quiz-list.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [Paginator]
+    imports: [Icon, Paginator]
 })
 export class QuizList {
     private readonly quizzes = inject(QuizService);
@@ -57,5 +58,9 @@ export class QuizList {
 
     protected onNewQuizClick(): void {
         void this.router.navigate(['/content/quizzes/new']);
+    }
+
+    protected onEditClick(id: string): void {
+        void this.router.navigate(['/content/quizzes', id]);
     }
 }

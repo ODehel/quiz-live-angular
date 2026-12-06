@@ -12,6 +12,7 @@ interface QuizListResponse {
 }
 
 export interface QuizDetail {
+    name: string;
     question_ids: string[];
 }
 
@@ -65,11 +66,16 @@ export class QuizService {
     getById(id: string): Observable<QuizDetail> {
         return this.http
             .get<QuizDetail>(`/api/v1/quizzes/${id}`)
-            .pipe(map(({ question_ids }) => ({ question_ids })));
+            .pipe(map(({ name, question_ids }) => ({ name, question_ids })));
     }
 
     // La réponse du hub n'est pas lue : le formulaire ne s'intéresse qu'au succès ou au refus ; le refus remonte tel quel, le composant lit son code (décision #206 point 12).
     async create(dto: CreateQuizDto): Promise<void> {
         await firstValueFrom(this.http.post('/api/v1/quizzes', dto));
+    }
+
+    // Le quiz entier est envoyé, jamais `id` ; réponse non lue, refus remonté tel quel (US-ANG-011 CA-21, décision #206 point 12).
+    async update(id: string, dto: CreateQuizDto): Promise<void> {
+        await firstValueFrom(this.http.put(`/api/v1/quizzes/${id}`, dto));
     }
 }

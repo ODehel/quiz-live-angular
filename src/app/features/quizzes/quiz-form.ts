@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { catchError, combineLatest, EMPTY, of, OperatorFunction } from 'rxjs';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { levelDots } from '../questions/level-dots';
@@ -9,6 +10,7 @@ import { CreateQuizDto, QuizService } from './quiz.service';
 import { cleanedName, MIN_QUESTIONS, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NameProblem, nameProblem } from './quiz-fields';
 
 const TOAST_DURATION = 4000;
+const OUTSIDE_BANK_TITLE = 'Question hors des 100 plus récentes';
 const NAME_TAKEN_MESSAGE = 'Ce nom existe déjà';
 
 // Un seul message à la fois, dans l'ordre : longueur, majuscule, caractères (CA-14).
@@ -29,6 +31,9 @@ export class QuizForm {
     private readonly quizzes = inject(QuizService);
     private readonly router = inject(Router);
     private readonly toast = inject(ToastService);
+    // Présent : mode édition ; absent : création (US-ANG-011, `new` est déclarée avant `:id`).
+    private readonly quizId = inject(ActivatedRoute).snapshot.paramMap.get('id');
+    protected readonly editing = this.quizId !== null;
     // Les 100 questions les plus récentes ; `null` tant qu'elles ne sont pas arrivées : pas de formulaire avant la lecture (CA-1).
     protected readonly bank = signal<{ questions: QuizBankQuestion[]; total: number } | null>(null);
     protected readonly name = signal('');
@@ -62,23 +67,37 @@ export class QuizForm {
         return { name: cleanedName(this.name()), question_ids: this.selectedQuestionIds() };
     });
 
-    // Une question cochée vient toujours de la banque : en création, rien d'autre ne peut entrer dans la sélection.
+    // Une question du quiz absente de la banque (au-delà des 100 plus récentes) reste dans la sélection, au titre inconnu : jamais retirée en silence (CA-11).
     protected readonly selectedQuestions = computed(() => {
         const byId = new Map(this.bank()?.questions.map(question => [question.id, question]));
-        return this.selectedQuestionIds().map(id => byId.get(id) as QuizBankQuestion);
+        return this.selectedQuestionIds().map(id => byId.get(id) ?? { id, title: OUTSIDE_BANK_TITLE, type: null });
     });
 
     constructor() {
-        inject(QuestionService)
-            .listForQuiz()
+        // En édition, rien ne s'affiche avant les deux lectures : un formulaire vide serait trompeur (CA-2).
+        combineLatest({
+            bank: inject(QuestionService).listForQuiz().pipe(this.abortOnFailure('Les questions n\'ont pas pu être chargées')),
+            quiz: this.quizId === null ? of(null) : this.quizzes.getById(this.quizId).pipe(this.abortOnFailure('Le quiz n\'a pas pu être ouvert'))
+        })
             .pipe(takeUntilDestroyed())
-            .subscribe({ next: bank => this.bank.set(bank), error: () => this.onReadFailed() });
+            .subscribe({
+                next: ({ bank, quiz }) => {
+                    if (quiz !== null) {
+                        this.name.set(quiz.name);
+                        this.selectedQuestionIds.set(quiz.question_ids);
+                    }
+                    this.bank.set(bank);
+                },
+            });
     }
 
-    // Sans questions il n'y a rien à composer : retour à la liste, plutôt qu'un formulaire inutilisable (CA-4).
-    private onReadFailed(): void {
-        this.toast.add({ message: 'Les questions n\'ont pas pu être chargées', type: 'error', duration: TOAST_DURATION });
-        void this.router.navigate(['/content/quizzes']);
+    // Sans l'une des deux lectures il n'y a rien à composer : retour à la liste, avec le message de la lecture qui a échoué, plutôt qu'un formulaire vide ou inutilisable (CA-3, CA-4).
+    private abortOnFailure<T>(message: string): OperatorFunction<T, T> {
+        return catchError(() => {
+            this.toast.add({ message, type: 'error', duration: TOAST_DURATION });
+            void this.router.navigate(['/content/quizzes']);
+            return EMPTY;
+        });
     }
 
     protected isSelected(id: string): boolean {
@@ -116,8 +135,8 @@ export class QuizForm {
         if (request === null || this.submitting) return;
         this.submitting = true;
         try {
-            await this.quizzes.create(request);
-            this.toast.add({ message: 'Quiz créé', type: 'success', duration: TOAST_DURATION });
+            await this.save(request);
+            this.toast.add({ message: this.editing ? 'Quiz mis à jour' : 'Quiz créé', type: 'success', duration: TOAST_DURATION });
             void this.router.navigate(['/content/quizzes']);
         } catch (error) {
             this.onSaveFailed(error);
@@ -126,7 +145,12 @@ export class QuizForm {
         }
     }
 
-    // Le formulaire reste ouvert dans tous les cas : rien de ce qui a été composé n'est perdu (CA-17 à CA-19).
+    // Création : `POST` ; édition : `PUT` du quiz entier, même sans modification (CA-16, CA-21).
+    private save(request: CreateQuizDto): Promise<void> {
+        return this.quizId === null ? this.quizzes.create(request) : this.quizzes.update(this.quizId, request);
+    }
+
+    // Le formulaire reste ouvert dans tous les cas : rien de ce qui a été composé n'est perdu (CA-17 à CA-19, CA-23, CA-24).
     private onSaveFailed(error: unknown): void {
         const code = hubCodeOf(error);
         if (code === 'QUIZ_ALREADY_EXISTS') {

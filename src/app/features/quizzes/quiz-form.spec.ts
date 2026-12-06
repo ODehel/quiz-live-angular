@@ -400,6 +400,48 @@ describe('QuizForm', () => {
     });
   });
 
+  describe('creating the quiz (CA-13, CA-16)', () => {
+    // Les dix premières questions de la banque, cochées dans l'ordre donné : le 3, puis le 1, puis le 2, puis le reste.
+    const chooseTen = async (fixture: ComponentFixture<QuizForm>) => {
+      const boxes = element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="bank-checkbox"]');
+      for (const rank of [3, 1, 2, 4, 5, 6, 7, 8, 9, 10]) boxes[rank - 1].click();
+      await fixture.whenStable();
+    };
+
+    it('sends the cleaned name and the ids in the order of the quiz, and nothing else', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillName(fixture, '  Soirée   famille ');
+      await chooseTen(fixture);
+
+      await submit(fixture);
+
+      expect(create).toHaveBeenCalledExactlyOnceWith({
+        name: 'Soirée famille',
+        question_ids: ['question-3', 'question-1', 'question-2', 'question-4', 'question-5', 'question-6', 'question-7', 'question-8', 'question-9', 'question-10'],
+      });
+    });
+
+    it('goes back to the list with the toast "Quiz créé" once the hub accepted it, and not before', async () => {
+      const fixture = render();
+      let accept: () => void = () => {};
+      create.mockReturnValue(new Promise<void>(resolve => accept = resolve));
+      await fixture.whenStable();
+      await fillName(fixture, 'Soirée famille');
+      await chooseTen(fixture);
+
+      await submit(fixture);
+      expect(navigate).not.toHaveBeenCalled();
+      expect(addToast).not.toHaveBeenCalled();
+
+      accept();
+      await fixture.whenStable();
+
+      expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Quiz créé', type: 'success', duration: 4000 });
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes']);
+    });
+  });
+
   describe('when the questions cannot be read (CA-4)', () => {
     it('goes back to the list of the quizzes with an error toast, and never shows the form', async () => {
       const fixture = render(throwError(() => new Error('hub down')));

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
+import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { PagedResponse, Quiz, QuizService } from './quiz.service';
 import { QuizList } from './quiz-list';
 
@@ -33,6 +34,7 @@ describe('QuizList', () => {
   const render = (answer: Observable<PagedResponse<Quiz>> | ((page: number) => Observable<PagedResponse<Quiz>>)) => {
     getAll = vi.fn(typeof answer === 'function' ? ({ page }: { page: number }) => answer(page) : () => answer);
     TestBed.configureTestingModule({ providers: [{ provide: QuizService, useValue: { getAll } }] });
+    stubIconIn(QuizList);
     return TestBed.createComponent(QuizList);
   };
 
@@ -70,6 +72,31 @@ describe('QuizList', () => {
       button(fixture)?.click();
 
       expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes/new']);
+    });
+  });
+
+  describe('edit pencil (US-ANG-004 CA-8)', () => {
+    const pencils = (fixture: ComponentFixture<QuizList>) =>
+      Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="quiz-edit"]'));
+
+    it('is on every card, as a button named "Modifier le quiz", with a pencil icon', async () => {
+      const fixture = render(of(pageOf([geography, cinema])));
+
+      await fixture.whenStable();
+
+      expect(pencils(fixture).length).toBe(2);
+      expect(pencils(fixture).map(button => button.getAttribute('aria-label'))).toEqual(['Modifier le quiz', 'Modifier le quiz']);
+      expect(pencils(fixture)[0].querySelector('app-icon')?.getAttribute('name')).toBe('pencil');
+    });
+
+    it('opens the edit form of its own quiz, whichever card it is on', async () => {
+      const fixture = render(of(pageOf([geography, cinema])));
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      await fixture.whenStable();
+
+      pencils(fixture)[1].click();
+
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes', 'quiz-2']);
     });
   });
 

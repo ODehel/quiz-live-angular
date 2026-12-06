@@ -129,4 +129,29 @@ describe('QuizService', () => {
       expect(failed).toBe(true);
     });
   });
+
+  describe('create', () => {
+    const quiz = { name: 'Soirée famille', question_ids: ['question-3', 'question-1', 'question-2'] };
+
+    it('POSTs the name and the ids of the questions, in order, and nothing else (CA-16)', async () => {
+      const created = service.create(quiz);
+
+      const req = httpMock.expectOne('/api/v1/quizzes');
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual(quiz);
+      req.flush({ id: 'quiz-9' }, { status: 201, statusText: 'Created' });
+      await expect(created).resolves.toBeUndefined();
+    });
+
+    it('rejects with the refusal of the hub, so the form can read its code (CA-17)', async () => {
+      const created = service.create(quiz);
+
+      httpMock.expectOne('/api/v1/quizzes').flush(
+        { status: 409, error: 'QUIZ_ALREADY_EXISTS', message: 'x' },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+      await expect(created).rejects.toMatchObject({ status: 409, error: { error: 'QUIZ_ALREADY_EXISTS' } });
+    });
+  });
 });

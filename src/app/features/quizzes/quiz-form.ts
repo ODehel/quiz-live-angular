@@ -40,6 +40,7 @@ export class QuizForm {
     private readonly submitted = signal(false);
     // Le hub a refusé le nom saisi (`409 QUIZ_ALREADY_EXISTS`) : vrai jusqu'à la prochaine frappe dans le nom (CA-17).
     private readonly nameTaken = signal(false);
+    private submitting = false;
     protected readonly nameMessage = computed(() => {
         const problem = nameProblem(this.name());
         if (this.nameTaken()) return NAME_TAKEN_MESSAGE;
@@ -109,13 +110,16 @@ export class QuizForm {
     protected async onSubmit(): Promise<void> {
         this.submitted.set(true);
         const request = this.request();
-        if (request === null) return;
+        if (request === null || this.submitting) return;
+        this.submitting = true;
         try {
             await this.quizzes.create(request);
             this.toast.add({ message: 'Quiz créé', type: 'success', duration: TOAST_DURATION });
             void this.router.navigate(['/content/quizzes']);
         } catch (error) {
             this.onSaveFailed(error);
+        } finally {
+            this.submitting = false;
         }
     }
 

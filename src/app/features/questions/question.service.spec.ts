@@ -145,6 +145,49 @@ describe('QuestionService', () => {
     });
   });
 
+  describe('listForQuiz', () => {
+    it('GETs one page of 100 questions, the biggest the hub gives (CA-1)', () => {
+      service.listForQuiz().subscribe();
+
+      const req = httpMock.expectOne('/api/v1/questions?page=1&limit=100');
+      expect(req.request.method).toBe('GET');
+      req.flush({ data: [], page: 1, limit: 100, total: 0, total_pages: 0 });
+    });
+
+    it('keeps the id, the title, the type and the level of each question, in the order of the hub, and the total (CA-6, CA-12)', () => {
+      let result: unknown;
+      service.listForQuiz().subscribe(bank => result = bank);
+
+      httpMock.expectOne('/api/v1/questions?page=1&limit=100').flush({
+        data: [
+          { id: 'question-2', theme_id: 'theme-2', title: 'Reconnaissez ce morceau', type: 'SPEED', level: 4, time_limit: 15, points: 30, image_path: null, audio_path: null },
+          { id: 'question-1', theme_id: 'theme-1', title: 'Quel est le plus grand océan ?', type: 'MCQ', level: 2, time_limit: 30, points: 10, image_path: null, audio_path: null },
+        ],
+        page: 1,
+        limit: 100,
+        total: 130,
+        total_pages: 2,
+      });
+
+      expect(result).toEqual({
+        questions: [
+          { id: 'question-2', title: 'Reconnaissez ce morceau', type: 'SPEED', level: 4 },
+          { id: 'question-1', title: 'Quel est le plus grand océan ?', type: 'MCQ', level: 2 },
+        ],
+        total: 130,
+      });
+    });
+
+    it('fails when the hub fails', () => {
+      let failed = false;
+      service.listForQuiz().subscribe({ error: () => failed = true });
+
+      httpMock.expectOne('/api/v1/questions?page=1&limit=100').flush('boom', { status: 500, statusText: 'Server Error' });
+
+      expect(failed).toBe(true);
+    });
+  });
+
   describe('getById', () => {
     const hubSpeedQuestion = {
       id: 'question-1',

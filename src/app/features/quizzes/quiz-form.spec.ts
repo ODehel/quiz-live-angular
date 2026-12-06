@@ -44,6 +44,22 @@ describe('QuizForm', () => {
   const find = <T extends HTMLElement>(fixture: ComponentFixture<QuizForm>, testId: string) =>
     element(fixture).querySelector<T>(`[data-testid="${testId}"]`);
 
+  const chooseFirst = async (fixture: ComponentFixture<QuizForm>, count: number) => {
+    const boxes = element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="bank-checkbox"]');
+    for (let index = 0; index < count; index++) boxes[index].click();
+    await fixture.whenStable();
+  };
+  const fillName = async (fixture: ComponentFixture<QuizForm>, text: string) => {
+    const input = find<HTMLInputElement>(fixture, 'name-input') as HTMLInputElement;
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  };
+  const submit = async (fixture: ComponentFixture<QuizForm>) => {
+    find(fixture, 'submit-quiz')?.click();
+    await fixture.whenStable();
+  };
+
   describe('opening (CA-1)', () => {
     it('asks the hub for the questions once, and shows "Chargement..." instead of the form until they arrive', async () => {
       const bank = new Subject<Bank>();
@@ -318,6 +334,69 @@ describe('QuizForm', () => {
 
       await typeName(fixture, '  Ab ');
       expect(error(fixture)).toBe('Le nom doit faire entre 3 et 40 caractères');
+    });
+  });
+
+  describe('submitting an incomplete quiz (CA-10, CA-15)', () => {
+    const counterState = (fixture: ComponentFixture<QuizForm>) => find(fixture, 'counter')?.dataset['state'];
+
+    it('shows every message at once and sends nothing when the name is empty and no question is chosen', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await submit(fixture);
+
+      expect(find(fixture, 'name-error')?.textContent?.trim()).toBe('Le nom doit faire entre 3 et 40 caractères');
+      expect(counterState(fixture)).toBe('error');
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing for 9 questions with a good name, and only the counter complains', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillName(fixture, 'Soirée famille');
+      await chooseFirst(fixture, 9);
+
+      await submit(fixture);
+
+      expect(find(fixture, 'name-error')).toBeNull();
+      expect(counterState(fixture)).toBe('error');
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing for 10 questions with a bad name, and only the name complains', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillName(fixture, 'soirée');
+      await chooseFirst(fixture, 10);
+
+      await submit(fixture);
+
+      expect(find(fixture, 'name-error')?.textContent?.trim()).toBe('Le nom doit commencer par une majuscule');
+      expect(counterState(fixture)).toBe('success');
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('turns the counter to success again as soon as the 10th question is chosen, after a refused click', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await chooseFirst(fixture, 9);
+      await submit(fixture);
+
+      element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="bank-checkbox"]')[9].click();
+      await fixture.whenStable();
+
+      expect(counterState(fixture)).toBe('success');
+    });
+
+    it('sends nothing when the hub has no question', async () => {
+      const fixture = render(of({ questions: [], total: 0 }));
+      await fixture.whenStable();
+      await fillName(fixture, 'Soirée famille');
+
+      await submit(fixture);
+
+      expect(create).not.toHaveBeenCalled();
     });
   });
 

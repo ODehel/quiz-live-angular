@@ -105,7 +105,7 @@ describe('QuizService', () => {
       req.flush({ id: 'quiz-1', name: 'Géographie', question_ids: [], created_at: '2026-11-01T10:00:00.000Z', last_updated_at: null });
     });
 
-    it('gives the ids of the questions, in the order of the quiz, and nothing else (decision #92: their number is the total)', () => {
+    it('gives the name and the ids of the questions, in the order of the quiz, and nothing else (decision #92: their number is the total; CA-2: the name fills the form)', () => {
       let result: unknown;
       service.getById('quiz-1').subscribe(quiz => result = quiz);
 
@@ -117,7 +117,7 @@ describe('QuizService', () => {
         last_updated_at: null,
       });
 
-      expect(result).toEqual({ question_ids: ['question-3', 'question-1', 'question-2'] });
+      expect(result).toEqual({ name: 'Géographie', question_ids: ['question-3', 'question-1', 'question-2'] });
     });
 
     it('fails when the hub fails, so that the screen can tell an unknown total from a total of zero', () => {

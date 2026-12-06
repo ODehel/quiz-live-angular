@@ -105,6 +105,15 @@ describe('QuizList', () => {
       expect(element(fixture).querySelector('button')).toBeNull();
     });
 
+    it('is not said for an empty page past the last one: the hub still counts quizzes (choice of the agent)', async () => {
+      const fixture = render(of(pageOf([], 3, { page: 5, totalPages: 1 })));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="quizzes-empty"]')).toBeNull();
+      expect(textIn(element(fixture), 'quiz-total')).toBe('3 au total');
+    });
+
     it('is not said when the hub has quizzes', async () => {
       const fixture = render(of(pageOf([geography])));
 
@@ -125,6 +134,7 @@ describe('QuizList', () => {
 
     it.each([
       [12, '12 questions'],
+      [2, '2 questions'],
       [1, '1 question'],
       [0, '0 question'],
     ])('shows the number of questions of a quiz that has %i of them as "%s"', async (total, expected) => {

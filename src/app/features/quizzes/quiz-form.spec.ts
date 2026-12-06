@@ -63,6 +63,34 @@ describe('QuizForm', () => {
     });
   });
 
+  describe('available questions (CA-6)', () => {
+    const rows = (fixture: ComponentFixture<QuizForm>) => Array.from(element(fixture).querySelectorAll<HTMLElement>('[data-testid="bank-question"]'));
+    const within = (row: HTMLElement, testId: string) => row.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+
+    it('lists every question the hub gave, in its order, one unchecked checkbox labelled by the title each', async () => {
+      const fixture = render(of({ questions: [question(3), question(2), question(1)], total: 3 }));
+
+      await fixture.whenStable();
+
+      expect(rows(fixture).map(row => within(row, 'bank-title')?.textContent?.trim())).toEqual(['Question 3', 'Question 2', 'Question 1']);
+      expect(rows(fixture).map(row => within(row, 'bank-checkbox') as HTMLInputElement).map(box => box.checked)).toEqual([false, false, false]);
+      expect(rows(fixture)[0].querySelector('label')?.contains(within(rows(fixture)[0], 'bank-checkbox'))).toBe(true);
+    });
+
+    it('shows the type of each question, and its level as filled dots', async () => {
+      const fixture = render(of({ questions: [question(1, { type: 'SPEED', level: 4 }), question(2, { type: 'MCQ', level: 1 })], total: 2 }));
+
+      await fixture.whenStable();
+
+      const [speed, mcq] = rows(fixture);
+      expect(within(speed, 'bank-type')?.textContent?.trim()).toBe('SPEED');
+      expect(within(mcq, 'bank-type')?.textContent?.trim()).toBe('MCQ');
+      const filled = (row: HTMLElement) => Array.from(row.querySelectorAll('[data-testid="level-dot"]')).map(dot => dot.classList.contains('filled'));
+      expect(filled(speed)).toEqual([true, true, true, true, false]);
+      expect(filled(mcq)).toEqual([true, false, false, false, false]);
+    });
+  });
+
   describe('when the questions cannot be read (CA-4)', () => {
     it('goes back to the list of the quizzes with an error toast, and never shows the form', async () => {
       const fixture = render(throwError(() => new Error('hub down')));

@@ -73,4 +73,9 @@ export class QuizService {
     async create(dto: CreateQuizDto): Promise<void> {
         await firstValueFrom(this.http.post('/api/v1/quizzes', dto));
     }
+
+    // Le quiz entier est envoyé, jamais `id` ; réponse non lue, refus remonté tel quel (US-ANG-011 CA-21, décision #206 point 12).
+    async update(id: string, dto: CreateQuizDto): Promise<void> {
+        await firstValueFrom(this.http.put(`/api/v1/quizzes/${id}`, dto));
+    }
 }

@@ -108,20 +108,15 @@ describe('GameCreate', () => {
   });
 
   describe('when the hub has no quiz', () => {
-    it('says "Aucun quiz disponible"', async () => {
+    it('offers a link to create a quiz, to /content/quizzes/new (US-ANG-006 CA-17)', async () => {
       const fixture = render(of([]));
 
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'no-quiz')).toBe('Aucun quiz disponible');
-    });
-
-    it('offers no link to create a quiz: the route /content/quizzes/new does not exist (decision #133)', async () => {
-      const fixture = render(of([]));
-
-      await fixture.whenStable();
-
-      expect(element(fixture).querySelector('[data-testid="no-quiz"] a, [data-testid="no-quiz"] [routerLink]')).toBeNull();
+      const link = element(fixture).querySelector('[data-testid="no-quiz"] a');
+      expect(link?.textContent?.trim()).toBe('créez d\'abord un quiz');
+      expect(link?.getAttribute('href')).toBe('/content/quizzes/new');
+      expect(textOf(fixture, 'no-quiz')).toBe('Aucun quiz disponible — créez d\'abord un quiz');
     });
 
     it('does not claim there is no quiz when the list fails to load, the failure being left to RxJS like the other lists', async () => {

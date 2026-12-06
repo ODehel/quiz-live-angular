@@ -612,4 +612,14 @@ describe('GameStateService', () => {
             expect(service.buzzersKnown()).toBe(true);
         });
     });
+    // Le hub envoie `game_started` aux buzzers seulement (jalon « ambiance de partie ») ; si un jour il le montre aux admins, il ne change toujours rien à l'écran du maître.
+    it('should ignore a game_started message: the state does not change and the hub is not asked anything', () => {
+        service.initFromGame({ id: 'game-9', quizId: 'quiz-9', participants: [{ order: 1, name: 'Léa' }] });
+        const before = service.state();
+
+        incoming.next('{"type":"game_started","game_id":"game-9","status":"OPEN","question_index":0}');
+
+        expect(service.state()).toEqual(before);
+        expect(hub.send).not.toHaveBeenCalled();
+    });
 });

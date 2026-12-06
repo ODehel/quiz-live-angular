@@ -269,7 +269,7 @@ describe('Sidebar', () => {
   });
 
   describe('links whose route does not exist yet', () => {
-    it('leaves Quiz and Jingles out of the DOM, with nothing left behind', async () => {
+    it('leaves Jingles out of the DOM, with nothing left behind', async () => {
       const fixture = render();
 
       await fixture.whenStable();
@@ -279,12 +279,11 @@ describe('Sidebar', () => {
         'Tableau de bord',
         'Thèmes',
         'Questions',
+        'Quiz',
         'Toutes les parties',
       ]);
-      for (const label of ['Quiz', 'Jingles']) {
-        expect(nav?.textContent).not.toContain(label);
-      }
-      expect(element(fixture).querySelectorAll('a').length).toBe(4);
+      expect(nav?.textContent).not.toContain('Jingles');
+      expect(element(fixture).querySelectorAll('a').length).toBe(5);
     });
   });
 

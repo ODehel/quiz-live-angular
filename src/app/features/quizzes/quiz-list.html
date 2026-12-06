@@ -1,0 +1,11 @@
+<header class="page-header">
+    <h1 class="page-title" data-testid="quizzes-title">Quiz</h1>
+</header>
+<div class="cards-grid">
+    @for (quiz of loaded()?.data; track quiz.id) {
+        <article class="quiz-card" data-testid="quiz-card">
+            <h2 class="quiz-card-title" data-testid="quiz-name">{{quiz.name}}</h2>
+            <span class="quiz-card-questions" data-testid="quiz-questions">{{quiz.question_summary.total}} {{quiz.question_summary.total > 1 ? 'questions' : 'question'}}</span>
+        </article>
+    }
+</div>

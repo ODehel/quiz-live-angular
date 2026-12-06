@@ -4,7 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 import { ToastService } from '../../core/toast/toast.service';
 import { levelDots } from '../questions/level-dots';
 import { QuestionService, QuizBankQuestion } from '../questions/question.service';
-import { MIN_QUESTIONS, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NameProblem, nameProblem } from './quiz-fields';
+import { CreateQuizDto, QuizService } from './quiz.service';
+import { cleanedName, MIN_QUESTIONS, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NameProblem, nameProblem } from './quiz-fields';
 
 const TOAST_DURATION = 4000;
 // La taille de la page lue par `QuestionService.listForQuiz` (US-ANG-011 CA-12).
@@ -25,6 +26,7 @@ const NAME_MESSAGES: Record<NameProblem, string> = {
     imports: [RouterLink]
 })
 export class QuizForm {
+    private readonly quizzes = inject(QuizService);
     private readonly router = inject(Router);
     private readonly toast = inject(ToastService);
     // Les 100 questions les plus récentes ; `null` tant qu'elles ne sont pas arrivées : pas de formulaire avant la lecture (CA-1).
@@ -48,6 +50,12 @@ export class QuizForm {
     protected readonly counterState = computed(() => {
         if (this.count() >= MIN_QUESTIONS) return 'success';
         return this.submitted() ? 'error' : 'neutral';
+    });
+
+    // Le quiz tel que le hub le reçoit, ou `null` tant que le nom est invalide ou que le minimum de questions n'est pas atteint (CA-15, CA-16).
+    private readonly request = computed<CreateQuizDto | null>(() => {
+        if (nameProblem(this.name()) !== null || this.count() < MIN_QUESTIONS) return null;
+        return { name: cleanedName(this.name()), question_ids: this.selectedQuestionIds() };
     });
 
     // Une question cochée vient toujours de la banque : en création, rien d'autre ne peut entrer dans la sélection.
@@ -92,7 +100,12 @@ export class QuizForm {
         this.nameTouched.set(true);
     }
 
-    protected onSubmit(): void {
+    protected async onSubmit(): Promise<void> {
         this.submitted.set(true);
+        const request = this.request();
+        if (request === null) return;
+        await this.quizzes.create(request);
+        this.toast.add({ message: 'Quiz créé', type: 'success', duration: TOAST_DURATION });
+        void this.router.navigate(['/content/quizzes']);
     }
 }

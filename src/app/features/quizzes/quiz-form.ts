@@ -135,8 +135,8 @@ export class QuizForm {
         if (request === null || this.submitting) return;
         this.submitting = true;
         try {
-            await this.quizzes.create(request);
-            this.toast.add({ message: 'Quiz créé', type: 'success', duration: TOAST_DURATION });
+            await (this.quizId === null ? this.quizzes.create(request) : this.quizzes.update(this.quizId, request));
+            this.toast.add({ message: this.quizId === null ? 'Quiz créé' : 'Quiz mis à jour', type: 'success', duration: TOAST_DURATION });
             void this.router.navigate(['/content/quizzes']);
         } catch (error) {
             this.onSaveFailed(error);
@@ -145,7 +145,7 @@ export class QuizForm {
         }
     }
 
-    // Le formulaire reste ouvert dans tous les cas : rien de ce qui a été composé n'est perdu (CA-17 à CA-19).
+    // Le formulaire reste ouvert dans tous les cas : rien de ce qui a été composé n'est perdu (CA-17 à CA-19, CA-23, CA-24).
     private onSaveFailed(error: unknown): void {
         const code = hubCodeOf(error);
         if (code === 'QUIZ_ALREADY_EXISTS') {

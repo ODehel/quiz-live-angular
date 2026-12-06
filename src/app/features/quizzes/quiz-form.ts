@@ -4,13 +4,11 @@ import { Router, RouterLink } from '@angular/router';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { levelDots } from '../questions/level-dots';
-import { QuestionService, QuizBankQuestion } from '../questions/question.service';
+import { QUIZ_BANK_PAGE_SIZE, QuestionService, QuizBankQuestion } from '../questions/question.service';
 import { CreateQuizDto, QuizService } from './quiz.service';
 import { cleanedName, MIN_QUESTIONS, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NameProblem, nameProblem } from './quiz-fields';
 
 const TOAST_DURATION = 4000;
-// La taille de la page lue par `QuestionService.listForQuiz` (US-ANG-011 CA-12).
-const PAGE_SIZE = 100;
 const NAME_TAKEN_MESSAGE = 'Ce nom existe déjà';
 
 // Un seul message à la fois, dans l'ordre : longueur, majuscule, caractères (CA-14).
@@ -48,7 +46,7 @@ export class QuizForm {
     });
     protected readonly levelDots = levelDots;
     protected readonly minQuestions = MIN_QUESTIONS;
-    protected readonly pageSize = PAGE_SIZE;
+    protected readonly pageSize = QUIZ_BANK_PAGE_SIZE;
     // Source de vérité de l'ordre du quiz (CA-9) : le panneau « Questions du quiz » en est dérivé, jamais lu depuis le DOM.
     protected readonly selectedQuestionIds = signal<string[]>([]);
 

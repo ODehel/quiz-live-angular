@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { levelDots } from '../questions/level-dots';
 import { QuestionService, QuizBankQuestion } from '../questions/question.service';
@@ -10,6 +11,7 @@ import { cleanedName, MIN_QUESTIONS, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NameProbl
 const TOAST_DURATION = 4000;
 // La taille de la page lue par `QuestionService.listForQuiz` (US-ANG-011 CA-12).
 const PAGE_SIZE = 100;
+const NAME_TAKEN_MESSAGE = 'Ce nom existe déjà';
 
 // Un seul message à la fois, dans l'ordre : longueur, majuscule, caractères (CA-14).
 const NAME_MESSAGES: Record<NameProblem, string> = {
@@ -36,8 +38,11 @@ export class QuizForm {
     private readonly nameTouched = signal(false);
     // Un clic sur le bouton d'envoi montre toutes les erreurs d'un coup (CA-10, CA-14, CA-15).
     private readonly submitted = signal(false);
+    // Le hub a refusé le nom saisi (`409 QUIZ_ALREADY_EXISTS`) : vrai jusqu'à la prochaine frappe dans le nom (CA-17).
+    private readonly nameTaken = signal(false);
     protected readonly nameMessage = computed(() => {
         const problem = nameProblem(this.name());
+        if (this.nameTaken()) return NAME_TAKEN_MESSAGE;
         return (this.nameTouched() || this.submitted()) && problem !== null ? NAME_MESSAGES[problem] : null;
     });
     protected readonly levelDots = levelDots;
@@ -98,14 +103,31 @@ export class QuizForm {
     protected onNameInput(event: Event): void {
         this.name.set((event.target as HTMLInputElement).value);
         this.nameTouched.set(true);
+        this.nameTaken.set(false);
     }
 
     protected async onSubmit(): Promise<void> {
         this.submitted.set(true);
         const request = this.request();
         if (request === null) return;
-        await this.quizzes.create(request);
-        this.toast.add({ message: 'Quiz créé', type: 'success', duration: TOAST_DURATION });
-        void this.router.navigate(['/content/quizzes']);
+        try {
+            await this.quizzes.create(request);
+            this.toast.add({ message: 'Quiz créé', type: 'success', duration: TOAST_DURATION });
+            void this.router.navigate(['/content/quizzes']);
+        } catch (error) {
+            this.onSaveFailed(error);
+        }
+    }
+
+    // Le formulaire reste ouvert dans tous les cas : rien de ce qui a été composé n'est perdu (CA-17 à CA-19).
+    private onSaveFailed(error: unknown): void {
+        const code = hubCodeOf(error);
+        if (code === 'QUIZ_ALREADY_EXISTS') {
+            this.nameTaken.set(true);
+        } else if (code === 'QUESTION_NOT_FOUND') {
+            this.toast.add({ message: 'Une question du quiz n\'existe plus, rechargez la page', type: 'error', duration: TOAST_DURATION });
+        } else {
+            this.toast.add({ message: 'Erreur serveur, réessayez', type: 'error', duration: TOAST_DURATION });
+        }
     }
 }

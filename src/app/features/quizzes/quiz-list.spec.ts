@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
+import { GameListPage, GameService } from '../games/game.service';
 import { PagedResponse, Quiz, QuizService } from './quiz.service';
 import { QuizList } from './quiz-list';
 
@@ -22,7 +24,17 @@ describe('QuizList', () => {
     { page = 1, totalPages = 1 } = {},
   ): PagedResponse<Quiz> => ({ data: quizzes, page, limit: 20, total, total_pages: totalPages });
 
+  const gamesOf = (quizIds: string[]): GameListPage => ({
+    games: quizIds.map((quizId, index) => ({
+      id: `game-${index}`, quizId, status: 'COMPLETED', createdAt: '2026-11-03T10:00:00.000Z', participantCount: 2,
+    })),
+    page: 1, total: quizIds.length, totalPages: 1,
+  });
+
   let getAll: ReturnType<typeof vi.fn>;
+  let deleteQuiz: ReturnType<typeof vi.fn>;
+  let getGames: ReturnType<typeof vi.fn>;
+  let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
 
   // Les jours sont ceux du navigateur : « maintenant » et les dates du hub sont donnés en heure locale.
   beforeEach(() => {
@@ -33,7 +45,16 @@ describe('QuizList', () => {
 
   const render = (answer: Observable<PagedResponse<Quiz>> | ((page: number) => Observable<PagedResponse<Quiz>>)) => {
     getAll = vi.fn(typeof answer === 'function' ? ({ page }: { page: number }) => answer(page) : () => answer);
-    TestBed.configureTestingModule({ providers: [{ provide: QuizService, useValue: { getAll } }] });
+    deleteQuiz = vi.fn();
+    getGames = vi.fn(() => of(gamesOf([])));
+    ask = vi.fn<ConfirmationService['ask']>(() => new Promise<boolean>(() => undefined));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: QuizService, useValue: { getAll, delete: deleteQuiz } },
+        { provide: GameService, useValue: { getAll: getGames } },
+        { provide: ConfirmationService, useValue: { ask } },
+      ],
+    });
     stubIconIn(QuizList);
     return TestBed.createComponent(QuizList);
   };
@@ -97,6 +118,21 @@ describe('QuizList', () => {
       pencils(fixture)[1].click();
 
       expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes', 'quiz-2']);
+    });
+  });
+
+  describe('delete trash (US-ANG-004 CA-10)', () => {
+    const trashes = (fixture: ComponentFixture<QuizList>) =>
+      Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="quiz-delete"]'));
+
+    it('is on every card, as a button named "Supprimer le quiz", with a trash icon', async () => {
+      const fixture = render(of(pageOf([geography, cinema])));
+
+      await fixture.whenStable();
+
+      expect(trashes(fixture).length).toBe(2);
+      expect(trashes(fixture).map(button => button.getAttribute('aria-label'))).toEqual(['Supprimer le quiz', 'Supprimer le quiz']);
+      expect(trashes(fixture)[0].querySelector('app-icon')?.getAttribute('name')).toBe('trash-2');
     });
   });
 

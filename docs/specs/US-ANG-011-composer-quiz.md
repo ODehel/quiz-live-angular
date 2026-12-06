@@ -228,6 +228,6 @@ Aucune garde côté hub (Q7, #203) : `noActiveGameGuard` couvre les routes du fo
 
 ---
 
-**Dernière mise à jour** : 2026-12-06 (`docs(specs): write US-ANG-011, compose a quiz`)
-**Statut** : Spécifiée (2026-12-06, décision #213), non implémentée. Tranche 6 `feat(quizzes): compose a new quiz` : CA-1, 4 à 20, 25, 26, 27 (bouton) ; tranche 7 `feat(quizzes): edit a quiz` : CA-2, 3, 21 à 24, 27 (crayon), après la tranche hub 2.
+**Dernière mise à jour** : 2026-12-06 (`feat(quizzes): compose a new quiz`)
+**Statut** : Partiellement implémentée (2026-12-06, `feat(quizzes): compose a new quiz`, #214) : **livrés** CA-1, 4 à 20, 25, 26 et le bouton « Nouveau quiz » de CA-27 (tranche 6) : `QuizForm` (`features/quizzes/quiz-form.*`), `quiz-fields.ts`, `QuizService.create`, `QuestionService.listForQuiz`, route `/content/quizzes/new` ; rendu non vérifié, smoke d'Olivier attendu. **Restent** (tranche 7, `feat(quizzes): edit a quiz`, après la tranche hub 2) : CA-2, 3, 21 à 24 et le crayon de CA-27 ; `QuizService.update` et `getById` (nom), route `:id`. Le lien « créez d'abord un quiz » de `GameCreate` n'existe pas (dette, #214).
 **Sprint** : 3

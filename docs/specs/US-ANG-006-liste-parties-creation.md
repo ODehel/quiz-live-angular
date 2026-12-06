@@ -77,7 +77,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 |---|---|---|
 | CA-15 | Le select de quiz affiche le nom de chaque quiz | Option par défaut "— Sélectionner un quiz —" désactivée |
 | CA-16 | À la sélection d'un quiz, `GET /api/v1/quizzes/:id` est appelé pour afficher l'aperçu | Aperçu : nombre de questions, répartition MCQ/SPEED, niveaux min–max |
-| CA-17 | Si aucun quiz n'est disponible (liste vide), un message "Aucun quiz disponible — créez d'abord un quiz" est affiché avec un lien vers `/content/quizzes/new` | Pas d'option vide dans le select. **Précisé le 2026-12-06** ([US-ANG-011](US-ANG-011-composer-quiz.md), CA-26) : la route existe avec la tranche 6 du jalon « Préparer ses quiz » ; le lien est valide dès lors, sans changement de ce composant |
+| CA-17 | Si aucun quiz n'est disponible (liste vide), un message "Aucun quiz disponible — créez d'abord un quiz" est affiché avec un lien vers `/content/quizzes/new` | Pas d'option vide dans le select. **Précisé le 2026-12-06** ([US-ANG-011](US-ANG-011-composer-quiz.md), CA-26) : la route existe avec la tranche 6 du jalon « Préparer ses quiz » (livrée, #214). **Constat du 2026-12-06 (#214)** : `GameCreate` n'affiche pas ce lien (« Aucun quiz disponible » seul, et un test l'exige) ; il reste à ajouter (dette) |
 
 #### Saisie des participants
 

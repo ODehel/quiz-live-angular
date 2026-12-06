@@ -675,4 +675,123 @@ describe('QuizForm', () => {
       expect(titles(fixture)).toEqual(['Question 1', 'Question 2']);
     });
   });
+
+  describe('saving the quiz being edited (CA-15, CA-21, CA-22)', () => {
+    const ids = ['question-3', 'question-1', 'question-999', 'question-2', 'question-4', 'question-5', 'question-6', 'question-7', 'question-8', 'question-9'];
+    const opened = async (quiz: QuizDetail = { name: 'Soirée famille', question_ids: ids }) => {
+      const fixture = render(of(bankOf(12)), { id: 'quiz-1', quiz: of(quiz) });
+      await fixture.whenStable();
+      return fixture;
+    };
+
+    it('reads "Enregistrer les modifications" on the button', async () => {
+      const fixture = await opened();
+
+      expect(find(fixture, 'submit-quiz')?.textContent?.trim()).toBe('Enregistrer les modifications');
+    });
+
+    it('sends the whole quiz to its id, with the cleaned name and the ids in the order of the quiz, the question beyond the page included, and no id of the quiz', async () => {
+      const fixture = await opened();
+      await fillName(fixture, '  Soirée   des  amis ');
+
+      await submit(fixture);
+
+      expect(update).toHaveBeenCalledExactlyOnceWith('quiz-1', { name: 'Soirée des amis', question_ids: ids });
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('sends the quiz even when nothing was changed', async () => {
+      const fixture = await opened();
+
+      await submit(fixture);
+
+      expect(update).toHaveBeenCalledExactlyOnceWith('quiz-1', { name: 'Soirée famille', question_ids: ids });
+    });
+
+    it('validates before any request, like the creation: a name gone bad or fewer than 10 questions send nothing', async () => {
+      const fixture = await opened();
+      await fillName(fixture, 'soirée');
+      await submit(fixture);
+      expect(find(fixture, 'name-error')?.textContent?.trim()).toBe('Le nom doit commencer par une majuscule');
+
+      await fillName(fixture, 'Soirée famille');
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="remove"]')?.click();
+      await fixture.whenStable();
+      await submit(fixture);
+
+      expect(find(fixture, 'counter')?.dataset['state']).toBe('error');
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('goes back to the list with the toast "Quiz mis à jour" once the hub accepted it, and not before', async () => {
+      const fixture = await opened();
+      let accept: () => void = () => {};
+      update.mockReturnValue(new Promise<void>(resolve => accept = resolve));
+
+      await submit(fixture);
+      expect(navigate).not.toHaveBeenCalled();
+      expect(addToast).not.toHaveBeenCalled();
+
+      accept();
+      await fixture.whenStable();
+
+      expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Quiz mis à jour', type: 'success', duration: 4000 });
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes']);
+    });
+  });
+
+  describe('when the hub refuses the quiz being edited (CA-23, CA-24)', () => {
+    const refusal = (status: number, code: string) => new HttpErrorResponse({ status, error: { status, error: code, message: 'x' } });
+    const refused = async (error: unknown) => {
+      const ids = Array.from({ length: 10 }, (_, index) => `question-${index + 1}`);
+      const fixture = render(of(bankOf(12)), { id: 'quiz-1', quiz: of({ name: 'Soirée famille', question_ids: ids }) });
+      update.mockRejectedValue(error);
+      await fixture.whenStable();
+      await submit(fixture);
+      return fixture;
+    };
+
+    it('says "Ce nom existe déjà" under the name on QUIZ_ALREADY_EXISTS, like the creation, without toast nor navigation', async () => {
+      const fixture = await refused(refusal(409, 'QUIZ_ALREADY_EXISTS'));
+
+      expect(find(fixture, 'name-error')?.textContent?.trim()).toBe('Ce nom existe déjà');
+      expect(addToast).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+
+      await fillName(fixture, 'Soirée famille 2');
+      expect(find(fixture, 'name-error')).toBeNull();
+    });
+
+    it('asks to reload the page on QUESTION_NOT_FOUND, like the creation', async () => {
+      const fixture = await refused(refusal(404, 'QUESTION_NOT_FOUND'));
+
+      expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Une question du quiz n\'existe plus, rechargez la page', type: 'error', duration: 4000 });
+      expect(navigate).not.toHaveBeenCalled();
+      expect(find(fixture, 'name-input')).not.toBeNull();
+    });
+
+    it.each([
+      ['a 404 NOT_FOUND (quiz deleted meanwhile)', refusal(404, 'NOT_FOUND')],
+      ['a 400', refusal(400, 'UNKNOWN_FIELDS')],
+      ['a 500', new HttpErrorResponse({ status: 500 })],
+      ['a network failure', new HttpErrorResponse({ status: 0, error: new ProgressEvent('error') })],
+    ])('says "Erreur serveur, réessayez" on %s, without navigation, the form staying open', async (_, error) => {
+      const fixture = await refused(error);
+
+      expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Erreur serveur, réessayez', type: 'error', duration: 4000 });
+      expect(navigate).not.toHaveBeenCalled();
+      expect(find<HTMLInputElement>(fixture, 'name-input')?.value).toBe('Soirée famille');
+    });
+
+    it('does not send a second PUT while the first is on its way', async () => {
+      const ids = Array.from({ length: 10 }, (_, index) => `question-${index + 1}`);
+      const fixture = render(of(bankOf(12)), { id: 'quiz-1', quiz: of({ name: 'Soirée famille', question_ids: ids }) });
+      await fixture.whenStable();
+
+      await submit(fixture);
+      await submit(fixture);
+
+      expect(update).toHaveBeenCalledTimes(1);
+    });
+  });
 });

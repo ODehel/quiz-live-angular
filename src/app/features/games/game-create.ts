@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { CreatedGame, GameStateService } from '../../core/game-state/game-state.service';
@@ -26,7 +26,7 @@ interface ParticipantRow {
     selector: 'app-game-create',
     templateUrl: './game-create.html',
     styleUrl: './game-create.scss',
-    imports: [Icon],
+    imports: [Icon, RouterLink],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class GameCreate {

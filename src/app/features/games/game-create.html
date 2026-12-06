@@ -10,7 +10,7 @@
         }
     </select>
     @if (quizzes()?.length === 0) {
-        <p class="hint" data-testid="no-quiz">Aucun quiz disponible</p>
+        <p class="hint" data-testid="no-quiz">Aucun quiz disponible — <a routerLink="/content/quizzes/new" data-testid="no-quiz-link">créez d'abord un quiz</a></p>
     }
 </section>
 <fieldset class="form-section">

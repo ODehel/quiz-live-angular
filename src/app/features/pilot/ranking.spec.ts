@@ -27,6 +27,13 @@ describe('Ranking', () => {
     await fixture.whenStable();
   });
 
+  it('is a window that leaves the screen behind usable: a named dialog, not modal (CA-3, #219)', () => {
+    const window = element().querySelector('[role="dialog"]');
+
+    expect(window?.getAttribute('aria-modal')).not.toBe('true');
+    expect(window?.getAttribute('aria-labelledby')).toBe('ranking-title');
+  });
+
   it('lists the participants in the order of the hub, one row each (CA-38)', () => {
     expect(textsOf('ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
   });

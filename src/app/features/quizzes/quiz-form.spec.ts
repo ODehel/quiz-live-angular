@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
@@ -439,6 +440,65 @@ describe('QuizForm', () => {
 
       expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Quiz créé', type: 'success', duration: 4000 });
       expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes']);
+    });
+  });
+
+  describe('when the hub refuses the quiz (CA-17 to CA-19)', () => {
+    const refusal = (status: number, code: string) => new HttpErrorResponse({ status, error: { status, error: code, message: 'x' } });
+    const refused = async (error: unknown) => {
+      const fixture = render();
+      create.mockRejectedValue(error);
+      await fixture.whenStable();
+      await fillName(fixture, 'Soirée famille');
+      await chooseFirst(fixture, 10);
+      await submit(fixture);
+      return fixture;
+    };
+
+    it('says "Ce nom existe déjà" under the name on QUIZ_ALREADY_EXISTS, without toast nor navigation', async () => {
+      const fixture = await refused(refusal(409, 'QUIZ_ALREADY_EXISTS'));
+
+      expect(find(fixture, 'name-error')?.textContent?.trim()).toBe('Ce nom existe déjà');
+      expect(find(fixture, 'name-input')?.getAttribute('aria-invalid')).toBe('true');
+      expect(addToast).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('takes "Ce nom existe déjà" back at the next keystroke in the name', async () => {
+      const fixture = await refused(refusal(409, 'QUIZ_ALREADY_EXISTS'));
+
+      await fillName(fixture, 'Soirée famille 2');
+
+      expect(find(fixture, 'name-error')).toBeNull();
+    });
+
+    it('reads the code of the refusal in its body, not the status: a 409 of another kind is a server error', async () => {
+      const fixture = await refused(refusal(409, 'SOMETHING_ELSE'));
+
+      expect(find(fixture, 'name-error')).toBeNull();
+      expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Erreur serveur, réessayez', type: 'error', duration: 4000 });
+    });
+
+    it('asks to reload the page on QUESTION_NOT_FOUND, keeps the form open and does not read the list again', async () => {
+      const fixture = await refused(refusal(404, 'QUESTION_NOT_FOUND'));
+
+      expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Une question du quiz n\'existe plus, rechargez la page', type: 'error', duration: 4000 });
+      expect(navigate).not.toHaveBeenCalled();
+      expect(listForQuiz).toHaveBeenCalledTimes(1);
+      expect(find(fixture, 'name-input')).not.toBeNull();
+    });
+
+    it.each([
+      ['a 400', new HttpErrorResponse({ status: 400, error: { status: 400, error: 'UNKNOWN_FIELDS', message: 'x' } })],
+      ['a 500', new HttpErrorResponse({ status: 500 })],
+      ['a network failure', new HttpErrorResponse({ status: 0, error: new ProgressEvent('error') })],
+    ])('says "Erreur serveur, réessayez" on %s, keeps the form open with nothing lost', async (_, error) => {
+      const fixture = await refused(error);
+
+      expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Erreur serveur, réessayez', type: 'error', duration: 4000 });
+      expect(navigate).not.toHaveBeenCalled();
+      expect(find<HTMLInputElement>(fixture, 'name-input')?.value).toBe('Soirée famille');
+      expect(find(fixture, 'counter')?.textContent?.trim()).toBe('10 / 10 minimum');
     });
   });
 

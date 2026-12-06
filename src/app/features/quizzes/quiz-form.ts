@@ -135,14 +135,19 @@ export class QuizForm {
         if (request === null || this.submitting) return;
         this.submitting = true;
         try {
-            await (this.quizId === null ? this.quizzes.create(request) : this.quizzes.update(this.quizId, request));
-            this.toast.add({ message: this.quizId === null ? 'Quiz créé' : 'Quiz mis à jour', type: 'success', duration: TOAST_DURATION });
+            await this.save(request);
+            this.toast.add({ message: this.editing ? 'Quiz mis à jour' : 'Quiz créé', type: 'success', duration: TOAST_DURATION });
             void this.router.navigate(['/content/quizzes']);
         } catch (error) {
             this.onSaveFailed(error);
         } finally {
             this.submitting = false;
         }
+    }
+
+    // Création : `POST` ; édition : `PUT` du quiz entier, même sans modification (CA-16, CA-21).
+    private save(request: CreateQuizDto): Promise<void> {
+        return this.quizId === null ? this.quizzes.create(request) : this.quizzes.update(this.quizId, request);
     }
 
     // Le formulaire reste ouvert dans tous les cas : rien de ce qui a été composé n'est perdu (CA-17 à CA-19, CA-23, CA-24).

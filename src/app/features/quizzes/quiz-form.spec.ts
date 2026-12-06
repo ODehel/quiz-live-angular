@@ -529,6 +529,22 @@ describe('QuizForm', () => {
     });
   });
 
+  describe('cancelling (CA-25)', () => {
+    it('goes back to the list of the quizzes at once, with no request, no confirmation and no toast', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillName(fixture, 'Soirée famille');
+      await chooseFirst(fixture, 10);
+
+      find(fixture, 'cancel-quiz')?.click();
+      await fixture.whenStable();
+
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes']);
+      expect(create).not.toHaveBeenCalled();
+      expect(addToast).not.toHaveBeenCalled();
+    });
+  });
+
   describe('when the questions cannot be read (CA-4)', () => {
     it('goes back to the list of the quizzes with an error toast, and never shows the form', async () => {
       const fixture = render(throwError(() => new Error('hub down')));

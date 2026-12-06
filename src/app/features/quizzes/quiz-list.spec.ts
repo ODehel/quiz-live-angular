@@ -21,6 +21,13 @@ describe('QuizList', () => {
 
   let getAll: ReturnType<typeof vi.fn>;
 
+  // Les jours sont ceux du navigateur : « maintenant » et les dates du hub sont donnés en heure locale.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 6, 15, 30));
+  });
+  afterEach(() => vi.useRealTimers());
+
   const render = (answer: Observable<PagedResponse<Quiz>> | ((page: number) => Observable<PagedResponse<Quiz>>)) => {
     getAll = vi.fn(typeof answer === 'function' ? ({ page }: { page: number }) => answer(page) : () => answer);
     TestBed.configureTestingModule({ providers: [{ provide: QuizService, useValue: { getAll } }] });
@@ -125,6 +132,36 @@ describe('QuizList', () => {
       await fixture.whenStable();
 
       expect(textIn(cards(fixture)[0], 'quiz-questions')).toBe(expected);
+    });
+  });
+
+  describe('dates (CA-14, CA-15)', () => {
+    const at = (day: number, hour = 10) => new Date(2026, 11, day, hour).toISOString();
+    const dated = (created_at: string, last_updated_at: string | null): Quiz => ({ ...geography, created_at, last_updated_at });
+
+    it.each([
+      ['today', at(6), 'Créé aujourd\'hui'],
+      ['yesterday', at(5), 'Créé hier'],
+      ['another day', at(1), 'Créé le 01/12/2026'],
+    ])('words a creation date of %s as expected', async (_day, createdAt, expected) => {
+      const fixture = render(of(pageOf([dated(createdAt, null)])));
+
+      await fixture.whenStable();
+
+      expect(textIn(cards(fixture)[0], 'quiz-created')).toBe(expected);
+    });
+
+    it.each([
+      ['today', at(6), 'Modifié aujourd\'hui'],
+      ['yesterday', at(5), 'Modifié hier'],
+      ['another day', at(2), 'Modifié le 02/12/2026'],
+    ])('words a modification date of %s as expected, next to the creation date', async (_day, updatedAt, expected) => {
+      const fixture = render(of(pageOf([dated(at(1), updatedAt)])));
+
+      await fixture.whenStable();
+
+      expect(textIn(cards(fixture)[0], 'quiz-updated')).toBe(expected);
+      expect(textIn(cards(fixture)[0], 'quiz-created')).toBe('Créé le 01/12/2026');
     });
   });
 });

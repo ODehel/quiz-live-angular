@@ -91,6 +91,53 @@ describe('QuizForm', () => {
     });
   });
 
+  describe('choosing the questions (CA-7)', () => {
+    const boxes = (fixture: ComponentFixture<QuizForm>) => Array.from(element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="bank-checkbox"]'));
+    const toggle = async (fixture: ComponentFixture<QuizForm>, rank: number) => {
+      boxes(fixture)[rank - 1].click();
+      await fixture.whenStable();
+    };
+    const chosenTitles = (fixture: ComponentFixture<QuizForm>) =>
+      Array.from(element(fixture).querySelectorAll('[data-testid="selected-title"]')).map(title => title.textContent?.trim());
+
+    it('starts with nothing chosen', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(chosenTitles(fixture)).toEqual([]);
+    });
+
+    it('adds a checked question at the end of the quiz, in the order of the clicks, not the order of the list', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await toggle(fixture, 3);
+      await toggle(fixture, 1);
+      await toggle(fixture, 2);
+
+      expect(chosenTitles(fixture)).toEqual(['Question 3', 'Question 1', 'Question 2']);
+      expect(boxes(fixture).slice(0, 4).map(box => box.checked)).toEqual([true, true, true, false]);
+    });
+
+    it('removes an unchecked question, keeps the order of the others, and puts it back at the end when checked again', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await toggle(fixture, 3);
+      await toggle(fixture, 1);
+      await toggle(fixture, 2);
+
+      await toggle(fixture, 1);
+
+      expect(chosenTitles(fixture)).toEqual(['Question 3', 'Question 2']);
+      expect(boxes(fixture)[0].checked).toBe(false);
+
+      await toggle(fixture, 1);
+
+      expect(chosenTitles(fixture)).toEqual(['Question 3', 'Question 2', 'Question 1']);
+    });
+  });
+
   describe('when the questions cannot be read (CA-4)', () => {
     it('goes back to the list of the quizzes with an error toast, and never shows the form', async () => {
       const fixture = render(throwError(() => new Error('hub down')));

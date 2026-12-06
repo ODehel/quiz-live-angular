@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
@@ -133,6 +134,83 @@ describe('QuizList', () => {
       expect(trashes(fixture).length).toBe(2);
       expect(trashes(fixture).map(button => button.getAttribute('aria-label'))).toEqual(['Supprimer le quiz', 'Supprimer le quiz']);
       expect(trashes(fixture)[0].querySelector('app-icon')?.getAttribute('name')).toBe('trash-2');
+    });
+
+    describe('a click on it', () => {
+      const clickTrash = async (fixture: ComponentFixture<QuizList>, index = 0) => {
+        trashes(fixture)[index].click();
+        await fixture.whenStable();
+      };
+      const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration }));
+
+      it('reads one page of 100 games, then asks for a destructive confirmation that names the quiz and has no game to count (CA-10, CA-11)', async () => {
+        const fixture = render(of(pageOf([geography, cinema])));
+        await fixture.whenStable();
+
+        await clickTrash(fixture, 1);
+
+        expect(getGames).toHaveBeenCalledExactlyOnceWith(1, 100);
+        expect(ask).toHaveBeenCalledExactlyOnceWith({
+          title: 'Supprimer le quiz ?',
+          message: 'Le quiz « Cinéma » sera supprimé.',
+          confirmLabel: 'Supprimer',
+          cancelLabel: 'Annuler',
+          variant: 'destructive',
+        });
+        expect(deleteQuiz).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        { games: ['quiz-2'], title: 'Supprimer le quiz et sa partie terminée ?' },
+        { games: ['quiz-2', 'quiz-2'], title: 'Supprimer le quiz et ses 2 parties terminées ?' },
+        { games: ['quiz-1', 'quiz-2', 'quiz-3', 'quiz-2', 'quiz-2'], title: 'Supprimer le quiz et ses 3 parties terminées ?' },
+      ])('counts only the games of the clicked quiz: $title (CA-11)', async ({ games, title }) => {
+        const fixture = render(of(pageOf([geography, cinema])));
+        getGames.mockReturnValue(of(gamesOf(games)));
+        await fixture.whenStable();
+
+        await clickTrash(fixture, 1);
+
+        expect(ask).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title }));
+      });
+
+      it('counts an active game of the quiz too: the hub refuses it afterwards (CA-11, choice of the agent)', async () => {
+        const fixture = render(of(pageOf([cinema])));
+        getGames.mockReturnValue(of({ ...gamesOf(['quiz-2']), games: [{ ...gamesOf(['quiz-2']).games[0], status: 'OPEN' as const }] }));
+        await fixture.whenStable();
+
+        await clickTrash(fixture);
+
+        expect(ask).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: 'Supprimer le quiz et sa partie terminée ?' }));
+      });
+
+      it.each([
+        { cause: 'the hub fails (500)', failure: () => throwError(() => new HttpErrorResponse({ status: 500 })) },
+        { cause: 'the network is down', failure: () => throwError(() => new Error('offline')) },
+      ])('warns with "Le quiz n\'a pas pu être supprimé", opens no dialog and deletes nothing when the games cannot be read: $cause (CA-11, choice of the agent)', async ({ failure }) => {
+        const fixture = render(of(pageOf([geography])));
+        getGames.mockImplementation(failure);
+        await fixture.whenStable();
+
+        await clickTrash(fixture);
+
+        expect(toasts()).toEqual([{ message: 'Le quiz n\'a pas pu être supprimé', type: 'error', duration: 4000 }]);
+        expect(ask).not.toHaveBeenCalled();
+        expect(deleteQuiz).not.toHaveBeenCalled();
+        expect(getAll).toHaveBeenCalledTimes(1);
+      });
+
+      it('does nothing when the deletion is cancelled: no request, no reload, no toast (CA-10)', async () => {
+        const fixture = render(of(pageOf([geography])));
+        ask.mockResolvedValue(false);
+        await fixture.whenStable();
+
+        await clickTrash(fixture);
+
+        expect(deleteQuiz).not.toHaveBeenCalled();
+        expect(getAll).toHaveBeenCalledTimes(1);
+        expect(toasts()).toEqual([]);
+      });
     });
   });
 

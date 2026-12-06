@@ -45,6 +45,14 @@ export interface QuestionContent {
     points: number;
 }
 
+// Ce que le formulaire de quiz lit d'une question : de quoi la reconnaître et la cocher (US-ANG-011 CA-6).
+export interface QuizBankQuestion {
+    id: string;
+    title: string;
+    type: QuestionType;
+    level: number;
+}
+
 export interface QuestionList {
     questions: Question[];
     page: number;
@@ -108,6 +116,16 @@ export class QuestionService {
                 page: response.page,
                 total: response.total,
                 totalPages: response.total_pages
+            })));
+    }
+
+    // Une page de 100 questions, la plus grande que le hub donne (US-ANG-011 CA-1) ; distincte de `list(page)` pour ne pas changer ce que reçoit `QuestionList`.
+    listForQuiz(): Observable<{ questions: QuizBankQuestion[]; total: number }> {
+        return this.http
+            .get<QuestionListResponse>('/api/v1/questions', { params: { page: 1, limit: 100 } })
+            .pipe(map(response => ({
+                questions: response.data.map(({ id, title, type, level }) => ({ id, title, type, level })),
+                total: response.total
             })));
     }
 

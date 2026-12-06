@@ -15,7 +15,7 @@
                 @for (question of bank()?.questions; track question.id) {
                     <li class="question-row" data-testid="bank-question">
                         <label class="question-label">
-                            <input type="checkbox" data-testid="bank-checkbox" />
+                            <input type="checkbox" data-testid="bank-checkbox" [checked]="isSelected(question.id)" (change)="onToggle(question.id)" />
                             <span class="question-title" data-testid="bank-title">{{question.title}}</span>
                         </label>
                         <span class="question-type" data-testid="bank-type">{{question.type}}</span>
@@ -27,6 +27,18 @@
                     </li>
                 }
             </ul>
+        </section>
+        <section class="panel" aria-labelledby="selection-heading">
+            <h2 class="panel-title" id="selection-heading">Questions du quiz</h2>
+            <ol class="question-list">
+                @for (question of selectedQuestions(); track question.id) {
+                    <li class="question-row" data-testid="selected-question">
+                        <span class="question-rank" data-testid="selected-rank">{{$index + 1}}</span>
+                        <span class="question-title" data-testid="selected-title">{{question.title}}</span>
+                        <span class="question-type" data-testid="selected-type">{{question.type}}</span>
+                    </li>
+                }
+            </ol>
         </section>
     </div>
 } @else {

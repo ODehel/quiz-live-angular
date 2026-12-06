@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { ToastService } from '../../core/toast/toast.service';
@@ -20,6 +20,14 @@ export class QuizForm {
     protected readonly bank = signal<{ questions: QuizBankQuestion[]; total: number } | null>(null);
     protected readonly name = signal('');
     protected readonly levelDots = levelDots;
+    // Source de vérité de l'ordre du quiz (CA-9) : le panneau « Questions du quiz » en est dérivé, jamais lu depuis le DOM.
+    protected readonly selectedQuestionIds = signal<string[]>([]);
+
+    // Une question cochée vient toujours de la banque : en création, rien d'autre ne peut entrer dans la sélection.
+    protected readonly selectedQuestions = computed(() => {
+        const byId = new Map(this.bank()?.questions.map(question => [question.id, question]));
+        return this.selectedQuestionIds().map(id => byId.get(id) as QuizBankQuestion);
+    });
 
     constructor() {
         inject(QuestionService)
@@ -32,5 +40,14 @@ export class QuizForm {
     private onReadFailed(): void {
         this.toast.add({ message: 'Les questions n\'ont pas pu être chargées', type: 'error', duration: TOAST_DURATION });
         void this.router.navigate(['/content/quizzes']);
+    }
+
+    protected isSelected(id: string): boolean {
+        return this.selectedQuestionIds().includes(id);
+    }
+
+    // Cocher ajoute à la fin (ordre des clics) ; décocher retire et laisse l'ordre relatif des autres (CA-7).
+    protected onToggle(id: string): void {
+        this.selectedQuestionIds.update(ids => (ids.includes(id) ? ids.filter(other => other !== id) : [...ids, id]));
     }
 }

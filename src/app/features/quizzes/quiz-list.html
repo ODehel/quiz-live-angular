@@ -9,10 +9,16 @@
         <p class="empty-state" data-testid="quizzes-empty">Aucun quiz</p>
     }
     <div class="cards-grid">
-        @for (quiz of list.data; track quiz.id) {
+        @for (quiz of cards();  track quiz.id) {
             <article class="quiz-card" data-testid="quiz-card">
                 <h2 class="quiz-card-title" data-testid="quiz-name">{{quiz.name}}</h2>
                 <span class="quiz-card-questions" data-testid="quiz-questions">{{quiz.question_summary.total}} {{quiz.question_summary.total > 1 ? 'questions' : 'question'}}</span>
+                <p class="quiz-card-dates">
+                    <span data-testid="quiz-created">Créé {{quiz.created === 'aujourd\'hui' || quiz.created === 'hier' ? quiz.created : 'le ' + quiz.created}}</span>
+                    @if (quiz.updated !== null) {
+                        <span data-testid="quiz-updated">Modifié {{quiz.updated === 'aujourd\'hui' || quiz.updated === 'hier' ? quiz.updated : 'le ' + quiz.updated}}</span>
+                    }
+                </p>
             </article>
         }
     </div>

@@ -25,6 +25,6 @@
     @if (list.total_pages > 1) {
         <app-paginator [page]="list.page" [totalPages]="list.total_pages" (pageChange)="onPageChange($event)" />
     }
-} @else {
+} @else if (!failed()) {
     <p class="loading-state" data-testid="quizzes-loading">Chargement...</p>
 }

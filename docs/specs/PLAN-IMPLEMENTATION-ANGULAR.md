@@ -127,14 +127,14 @@ environment.ts
 |---|---|---|
 | 3.1 | `QuizService` CRUD + tests | — |
 | 3.2 | `QuizListComponent` (cards avec `question_summary`) | US-ANG-004 |
-| 3.3 | `QuizFormComponent` — banque de questions + filtres | US-ANG-005 (partiel) |
-| 3.4 | `QuizFormComponent` — composition ordonnée + drag-and-drop | US-ANG-005 (complet) |
+| 3.3 | `QuizFormComponent` — banque de questions + filtres | US-ANG-011 (corrigé le 2026-12-06 : ex-US-ANG-005 ; sans filtres) |
+| 3.4 | `QuizFormComponent` — composition ordonnée + drag-and-drop | US-ANG-011 (corrigé le 2026-12-06 : ex-US-ANG-005 ; ↑ / ↓, sans glisser-déposer) |
 
 **Point d'attention** : le drag-and-drop via `@angular/cdk/drag-drop` doit être importé dans `QuizFormComponent`. L'ordre du tableau local est la source de vérité envoyée dans `question_ids`.
 
 **Critère de sortie** : le maître de jeu peut créer un quiz en sélectionnant et réordonnant des questions, avec validation du minimum de 10 questions.
 
-> **Annoté le 2026-12-05** ([JALON-preparer-quiz.md](JALON-preparer-quiz.md), décision #202) : US-ANG-005 est la gestion des jingles ; la composition d'un quiz relève d'**US-ANG-011 « composer un quiz »** (à rédiger, Q5) : cases à cocher, ordre des clics, boutons ↑/↓, **pas de glisser-déposer** ni `@angular/cdk/drag-drop`. Les lignes 3.3, 3.4 et le point d'attention ci-dessus sont périmés ; le découpage réel est celui des tranches 5 à 8 du jalon.
+> **Annoté le 2026-12-05** ([JALON-preparer-quiz.md](JALON-preparer-quiz.md), décision #202) : US-ANG-005 est la gestion des jingles ; la composition d'un quiz relève d'**US-ANG-011 « composer un quiz »** ([rédigée le 2026-12-06](US-ANG-011-composer-quiz.md), Q5) : cases à cocher, ordre des clics, boutons ↑/↓, **pas de glisser-déposer** ni `@angular/cdk/drag-drop`. Les lignes 3.3, 3.4 et le point d'attention ci-dessus sont périmés ; le découpage réel est celui des tranches 5 à 8 du jalon.
 
 ---
 

@@ -12,7 +12,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 > **je veux** lister les quiz existants sous forme de cards avec leur nom, leur nombre de questions et leurs dates, paginer, et supprimer un quiz,
 > **afin de** retrouver et gérer rapidement mes quiz avant de créer une partie.
 
-> **Énoncé réécrit le 2026-12-05** ([JALON-preparer-quiz.md](JALON-preparer-quiz.md), Q9, décisions #202 et #205) : ni résumé par niveau et par type (CA-3), ni filtre par nom (CA-5, CA-6), repoussés en dette. La création et l'édition d'un quiz relèvent d'US-ANG-011 « composer un quiz » (à rédiger, Q5), sans glisser-déposer.
+> **Énoncé réécrit le 2026-12-05** ([JALON-preparer-quiz.md](JALON-preparer-quiz.md), Q9, décisions #202 et #205) : ni résumé par niveau et par type (CA-3), ni filtre par nom (CA-5, CA-6), repoussés en dette. La création et l'édition d'un quiz relèvent d'[US-ANG-011 « composer un quiz »](US-ANG-011-composer-quiz.md) (rédigée le 2026-12-06, Q5), sans glisser-déposer.
 
 ---
 
@@ -48,8 +48,8 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-8 | Le bouton d'édition (crayon) navigue vers `/content/quizzes/:id` | Le formulaire se charge en mode édition (US-ANG-011). Affiché avec la tranche 7, pas avant (#206 point 15) |
-| CA-9 | Le bouton "Nouveau quiz" navigue vers `/content/quizzes/new` | Le formulaire se charge en mode création (US-ANG-011). Affiché avec la tranche 6, pas avant (#206 point 15) |
+| CA-8 | Le bouton d'édition (crayon) navigue vers `/content/quizzes/:id` | Le formulaire se charge en mode édition ([US-ANG-011](US-ANG-011-composer-quiz.md), CA-2, 27). Affiché avec la tranche 7, pas avant (#206 point 15) |
+| CA-9 | Le bouton "Nouveau quiz" navigue vers `/content/quizzes/new` | Le formulaire se charge en mode création ([US-ANG-011](US-ANG-011-composer-quiz.md), CA-1, 27). Affiché avec la tranche 6, pas avant (#206 point 15) |
 | CA-10 | Le bouton de suppression (corbeille) ouvre `ConfirmDialogComponent` avec le nom du quiz | La confirmation est requise avant tout appel réseau. Affiché avec la tranche 8 (après la tranche hub 3 ; aujourd'hui `405`) |
 | CA-11 | Après confirmation, `DELETE /api/v1/quizzes/:id` est appelé | En cas de `204` : la liste est rechargée avec toast "Quiz supprimé". **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), Q6, #204) : à la confirmation (CA-10), une seule page `GET /api/v1/games?page=1&limit=100` est lue et N = nombre de parties dont `quiz_id` est celui du quiz ; le dialogue dit « Supprimer le quiz et ses N parties terminées ? », ou « Supprimer le quiz ? » si N = 0. Au-delà de 100 parties, N peut être sous-estimé (dette « la 101e partie »). Le hub supprime ces parties en cascade (US-008 CA-39). Non tranché, à la tranche 8 : l'échec de `GET /games` à la confirmation, et une partie active du même quiz comptée dans N (le hub refuse alors par CA-12) |
 | CA-12 | En cas de `403 QUIZ_IN_USE` : un message d'erreur explicite "Ce quiz est utilisé par une partie active" est affiché | Pas de rechargement de la liste. Gardé le 2026-12-05 (#206 point 11) : à revérifier à la tranche 8 contre ce que la tranche hub 3 aura livré (`QUIZ_IN_USE` est absent de `error-codes.ts` du hub, `aa7293a`) ; le code est lu dans `error` du corps |
@@ -192,6 +192,7 @@ La route est ajoutée comme enfant de `content` avec le même guard `noActiveGam
 | [CONVENTIONS-TECHNIQUES-ANGULAR.md](CONVENTIONS-TECHNIQUES-ANGULAR.md) | Stack, principes, conventions de code |
 | [US-ANG-001 — Initialisation](US-ANG-001-init-session.md) | `AuthService`, `WebSocketService` |
 | [US-ANG-003 — Gestion des questions](US-ANG-003-gestion-questions.md) | `QuestionService`, `QuestionListComponent` |
+| [US-ANG-011 — Composer un quiz](US-ANG-011-composer-quiz.md) | Formulaire de création et d'édition (`create`, `update`, `getById` avec nom) |
 | [Jalon « Préparer ses quiz »](JALON-preparer-quiz.md) | Tranches 5 à 8 et réécritures du 2026-12-05 |
 | [US-008 — CRUD quiz (serveur)](https://github.com/ODehel/quiz-live-server/blob/main/docs/specs/US-008-quiz-crud.md) | Endpoints et contrat API |
 

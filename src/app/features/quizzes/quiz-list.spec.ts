@@ -304,6 +304,14 @@ describe('QuizList', () => {
           expect(element(fixture).querySelector('[data-testid="quiz-total"]')?.textContent?.trim()).toBe('40 au total');
         });
 
+        it('looks for no other page when a plain page load lands past the end: the fall-back belongs to a deletion only (CA-7)', async () => {
+          const fixture = render(of(pageOf([], 25, { page: 3, totalPages: 2 })));
+
+          await fixture.whenStable();
+
+          expect(getAll).toHaveBeenCalledTimes(1);
+        });
+
         it('does not load page 0 when the deletion empties the whole list (CA-11, CA-13)', async () => {
           const fixture = renderWithHub(quizzesOf(1));
           await fixture.whenStable();

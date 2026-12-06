@@ -23,6 +23,7 @@ describe('Sidebar', () => {
           { path: 'dashboard', component: BlankPage },
           { path: 'content/themes', component: BlankPage },
           { path: 'content/questions', component: BlankPage },
+          { path: 'content/quizzes', component: BlankPage },
           { path: 'games', component: BlankPage },
           { path: 'games/new', component: BlankPage },
         ]),
@@ -156,8 +157,60 @@ describe('Sidebar', () => {
     });
   });
 
+  describe('the "Quiz" link', () => {
+    it('shows "Quiz" after "Questions", which leads to /content/quizzes', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const quizzes = link(fixture, 'nav-quizzes');
+      expect(quizzes?.textContent?.trim()).toBe('Quiz');
+      expect(quizzes?.getAttribute('href')).toBe('/content/quizzes');
+      expect(link(fixture, 'nav-questions')?.parentElement?.nextElementSibling).toBe(quizzes?.parentElement);
+    });
+
+    it('is highlighted on /content/quizzes, and none of the others is', async () => {
+      const fixture = render();
+      await TestBed.inject(Router).navigateByUrl('/content/quizzes');
+
+      await fixture.whenStable();
+
+      expect(link(fixture, 'nav-quizzes')?.classList.contains('active')).toBe(true);
+      expect(link(fixture, 'nav-quizzes')?.getAttribute('aria-current')).toBe('page');
+      for (const other of ['nav-dashboard', 'nav-themes', 'nav-questions', 'nav-games']) {
+        expect(link(fixture, other)?.classList.contains('active')).toBe(false);
+      }
+    });
+
+    it('is disabled like the other content links while a game is in progress, with the same tooltip, and stays highlighted', async () => {
+      const fixture = render();
+      piloting.set(true);
+      await TestBed.inject(Router).navigateByUrl('/content/quizzes');
+
+      await fixture.whenStable();
+
+      const quizzes = link(fixture, 'nav-quizzes') as HTMLElement;
+      expect(quizzes.hasAttribute('href')).toBe(false);
+      expect(quizzes.getAttribute('aria-disabled')).toBe('true');
+      expect(quizzes.classList.contains('locked')).toBe(true);
+      expect(quizzes.classList.contains('active')).toBe(true);
+      expect(tooltipOf(fixture, 'nav-quizzes')).toBe('Indisponible pendant une partie');
+    });
+
+    it('stays enabled in the "Déconnecté" state, whatever the game', async () => {
+      const fixture = render();
+      piloting.set(true);
+      disconnected.set(true);
+
+      await fixture.whenStable();
+
+      expect(link(fixture, 'nav-quizzes')?.getAttribute('href')).toBe('/content/quizzes');
+      expect(tooltipOf(fixture, 'nav-quizzes')).toBeUndefined();
+    });
+  });
+
   describe('the "Toutes les parties" link', () => {
-    it('shows "Toutes les parties" after "Questions", which leads to /games', async () => {
+    it('shows "Toutes les parties" after "Quiz", which leads to /games', async () => {
       const fixture = render();
 
       await fixture.whenStable();
@@ -165,7 +218,7 @@ describe('Sidebar', () => {
       const games = link(fixture, 'nav-games');
       expect(games?.textContent?.trim()).toBe('Toutes les parties');
       expect(games?.getAttribute('href')).toBe('/games');
-      expect(link(fixture, 'nav-questions')?.parentElement?.nextElementSibling).toBe(games);
+      expect(link(fixture, 'nav-quizzes')?.parentElement?.nextElementSibling).toBe(games);
     });
 
     it('is highlighted on /games, and none of the others is', async () => {
@@ -176,7 +229,7 @@ describe('Sidebar', () => {
 
       expect(link(fixture, 'nav-games')?.classList.contains('active')).toBe(true);
       expect(link(fixture, 'nav-games')?.getAttribute('aria-current')).toBe('page');
-      for (const other of ['nav-dashboard', 'nav-themes', 'nav-questions']) {
+      for (const other of ['nav-dashboard', 'nav-themes', 'nav-questions', 'nav-quizzes']) {
         expect(link(fixture, other)?.classList.contains('active')).toBe(false);
       }
     });

@@ -858,7 +858,6 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Classement intermédiaire automatique** 🟡 : seul le bouton du maître existe (#218). Réouverture : un maître qui oublie le bouton.
 - **`SoundPanel` et CA-4 d'US-ANG-008** 🟡 : le bouton de classement est dans `Play` faute de panneau (#218). Réouverture : sons et jingles pendant le pilotage.
 - **Classement non montrable en pleine question** 🟡 : plus restrictif que le hub (US-014 CA-2, #218). Réouverture : un maître qui le demande.
-- **`game_started` reçu par Angular** 🟡 : supposé ignoré par `dispatch()`, à fixer par un test à la tranche 2 si le hub l'envoie aux admins (#219).
 
 ## Mesurées pendant `feat(pilot): show the intermediate ranking`
 
@@ -870,3 +869,11 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **`@for` du classement suivi par `participant_name`** 🟡 : deux homonymes donneraient une clé en double (avertissement Angular, rendu à réconcilier) ; le hub ne garantit pas l'unicité des noms dans le contrat lu. Réouverture : des homonymes vus en jeu ; pas séparé : suivre par `rank` et nom, ou par `participant_order` quand il sera lu.
 - **Budget du bundle initial dépassé de 15,04 kB** 🟡 : 515,04 kB pour 500 kB (508,70 kB avant, +6,34 kB : `Ranking` et son style dans le bundle initial, `Play` n'étant pas chargé à la demande). Même cause que l'entrée de `feat(quizzes): compose a new quiz`.
 - **Le classement ne met pas les scores de `participants` à jour** 🟡 : `intermediate_ranking` pose `ranking` seulement ; les scores de `PlayerList` viennent de `question_result_summary` (`withScoresOf`). Sans écart aujourd'hui (le hub calcule le classement sur les scores persistés de la dernière question terminée). Réouverture : un hub dont le classement diverge de l'écran.
+
+## Mesurées pendant `feat(pilot): launch the first question`
+
+- **Rendu du résumé et du bouton « Lancer la première question » non vu dans un navigateur** 🟡 : DOM seulement (jsdom) ; `.quiz-summary`, `.quiz-name` et `.quiz-question-count` sans test de style. Réouverture : le smoke de la tranche.
+- **Sans lecture du quiz, le bouton reste utilisable mais sans résumé, sans signe d'échec** 🟡 : lecture lente ou échouée = même rendu (#217) ; le maître ne sait pas que le résumé manque. Réouverture : un maître qui lance sans savoir quel quiz ; pas séparé : un message discret d'échec.
+- **« Première question » repose sur `questionIndex === null`** 🟡 : un `game_state_sync` qui rendrait `question_index: 0` en `OPEN` avant toute question (hub réel non observé) afficherait « Déclencher la question ». Réouverture : le smoke réel ; pas séparé : lire le comportement du hub à la reprise.
+- **Commit `green:` qui modifie un test existant** 🟡 : `green: expect the first-question label in the whole-game spec` met à jour `app.config.whole-game.spec.ts` (libellé du départ) ; il aurait pu être un `red:` à part. L'historique n'est pas réécrit.
+- **Budget du bundle initial dépassé de 15,74 kB** 🟡 : 515,74 kB pour 500 kB (515,04 kB avant, +0,70 kB), même cause que l'entrée de `feat(quizzes): compose a new quiz`.

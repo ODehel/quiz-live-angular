@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { catchError, EMPTY, switchMap } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
 import { dayLabel } from '../../shared/format/day-label';
@@ -18,6 +19,7 @@ const TOAST_DURATION = 4000;
 })
 export class QuizList {
     private readonly quizzes = inject(QuizService);
+    private readonly router = inject(Router);
     private readonly toast = inject(ToastService);
     // Un objet par demande : redemander la même page (après un échec) relance le chargement.
     private readonly pageRequest = signal({ page: 1 });
@@ -51,5 +53,9 @@ export class QuizList {
 
     protected onPageChange(page: number): void {
         this.pageRequest.set({ page });
+    }
+
+    protected onNewQuizClick(): void {
+        void this.router.navigate(['/content/quizzes/new']);
     }
 }

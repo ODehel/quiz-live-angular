@@ -604,4 +604,20 @@ describe('QuizForm', () => {
       expect(find(fixture, 'name-error')).toBeNull();
     });
   });
+
+  describe('when the quiz cannot be read (CA-3)', () => {
+    it.each([
+      ['a 404', new HttpErrorResponse({ status: 404, error: { status: 404, error: 'NOT_FOUND', message: 'x' } })],
+      ['a 400 INVALID_UUID', new HttpErrorResponse({ status: 400, error: { status: 400, error: 'INVALID_UUID', message: 'x' } })],
+      ['a 500', new HttpErrorResponse({ status: 500 })],
+    ])('goes back to the list of the quizzes with "Le quiz n\'a pas pu être ouvert" on %s, and never shows a form', async (_, error) => {
+      const fixture = render(of(bankOf(12)), { id: 'quiz-1', quiz: throwError(() => error) });
+
+      await fixture.whenStable();
+
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes']);
+      expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Le quiz n\'a pas pu être ouvert', type: 'error', duration: 4000 });
+      expect(find(fixture, 'name-input')).toBeNull();
+    });
+  });
 });

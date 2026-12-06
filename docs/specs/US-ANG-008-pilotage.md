@@ -30,7 +30,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-1 | `PlayComponent` est affiché dès que `GameStateService.status()` est `OPEN`, `QUESTION_TITLE`, `QUESTION_OPEN`, `QUESTION_BUZZED` ou `QUESTION_CLOSED` | `activeGameGuard` garantit l'accès |
 | CA-2 | `PlayComponent` monte `McqControlComponent` si `questionType === 'MCQ'`, `SpeedControlComponent` si `questionType === 'SPEED'` | Routage conditionnel via `@if` sur `GameStateService.state().questionType` |
 | CA-3 | `RankingComponent` (overlay) est monté si `GameStateService.state().ranking !== null` | Superposé par-dessus l'écran courant sans changer l'état |
-| CA-4 | `PlayerListComponent` et `SoundPanelComponent` sont toujours montés pendant le pilotage | Colonnes latérales permanentes |
+| CA-4 | `PlayerListComponent` et `SoundPanelComponent` sont toujours montés pendant le pilotage | Colonnes latérales permanentes *(`SoundPanelComponent` : livré par le jalon [« sons et jingles »](JALON-sons-et-jingles.md), 2026-12-06, #223 ; contenu dans [US-ANG-005](US-ANG-005-gestion-jingles.md) CA-11 à CA-19)* |
 | CA-5 | En état `OPEN` (entre deux questions), un bouton est actif : « Déclencher la question » ; **avant la première question** (`questionIndex === null`), « Lancer la première question », précédé du nom du quiz et de « N questions » *(réécrit le 2026-12-06, #217)* | `trigger_title` envoyé au clic dans les deux cas ; aucun nouveau message |
 | CA-6 | Si `GameStateService.status()` passe à `COMPLETED`, navigation vers `/pilot/results` | Via `effect()` sur le signal |
 | CA-7 | Si `GameStateService.status()` passe à `IN_ERROR`, un banner d'erreur bloquant est affiché | Pas de navigation — le maître peut consulter les résultats partiels |

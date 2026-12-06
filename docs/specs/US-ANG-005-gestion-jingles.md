@@ -18,6 +18,8 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 > 🧪 **Exigence de couverture** — Voir [CONVENTIONS-TECHNIQUES-ANGULAR.md](CONVENTIONS-TECHNIQUES-ANGULAR.md). Couverture `SoundService` ≥ 80 %. Couverture `SoundListComponent` et `SoundPanelComponent` ≥ 70 %.
 
+> **Jalon « sons et jingles »** (2026-12-06, [JALON-sons-et-jingles.md](JALON-sons-et-jingles.md), décisions #222 à #224) : CA-1 à CA-15 et CA-17 à CA-19 sont dans le jalon ; CA-16 (ciblage) est repoussé. CA-5 et CA-8 gardent les règles du hub (mp3, wav, ogg ; 10 Mo) sans avertissement sur le format lu par le buzzer (#222). Le panneau (CA-11 à CA-19) est monté dans `Play`, comme le bouton de classement (#218).
+
 ---
 
 ### Bibliothèque de jingles — `SoundListComponent`
@@ -67,8 +69,8 @@ Ce composant est intégré dans la colonne droite de `PlayComponent`. Il est vis
 | # | Critère | Résultat attendu |
 |---|---|---|
 | CA-15 | Un select liste les jingles disponibles, chargés depuis `SoundService.getAll()` au montage du composant | `GET /api/v1/sounds?limit=100` — liste complète sans pagination dans ce contexte |
-| CA-16 | Un select secondaire permet de cibler un ou plusieurs buzzers connectés, ou "Tous" (broadcast) | Liste des buzzers issue de `GameStateService.connectedBuzzers()` — mise à jour en temps réel |
-| CA-17 | Un clic sur "Envoyer" envoie `{ "type": "play_sound", "sound_id": "<id>", "targets": [...] }` via `WebSocketService.send()` | Si "Tous" est sélectionné : le champ `targets` est omis du message (broadcast) |
+| CA-16 | ~~Un select secondaire permet de cibler un ou plusieurs buzzers connectés, ou "Tous" (broadcast)~~ **Repoussé le 2026-12-06** ([jalon « sons et jingles »](JALON-sons-et-jingles.md), #223) : un seul buzzer aujourd'hui, pas de select de ciblage ; l'envoi est toujours un broadcast | Réouverture : un deuxième CrowPanel (`DEBTS.md`) |
+| CA-17 | Un clic sur "Envoyer" envoie `{ "type": "play_sound", "sound_id": "<id>" }` via `WebSocketService.send()` *(réécrit le 2026-12-06, #223)* | Aucun champ `targets` : broadcast à tous les buzzers connectés (ancienne règle : `targets` selon le select de CA-16) |
 | CA-18 | Si aucun jingle n'est sélectionné dans le select, le bouton "Envoyer" est désactivé | `disabled` calculé depuis un `computed` local |
 | CA-19 | Si le serveur retourne `error { code: "SOUND_NOT_FOUND" }` : toast d'erreur "Jingle introuvable sur le serveur" | Le jingle a peut-être été supprimé entre le chargement du composant et la diffusion |
 
@@ -188,6 +190,6 @@ Si un buzzer se déconnecte entre le moment où l'utilisateur ouvre le select et
 
 ---
 
-**Dernière mise à jour** : 2026-11-25
+**Dernière mise à jour** : 2026-12-06
 **Statut** : Spécifiée, non implémentée (vérifié dans `src/app` le 2026-11-24, `aef383d`) : ni `SoundService`, `SoundListComponent` ni `SoundPanelComponent`, aucune route des jingles (la route est spécifiée : `/content/sounds`, cible du lien « Jingles » de la sidebar, décisions #101 et #102 ; vérifié le 2026-11-25, `5582308`, toujours absente de `app.routes.ts`) ; le seul message sortant du WebSocket est `request_game_state` (`OutboundMessage`, `src/app/core/websocket/websocket.service.ts`), donc ni `trigger_system_sound` ni `play_sound` ne sont émis. Existe seulement `ConfirmDialogComponent` (`src/app/core/confirmation/`), que la spec cite et que seul `features/playground` appelle.
 **Sprint** : 4

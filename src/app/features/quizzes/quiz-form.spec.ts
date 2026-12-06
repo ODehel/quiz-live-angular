@@ -502,6 +502,33 @@ describe('QuizForm', () => {
     });
   });
 
+  describe('one sending at a time (CA-20)', () => {
+    it('does not send a second quiz while the first is on its way', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillName(fixture, 'Soirée famille');
+      await chooseFirst(fixture, 10);
+
+      await submit(fixture);
+      await submit(fixture);
+
+      expect(create).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends again after a refusal, the user having been told to retry', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillName(fixture, 'Soirée famille');
+      await chooseFirst(fixture, 10);
+      create.mockRejectedValueOnce(new HttpErrorResponse({ status: 500 }));
+
+      await submit(fixture);
+      await submit(fixture);
+
+      expect(create).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe('when the questions cannot be read (CA-4)', () => {
     it('goes back to the list of the quizzes with an error toast, and never shows the form', async () => {
       const fixture = render(throwError(() => new Error('hub down')));

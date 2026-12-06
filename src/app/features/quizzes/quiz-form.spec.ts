@@ -202,6 +202,44 @@ describe('QuizForm', () => {
     });
   });
 
+  describe('counter (CA-10)', () => {
+    const counter = (fixture: ComponentFixture<QuizForm>) => find(fixture, 'counter') as HTMLElement;
+    const check = async (fixture: ComponentFixture<QuizForm>, count: number) => {
+      const boxes = element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="bank-checkbox"]');
+      for (let index = 0; index < count; index++) if (!boxes[index].checked) boxes[index].click();
+      await fixture.whenStable();
+    };
+
+    it('says "0 / 10 minimum", neutral, before anything is chosen', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(counter(fixture).textContent?.trim()).toBe('0 / 10 minimum');
+      expect(counter(fixture).dataset['state']).toBe('neutral');
+    });
+
+    it('stays neutral up to 9 questions, and turns to success from the 10th', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await check(fixture, 9);
+      expect([counter(fixture).textContent?.trim(), counter(fixture).dataset['state']]).toEqual(['9 / 10 minimum', 'neutral']);
+
+      await check(fixture, 10);
+      expect([counter(fixture).textContent?.trim(), counter(fixture).dataset['state']]).toEqual(['10 / 10 minimum', 'success']);
+    });
+
+    it('has no upper limit: 12 questions are still a success', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await check(fixture, 12);
+
+      expect([counter(fixture).textContent?.trim(), counter(fixture).dataset['state']]).toEqual(['12 / 10 minimum', 'success']);
+    });
+  });
+
   describe('when the questions cannot be read (CA-4)', () => {
     it('goes back to the list of the quizzes with an error toast, and never shows the form', async () => {
       const fixture = render(throwError(() => new Error('hub down')));

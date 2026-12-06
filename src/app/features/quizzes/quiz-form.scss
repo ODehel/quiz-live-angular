@@ -148,3 +148,13 @@
 .counter[data-state='error'] {
   color: var(--semantic-danger);
 }
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.note a {
+  color: var(--accent-primary);
+}

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ToastService } from '../../core/toast/toast.service';
 import { levelDots } from '../questions/level-dots';
 import { QuestionService, QuizBankQuestion } from '../questions/question.service';
@@ -12,7 +12,8 @@ const TOAST_DURATION = 4000;
     selector: 'app-quiz-form',
     templateUrl: './quiz-form.html',
     styleUrl: './quiz-form.scss',
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [RouterLink]
 })
 export class QuizForm {
     private readonly router = inject(Router);

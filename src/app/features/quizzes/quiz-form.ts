@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { ToastService } from '../../core/toast/toast.service';
 import { levelDots } from '../questions/level-dots';
 import { QuestionService, QuizBankQuestion } from '../questions/question.service';
+import { MIN_QUESTIONS } from './quiz-fields';
 
 const TOAST_DURATION = 4000;
 
@@ -20,8 +21,12 @@ export class QuizForm {
     protected readonly bank = signal<{ questions: QuizBankQuestion[]; total: number } | null>(null);
     protected readonly name = signal('');
     protected readonly levelDots = levelDots;
+    protected readonly minQuestions = MIN_QUESTIONS;
     // Source de vérité de l'ordre du quiz (CA-9) : le panneau « Questions du quiz » en est dérivé, jamais lu depuis le DOM.
     protected readonly selectedQuestionIds = signal<string[]>([]);
+
+    protected readonly count = computed(() => this.selectedQuestionIds().length);
+    protected readonly counterState = computed(() => (this.count() >= MIN_QUESTIONS ? 'success' : 'neutral'));
 
     // Une question cochée vient toujours de la banque : en création, rien d'autre ne peut entrer dans la sélection.
     protected readonly selectedQuestions = computed(() => {

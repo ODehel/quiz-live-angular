@@ -30,6 +30,7 @@
         </section>
         <section class="panel" aria-labelledby="selection-heading">
             <h2 class="panel-title" id="selection-heading">Questions du quiz</h2>
+            <p class="counter" data-testid="counter" [attr.data-state]="counterState()">{{count()}} / {{minQuestions}} minimum</p>
             <ol class="question-list">
                 @for (question of selectedQuestions(); track question.id) {
                     <li class="question-row" data-testid="selected-question">

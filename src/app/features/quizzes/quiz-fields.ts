@@ -3,6 +3,9 @@ export function cleanedName(name: string): string {
     return name.trim().replace(/\s+/g, ' ');
 }
 
+// Le minimum du hub : un quiz compte au moins dix questions, sans maximum (US-ANG-011 CA-10).
+export const MIN_QUESTIONS = 10;
+
 export const NAME_MIN_LENGTH = 3;
 export const NAME_MAX_LENGTH = 40;
 

@@ -133,3 +133,18 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+.counter {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.counter[data-state='success'] {
+  color: var(--semantic-success);
+}
+
+.counter[data-state='error'] {
+  color: var(--semantic-danger);
+}

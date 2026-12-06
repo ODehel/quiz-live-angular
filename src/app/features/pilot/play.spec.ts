@@ -102,6 +102,65 @@ describe('Play', () => {
     });
   });
 
+  describe('before the first question (CA-5, decision #217)', () => {
+    const triggerButton = (fixture: ComponentFixture<Play>) => element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]');
+    const summary = (fixture: ComponentFixture<Play>) => element(fixture).querySelector('[data-testid="quiz-summary"]');
+
+    it('offers "Lancer la première question", over the name of the quiz and its number of questions', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(triggerButton(fixture)?.textContent?.trim()).toBe('Lancer la première question');
+      expect(textsOf(fixture, 'quiz-name')).toEqual(['Géographie']);
+      expect(textsOf(fixture, 'quiz-question-count')).toEqual(['3 questions']);
+    });
+
+    it('says "1 question" in the singular for a quiz of one question', async () => {
+      const fixture = render(of({ name: 'Éclair', question_ids: ['question-1'] }));
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'quiz-question-count')).toEqual(['1 question']);
+    });
+
+    it('sends trigger_title at the click, as "Déclencher la question" does, and no other message', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'trigger-title');
+
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_title' });
+    });
+
+    it.each([
+      ['is not known yet', NEVER],
+      ['could not be read', throwError(() => new Error('boom'))],
+    ])('keeps the button usable, without summary, while the quiz %s (decision #217)', async (_situation, quiz) => {
+      const fixture = render(quiz);
+
+      await fixture.whenStable();
+      await click(fixture, 'trigger-title');
+
+      expect(summary(fixture)).toBeNull();
+      expect(triggerButton(fixture)?.textContent?.trim()).toBe('Lancer la première question');
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_title' });
+    });
+
+    it('goes back to "Déclencher la question", without summary, once a question has been played', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      incoming.next(JSON.stringify(questionTitle()));
+      incoming.next(JSON.stringify(questionChoices()));
+      incoming.next(JSON.stringify(questionResultSummary()));
+      await fixture.whenStable();
+      await click(fixture, 'next-question');
+
+      expect(triggerButton(fixture)?.textContent?.trim()).toBe('Déclencher la question');
+      expect(summary(fixture)).toBeNull();
+    });
+  });
+
   describe('during an MCQ question (CA-2)', () => {
     it('shows the MCQ controls, and no more "Déclencher la question", as soon as the title arrives', async () => {
       const fixture = render();

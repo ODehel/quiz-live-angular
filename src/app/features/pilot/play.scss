@@ -56,3 +56,25 @@
   opacity: 0.35;
   cursor: not-allowed;
 }
+
+.quiz-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.quiz-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.quiz-question-count {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+}

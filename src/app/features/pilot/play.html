@@ -4,7 +4,13 @@
     </aside>
     <section class="stage">
         @if (gameState.status() === 'OPEN') {
-            <button type="button" class="btn-primary" data-testid="trigger-title" [disabled]="waiting()" (click)="triggerTitle()">Déclencher la question</button>
+            @if (beforeFirstQuestion() && quizSummary(); as summary) {
+                <div class="quiz-summary" data-testid="quiz-summary">
+                    <p class="quiz-name" data-testid="quiz-name">{{summary.name}}</p>
+                    <p class="quiz-question-count" data-testid="quiz-question-count">{{summary.count}}</p>
+                </div>
+            }
+            <button type="button" class="btn-primary" data-testid="trigger-title" [disabled]="waiting()" (click)="triggerTitle()">{{beforeFirstQuestion() ? 'Lancer la première question' : 'Déclencher la question'}}</button>
         }
         @if (gameState.state().questionType !== null && gameState.status() !== 'OPEN') {
             <p class="progress" data-testid="progress">{{progress()}}</p>

@@ -460,7 +460,9 @@ describe('a whole game on the wired application', () => {
 
     expect(url()).toBe('/pilot/play');
     expect(texts('player-name')).toEqual(['Léa', 'Tom', 'Zoé']);
-    expect(text('trigger-title')).toBe('Déclencher la question');
+    expect(text('trigger-title')).toBe('Lancer la première question');
+    expect(text('quiz-name')).toBe('Quiz en famille');
+    expect(text('quiz-question-count')).toBe('10 questions');
     expect(find('progress')).toBeNull();
 
     for (const [index, question] of QUIZ.entries()) {

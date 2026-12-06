@@ -19,4 +19,17 @@ describe('nameProblem', () => {
     expect(nameProblem(' A    ')).toBe('BAD_LENGTH');
     expect(nameProblem(`Abc${' '.repeat(50)}`)).toBeNull();
   });
+
+  it('flags as NO_CAPITAL a name that starts with a lower-case letter or a digit', () => {
+    expect([nameProblem('soirée famille'), nameProblem('2e soirée')]).toEqual(['NO_CAPITAL', 'NO_CAPITAL']);
+  });
+
+  it('judges the capital on the first character left once the spaces are removed, and accepts an accented capital', () => {
+    expect([nameProblem('   soirée'), nameProblem('   Soirée'), nameProblem('Étoiles')]).toEqual(['NO_CAPITAL', null, null]);
+  });
+
+  it('reports the length before the capital: one message per field, the first rule wins', () => {
+    expect(nameProblem('ab')).toBe('BAD_LENGTH');
+  });
 });
+

@@ -56,7 +56,7 @@ CA-1 à 3 d'US-ANG-003 sont déjà livrés (#120, #121). Détail des réécritur
 | 003 CA-30, CA-31 | `PUT` de la question entière (avec `type`, sans `choices` pour une SPEED, jamais `id`), émis même sans modification ; `200` : liste et toast « Question mise à jour » ; « Aucune modification détectée » supprimé | Q3, #206 (3) |
 | 004 CA-2 | Nom, `question_summary.total`, dates | Q9, #205 |
 | 004 CA-11 | Confirmation « Supprimer le quiz et ses N parties terminées ? » (N = 0 : « Supprimer le quiz ? »), N lu sur une page `GET /games?page=1&limit=100` ; `204` : liste rechargée, toast « Quiz supprimé » | Q6, #204 |
-| 004 CA-12 | `403 QUIZ_IN_USE` gardé, livré par la tranche 8 (code lu dans le corps ; non revérifié contre le hub réel) | #206 (11), #216 |
+| 004 CA-12 | `403 QUIZ_IN_USE` gardé, livré par la tranche 8 (code lu dans le corps ; code et `204` lus dans le hub `7295620`, jamais appelé en vrai) | #206 (11), #216 |
 
 ## 4. Pièges de code relevés (pour les tranches)
 

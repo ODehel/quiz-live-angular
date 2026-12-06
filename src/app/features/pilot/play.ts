@@ -40,14 +40,19 @@ export class Play {
   private readonly router = inject(Router);
   // `quizId` est posé par `initFromGame` : `activeGameGuard` n'ouvre la route qu'en partie.
   // Le quiz est lu une fois à l'entrée en jeu (#92, #138) : son nombre de questions est le total, ses `question_ids` donnent la question en cours.
-  private readonly questionIds = toSignal(
-    this.quizzes.getById(this.gameState.state().quizId!).pipe(
-      map(({ question_ids }) => question_ids),
-      catchError(() => of(null)),
-    ),
+  // Son nom et son nombre de questions résument le quiz avant la première question (décision #217) ; sans lecture, pas de résumé.
+  private readonly quiz = toSignal(
+    this.quizzes.getById(this.gameState.state().quizId!).pipe(catchError(() => of(null))),
     { initialValue: null },
   );
+  private readonly questionIds = computed(() => this.quiz()?.question_ids ?? null);
   private readonly total = computed(() => this.questionIds()?.length ?? null);
+  // Aucune question jouée : le bouton lance la première (CA-5), le résumé dit ce que le maître lance.
+  protected readonly beforeFirstQuestion = computed(() => this.gameState.state().questionIndex === null);
+  protected readonly quizSummary = computed(() => {
+    const quiz = this.quiz();
+    return quiz === null ? null : { name: quiz.name, count: `${quiz.question_ids.length} ${quiz.question_ids.length === 1 ? 'question' : 'questions'}` };
+  });
   // La question SPEED en cours dans le quiz : `question_index` est l'indice de `question_ids` (#138). Rien pour un MCQ ni tant que le quiz est inconnu.
   private readonly speedQuestionId = computed(() => {
     const { questionType, questionIndex } = this.gameState.state();

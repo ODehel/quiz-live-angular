@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { levelDots } from '../questions/level-dots';
@@ -29,6 +29,9 @@ export class QuizForm {
     private readonly quizzes = inject(QuizService);
     private readonly router = inject(Router);
     private readonly toast = inject(ToastService);
+    // Présent : mode édition ; absent : création (US-ANG-011, `new` est déclarée avant `:id`).
+    private readonly quizId = inject(ActivatedRoute).snapshot.paramMap.get('id');
+    protected readonly editing = this.quizId !== null;
     // Les 100 questions les plus récentes ; `null` tant qu'elles ne sont pas arrivées : pas de formulaire avant la lecture (CA-1).
     protected readonly bank = signal<{ questions: QuizBankQuestion[]; total: number } | null>(null);
     protected readonly name = signal('');

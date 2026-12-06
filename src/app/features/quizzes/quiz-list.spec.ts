@@ -76,6 +76,14 @@ describe('QuizList', () => {
 
       expect(textIn(element(fixture), 'quiz-total')).toBe('41 au total');
     });
+
+    it('is left out while nothing has arrived', async () => {
+      const fixture = render(new Subject<PagedResponse<Quiz>>());
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="quiz-total"]')).toBeNull();
+    });
   });
 
   describe('empty state (CA-13)', () => {
@@ -87,6 +95,14 @@ describe('QuizList', () => {
       expect(textIn(element(fixture), 'quizzes-empty')).toBe('Aucun quiz');
       expect(cards(fixture)).toHaveLength(0);
       expect(element(fixture).querySelector('button')).toBeNull();
+    });
+
+    it('is not said when the hub has quizzes', async () => {
+      const fixture = render(of(pageOf([geography])));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="quizzes-empty"]')).toBeNull();
     });
   });
 

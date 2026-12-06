@@ -24,7 +24,7 @@
                     <button type="button" class="quiz-card-action" data-testid="quiz-edit" aria-label="Modifier le quiz" (click)="onEditClick(quiz.id)">
                         <app-icon name="pencil" [size]="14" />
                     </button>
-                    <button type="button" class="quiz-card-action" data-testid="quiz-delete" aria-label="Supprimer le quiz">
+                    <button type="button" class="quiz-card-action" data-testid="quiz-delete" aria-label="Supprimer le quiz" (click)="onDeleteClick(quiz)">
                         <app-icon name="trash-2" [size]="14" />
                     </button>
                 </div>

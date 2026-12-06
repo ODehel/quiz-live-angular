@@ -85,7 +85,7 @@ Une ligne par tranche, une PR chacune. Titres du cadrage. « Smoke » : `oui` = 
 | 2 | `feat(questions): create a question` | feat | 003 CA-13, 16, 18 à 29 (13, 24, 25, 26 réécrits) ; bouton « Nouvelle question », route `/content/questions/new` | oui : création MCQ et SPEED, refus du hub (`409`, `400`) vus en vrai | 0 |
 | 3 | `feat(questions): edit a question` | feat | 003 CA-10, 14, 15, 17, 30 à 32 (30, 31 réécrits) ; lecture complète distincte de celle de `Play` | oui : `PUT` réel, question jouée ensuite avec ses nouvelles valeurs | 2 |
 | 4 | `feat(questions): delete a question` (**livrée**, #211 ; smoke attendu) | feat | 003 CA-11, 12 (réécrit) | oui : `204`, `409 QUESTION_IN_QUIZ`, `409 QUESTION_IN_GAME` sur le vrai hub | 1 ; **tranche hub 1** |
-| 5 | `feat(quizzes): list the quizzes` | feat | 004 CA-1, 2 (réécrit), 4, 7, 13 à 18 ; route `/content/quizzes`, lien « Quiz » | oui : rendu jamais vu | 0 |
+| 5 | `feat(quizzes): list the quizzes` (**livrée**, #212 ; smoke attendu) | feat | 004 CA-1, 2 (réécrit), 4, 7, 13 à 18 ; route `/content/quizzes`, lien « Quiz » | oui : rendu jamais vu | 0 |
 | 6 | `feat(quizzes): compose a new quiz` | feat | US-ANG-011 ; 004 CA-9 (« Nouveau quiz ») | oui | 5 ; **`docs(specs): write US-ANG-011, compose a quiz`** |
 | 7 | `feat(quizzes): edit a quiz` | feat | 004 CA-8 ; part édition d'US-ANG-011 | oui : `PUT` réel, quiz joué ensuite | 6 ; **tranche hub 2** |
 | 8 | `feat(quizzes): delete a quiz` | feat | 004 CA-10, 11 (réécrit), 12 | oui : cascade des parties terminées, `403` d'une partie active | 5 ; **tranche hub 3** |

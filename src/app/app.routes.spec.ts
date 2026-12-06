@@ -51,7 +51,7 @@ describe('routes', () => {
         { provide: SERVER_ADDRESS, useValue: 'localhost:3000' },
         { provide: ThemeService, useValue: { list: () => of({ themes: [], total: 0 }) } },
         { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }), read: () => of({ type: 'SPEED', themeId: '', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30 }) } },
-        { provide: QuizService, useValue: { list: () => of([]), getById: () => of({ question_ids: [] }) } },
+        { provide: QuizService, useValue: { list: () => of([]), getAll: () => of({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 }), getById: () => of({ question_ids: [] }) } },
         { provide: GameService, useValue: { create: () => new Promise(() => {}), getAll: () => of({ games: listedGames, page: 1, total: listedGames.length, totalPages: 1 }), getById: (id: string) => readGame(id) } },
         { provide: HealthService, useValue: { hubVersion: signal<string | null>('1.0.0').asReadonly(), refresh: refreshHubVersion } }
       ],
@@ -102,6 +102,22 @@ describe('routes', () => {
     const page = (harness.fixture.nativeElement as HTMLElement)
       .querySelector('[data-testid="questions-title"]');
     expect(page).not.toBeNull();
+  });
+
+  it('renders the quiz list on /content/quizzes when the session is ready', async () => {
+    const harness = await RouterTestingHarness.create('/content/quizzes');
+
+    const page = (harness.fixture.nativeElement as HTMLElement)
+      .querySelector('[data-testid="quizzes-title"]');
+    expect(page).not.toBeNull();
+  });
+
+  it('redirects /content/quizzes to the error page when the session is not ready', async () => {
+    sessionReady = false;
+
+    await RouterTestingHarness.create('/content/quizzes');
+
+    expect(TestBed.inject(Router).url).toBe('/error');
   });
 
   it('renders the question form on /content/questions/new when the session is ready', async () => {
@@ -661,6 +677,15 @@ describe('routes', () => {
       expect(root.querySelector('[data-testid="nav-themes"]')?.hasAttribute('aria-current')).toBe(false);
     });
 
+    it('is shown on /content/quizzes, with "Quiz" highlighted', async () => {
+      const harness = await RouterTestingHarness.create('/content/quizzes');
+
+      const root = harness.fixture.nativeElement as HTMLElement;
+      expect(sidebarIn(harness)).not.toBeNull();
+      expect(root.querySelector('[data-testid="nav-quizzes"]')?.getAttribute('aria-current')).toBe('page');
+      expect(root.querySelector('[data-testid="nav-questions"]')?.hasAttribute('aria-current')).toBe(false);
+    });
+
     it('is not shown on /error', async () => {
       TestBed.inject(ErrorService).notFound();
 
@@ -735,6 +760,18 @@ describe('routes', () => {
       gameIsAt(status);
 
       await RouterTestingHarness.create(url);
+
+      expect(failedNavigations).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe(page);
+    });
+
+    it.each([
+      ['PENDING', '/pilot/lobby'],
+      ['OPEN', '/pilot/play'],
+    ] as const)('sends /content/quizzes to the game page of a %s game, %s, like every page of the content group', async (status, page) => {
+      gameIsAt(status);
+
+      await RouterTestingHarness.create('/content/quizzes');
 
       expect(failedNavigations).toEqual([]);
       expect(TestBed.inject(Router).url).toBe(page);

@@ -1,0 +1,320 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Observable, of, Subject, throwError } from 'rxjs';
+import { ToastService } from '../../core/toast/toast.service';
+import { PagedResponse, Quiz, QuizService } from './quiz.service';
+import { QuizList } from './quiz-list';
+
+describe('QuizList', () => {
+  const geography: Quiz = {
+    id: 'quiz-1', name: 'Géographie', created_at: '2026-11-01T10:00:00.000Z', last_updated_at: null,
+    question_summary: { total: 12 },
+  };
+  const cinema: Quiz = {
+    id: 'quiz-2', name: 'Cinéma', created_at: '2026-11-02T10:00:00.000Z', last_updated_at: null,
+    question_summary: { total: 1 },
+  };
+
+  const pageOf = (
+    quizzes: Quiz[],
+    total = quizzes.length,
+    { page = 1, totalPages = 1 } = {},
+  ): PagedResponse<Quiz> => ({ data: quizzes, page, limit: 20, total, total_pages: totalPages });
+
+  let getAll: ReturnType<typeof vi.fn>;
+
+  // Les jours sont ceux du navigateur : « maintenant » et les dates du hub sont donnés en heure locale.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 6, 15, 30));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const render = (answer: Observable<PagedResponse<Quiz>> | ((page: number) => Observable<PagedResponse<Quiz>>)) => {
+    getAll = vi.fn(typeof answer === 'function' ? ({ page }: { page: number }) => answer(page) : () => answer);
+    TestBed.configureTestingModule({ providers: [{ provide: QuizService, useValue: { getAll } }] });
+    return TestBed.createComponent(QuizList);
+  };
+
+  const element = (fixture: ComponentFixture<QuizList>) => fixture.nativeElement as HTMLElement;
+  const cards = (fixture: ComponentFixture<QuizList>) =>
+    Array.from(element(fixture).querySelectorAll('[data-testid="quiz-card"]'));
+  const textIn = (card: Element, testId: string) =>
+    card.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+
+  it('is titled "Quiz"', async () => {
+    const fixture = render(of(pageOf([geography])));
+
+    await fixture.whenStable();
+
+    expect(element(fixture).querySelector('[data-testid="quizzes-title"]')?.textContent?.trim()).toBe('Quiz');
+  });
+
+  describe('loading (CA-1)', () => {
+    it('asks the hub for the first page of 20 quizzes, once', async () => {
+      const fixture = render(of(pageOf([geography])));
+
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenCalledExactlyOnceWith({ page: 1, limit: 20 });
+    });
+  });
+
+  it('shows "Chargement..." until the page has arrived, and neither cards nor the empty message meanwhile (CA-16)', async () => {
+    const answer = new Subject<PagedResponse<Quiz>>();
+    const fixture = render(answer);
+    await fixture.whenStable();
+
+    expect(textIn(element(fixture), 'quizzes-loading')).toBe('Chargement...');
+    expect(cards(fixture)).toHaveLength(0);
+    expect(element(fixture).querySelector('[data-testid="quizzes-empty"]')).toBeNull();
+
+    answer.next(pageOf([geography]));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(element(fixture).querySelector('[data-testid="quizzes-loading"]')).toBeNull();
+    expect(cards(fixture)).toHaveLength(1);
+  });
+
+  describe('total (CA-4)', () => {
+    it('shows the total of the hub, not the number of cards of the page', async () => {
+      const fixture = render(of(pageOf([geography], 41, { totalPages: 3 })));
+
+      await fixture.whenStable();
+
+      expect(textIn(element(fixture), 'quiz-total')).toBe('41 au total');
+    });
+
+    it('is left out while nothing has arrived', async () => {
+      const fixture = render(new Subject<PagedResponse<Quiz>>());
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="quiz-total"]')).toBeNull();
+    });
+  });
+
+  describe('empty state (CA-13)', () => {
+    it('says "Aucun quiz", without any card and without a button to create one', async () => {
+      const fixture = render(of(pageOf([], 0, { totalPages: 0 })));
+
+      await fixture.whenStable();
+
+      expect(textIn(element(fixture), 'quizzes-empty')).toBe('Aucun quiz');
+      expect(cards(fixture)).toHaveLength(0);
+      expect(element(fixture).querySelector('button')).toBeNull();
+    });
+
+    it('is not said for an empty page past the last one: the hub still counts quizzes (choice of the agent)', async () => {
+      const fixture = render(of(pageOf([], 3, { page: 5, totalPages: 1 })));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="quizzes-empty"]')).toBeNull();
+      expect(textIn(element(fixture), 'quiz-total')).toBe('3 au total');
+    });
+
+    it('is not said when the hub has quizzes', async () => {
+      const fixture = render(of(pageOf([geography])));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="quizzes-empty"]')).toBeNull();
+    });
+  });
+
+  describe('cards (CA-2)', () => {
+    it('shows one card per quiz, in the order of the hub, with its name', async () => {
+      const fixture = render(of(pageOf([cinema, geography])));
+
+      await fixture.whenStable();
+
+      expect(cards(fixture).map(card => textIn(card, 'quiz-name'))).toEqual(['Cinéma', 'Géographie']);
+    });
+
+    it.each([
+      [12, '12 questions'],
+      [2, '2 questions'],
+      [1, '1 question'],
+      [0, '0 question'],
+    ])('shows the number of questions of a quiz that has %i of them as "%s"', async (total, expected) => {
+      const fixture = render(of(pageOf([{ ...geography, question_summary: { total } }])));
+
+      await fixture.whenStable();
+
+      expect(textIn(cards(fixture)[0], 'quiz-questions')).toBe(expected);
+    });
+  });
+
+  describe('dates (CA-14, CA-15)', () => {
+    const at = (day: number, hour = 10) => new Date(2026, 11, day, hour).toISOString();
+    const dated = (created_at: string, last_updated_at: string | null): Quiz => ({ ...geography, created_at, last_updated_at });
+
+    it.each([
+      ['today', at(6), 'Créé aujourd\'hui'],
+      ['yesterday', at(5), 'Créé hier'],
+      ['another day', at(1), 'Créé le 01/12/2026'],
+    ])('words a creation date of %s as expected', async (_day, createdAt, expected) => {
+      const fixture = render(of(pageOf([dated(createdAt, null)])));
+
+      await fixture.whenStable();
+
+      expect(textIn(cards(fixture)[0], 'quiz-created')).toBe(expected);
+    });
+
+    it('shows no modification date when the quiz was never modified', async () => {
+      const fixture = render(of(pageOf([dated(at(1), null)])));
+
+      await fixture.whenStable();
+
+      expect(cards(fixture)[0].querySelector('[data-testid="quiz-updated"]')).toBeNull();
+    });
+
+    it.each([
+      ['today', at(6), 'Modifié aujourd\'hui'],
+      ['yesterday', at(5), 'Modifié hier'],
+      ['another day', at(2), 'Modifié le 02/12/2026'],
+    ])('words a modification date of %s as expected, next to the creation date', async (_day, updatedAt, expected) => {
+      const fixture = render(of(pageOf([dated(at(1), updatedAt)])));
+
+      await fixture.whenStable();
+
+      expect(textIn(cards(fixture)[0], 'quiz-updated')).toBe(expected);
+      expect(textIn(cards(fixture)[0], 'quiz-created')).toBe('Créé le 01/12/2026');
+    });
+  });
+
+  describe('paging (CA-7)', () => {
+    const twoPages = (page: number) => of(page === 1
+      ? pageOf([geography], 22, { page: 1, totalPages: 2 })
+      : pageOf([cinema], 22, { page: 2, totalPages: 2 }));
+    const part = (fixture: ComponentFixture<QuizList>, testId: string) =>
+      element(fixture).querySelector(`[data-testid="${testId}"]`) as HTMLElement;
+
+    it('shows the paginator, on the page and the number of pages of the hub', async () => {
+      const fixture = render(twoPages);
+
+      await fixture.whenStable();
+
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
+    });
+
+    it.each([
+      ['everything fits on one page', pageOf([geography], 1, { totalPages: 1 })],
+      ['the hub has no quiz', pageOf([], 0, { totalPages: 0 })],
+    ])('leaves the paginator out when %s', async (_case, answer) => {
+      const fixture = render(of(answer));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('app-paginator')).toBeNull();
+    });
+
+    it('loads and shows the next page on "Suivant", then the previous one on "Précédent"', async () => {
+      const fixture = render(twoPages);
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenLastCalledWith({ page: 2, limit: 20 });
+      expect(cards(fixture).map(card => textIn(card, 'quiz-name'))).toEqual(['Cinéma']);
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 2 sur 2');
+
+      part(fixture, 'paginator-previous').click();
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenLastCalledWith({ page: 1, limit: 20 });
+      expect(cards(fixture).map(card => textIn(card, 'quiz-name'))).toEqual(['Géographie']);
+    });
+
+    it('keeps the page in view while the next one is loading', async () => {
+      const second = new Subject<PagedResponse<Quiz>>();
+      const fixture = render(page => (page === 1 ? twoPages(1) : second));
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(cards(fixture).map(card => textIn(card, 'quiz-name'))).toEqual(['Géographie']);
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
+    });
+
+    it('drops a page that was asked for, then replaced by another one, when it answers late', async () => {
+      const third = new Subject<PagedResponse<Quiz>>();
+      const threePages = (page: number) => (page === 3
+        ? third
+        : of(pageOf([page === 1 ? geography : cinema], 50, { page, totalPages: 3 })));
+      const fixture = render(threePages);
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-previous').click();
+      await fixture.whenStable();
+      third.next(pageOf([cinema], 50, { page: 3, totalPages: 3 }));
+      third.complete();
+      await fixture.whenStable();
+
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 3');
+      expect(cards(fixture).map(card => textIn(card, 'quiz-name'))).toEqual(['Géographie']);
+    });
+  });
+
+  describe('load failure (CA-18)', () => {
+    const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration }));
+    const failure = () => throwError(() => new Error('offline'));
+    const part = (fixture: ComponentFixture<QuizList>, testId: string) =>
+      element(fixture).querySelector(`[data-testid="${testId}"]`) as HTMLElement;
+
+    it('warns with "Erreur lors du chargement" in an error toast of 4 seconds', async () => {
+      const fixture = render(failure());
+
+      await fixture.whenStable();
+
+      expect(toasts()).toEqual([{ message: 'Erreur lors du chargement', type: 'error', duration: 4000 }]);
+    });
+
+    it('shows neither cards, nor the empty message, nor the loading text, nor a total after a first failure', async () => {
+      const fixture = render(failure());
+
+      await fixture.whenStable();
+
+      expect(cards(fixture)).toHaveLength(0);
+      for (const testId of ['quizzes-empty', 'quizzes-loading', 'quiz-total']) {
+        expect(element(fixture).querySelector(`[data-testid="${testId}"]`)).toBeNull();
+      }
+    });
+
+    it('keeps the page in view when the next one fails, and asks for it again on a new click', async () => {
+      let secondTries = 0;
+      const fixture = render(page => {
+        if (page === 1) return of(pageOf([geography], 22, { page: 1, totalPages: 2 }));
+        secondTries += 1;
+        return secondTries === 1 ? failure() : of(pageOf([cinema], 22, { page: 2, totalPages: 2 }));
+      });
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(toasts()).toEqual([{ message: 'Erreur lors du chargement', type: 'error', duration: 4000 }]);
+      expect(cards(fixture).map(card => textIn(card, 'quiz-name'))).toEqual(['Géographie']);
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(cards(fixture).map(card => textIn(card, 'quiz-name'))).toEqual(['Cinéma']);
+    });
+
+    it('does not warn when the load succeeds', async () => {
+      const fixture = render(of(pageOf([geography])));
+
+      await fixture.whenStable();
+
+      expect(toasts()).toEqual([]);
+    });
+  });
+});

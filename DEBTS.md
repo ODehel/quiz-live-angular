@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-05 (`feat(questions): delete a question`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-06 (`feat(quizzes): list the quizzes`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -804,3 +804,16 @@ Points laissés ouverts par le cadrage du 2026-12-05 (Q2 à Q10, #202), puis ré
 - **Deux clics rapides sur la corbeille ouvrent deux dialogues** 🟡 : `ConfirmationService` gère un dialogue à la fois (comportement existant, non vérifié ici) ; non testé. Réouverture : un double dialogue vu en usage.
 - **Mutation survivante dans `question-list.ts`** 🟡 : retirer `fallBackOnLastPage &&` du repli de CA-9 ne rougit aucun test (aucun test ne change de page vers une page vide hors suppression). Aucun outil de mutation n'est installé ; Sonar et mutation de la CI non exécutés ici. Réouverture : un hub qui répond une page vide hors suppression ; pas séparé : un test de navigation vers une page vide.
 - **Commit `red:` au double de test défaillant** 🟡 : `27cab92 red: reload the shown page…` branchait `delete` du hub doublé sur un mock remplacé par `render()` (le rouge venait du double) ; corrigé par `red: wire the hub double…`, rouge revérifié sur la production d'avant. L'historique n'est pas réécrit.
+
+## Mesurées pendant `feat(quizzes): list the quizzes`
+
+Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparation milestone on the Angular side` », non rouvertes ici : filtre `name`, résumé `by_level` (CA-3), plafond de 100 questions, N sur 100 parties.
+
+- **Liste des quiz jamais vue dans un navigateur** 🟠 : jsdom ne calcule ni la grille `minmax(320px, 1fr)`, ni le survol, ni les états « Chargement... » et « Aucun quiz » ; `ng build` passe, le rendu non vérifié. À regarder par Olivier (smoke de la tranche 5). Réouverture : le smoke ; pas séparé : un `docs:` de relevé.
+- **Après un premier échec de chargement, la page n'a que son titre et un toast** 🟡 : ni cartes, ni message d'état, ni bouton « Réessayer » ; recharger la page. Un échec au changement de page garde la page affichée et se réessaie d'un clic. Réouverture : un hub éteint vu en usage ; pas séparé : un état d'erreur avec réessai (comme `games-error`).
+- **Une page vide au-delà de la fin n'affiche ni carte ni message** 🟡 : « Aucun quiz » ne dépend que de `total === 0` (#212) ; le paginateur ne propose que des pages existantes, donc le cas ne vient que d'une suppression extérieure. Réouverture : la tranche 8 (suppression) : repli sur la dernière page comme `QuestionList`.
+- **`new Date()` lu directement dans `QuizList`** 🟡 : le « aujourd'hui / hier » dépend de l'horloge murale, sans abstraction injectée (règle D) ; le dépôt n'en a aucune (`MonotonicClock` ne donne pas de date). Testé avec des faux timers sur `Date`. Réouverture : un second consommateur de l'heure murale ; pas séparé : un `InjectionToken` d'horloge murale.
+- **Jours calculés dans le fuseau du navigateur ; une date future s'écrit en date** 🟡 : `dayLabel` compare les jours locaux ; une date de création postérieure à « maintenant » (horloges décalées) s'affiche « le jj/mm/aaaa ». Mutant `daysAgo <= 0` équivalent, donc survivant. Réouverture : un décalage vu en usage.
+- **`Quiz` expose les noms du hub (`created_at`, `question_summary`) alors que `QuestionService.list` les convertit en camelCase** 🟡 : le CDC donne ces types en snake_case et `getAll` rend la page telle quelle (#212). Réouverture : US-ANG-011 (composer un quiz) si elle veut un modèle commun ; pas séparé : une conversion dans `getAll`.
+- **Gabarit, styles et schéma de demande de page recopiés de `QuestionList` et `GameList`** 🟡 : `.page-header`, `.page-count`, `.cards-grid`, `.paginator`, objet `{ page }` : duplication assumée (trois écrans, trois variantes de carte). Réouverture : un quatrième écran paginé en cartes ; pas séparé : un composant de grille paginée partagé.
+- **Commit `green:` qui modifie un test existant** 🟡 : `green: reach the quiz list from the sidebar…` met à jour le test « liens dont la route n'existe pas » de la sidebar (Quiz n'est plus absent) ; il aurait pu être un `red:` à part. L'historique n'est pas réécrit.

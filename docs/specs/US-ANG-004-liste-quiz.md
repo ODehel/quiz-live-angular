@@ -197,6 +197,6 @@ La route est ajoutée comme enfant de `content` avec le même guard `noActiveGam
 
 ---
 
-**Dernière mise à jour** : 2026-12-05 (`docs(specs): frame the quiz preparation milestone on the Angular side`)
-**Statut** : Spécifiée, non implémentée. Vérifié dans `src/app` le 2026-12-05 (`86cd8fa`) : `QuizService` existe (`features/quizzes/quiz.service.ts` : `list()`, index `{ id, name }` des 100 plus récents, et `getById()`, `question_ids` seuls) ; `Paginator` (`shared/ui/paginator`), `noActiveGameGuard` et `ConfirmationService` existent ; ni `QuizList`, ni route `/content/quizzes`, ni lien « Quiz ». Livraison selon [JALON-preparer-quiz.md](JALON-preparer-quiz.md) : CA-1, 2, 4, 7, 13 à 18 (tranche 5), CA-9 (tranche 6), CA-8 (tranche 7), CA-10 à 12 (tranche 8) ; CA-3, 5 et 6 repoussés.
+**Dernière mise à jour** : 2026-12-06 (`feat(quizzes): list the quizzes`)
+**Statut** : Partiellement implémentée (2026-12-06, `feat(quizzes): list the quizzes`, #212) : **livrés** CA-1, 2, 4, 7 et 13 à 18 (tranche 5) : `QuizService.getAll`, `QuizList` (`features/quizzes/quiz-list.*`), route `/content/quizzes`, lien « Quiz » de la sidebar ; rendu non vérifié, smoke d'Olivier attendu. **Restent** : CA-9 (tranche 6), CA-8 (tranche 7), CA-10 à 12 (tranche 8) ; CA-3, 5 et 6 repoussés. Voir [JALON-preparer-quiz.md](JALON-preparer-quiz.md).
 **Sprint** : 3

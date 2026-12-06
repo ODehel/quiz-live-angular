@@ -15,6 +15,32 @@ export interface QuizDetail {
     question_ids: string[];
 }
 
+// `by_level` n'est pas lu (US-ANG-004 CA-3 repoussé, décision #205).
+interface QuizQuestionSummary {
+    total: number;
+}
+
+export interface Quiz {
+    id: string;
+    name: string;
+    created_at: string;
+    last_updated_at: string | null;
+    question_summary: QuizQuestionSummary;
+}
+
+export interface QuizFilters {
+    page: number;
+    limit: number;
+}
+
+export interface PagedResponse<T> {
+    data: T[];
+    page: number;
+    limit: number;
+    total: number;
+    total_pages: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class QuizService {
     private readonly http = inject(HttpClient);
@@ -23,6 +49,11 @@ export class QuizService {
         return this.http
             .get<QuizListResponse>('/api/v1/quizzes', { params: { limit: 100 } })
             .pipe(map(response => response.data.map(({ id, name }) => ({ id, name }))));
+    }
+
+    // Liste paginée des quiz, distincte de `list()` (l'index { id, name } des 100 plus récents).
+    getAll({ page, limit }: QuizFilters): Observable<PagedResponse<Quiz>> {
+        return this.http.get<PagedResponse<Quiz>>('/api/v1/quizzes', { params: { page, limit } });
     }
 
     getById(id: string): Observable<QuizDetail> {

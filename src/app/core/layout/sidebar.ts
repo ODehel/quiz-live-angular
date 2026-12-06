@@ -22,7 +22,8 @@ export class Sidebar {
     // Liens du groupe Contenu dont la route existe, dans l'ordre de la maquette ; chacun suit les mêmes règles (CA-20, CA-21, CA-29).
     protected readonly contentLinks = [
         this.contentLink('nav-themes', 'Thèmes', '/content/themes'),
-        this.contentLink('nav-questions', 'Questions', '/content/questions')
+        this.contentLink('nav-questions', 'Questions', '/content/questions'),
+        this.contentLink('nav-quizzes', 'Quiz', '/content/quizzes')
     ];
 
     private contentLink(testId: string, label: string, url: string) {

@@ -59,6 +59,43 @@ describe('QuizService', () => {
     });
   });
 
+  describe('getAll', () => {
+    const quiz = {
+      id: 'quiz-1',
+      name: 'Géographie',
+      created_at: '2026-11-01T10:00:00.000Z',
+      last_updated_at: null,
+      question_summary: { total: 12 },
+    };
+
+    it('GETs the requested page of quizzes with the requested limit', () => {
+      service.getAll({ page: 2, limit: 20 }).subscribe();
+
+      const req = httpMock.expectOne('/api/v1/quizzes?page=2&limit=20');
+      expect(req.request.method).toBe('GET');
+      req.flush({ data: [], page: 2, limit: 20, total: 0, total_pages: 0 });
+    });
+
+    it('gives the page of the hub as it is', () => {
+      let result: unknown;
+      service.getAll({ page: 1, limit: 20 }).subscribe(page => result = page);
+      const body = { data: [quiz], page: 1, limit: 20, total: 41, total_pages: 3 };
+
+      httpMock.expectOne('/api/v1/quizzes?page=1&limit=20').flush(body);
+
+      expect(result).toEqual(body);
+    });
+
+    it('fails when the hub fails, so that the page can tell an unknown list from an empty one', () => {
+      let failed = false;
+      service.getAll({ page: 1, limit: 20 }).subscribe({ error: () => failed = true });
+
+      httpMock.expectOne('/api/v1/quizzes?page=1&limit=20').flush('boom', { status: 500, statusText: 'Server Error' });
+
+      expect(failed).toBe(true);
+    });
+  });
+
   describe('getById', () => {
     it('GETs the quiz by its id', () => {
       service.getById('quiz-1').subscribe();

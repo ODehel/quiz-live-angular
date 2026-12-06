@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Observable, of } from 'rxjs';
+import { Observable, of, Subject } from 'rxjs';
 import { PagedResponse, Quiz, QuizService } from './quiz.service';
 import { QuizList } from './quiz-list';
 
@@ -48,6 +48,45 @@ describe('QuizList', () => {
       await fixture.whenStable();
 
       expect(getAll).toHaveBeenCalledExactlyOnceWith({ page: 1, limit: 20 });
+    });
+  });
+
+  it('shows "Chargement..." until the page has arrived, and neither cards nor the empty message meanwhile (CA-16)', async () => {
+    const answer = new Subject<PagedResponse<Quiz>>();
+    const fixture = render(answer);
+    await fixture.whenStable();
+
+    expect(textIn(element(fixture), 'quizzes-loading')).toBe('Chargement...');
+    expect(cards(fixture)).toHaveLength(0);
+    expect(element(fixture).querySelector('[data-testid="quizzes-empty"]')).toBeNull();
+
+    answer.next(pageOf([geography]));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(element(fixture).querySelector('[data-testid="quizzes-loading"]')).toBeNull();
+    expect(cards(fixture)).toHaveLength(1);
+  });
+
+  describe('total (CA-4)', () => {
+    it('shows the total of the hub, not the number of cards of the page', async () => {
+      const fixture = render(of(pageOf([geography], 41, { totalPages: 3 })));
+
+      await fixture.whenStable();
+
+      expect(textIn(element(fixture), 'quiz-total')).toBe('41 au total');
+    });
+  });
+
+  describe('empty state (CA-13)', () => {
+    it('says "Aucun quiz", without any card and without a button to create one', async () => {
+      const fixture = render(of(pageOf([], 0, { totalPages: 0 })));
+
+      await fixture.whenStable();
+
+      expect(textIn(element(fixture), 'quizzes-empty')).toBe('Aucun quiz');
+      expect(cards(fixture)).toHaveLength(0);
+      expect(element(fixture).querySelector('button')).toBeNull();
     });
   });
 

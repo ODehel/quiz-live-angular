@@ -7,6 +7,8 @@ import { QuestionService, QuizBankQuestion } from '../questions/question.service
 import { MIN_QUESTIONS } from './quiz-fields';
 
 const TOAST_DURATION = 4000;
+// La taille de la page lue par `QuestionService.listForQuiz` (US-ANG-011 CA-12).
+const PAGE_SIZE = 100;
 
 @Component({
     selector: 'app-quiz-form',
@@ -23,6 +25,7 @@ export class QuizForm {
     protected readonly name = signal('');
     protected readonly levelDots = levelDots;
     protected readonly minQuestions = MIN_QUESTIONS;
+    protected readonly pageSize = PAGE_SIZE;
     // Source de vérité de l'ordre du quiz (CA-9) : le panneau « Questions du quiz » en est dérivé, jamais lu depuis le DOM.
     protected readonly selectedQuestionIds = signal<string[]>([]);
 

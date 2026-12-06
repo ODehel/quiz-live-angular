@@ -11,6 +11,9 @@
     <div class="panels">
         <section class="panel" aria-labelledby="bank-heading">
             <h2 class="panel-title" id="bank-heading">Questions disponibles</h2>
+            @if ((bank()?.total ?? 0) > pageSize) {
+                <p class="note" data-testid="bank-limit">Les {{pageSize}} questions les plus récentes sont proposées, sur {{bank()?.total}}</p>
+            }
             @if (bank()?.total === 0) {
                 <p class="note" data-testid="no-questions">Aucune question : <a routerLink="/content/questions/new" data-testid="no-questions-link">créez-en d'abord</a></p>
             }

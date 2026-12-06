@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
 import { PagedResponse, Quiz, QuizService } from './quiz.service';
@@ -49,6 +50,29 @@ describe('QuizList', () => {
     expect(element(fixture).querySelector('[data-testid="quizzes-title"]')?.textContent?.trim()).toBe('Quiz');
   });
 
+  describe('new quiz button (US-ANG-004 CA-9)', () => {
+    const button = (fixture: ComponentFixture<QuizList>) =>
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="new-quiz-button"]');
+
+    it('is there from the start, before the hub has answered, and reads "Nouveau quiz"', async () => {
+      const fixture = render(new Subject<PagedResponse<Quiz>>());
+
+      await fixture.whenStable();
+
+      expect(button(fixture)?.textContent?.trim()).toBe('Nouveau quiz');
+    });
+
+    it('opens the creation form when clicked', async () => {
+      const fixture = render(of(pageOf([geography])));
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      await fixture.whenStable();
+
+      button(fixture)?.click();
+
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes/new']);
+    });
+  });
+
   describe('loading (CA-1)', () => {
     it('asks the hub for the first page of 20 quizzes, once', async () => {
       const fixture = render(of(pageOf([geography])));
@@ -95,14 +119,14 @@ describe('QuizList', () => {
   });
 
   describe('empty state (CA-13)', () => {
-    it('says "Aucun quiz", without any card and without a button to create one', async () => {
+    it('says "Aucun quiz", without any card, the button "Nouveau quiz" being the only way out', async () => {
       const fixture = render(of(pageOf([], 0, { totalPages: 0 })));
 
       await fixture.whenStable();
 
       expect(textIn(element(fixture), 'quizzes-empty')).toBe('Aucun quiz');
       expect(cards(fixture)).toHaveLength(0);
-      expect(element(fixture).querySelector('button')).toBeNull();
+      expect(Array.from(element(fixture).querySelectorAll('button')).map(button => button.dataset['testid'])).toEqual(['new-quiz-button']);
     });
 
     it('is not said for an empty page past the last one: the hub still counts quizzes (choice of the agent)', async () => {

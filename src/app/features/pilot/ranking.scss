@@ -1,32 +1,34 @@
-// Maquette : docs/quiz-buzzer-pilotage-ranking.html (overlay plein écran, mini-barre, carte du classement).
-.overlay {
+// Fenêtre compacte ancrée en haut à droite, sans fond ni voile : le pilotage reste cliquable derrière (US-ANG-008 CA-3, #219, #220).
+// Contenu de la maquette docs/quiz-buzzer-pilotage-ranking.html (barre, carte), pas son plein écran.
+.window {
   position: fixed;
-  inset: 0;
+  top: calc(var(--topbar-height) + 16px);
+  right: 16px;
   z-index: 100;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
-  background:
-    radial-gradient(ellipse 60% 40% at 50% 0%, rgba(157, 107, 255, 0.18), transparent 65%),
-    radial-gradient(ellipse 80% 50% at 50% 100%, rgba(255, 77, 143, 0.1), transparent 70%),
-    var(--bg-base);
+  width: min(380px, calc(100vw - 32px));
+  max-height: calc(100vh - var(--topbar-height) - 32px);
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.6);
 }
 
 .bar {
-  position: sticky;
-  top: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 28px;
+  gap: 12px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--border-subtle);
-  background: rgba(11, 10, 16, 0.7);
-  backdrop-filter: blur(12px);
+  background: var(--bg-surface-2);
 }
 
 .bar-title {
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-primary);
@@ -64,33 +66,23 @@
 }
 
 .content {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  padding: 36px 28px 56px;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .card {
-  width: 100%;
-  max-width: 880px;
   margin: 0;
   padding: 0;
-  overflow: hidden;
   list-style: none;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
-  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.6);
 }
 
 .row {
   position: relative;
   display: grid;
-  grid-template-columns: 56px 1fr 100px 110px;
+  grid-template-columns: 36px 1fr 76px 56px;
   align-items: center;
-  gap: 16px;
-  padding: 14px 24px;
+  gap: 10px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--border-subtle);
   color: var(--text-primary);
 
@@ -125,7 +117,7 @@
 .cell-rank {
   text-align: center;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-secondary);
@@ -142,7 +134,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -150,7 +142,7 @@
 .cell-score {
   text-align: right;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -164,6 +156,6 @@
 .cell-time {
   text-align: right;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-secondary);
 }

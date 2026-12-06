@@ -262,8 +262,8 @@ export interface MediaUploadResponse {
 | Filtres : thème, type, niveau (plage), points (plage) | Filtres time_limit (non exposés dans l'UI — YAGNI) |
 | Création MCQ et SPEED avec validation complète | Modification du type après création (immuable côté serveur) |
 | Édition via `PUT` (question entière, réécrit le 2026-12-05, Q3) | Édition via `PATCH` (US-007, repoussée) |
-| Upload image (jpeg, png, gif, webp ≤ 10 Mo) | Redimensionnement d'image (YAGNI) |
-| Upload audio (mp3, wav, ogg ≤ 10 Mo) | Prévisualisation audio inline (YAGNI) |
+| Upload image (jpeg ≤ 10 Mo, hub #194) | Redimensionnement d'image (YAGNI) |
+| Upload audio (wav ≤ 10 Mo, hub #194) | Prévisualisation audio inline (YAGNI) |
 | Suppression avec gardes `QUESTION_IN_QUIZ` et `QUESTION_IN_GAME` | Suppression en lot (YAGNI) |
 | `ConfirmDialogComponent` pour suppression et suppression de média | Historique des modifications (YAGNI) |
 | Tests unitaires et d'intégration (couverture ≥ 70 %) | Déploiement / CI-CD |

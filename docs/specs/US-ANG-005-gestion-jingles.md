@@ -18,7 +18,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 > 🧪 **Exigence de couverture** — Voir [CONVENTIONS-TECHNIQUES-ANGULAR.md](CONVENTIONS-TECHNIQUES-ANGULAR.md). Couverture `SoundService` ≥ 80 %. Couverture `SoundListComponent` et `SoundPanelComponent` ≥ 70 %.
 
-> **Jalon « sons et jingles »** (2026-12-06, [JALON-sons-et-jingles.md](JALON-sons-et-jingles.md), décisions #222 à #224) : CA-1 à CA-15 et CA-17 à CA-19 sont dans le jalon ; CA-16 (ciblage) est repoussé. CA-5 et CA-8 gardent les règles du hub (mp3, wav, ogg ; 10 Mo) sans avertissement sur le format lu par le buzzer (#222). Le panneau (CA-11 à CA-19) est monté dans `Play`, comme le bouton de classement (#218).
+> **Jalon « sons et jingles »** (2026-12-06, [JALON-sons-et-jingles.md](JALON-sons-et-jingles.md), décisions #222 à #224) : CA-1 à CA-15 et CA-17 à CA-19 sont dans le jalon ; CA-16 (ciblage) est repoussé. CA-5 et CA-8 suivent les règles du hub : **wav seulement** (#225, qui remplace mp3, wav, ogg de #222), 10 Mo. Le panneau (CA-11 à CA-19) est monté dans `Play`, comme le bouton de classement (#218).
 
 ---
 
@@ -37,10 +37,10 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | # | Critère | Résultat attendu |
 |---|---|---|
 | CA-4 | Un bouton "Uploader un jingle" ouvre un dialogue d'upload avec un champ nom et une zone de dépôt de fichier | Le nom est prérempli avec le nom du fichier sélectionné (sans extension), modifiable |
-| CA-5 | Avant l'envoi, une validation locale vérifie que la taille du fichier est ≤ 10 Mo et que le MIME est `audio/mpeg`, `audio/wav` ou `audio/ogg` | Message d'erreur inline si invalide — aucun appel réseau |
+| CA-5 | Avant l'envoi, une validation locale vérifie que la taille du fichier est ≤ 10 Mo et que le fichier est un wav (MIME `audio/wav`, `audio/x-wav` ou `audio/wave`, ou extension `.wav`) | Message inline « Seuls les fichiers wav sont acceptés » ou « Fichier trop volumineux » — aucun appel réseau. Le fichier est envoyé avec le type `audio/wav` (#225) |
 | CA-6 | Si valide, `POST /api/v1/sounds` est appelé avec `multipart/form-data` contenant `name` et `file` | En cas de `201` : la liste est rechargée, toast "Jingle ajouté", dialogue fermé |
 | CA-7 | En cas de `409 SOUND_ALREADY_EXISTS` : message d'erreur inline "Un jingle porte déjà ce nom" | Le dialogue reste ouvert |
-| CA-8 | En cas de `413 FILE_TOO_LARGE` retourné par le serveur : message d'erreur inline "Fichier trop volumineux" | Le dialogue reste ouvert |
+| CA-8 | En cas de `413 FILE_TOO_LARGE` retourné par le serveur : message d'erreur inline "Fichier trop volumineux" ; en cas de `400 INVALID_MEDIA_TYPE` : « Seuls les fichiers wav sont acceptés » (#225) | Le dialogue reste ouvert |
 
 #### Suppression
 
@@ -152,7 +152,7 @@ export interface Sound {
 
 | Inclus | Exclu |
 |---|---|
-| Upload de jingles (mp3, wav, ogg ≤ 10 Mo) avec validation locale | Prévisualisation audio dans le navigateur (YAGNI) |
+| Upload de jingles (wav ≤ 10 Mo) avec validation locale | Prévisualisation audio dans le navigateur (YAGNI) |
 | Liste paginée des jingles avec suppression | Renommage d'un jingle (pas de PUT côté serveur) |
 | Sons système manuels `WAITING` et `SUSPENSE` depuis le pilotage | Tous les autres sons système (déclenchés automatiquement par le serveur) |
 | Diffusion de jingles vers buzzers ciblés ou broadcast | Confirmation de lecture côté buzzer (hors périmètre Angular) |

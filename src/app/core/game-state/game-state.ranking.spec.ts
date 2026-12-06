@@ -1,0 +1,110 @@
+import { Subject } from 'rxjs';
+import { GameStateService } from './game-state.service';
+import { gameAt, intermediateRanking } from './game-state.test-helpers';
+
+const tom = { rank: 1, participant_name: 'Tom', participant_order: 2, buzzer_username: 'quiz_buzzer_02', cumulative_score: 220, total_time_ms: 18200 };
+const without = (entry: Record<string, unknown>, field: string) => Object.fromEntries(Object.entries(entry).filter(([name]) => name !== field));
+
+describe('GameStateService, intermediate ranking', () => {
+    let incoming: Subject<string>;
+    let service: GameStateService;
+
+    const receive = (message: Record<string, unknown>) => incoming.next(JSON.stringify(message));
+
+    beforeEach(() => {
+        incoming = new Subject<string>();
+        service = new GameStateService({ messages$: incoming, send: () => {} });
+        gameAt(service, receive, 'QUESTION_CLOSED');
+    });
+
+    describe('intermediate_ranking', () => {
+        it('has no ranking before the hub sends one', () => {
+            expect(service.state().ranking).toBeNull();
+        });
+
+        it('keeps the ranking as it comes, every participant (CA-37, CA-38)', () => {
+            receive(intermediateRanking());
+
+            expect(service.state().ranking).toMatchObject([
+                { rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 },
+                { rank: 2, participant_name: 'Léa', cumulative_score: 90, total_time_ms: 25000 },
+                { rank: 3, participant_name: 'Max', cumulative_score: 0, total_time_ms: 0 },
+            ]);
+        });
+
+        it('does not change the game: same status, same participants, same question (CA-37, US-014 CA-13)', () => {
+            const before = service.state();
+
+            receive(intermediateRanking());
+
+            expect({ ...service.state(), ranking: null }).toEqual({ ...before, ranking: null });
+        });
+
+        it('replaces the ranking already shown when the master asks again', () => {
+            receive(intermediateRanking());
+
+            receive(intermediateRanking({ ranking: [{ rank: 1, participant_name: 'Léa', cumulative_score: 300, total_time_ms: 9000 }] }));
+
+            expect(service.state().ranking).toHaveLength(1);
+        });
+
+        it.each([
+            ['without ranking', without(intermediateRanking(), 'ranking')],
+            ['whose ranking is not a list', intermediateRanking({ ranking: 'Tom' })],
+            ['whose ranking is null', intermediateRanking({ ranking: null })],
+            ['with an entry without rank', intermediateRanking({ ranking: [without(tom, 'rank')] })],
+            ['with an entry without name', intermediateRanking({ ranking: [without(tom, 'participant_name')] })],
+            ['with an entry without score', intermediateRanking({ ranking: [without(tom, 'cumulative_score')] })],
+            ['with an entry without total time', intermediateRanking({ ranking: [without(tom, 'total_time_ms')] })],
+            ['with an entry whose score is not a number', intermediateRanking({ ranking: [{ ...tom, cumulative_score: '220' }] })],
+            ['with a valid entry and a null one', intermediateRanking({ ranking: [tom, null] })],
+        ])('is ignored, the master keeps what he sees: %s', (_name, message) => {
+            const before = service.state();
+
+            receive(message);
+
+            expect(service.state()).toEqual(before);
+        });
+
+        it('does not read participant_order nor buzzer_username: a ranking without them is accepted (jalon, point 4)', () => {
+            receive(intermediateRanking({ ranking: [without(without(tom, 'participant_order'), 'buzzer_username')] }));
+
+            expect(service.state().ranking).toHaveLength(1);
+        });
+
+        it('accepts an empty ranking', () => {
+            receive(intermediateRanking({ ranking: [] }));
+
+            expect(service.state().ranking).toEqual([]);
+        });
+    });
+
+    describe('dismissRanking', () => {
+        it('takes the ranking away: the overlay goes (CA-39)', () => {
+            receive(intermediateRanking());
+
+            service.dismissRanking();
+
+            expect(service.state().ranking).toBeNull();
+        });
+
+        it('leaves the rest of the game as it is', () => {
+            receive(intermediateRanking());
+            const before = service.state();
+
+            service.dismissRanking();
+
+            expect(service.state()).toEqual({ ...before, ranking: null });
+        });
+    });
+
+    describe('a new game', () => {
+        it('forgets the ranking of the previous game when a game is created', () => {
+            receive(intermediateRanking());
+
+            service.initFromGame({ id: 'game-2', quizId: 'quiz-1', participants: [{ order: 1, name: 'Zoé' }] });
+
+            expect(service.state().ranking).toBeNull();
+        });
+    });
+});

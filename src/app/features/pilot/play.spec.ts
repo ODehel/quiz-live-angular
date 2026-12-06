@@ -1,13 +1,15 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
+import { importProvidersFrom } from '@angular/core';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { buzzLocked, buzzUnlocked, gameCompleted, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, gameCompleted, intermediateRanking, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
@@ -42,6 +44,7 @@ describe('Play', () => {
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
+        importProvidersFrom(LucideAngularModule.pick({ X })),
         provideRouter([{ path: 'pilot/play', component: Play }, { path: 'pilot/results', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
         { provide: GameService, useValue: { delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
@@ -452,6 +455,155 @@ describe('Play', () => {
       await fixture.whenStable();
 
       expect(TestBed.inject(ToastService).notifications()).toEqual([{ message, type: 'error', duration: 4000 }]);
+    });
+  });
+
+  describe('the intermediate ranking (US-ANG-008 CA-3, CA-35 to CA-40)', () => {
+    const rankingButton = (fixture: ComponentFixture<Play>) => element(fixture).querySelector<HTMLButtonElement>('[data-testid="show-ranking"]');
+    const overlay = (fixture: ComponentFixture<Play>) => element(fixture).querySelector('app-ranking');
+    const receive = async (fixture: ComponentFixture<Play>, ...messages: Record<string, unknown>[]) => {
+      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+    };
+    const closedMcq = [questionTitle(), questionChoices(), questionResultSummary()];
+    const closedSpeed = [questionOpen(), buzzLocked(), speedResultSummary()];
+
+    describe('the button (CA-35)', () => {
+      it('is absent before the first question: nobody has scored yet', async () => {
+        const fixture = render();
+        await fixture.whenStable();
+
+        expect(rankingButton(fixture)).toBeNull();
+      });
+
+      it.each([
+        ['an MCQ question is closed', closedMcq],
+        ['a SPEED question is closed', closedSpeed],
+      ])('is shown when %s', async (_name, messages) => {
+        const fixture = render();
+
+        await receive(fixture, ...messages);
+
+        expect(rankingButton(fixture)?.textContent?.trim()).toBe('Afficher le classement');
+      });
+
+      it('is shown between two questions, once a question has been played', async () => {
+        const fixture = render();
+        await receive(fixture, ...closedMcq);
+
+        await click(fixture, 'next-question');
+
+        expect(element(fixture).querySelector('[data-testid="trigger-title"]')).not.toBeNull();
+        expect(rankingButton(fixture)).not.toBeNull();
+      });
+
+      it.each([
+        ['the title is shown', [questionTitle()]],
+        ['the choices are shown', [questionTitle(), questionChoices()]],
+        ['a SPEED question is open', [questionOpen()]],
+        ['a buzzer holds a SPEED question', [questionOpen(), buzzLocked()]],
+      ])('is absent while a question is running: %s (the buzzers keep their playing screen)', async (_name, messages) => {
+        const fixture = render();
+
+        await receive(fixture, ...messages);
+
+        expect(rankingButton(fixture)).toBeNull();
+      });
+    });
+
+    describe('the click (CA-36)', () => {
+      it('asks the hub for the ranking, once per click', async () => {
+        const fixture = render();
+        await receive(fixture, ...closedMcq);
+
+        await click(fixture, 'show-ranking');
+        await click(fixture, 'show-ranking');
+
+        expect(send.mock.calls).toEqual([[{ type: 'trigger_intermediate_ranking' }], [{ type: 'trigger_intermediate_ranking' }]]);
+      });
+
+      it('never disables the button: the message has no side effect', async () => {
+        const fixture = render();
+        await receive(fixture, ...closedMcq);
+
+        await click(fixture, 'show-ranking');
+
+        expect(rankingButton(fixture)?.disabled).toBe(false);
+      });
+
+      it('does not make the master wait: "Question suivante" stays enabled', async () => {
+        const fixture = render();
+        await receive(fixture, ...closedMcq);
+
+        await click(fixture, 'show-ranking');
+
+        expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="next-question"]')?.disabled).toBe(false);
+      });
+    });
+
+    describe('the overlay (CA-3, CA-37, CA-39)', () => {
+      it('is not there until the hub sends the ranking', async () => {
+        const fixture = render();
+
+        await receive(fixture, ...closedMcq);
+
+        expect(overlay(fixture)).toBeNull();
+      });
+
+      it('shows the ranking of the hub on top of the screen, which stays in its state', async () => {
+        const fixture = render();
+        await receive(fixture, ...closedMcq);
+
+        await receive(fixture, intermediateRanking());
+
+        expect(textsOf(fixture, 'ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
+        expect(TestBed.inject(GameStateService).status()).toBe('QUESTION_CLOSED');
+        expect(rankingButton(fixture)).not.toBeNull();
+      });
+
+      it('goes away when the master closes it', async () => {
+        const fixture = render();
+        await receive(fixture, ...closedMcq, intermediateRanking());
+
+        await click(fixture, 'close');
+
+        expect(overlay(fixture)).toBeNull();
+      });
+
+      it('stays open when the master goes on to the next question: only he closes it', async () => {
+        const fixture = render();
+        await receive(fixture, ...closedMcq, intermediateRanking());
+
+        await click(fixture, 'next-question');
+
+        expect(overlay(fixture)).not.toBeNull();
+      });
+    });
+
+    describe('when the hub refuses it (CA-40)', () => {
+      it('tells the master that the ranking is not available in this state', async () => {
+        const fixture = render();
+        await receive(fixture, ...closedMcq);
+        await click(fixture, 'show-ranking');
+
+        await receive(fixture, { type: 'error', code: 'INVALID_STATE', message: 'hub text, not shown' });
+
+        expect(TestBed.inject(ToastService).notifications()).toEqual([{ message: 'Classement indisponible dans cet état', type: 'error', duration: 4000 }]);
+        expect(overlay(fixture)).toBeNull();
+      });
+
+      it('keeps the general text for a refusal that answers another command', async () => {
+        const fixture = render();
+        await receive(fixture, ...closedMcq);
+        await click(fixture, 'show-ranking');
+        await click(fixture, 'next-question');
+
+        await receive(fixture, { type: 'error', code: 'INVALID_STATE', message: 'hub text, not shown' });
+
+        expect(TestBed.inject(ToastService).notifications()).toEqual([
+          { message: 'Cette action n\'est pas possible dans l\'état actuel de la partie', type: 'error', duration: 4000 },
+        ]);
+      });
     });
   });
 

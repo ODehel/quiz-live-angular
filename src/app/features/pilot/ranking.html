@@ -1,0 +1,28 @@
+<div class="window" role="dialog" aria-labelledby="ranking-title">
+    <div class="bar">
+        <div class="bar-title" id="ranking-title" data-testid="ranking-title">Classement intermédiaire</div>
+        <button type="button" class="close" data-testid="close" (click)="close()">
+            <app-icon name="x" [size]="14" />
+            Fermer
+            <span class="close-shortcut">ESC</span>
+        </button>
+    </div>
+    <div class="content">
+        <ol class="card" data-testid="ranking">
+            <li class="row head" aria-hidden="true">
+                <span class="cell-rank">Rang</span>
+                <span>Joueur</span>
+                <span class="cell-score">Score</span>
+                <span class="cell-time">Temps</span>
+            </li>
+            @for (entry of entries(); track entry.participant_name) {
+                <li class="row" [attr.data-podium]="entry.rank <= 3 ? entry.rank : null" data-testid="ranking-row">
+                    <span class="cell-rank" data-testid="ranking-rank">{{entry.rank}}</span>
+                    <span class="cell-name" data-testid="ranking-name">{{entry.participant_name}}</span>
+                    <span class="cell-score" data-testid="ranking-score">{{entry.cumulative_score}} pts</span>
+                    <span class="cell-time" data-testid="ranking-time">{{entry.time}}</span>
+                </li>
+            }
+        </ol>
+    </div>
+</div>

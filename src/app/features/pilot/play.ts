@@ -10,6 +10,7 @@ import { QuestionService } from '../questions/question.service';
 import { QuizService } from '../quizzes/quiz.service';
 import { McqControl } from './mcq-control';
 import { PlayerList } from './player-list';
+import { Ranking } from './ranking';
 import { SpeedControl } from './speed-control';
 
 const TOAST_DURATION = 4000;
@@ -19,10 +20,12 @@ const REFUSALS = new Map([
   ['INVALID_STATE', 'Cette action n\'est pas possible dans l\'état actuel de la partie'],
 ]);
 const UNKNOWN_REFUSAL = 'Le hub a refusé la commande';
+// Le refus du classement porte son propre texte : le maître n'a rien d'autre à comprendre de « l'état actuel » (CA-40).
+const RANKING_REFUSAL = 'Classement indisponible dans cet état';
 
 @Component({
   selector: 'app-play',
-  imports: [McqControl, PlayerList, SpeedControl],
+  imports: [McqControl, PlayerList, Ranking, SpeedControl],
   templateUrl: './play.html',
   styleUrl: './play.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,6 +83,13 @@ export class Play {
   protected readonly waiting = linkedSignal({ source: this.gameState.status, computation: () => false });
 
   protected readonly abandoning = signal(false);
+  // Le classement se montre entre deux questions seulement : une question corrigée, ou l'attente de la suivante une fois une question jouée (CA-35, décision #218).
+  protected readonly canShowRanking = computed(() => {
+    const status = this.gameState.status();
+    return status === 'QUESTION_CLOSED' || (status === 'OPEN' && this.gameState.state().questionIndex !== null);
+  });
+  // La dernière commande envoyée : un refus `INVALID_STATE` répond à elle seule (le hub ne cite pas la commande refusée).
+  private lastCommand: OutboundMessage['type'] | null = null;
 
   constructor() {
     // La fin de partie vient de `game_completed` : `COMPLETED` est posé localement (CA-6, CA-22, décision #136).
@@ -88,7 +98,7 @@ export class Play {
     });
     this.gameState.hubErrors$.pipe(takeUntilDestroyed()).subscribe(code => {
       this.waiting.set(false);
-      this.toast.add({ message: REFUSALS.get(code) ?? UNKNOWN_REFUSAL, type: 'error', duration: TOAST_DURATION });
+      this.toast.add({ message: this.refusalText(code), type: 'error', duration: TOAST_DURATION });
     });
   }
 
@@ -115,7 +125,12 @@ export class Play {
   protected triggerNext(): void {
     // Le hub ne répond pas à cette commande (#135) : le changement local de statut est la réponse, il n'y a rien à attendre.
     this.gameState.beginNextQuestion();
-    this.hub.send({ type: 'trigger_next_question' });
+    this.post({ type: 'trigger_next_question' });
+  }
+
+  // Sans attente : le classement ne change pas le statut, rien ne remettrait l'attente à faux (CA-36).
+  protected showRanking(): void {
+    this.post({ type: 'trigger_intermediate_ranking' });
   }
 
   protected async onAbandonClick(): Promise<void> {
@@ -134,6 +149,16 @@ export class Play {
 
   private send(message: OutboundMessage): void {
     this.waiting.set(true);
+    this.post(message);
+  }
+
+  private post(message: OutboundMessage): void {
+    this.lastCommand = message.type;
     this.hub.send(message);
+  }
+
+  private refusalText(code: string): string {
+    if (code === 'INVALID_STATE' && this.lastCommand === 'trigger_intermediate_ranking') return RANKING_REFUSAL;
+    return REFUSALS.get(code) ?? UNKNOWN_REFUSAL;
   }
 }

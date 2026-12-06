@@ -1,11 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
-import { Observable, of, Subject, throwError } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
 import { QuestionService, QuizBankQuestion } from '../questions/question.service';
 import { QuizForm } from './quiz-form';
-import { QuizService } from './quiz.service';
+import { QuizDetail, QuizService } from './quiz.service';
 
 describe('QuizForm', () => {
   type Bank = { questions: QuizBankQuestion[]; total: number };
@@ -22,19 +22,25 @@ describe('QuizForm', () => {
 
   let listForQuiz: ReturnType<typeof vi.fn<QuestionService['listForQuiz']>>;
   let create: ReturnType<typeof vi.fn<QuizService['create']>>;
+  let update: ReturnType<typeof vi.fn<QuizService['update']>>;
+  let getById: ReturnType<typeof vi.fn<QuizService['getById']>>;
   let navigate: ReturnType<typeof vi.fn>;
   let addToast: ReturnType<typeof vi.fn>;
 
-  const render = (bank: Observable<Bank> = of(bankOf(12))) => {
+  // `edit` ouvre le formulaire sur `/content/quizzes/:id` ; sans lui, c'est la création.
+  const render = (bank: Observable<Bank> = of(bankOf(12)), edit?: { id: string; quiz: Observable<QuizDetail> }) => {
     listForQuiz = vi.fn<QuestionService['listForQuiz']>(() => bank);
     create = vi.fn<QuizService['create']>(() => new Promise<never>(() => {}));
+    update = vi.fn<QuizService['update']>(() => new Promise<never>(() => {}));
+    getById = vi.fn<QuizService['getById']>(() => edit?.quiz ?? NEVER);
     addToast = vi.fn(() => true);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: QuestionService, useValue: { listForQuiz } },
-        { provide: QuizService, useValue: { create } },
+        { provide: QuizService, useValue: { create, update, getById } },
         { provide: ToastService, useValue: { add: addToast } },
+        ...(edit ? [{ provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: edit.id }) } } }] : []),
       ],
     });
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
@@ -554,6 +560,48 @@ describe('QuizForm', () => {
       expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes']);
       expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Les questions n\'ont pas pu être chargées', type: 'error', duration: 4000 });
       expect(find(fixture, 'name-input')).toBeNull();
+    });
+  });
+
+  describe('opening in edit mode (CA-2)', () => {
+    const detail: QuizDetail = { name: 'Soirée famille', question_ids: ['question-3', 'question-1', 'question-2'] };
+    const chosenTitles = (fixture: ComponentFixture<QuizForm>) =>
+      Array.from(element(fixture).querySelectorAll('[data-testid="selected-title"]')).map(title => title.textContent?.trim());
+
+    it('reads the quiz by its id and the questions, both at once, and shows "Chargement..." until both have arrived', async () => {
+      const quiz = new Subject<QuizDetail>();
+      const bank = new Subject<Bank>();
+      const fixture = render(bank, { id: 'quiz-1', quiz });
+
+      await fixture.whenStable();
+
+      expect(getById).toHaveBeenCalledExactlyOnceWith('quiz-1');
+      expect(listForQuiz).toHaveBeenCalledTimes(1);
+      expect(find(fixture, 'quiz-form-loading')).not.toBeNull();
+
+      bank.next(bankOf(12));
+      bank.complete();
+      await fixture.whenStable();
+      expect(find(fixture, 'quiz-form-loading')).not.toBeNull();
+      expect(find(fixture, 'name-input')).toBeNull();
+
+      quiz.next(detail);
+      quiz.complete();
+      await fixture.whenStable();
+      expect(find(fixture, 'quiz-form-loading')).toBeNull();
+      expect(find(fixture, 'name-input')).not.toBeNull();
+    });
+
+    it('fills in the name of the quiz, and the questions in the order of the quiz, their boxes checked', async () => {
+      const fixture = render(of(bankOf(12)), { id: 'quiz-1', quiz: of(detail) });
+
+      await fixture.whenStable();
+
+      expect(find<HTMLInputElement>(fixture, 'name-input')?.value).toBe('Soirée famille');
+      expect(chosenTitles(fixture)).toEqual(['Question 3', 'Question 1', 'Question 2']);
+      expect(Array.from(element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="bank-checkbox"]')).slice(0, 4).map(box => box.checked)).toEqual([true, true, true, false]);
+      expect(find(fixture, 'counter')?.textContent?.trim()).toBe('3 / 10 minimum');
+      expect(find(fixture, 'name-error')).toBeNull();
     });
   });
 });

@@ -85,8 +85,8 @@ export class Play {
   protected readonly abandoning = signal(false);
   // Le classement se montre entre deux questions seulement : une question corrigée, ou l'attente de la suivante une fois une question jouée (CA-35, décision #218).
   protected readonly canShowRanking = computed(() => {
-    const { status, questionIndex } = { status: this.gameState.status(), questionIndex: this.gameState.state().questionIndex };
-    return status === 'QUESTION_CLOSED' || (status === 'OPEN' && questionIndex !== null);
+    const status = this.gameState.status();
+    return status === 'QUESTION_CLOSED' || (status === 'OPEN' && this.gameState.state().questionIndex !== null);
   });
   // La dernière commande envoyée : un refus `INVALID_STATE` répond à elle seule (le hub ne cite pas la commande refusée).
   private lastCommand: OutboundMessage['type'] | null = null;

@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-06 (`feat(quizzes): delete a quiz`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-06 (`docs(specs): frame the game ambiance milestone on the Angular side`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -849,3 +849,14 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Échec de `GET /games` = même toast que l'échec de `DELETE`** 🟡 : « Le quiz n'a pas pu être supprimé » ne dit pas laquelle des deux lectures a échoué. Réouverture : un message distinct si le smoke montre la confusion.
 - **Budget du bundle initial dépassé de 8,70 kB** 🟡 : 508,70 kB pour 500 kB (507,22 kB après la tranche 7, +1,48 kB), même cause que l'entrée de `feat(quizzes): compose a new quiz`.
 - **Échec du rechargement après une suppression réussie** 🟡 : `failed` passe à `true` et un toast « Erreur lors du chargement » s'affiche, la liste gardée à l'écran montre encore le quiz supprimé. Non testé ; comportement hérité du chargement initial.
+
+## Mesurées pendant `docs(specs): frame the game ambiance milestone on the Angular side`
+
+- **`game_end` et `rank-03`, écrans de fin** 🟠 : hors jalon (lot B). Réouverture : suite directe du jalon.
+- **Médias Angular (US-ANG-003 CA-33 à 39, US-016 du hub)** 🟠 : hors jalon. Réouverture : CrowPanel Advanced (flash 16 Mo) et décision de format.
+- **Plusieurs vrais buzzers** 🟠 : hors jalon. Réouverture : un deuxième CrowPanel.
+- **Classement intermédiaire automatique** 🟡 : seul le bouton du maître existe (#218). Réouverture : un maître qui oublie le bouton.
+- **`SoundPanel` et CA-4 d'US-ANG-008** 🟡 : le bouton de classement est dans `Play` faute de panneau (#218). Réouverture : sons et jingles pendant le pilotage.
+- **Classement non montrable en pleine question** 🟡 : plus restrictif que le hub (US-014 CA-2, #218). Réouverture : un maître qui le demande.
+- **`game_started` reçu par Angular** 🟡 : supposé ignoré par `dispatch()`, à fixer par un test à la tranche 2 si le hub l'envoie aux admins (#219).
+

@@ -1,6 +1,7 @@
 # US-ANG-008 — Pilotage en direct : questions MCQ, SPEED, classement et résultats
 
 > **Jalon « première partie réelle »** : les CA nécessaires, repoussés ou réécrits pour une première partie réelle sont dans [`JALON-premiere-partie-reelle.md`](JALON-premiere-partie-reelle.md). Aucun CA de cette US n'est modifié, retiré ni renuméroté.
+> **Jalon « ambiance de partie »** (2026-12-06) : CA-5, CA-35, CA-36 et CA-40 sont réécrits ou précisés (décisions #217 à #219), détail dans [`JALON-ambiance-de-partie.md`](JALON-ambiance-de-partie.md).
 
 ## 📋 Contexte projet
 
@@ -30,7 +31,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-2 | `PlayComponent` monte `McqControlComponent` si `questionType === 'MCQ'`, `SpeedControlComponent` si `questionType === 'SPEED'` | Routage conditionnel via `@if` sur `GameStateService.state().questionType` |
 | CA-3 | `RankingComponent` (overlay) est monté si `GameStateService.state().ranking !== null` | Superposé par-dessus l'écran courant sans changer l'état |
 | CA-4 | `PlayerListComponent` et `SoundPanelComponent` sont toujours montés pendant le pilotage | Colonnes latérales permanentes |
-| CA-5 | En état `OPEN` (entre deux questions), un bouton "Déclencher la question" est actif | `trigger_title` envoyé au clic |
+| CA-5 | En état `OPEN` (entre deux questions), un bouton est actif : « Déclencher la question » ; **avant la première question** (`questionIndex === null`), « Lancer la première question », précédé du nom du quiz et de « N questions » *(réécrit le 2026-12-06, #217)* | `trigger_title` envoyé au clic dans les deux cas ; aucun nouveau message |
 | CA-6 | Si `GameStateService.status()` passe à `COMPLETED`, navigation vers `/pilot/results` | Via `effect()` sur le signal |
 | CA-7 | Si `GameStateService.status()` passe à `IN_ERROR`, un banner d'erreur bloquant est affiché | Pas de navigation — le maître peut consulter les résultats partiels |
 
@@ -105,12 +106,12 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-35 | Le bouton "Classement" est disponible dans tous les états actifs | Présent dans `SoundPanelComponent` (colonne droite) |
-| CA-36 | Un clic envoie `{ type: 'trigger_intermediate_ranking' }` | Via `Output()` → `PlayComponent` → `ws.send()` |
+| CA-35 | Le bouton « Afficher le classement » est dans `Play` (le `SoundPanel` n'est pas livré), visible en `QUESTION_CLOSED` et en `OPEN` après au moins une question jouée ; absent avant la première question et pendant une question *(réécrit le 2026-12-06, #218)* | Le hub accepte aussi les autres états (US-014 CA-2) : Angular ne les propose pas, pour ne pas montrer le classement aux buzzers pendant qu'ils répondent |
+| CA-36 | Un clic envoie `{ type: 'trigger_intermediate_ranking' }` | Via `Play` → `ws.send()` ; le bouton n'est jamais désactivé (message sans effet de bord) *(précisé le 2026-12-06, #218)* |
 | CA-37 | À la réception de `intermediate_ranking` : `GameStateService.state().ranking` est mis à jour, `RankingComponent` monté en overlay | Le workflow en cours n'est pas interrompu |
 | CA-38 | L'overlay affiche rang, nom, score cumulé et temps cumulé pour chaque participant | Données issues de `GameStateService.state().ranking` |
 | CA-39 | La fermeture de l'overlay appelle `GameStateService.dismissRanking()` | Signal `ranking` remis à `null` — overlay démonté |
-| CA-40 | Si le serveur retourne `error { code: 'INVALID_STATE' }` : toast discret "Classement indisponible dans cet état" | Pas d'overlay affiché |
+| CA-40 | Si le serveur retourne `error { code: 'INVALID_STATE' }` : toast discret « Classement indisponible dans cet état » | Pas d'overlay affiché (inchangé ; code déjà traité par `hubErrors$`) |
 
 ---
 
@@ -247,13 +248,13 @@ ngOnInit(): void {
 
 | Message | Déclencheur |
 |---|---|
-| `trigger_title` | Bouton "Déclencher la question" (état `OPEN`) |
+| `trigger_title` | Bouton « Déclencher la question » ou, avant la première question, « Lancer la première question » (état `OPEN`) |
 | `trigger_choices` | Bouton "Afficher les choix" (état `QUESTION_TITLE`, MCQ) |
 | `trigger_correction` | Bouton "Corriger" (état `QUESTION_OPEN`, MCQ, `canCorrect()` true) |
 | `trigger_next_question` | Bouton "Question suivante" (état `QUESTION_CLOSED`) |
 | `validate_answer` | Bouton "Valider" (état `QUESTION_BUZZED`, SPEED) |
 | `invalidate_answer` | Bouton "Invalider" (état `QUESTION_BUZZED`, SPEED) |
-| `trigger_intermediate_ranking` | Bouton "Classement" (tous états actifs) |
+| `trigger_intermediate_ranking` | Bouton « Afficher le classement » (`QUESTION_CLOSED`, `OPEN` après une question jouée) |
 
 ### Messages WebSocket traités par `GameStateService.dispatch()`
 
@@ -329,6 +330,6 @@ En fin de partie directe, `buildResults()` reconstruit le résultat depuis les `
 
 ---
 
-**Dernière mise à jour** : 2026-12-01
+**Dernière mise à jour** : 2026-12-06 (`docs(specs): frame the game ambiance milestone on the Angular side`)
 **Statut** : Partiellement implémentée par `feat(pilot): play an MCQ question from its title to its correction`, `feat(pilot): abandon a game in progress`, `feat(pilot): play a SPEED question from the buzz to the decision` et `feat(pilot): show the final ranking when the game completes`. Livrés : CA-1, CA-2, CA-4 (`PlayerList` seul), CA-5, CA-6 (réécrit), CA-8 à CA-10, CA-11 (réécrit), CA-12 à CA-20, CA-21 (réécrit), CA-22 (réécrit), CA-23 à CA-30, CA-32 à CA-34, CA-41 (part `/pilot/results`), CA-42 (réécrit), CA-44 (réécrit) et CA-47, selon le jalon ; l'abandon (#137, hors CA) vient de la deuxième. Le code est dans `src/app/features/pilot/` (`Play`, `McqControl`, `SpeedControl`, `PlayerList`, `Chrono`), `src/app/features/games/game-results.ts` (`GameResults`, `/pilot/results`), `GameStateService` (`dispatch()` des messages MCQ, SPEED et `game_completed`, `canCorrect()`, `hubErrors$`), `completedGameGuard`, `QuizService.getById()` et `QuestionService.getById()` ; les routes `/pilot/play` (`activeGameGuard`) et `/pilot/results` (`completedGameGuard`) sont sous `Shell`. `/pilot/results` ouvert sans partie terminée mène au dashboard : le CDC n'en dit rien, constat reporté d'office (décision #173). Non implémentés : CA-31 (le hub n'émet jamais `timer_end` en `QUESTION_BUZZED`), CA-41 (part historique), CA-43, CA-45, CA-46, les classements intermédiaires, `SoundPanel`. Les textes et comportements que ce document ne fixe pas sont dans les décisions #156 à #176.
 **Sprint** : 6 (MCQ + classement + résultats), 7 (SPEED)

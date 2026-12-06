@@ -2,3 +2,13 @@
 export function cleanedName(name: string): string {
     return name.trim().replace(/\s+/g, ' ');
 }
+
+export const NAME_MIN_LENGTH = 3;
+export const NAME_MAX_LENGTH = 40;
+
+export type NameProblem = 'BAD_LENGTH';
+
+export function nameProblem(name: string): NameProblem | null {
+    const { length } = cleanedName(name);
+    return length < NAME_MIN_LENGTH || length > NAME_MAX_LENGTH ? 'BAD_LENGTH' : null;
+}

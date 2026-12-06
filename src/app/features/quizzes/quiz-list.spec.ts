@@ -1,0 +1,75 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Observable, of } from 'rxjs';
+import { PagedResponse, Quiz, QuizService } from './quiz.service';
+import { QuizList } from './quiz-list';
+
+describe('QuizList', () => {
+  const geography: Quiz = {
+    id: 'quiz-1', name: 'Géographie', created_at: '2026-11-01T10:00:00.000Z', last_updated_at: null,
+    question_summary: { total: 12 },
+  };
+  const cinema: Quiz = {
+    id: 'quiz-2', name: 'Cinéma', created_at: '2026-11-02T10:00:00.000Z', last_updated_at: null,
+    question_summary: { total: 1 },
+  };
+
+  const pageOf = (
+    quizzes: Quiz[],
+    total = quizzes.length,
+    { page = 1, totalPages = 1 } = {},
+  ): PagedResponse<Quiz> => ({ data: quizzes, page, limit: 20, total, total_pages: totalPages });
+
+  let getAll: ReturnType<typeof vi.fn>;
+
+  const render = (answer: Observable<PagedResponse<Quiz>> | ((page: number) => Observable<PagedResponse<Quiz>>)) => {
+    getAll = vi.fn(typeof answer === 'function' ? ({ page }: { page: number }) => answer(page) : () => answer);
+    TestBed.configureTestingModule({ providers: [{ provide: QuizService, useValue: { getAll } }] });
+    return TestBed.createComponent(QuizList);
+  };
+
+  const element = (fixture: ComponentFixture<QuizList>) => fixture.nativeElement as HTMLElement;
+  const cards = (fixture: ComponentFixture<QuizList>) =>
+    Array.from(element(fixture).querySelectorAll('[data-testid="quiz-card"]'));
+  const textIn = (card: Element, testId: string) =>
+    card.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+
+  it('is titled "Quiz"', async () => {
+    const fixture = render(of(pageOf([geography])));
+
+    await fixture.whenStable();
+
+    expect(element(fixture).querySelector('[data-testid="quizzes-title"]')?.textContent?.trim()).toBe('Quiz');
+  });
+
+  describe('loading (CA-1)', () => {
+    it('asks the hub for the first page of 20 quizzes, once', async () => {
+      const fixture = render(of(pageOf([geography])));
+
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenCalledExactlyOnceWith({ page: 1, limit: 20 });
+    });
+  });
+
+  describe('cards (CA-2)', () => {
+    it('shows one card per quiz, in the order of the hub, with its name', async () => {
+      const fixture = render(of(pageOf([cinema, geography])));
+
+      await fixture.whenStable();
+
+      expect(cards(fixture).map(card => textIn(card, 'quiz-name'))).toEqual(['Cinéma', 'Géographie']);
+    });
+
+    it.each([
+      [12, '12 questions'],
+      [1, '1 question'],
+      [0, '0 question'],
+    ])('shows the number of questions of a quiz that has %i of them as "%s"', async (total, expected) => {
+      const fixture = render(of(pageOf([{ ...geography, question_summary: { total } }])));
+
+      await fixture.whenStable();
+
+      expect(textIn(cards(fixture)[0], 'quiz-questions')).toBe(expected);
+    });
+  });
+});

@@ -31,5 +31,15 @@ describe('nameProblem', () => {
   it('reports the length before the capital: one message per field, the first rule wins', () => {
     expect(nameProblem('ab')).toBe('BAD_LENGTH');
   });
-});
 
+  it.each(['Soirée!', 'Soirée-', "Soirée d'", 'Soirée_famille', 'Soirée/famille'])(
+    'flags %j as BAD_CHARACTERS: only letters, digits, spaces, apostrophes and hyphens, and a last letter or digit',
+    name => expect(nameProblem(name)).toBe('BAD_CHARACTERS'),
+  );
+
+  it.each(["Soirée d'été", 'Années 80', 'Rock-and-roll', 'Éé2', 'Abc'])('accepts %j', name => expect(nameProblem(name)).toBeNull());
+
+  it('reports the capital before the characters: the first rule wins', () => {
+    expect(nameProblem('soirée!')).toBe('NO_CAPITAL');
+  });
+});

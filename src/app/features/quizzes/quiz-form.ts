@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { combineLatest, of } from 'rxjs';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { levelDots } from '../questions/level-dots';
@@ -72,10 +73,22 @@ export class QuizForm {
     });
 
     constructor() {
-        inject(QuestionService)
-            .listForQuiz()
+        // En édition, rien ne s'affiche avant les deux lectures : un formulaire vide serait trompeur (CA-2).
+        combineLatest({
+            bank: inject(QuestionService).listForQuiz(),
+            quiz: this.quizId === null ? of(null) : this.quizzes.getById(this.quizId)
+        })
             .pipe(takeUntilDestroyed())
-            .subscribe({ next: bank => this.bank.set(bank), error: () => this.onReadFailed() });
+            .subscribe({
+                next: ({ bank, quiz }) => {
+                    if (quiz !== null) {
+                        this.name.set(quiz.name);
+                        this.selectedQuestionIds.set(quiz.question_ids);
+                    }
+                    this.bank.set(bank);
+                },
+                error: () => this.onReadFailed()
+            });
     }
 
     // Sans questions il n'y a rien à composer : retour à la liste, plutôt qu'un formulaire inutilisable (CA-4).

@@ -9,9 +9,9 @@ describe('dayLabel', () => {
     ['today, at the very end of the day', new Date(2026, 11, 6, 23, 59), 'aujourd\'hui'],
     ['yesterday, at the very end of the day', new Date(2026, 11, 5, 23, 59), 'hier'],
     ['yesterday, at the very start of the day', new Date(2026, 11, 5, 0, 0), 'hier'],
-    ['the day before yesterday', new Date(2026, 11, 4, 12, 0), '04/12/2026'],
-    ['an older day, with a single-digit month and day', new Date(2026, 0, 3, 12, 0), '03/01/2026'],
-    ['an older day at the end of the previous month', new Date(2026, 10, 30, 12, 0), '30/11/2026'],
+    ['the day before yesterday', new Date(2026, 11, 4, 12, 0), 'le 04/12/2026'],
+    ['an older day, with a single-digit month and day', new Date(2026, 0, 3, 12, 0), 'le 03/01/2026'],
+    ['an older day at the end of the previous month', new Date(2026, 10, 30, 12, 0), 'le 30/11/2026'],
   ])('writes %s', (_name, date, expected) => {
     expect(dayLabel(date.toISOString(), now)).toBe(expected);
   });

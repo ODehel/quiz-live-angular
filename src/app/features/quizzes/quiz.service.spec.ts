@@ -179,4 +179,26 @@ describe('QuizService', () => {
       await expect(updated).rejects.toMatchObject({ status: 409, error: { error: 'QUIZ_ALREADY_EXISTS' } });
     });
   });
+
+  describe('delete', () => {
+    it('sends a DELETE to the quiz, whose id is in the address, and resolves when the hub answers 204 (CA-11)', async () => {
+      const deleted = service.delete('quiz-1');
+
+      const req = httpMock.expectOne('/api/v1/quizzes/quiz-1');
+      expect(req.request.method).toBe('DELETE');
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await expect(deleted).resolves.toBeUndefined();
+    });
+
+    it('rejects with the refusal of the hub, so the list can read its code (CA-12)', async () => {
+      const deleted = service.delete('quiz-1');
+
+      httpMock.expectOne('/api/v1/quizzes/quiz-1').flush(
+        { status: 403, error: 'QUIZ_IN_USE', message: 'x' },
+        { status: 403, statusText: 'Forbidden' },
+      );
+
+      await expect(deleted).rejects.toMatchObject({ status: 403, error: { error: 'QUIZ_IN_USE' } });
+    });
+  });
 });

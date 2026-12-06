@@ -10,6 +10,7 @@ import { CreateQuizDto, QuizService } from './quiz.service';
 import { cleanedName, MIN_QUESTIONS, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NameProblem, nameProblem } from './quiz-fields';
 
 const TOAST_DURATION = 4000;
+const OUTSIDE_BANK_TITLE = 'Question hors des 100 plus récentes';
 const NAME_TAKEN_MESSAGE = 'Ce nom existe déjà';
 
 // Un seul message à la fois, dans l'ordre : longueur, majuscule, caractères (CA-14).
@@ -66,10 +67,10 @@ export class QuizForm {
         return { name: cleanedName(this.name()), question_ids: this.selectedQuestionIds() };
     });
 
-    // Une question cochée vient toujours de la banque : en création, rien d'autre ne peut entrer dans la sélection.
+    // Une question du quiz absente de la banque (au-delà des 100 plus récentes) reste dans la sélection, au titre inconnu : jamais retirée en silence (CA-11).
     protected readonly selectedQuestions = computed(() => {
         const byId = new Map(this.bank()?.questions.map(question => [question.id, question]));
-        return this.selectedQuestionIds().map(id => byId.get(id) as QuizBankQuestion);
+        return this.selectedQuestionIds().map(id => byId.get(id) ?? { id, title: OUTSIDE_BANK_TITLE, type: null });
     });
 
     constructor() {

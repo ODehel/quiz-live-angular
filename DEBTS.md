@@ -881,3 +881,11 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **« Première question » repose sur `questionIndex === null`** 🟡 : un `game_state_sync` qui rendrait `question_index: 0` en `OPEN` avant toute question (hub réel non observé) afficherait « Déclencher la question ». Réouverture : le smoke réel ; pas séparé : lire le comportement du hub à la reprise.
 - **Commit `green:` qui modifie un test existant** 🟡 : `green: expect the first-question label in the whole-game spec` met à jour `app.config.whole-game.spec.ts` (libellé du départ) ; il aurait pu être un `red:` à part. L'historique n'est pas réécrit.
 - **Budget du bundle initial dépassé de 15,74 kB** 🟡 : 515,74 kB pour 500 kB (515,04 kB avant, +0,70 kB), même cause que l'entrée de `feat(quizzes): compose a new quiz`.
+
+## Mesurées pendant `docs(specs): frame the images and sounds milestone on the Angular side`
+
+- **Médias des questions (US-ANG-003 CA-33 à 39, US-016 du hub)** 🟠 : repoussés derrière les sons (#222). Réouverture : CrowPanel Advanced et décision de format.
+- **Ciblage des buzzers d'un jingle (US-ANG-005 CA-16)** 🟡 : broadcast seulement (#223). Réouverture : un deuxième CrowPanel.
+- **Format audio lu par le buzzer non contraint** 🟠 : Angular accepte mp3, wav, ogg (#222) ; un format illisible reste muet sans avertissement. Réouverture : le firmware tranche les formats d'US-FW-021.
+- **Écoute d'un jingle avant envoi** 🟡 : absente (US-ANG-005 CA-2, YAGNI). Réouverture : un maître qui le demande.
+- **Hub sans US-016, 017, 018** 🟠 : les tranches Angular 2 à 6 du jalon attendent les tranches hub.

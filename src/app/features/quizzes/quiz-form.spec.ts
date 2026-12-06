@@ -138,6 +138,70 @@ describe('QuizForm', () => {
     });
   });
 
+  describe('questions of the quiz (CA-8, CA-9)', () => {
+    const rows = (fixture: ComponentFixture<QuizForm>) => Array.from(element(fixture).querySelectorAll<HTMLElement>('[data-testid="selected-question"]'));
+    const within = <T extends HTMLElement>(row: HTMLElement, testId: string) => row.querySelector<T>(`[data-testid="${testId}"]`) as T;
+    const titles = (fixture: ComponentFixture<QuizForm>) => rows(fixture).map(row => within(row, 'selected-title').textContent?.trim());
+    const choose = async (fixture: ComponentFixture<QuizForm>, ...ranks: number[]) => {
+      for (const rank of ranks) {
+        element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="bank-checkbox"]')[rank - 1].click();
+        await fixture.whenStable();
+      }
+    };
+    const press = async (fixture: ComponentFixture<QuizForm>, row: number, testId: string) => {
+      within(rows(fixture)[row], testId).click();
+      await fixture.whenStable();
+    };
+
+    it('shows the rank, the title and the type of each question, with buttons named after it', async () => {
+      const fixture = render(of({ questions: [question(1, { type: 'SPEED' }), question(2)], total: 2 }));
+      await fixture.whenStable();
+
+      await choose(fixture, 2, 1);
+
+      const [first, second] = rows(fixture);
+      expect([within(first, 'selected-rank').textContent?.trim(), within(second, 'selected-rank').textContent?.trim()]).toEqual(['1', '2']);
+      expect([within(first, 'selected-title').textContent?.trim(), within(first, 'selected-type').textContent?.trim()]).toEqual(['Question 2', 'MCQ']);
+      expect(within(second, 'selected-type').textContent?.trim()).toBe('SPEED');
+      expect(['move-up', 'move-down', 'remove'].map(testId => within(first, testId).getAttribute('aria-label'))).toEqual(['Monter Question 2', 'Descendre Question 2', 'Retirer Question 2']);
+    });
+
+    it('disables "↑" on the first row and "↓" on the last one, and nothing else', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await choose(fixture, 1, 2, 3);
+
+      const state = (testId: string) => rows(fixture).map(row => within<HTMLButtonElement>(row, testId).disabled);
+      expect(state('move-up')).toEqual([true, false, false]);
+      expect(state('move-down')).toEqual([false, false, true]);
+      expect(state('remove')).toEqual([false, false, false]);
+    });
+
+    it('removes a question with "Retirer" like unchecking it: the box is cleared and the others keep their order', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await choose(fixture, 3, 1, 2);
+
+      await press(fixture, 1, 'remove');
+
+      expect(titles(fixture)).toEqual(['Question 3', 'Question 2']);
+      expect(element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="bank-checkbox"]')[0].checked).toBe(false);
+    });
+
+    it('swaps a question with its neighbour above on "↑", and with the one below on "↓"', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await choose(fixture, 1, 2, 3);
+
+      await press(fixture, 2, 'move-up');
+      expect(titles(fixture)).toEqual(['Question 1', 'Question 3', 'Question 2']);
+
+      await press(fixture, 0, 'move-down');
+      expect(titles(fixture)).toEqual(['Question 3', 'Question 1', 'Question 2']);
+    });
+  });
+
   describe('when the questions cannot be read (CA-4)', () => {
     it('goes back to the list of the quizzes with an error toast, and never shows the form', async () => {
       const fixture = render(throwError(() => new Error('hub down')));

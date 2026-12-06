@@ -124,3 +124,25 @@ app-paginator {
   display: block;
   margin-top: 16px;
 }
+
+.quiz-card-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.quiz-card-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  background: transparent;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.quiz-card-action:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}

@@ -829,12 +829,13 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `feat(quizzes): compose a new quiz`
 
-- **Budget du bundle initial dépassé de 7,22 kB** 🟡 : `ng build` avertit (507,22 kB pour 500 kB : 505,49 kB après `QuizForm`, 507,22 kB avec l'édition), `QuizForm` chargé comme toutes les routes (pas de `loadComponent`). Avertissement, pas erreur. Réouverture : le budget devient une erreur ; pas séparé : des routes différées pour le groupe `content`.
+- **Budget du bundle initial dépassé de 7,22 kB** 🟡 : `ng build` avertit (507,22 kB pour 500 kB), `QuizForm` chargé comme toutes les routes (pas de `loadComponent`). Avertissement, pas erreur. Réouverture : le budget devient une erreur ; pas séparé : des routes différées pour le groupe `content`.
 - **Rendu du formulaire de quiz non vu dans un navigateur** 🟡 : deux panneaux, compteur coloré et boutons de ligne vérifiés par le DOM seulement ; styles inspirés de `question-form.scss` et de la maquette (structure à deux panneaux). Réouverture : le smoke de la tranche 6.
 - **Bouton « Créer le quiz » toujours actif, `submitted` jamais remis à faux** 🟡 : après un premier clic, les erreurs restent affichées pendant toute la saisie (comme `QuestionForm`, CA-15). Réouverture : un retour d'usage.
 
 ## Mesurées pendant `feat(quizzes): edit a quiz`
 
+- **`QuizForm` lit `quizId` par snapshot de la route** 🟡 : un passage direct d'un `:id` à un autre sans recréer le composant ne rechargerait pas le formulaire. Inatteignable aujourd'hui depuis la liste. Réouverture : toute navigation interne d'un quiz à un autre (ex. lien « quiz suivant »).
 - **Crayon, titre « Modifier le quiz » et ligne « Question hors des 100 plus récentes » non vus dans un navigateur** 🟡 : DOM seulement (jsdom) ; `.quiz-card-action` recopie `.q-card-action` de `question-list.scss`, sans test de style. Réouverture : le smoke de la tranche 7.
 - **Une question hors de la page chargée n'affiche pas son type** 🟡 : titre inconnu (CA-11), la banque ne la connaît pas ; ligne sans type ni niveau. Réouverture : le cas vu en usage ; pas séparé : une lecture de la question par id.
 - **`PUT` jamais observé sur le vrai hub, ni la relecture d'un quiz modifié** 🟡 : tests avec `HttpTestingController` seulement. Réouverture : le smoke de la tranche 7 (`PUT` réel, quiz joué ensuite).

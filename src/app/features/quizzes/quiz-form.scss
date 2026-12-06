@@ -1,0 +1,10 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1120px;
+  min-height: calc(100vh - var(--topbar-height));
+  margin: 0 auto;
+  padding: 32px;
+  background: var(--bg-base);
+}

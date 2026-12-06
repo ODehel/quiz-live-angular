@@ -1,0 +1,13 @@
+<header class="page-header">
+    <h1 class="page-title" data-testid="quiz-form-title">Nouveau quiz</h1>
+</header>
+@if (bank()) {
+    <section class="form-section">
+        <div class="field">
+            <label class="field-label" for="quiz-name">Nom</label>
+            <input class="field-input" id="quiz-name" data-testid="name-input" [value]="name()" />
+        </div>
+    </section>
+} @else {
+    <p class="loading-state" data-testid="quiz-form-loading">Chargement...</p>
+}

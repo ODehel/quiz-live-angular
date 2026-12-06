@@ -14,9 +14,9 @@
                 <h2 class="quiz-card-title" data-testid="quiz-name">{{quiz.name}}</h2>
                 <span class="quiz-card-questions" data-testid="quiz-questions">{{quiz.question_summary.total}} {{quiz.question_summary.total > 1 ? 'questions' : 'question'}}</span>
                 <p class="quiz-card-dates">
-                    <span data-testid="quiz-created">Créé {{quiz.created === 'aujourd\'hui' || quiz.created === 'hier' ? quiz.created : 'le ' + quiz.created}}</span>
+                    <span data-testid="quiz-created">Créé {{quiz.created}}</span>
                     @if (quiz.updated !== null) {
-                        <span data-testid="quiz-updated">Modifié {{quiz.updated === 'aujourd\'hui' || quiz.updated === 'hier' ? quiz.updated : 'le ' + quiz.updated}}</span>
+                        <span data-testid="quiz-updated">Modifié {{quiz.updated}}</span>
                     }
                 </p>
             </article>

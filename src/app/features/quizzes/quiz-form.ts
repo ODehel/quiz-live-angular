@@ -107,6 +107,11 @@ export class QuizForm {
         this.nameTaken.set(false);
     }
 
+    // Sans confirmation : la composition en cours est perdue (CA-25, pas de garde de sortie).
+    protected onCancel(): void {
+        void this.router.navigate(['/content/quizzes']);
+    }
+
     protected async onSubmit(): Promise<void> {
         this.submitted.set(true);
         const request = this.request();

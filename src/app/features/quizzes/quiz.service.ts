@@ -16,7 +16,7 @@ export interface QuizDetail {
 }
 
 // `by_level` n'est pas lu (US-ANG-004 CA-3 repoussé, décision #205).
-export interface QuizQuestionSummary {
+interface QuizQuestionSummary {
     total: number;
 }
 

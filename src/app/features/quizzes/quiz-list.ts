@@ -18,7 +18,8 @@ const TOAST_DURATION = 4000;
 const DELETE_FAILED = 'Le quiz n\'a pas pu être supprimé';
 
 // Un refus du hub qui dit pourquoi (`error` du corps) ; tout autre échec garde le message générique.
-const QUIZ_IN_USE = 'Ce quiz est utilisé par une partie active';
+const QUIZ_IN_USE_CODE = 'QUIZ_IN_USE';
+const QUIZ_IN_USE_MESSAGE = 'Ce quiz est utilisé par une partie active';
 
 // Une page vide alors que des quiz existent : la page demandée est au-delà de la dernière.
 function isPastTheEnd(page: PagedResponse<Quiz>): boolean {
@@ -112,7 +113,7 @@ export class QuizList {
         try {
             await this.quizzes.delete(id);
         } catch (error) {
-            const message = hubCodeOf(error) === 'QUIZ_IN_USE' ? QUIZ_IN_USE : DELETE_FAILED;
+            const message = hubCodeOf(error) === QUIZ_IN_USE_CODE ? QUIZ_IN_USE_MESSAGE : DELETE_FAILED;
             this.toast.add({ message, type: 'error', duration: TOAST_DURATION });
             return;
         }

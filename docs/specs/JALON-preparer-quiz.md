@@ -87,7 +87,7 @@ Une ligne par tranche, une PR chacune. Titres du cadrage. « Smoke » : `oui` = 
 | 4 | `feat(questions): delete a question` (**livrée**, #211 ; smoke attendu) | feat | 003 CA-11, 12 (réécrit) | oui : `204`, `409 QUESTION_IN_QUIZ`, `409 QUESTION_IN_GAME` sur le vrai hub | 1 ; **tranche hub 1** |
 | 5 | `feat(quizzes): list the quizzes` (**livrée**, #212 ; smoke attendu) | feat | 004 CA-1, 2 (réécrit), 4, 7, 13 à 18 ; route `/content/quizzes`, lien « Quiz » | oui : rendu jamais vu | 0 |
 | 6 | `feat(quizzes): compose a new quiz` (**livrée**, #214 ; smoke attendu) | feat | US-ANG-011 ; 004 CA-9 (« Nouveau quiz ») | oui | 5 ; **`docs(specs): write US-ANG-011, compose a quiz`** |
-| 7 | `feat(quizzes): edit a quiz` | feat | 004 CA-8 ; part édition d'US-ANG-011 | oui : `PUT` réel, quiz joué ensuite | 6 ; **tranche hub 2** |
+| 7 | `feat(quizzes): edit a quiz` (**livrée**, #215 ; smoke attendu) | feat | 004 CA-8 ; part édition d'US-ANG-011 | oui : `PUT` réel, quiz joué ensuite | 6 ; **tranche hub 2** |
 | 8 | `feat(quizzes): delete a quiz` | feat | 004 CA-10, 11 (réécrit), 12 | oui : cascade des parties terminées, `403` d'une partie active | 5 ; **tranche hub 3** |
 
 Remarques :
@@ -97,7 +97,7 @@ Remarques :
 
 ## 6. Hors jalon repéré en chemin (non traité)
 
-- **US-ANG-006 CA-17** : le lien « créez d'abord un quiz » vers `/content/quizzes/new` devient possible après la tranche 6 ; #133 (« contenu créé par un script ») est dépassée par ce jalon (#202). Tranché par US-ANG-011 comme « sans changement de code », puis **corrigé par #214** : `GameCreate` n'a pas de lien, la route seule existe (dette).
+- **US-ANG-006 CA-17** : le lien « créez d'abord un quiz » vers `/content/quizzes/new` devient possible après la tranche 6 ; #133 (« contenu créé par un script ») est dépassée par ce jalon (#202). Tranché par US-ANG-011 comme « sans changement de code », puis **corrigé par #214** : `GameCreate` n'avait pas de lien, la route seule existait ; **lien livré par la tranche 7** (#215).
 - **US-ANG-002 CA-2, métrique « Quiz »** : écrit « route `GET /api/v1/quizzes` absente du hub », périmé ; la métrique reste `—`. Non traité ici.
 - **`ARCHITECTURE-TECHNIQUE-ANGULAR.md`** cite `content/questions/question-list.component.ts` (l.63, l.266) : chemins anciens, non corrigés ici.
 - **Statuts d'US** : US-ANG-003 et US-ANG-004 sont corrigés par cette PR ; les autres statuts périmés restent dans la dette « Statuts d'US périmés non corrigés par le jalon ».

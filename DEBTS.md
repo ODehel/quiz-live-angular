@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-06 (`feat(quizzes): compose a new quiz`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-06 (`feat(quizzes): edit a quiz`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -825,12 +825,16 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Pas de garde de sortie du formulaire de quiz** 🟡 : « Annuler » et la navigation perdent la composition en cours sans confirmation (CA-25). Réouverture : une composition perdue en usage.
 - **`404 QUESTION_NOT_FOUND` sans relecture de la banque** 🟡 : le toast demande de recharger la page (CA-18) ; la liste n'est pas relue. Réouverture : le cas vu en usage ; pas séparé : relire la banque et signaler les questions disparues.
 - **Maquette de composition suivie en partie** 🟡 : statistiques (durée estimée, points, composition par niveau), « Lancer une partie », « Paramètres » et pastille « Brouillon » ne sont pas repris. Réouverture : l'envie de voir la durée d'un quiz avant de le jouer.
-- **Messages d'erreur du nom et du hub non confrontés au vrai hub** 🟡 : les trois messages du nom (CA-14) et les erreurs `409` / `404` (CA-17, CA-18) sont écrits d'après le CDC du hub ; `PUT` d'un quiz non livré (`405` aujourd'hui). Réouverture : smokes des tranches 6 et 7.
+- **Messages d'erreur du nom et du hub non confrontés au vrai hub** 🟡 : les trois messages du nom (CA-14) et les erreurs `409` / `404` (CA-17, CA-18) sont écrits d'après le CDC du hub ; `PUT` lu dans le hub (`7295620`), jamais appelé en vrai. Réouverture : smokes des tranches 6 et 7.
 
 ## Mesurées pendant `feat(quizzes): compose a new quiz`
 
-- **`GameCreate` n'a pas le lien « créez d'abord un quiz »** 🟠 : US-ANG-006 CA-17 et US-ANG-011 le disent valide « sans changement de code », or le composant n'affiche que « Aucun quiz disponible » et `game-create.spec.ts` exige l'absence de lien (#133). La route `/content/quizzes/new` existe depuis cette tranche. Réouverture : le smoke d'une base sans quiz ; pas séparé : un `routerLink` et l'inversion de ce test.
-- **Budget du bundle initial dépassé de 5,49 kB** 🟡 : `ng build` avertit (505,49 kB pour 500 kB) depuis l'ajout de `QuizForm`, chargé comme toutes les routes (pas de `loadComponent`). Avertissement, pas erreur. Réouverture : le budget devient une erreur, ou la tranche 7 ; pas séparé : des routes différées pour le groupe `content`.
+- **Budget du bundle initial dépassé de 7,22 kB** 🟡 : `ng build` avertit (507,22 kB pour 500 kB : 505,49 kB après `QuizForm`, 507,22 kB avec l'édition), `QuizForm` chargé comme toutes les routes (pas de `loadComponent`). Avertissement, pas erreur. Réouverture : le budget devient une erreur ; pas séparé : des routes différées pour le groupe `content`.
 - **Rendu du formulaire de quiz non vu dans un navigateur** 🟡 : deux panneaux, compteur coloré et boutons de ligne vérifiés par le DOM seulement ; styles inspirés de `question-form.scss` et de la maquette (structure à deux panneaux). Réouverture : le smoke de la tranche 6.
 - **Bouton « Créer le quiz » toujours actif, `submitted` jamais remis à faux** 🟡 : après un premier clic, les erreurs restent affichées pendant toute la saisie (comme `QuestionForm`, CA-15). Réouverture : un retour d'usage.
 
+## Mesurées pendant `feat(quizzes): edit a quiz`
+
+- **Crayon, titre « Modifier le quiz » et ligne « Question hors des 100 plus récentes » non vus dans un navigateur** 🟡 : DOM seulement (jsdom) ; `.quiz-card-action` recopie `.q-card-action` de `question-list.scss`, sans test de style. Réouverture : le smoke de la tranche 7.
+- **Une question hors de la page chargée n'affiche pas son type** 🟡 : titre inconnu (CA-11), la banque ne la connaît pas ; ligne sans type ni niveau. Réouverture : le cas vu en usage ; pas séparé : une lecture de la question par id.
+- **`PUT` jamais observé sur le vrai hub, ni la relecture d'un quiz modifié** 🟡 : tests avec `HttpTestingController` seulement. Réouverture : le smoke de la tranche 7 (`PUT` réel, quiz joué ensuite).

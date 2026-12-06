@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-06 (`feat(quizzes): list the quizzes`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-06 (`docs(specs): write US-ANG-011, compose a quiz`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -748,7 +748,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 Points laissés ouverts par le cadrage du 2026-12-05 (Q2 à Q10, #202), puis réponses d'Olivier (#203 à #205). Tranches : `docs/specs/JALON-preparer-quiz.md`.
 
 - **Aucune garde hub sur `PUT`/`DELETE` d'une question ou d'un quiz de la partie active** 🟡 : Angular seul protège (liens de Contenu désactivés, `noActiveGameGuard`, Q7). Trou accepté (#203) : après un rechargement en partie `OPEN` ou `QUESTION_*`, l'état reste initial (#182, voir la dette « Partie active `OPEN` ou `QUESTION_*` sans signal propre après un rechargement ») et Contenu reste ouvert ; le hub relit quiz et questions à chaque question (`repository-quiz-questions.ts:16`, `28` du hub), une modification est donc vue en pleine partie. Réouverture : un second client d'administration, un appel direct à l'API, ou une modification de contenu vue pendant une partie réelle ; pas séparé : un signal « partie active connue » qui verrouille Contenu, ou une garde côté hub.
-- **Formulaire de quiz limité à 100 questions (`limit=100`), destructif en édition** 🟠 : le formulaire charge une page de 100 questions (Q8) ; en édition (tranche 7), une question du quiz absente de cette page ne serait pas cochée et le `PUT` la retirerait sans rien dire. À régler par la session `docs(specs): write US-ANG-011, compose a quiz` avant la tranche 7. Réouverture : la 101e question.
+- **Formulaire de quiz limité à 100 questions (`limit=100`)** 🟡 : le formulaire charge une page de 100 questions (Q8) ; au-delà, les plus anciennes ne sont pas cochables (avis CA-12 d'US-ANG-011). **N'est plus destructif** (réglé le 2026-12-06, CA-11 : une question du quiz hors de la page reste dans la sélection). Réouverture : la 101e question ; pas séparé : lire les pages suivantes ou filtrer la banque.
 - **Filtres absents** 🟡 : filtre `name` des quiz (US-008 CA-18 du hub, US-ANG-004 CA-5 et CA-6), filtres des questions (US-ANG-003 CA-4 à CA-7, US-006 du hub). Réouverture : plusieurs dizaines de quiz, ou des centaines de questions.
 - **Résumé par niveau d'un quiz non affiché (US-ANG-004 CA-3)** 🟡 : seule `question_summary.total` est lue (#205). Réouverture : un besoin d'Olivier de voir l'équilibre des niveaux sans ouvrir le quiz ; pas séparé : lire `by_level` (cinq niveaux toujours présents).
 - **Parties terminées supprimées en cascade avec leur quiz (pas de `SET NULL`)** 🟡 : Q6 ; leur trace disparaît. Réouverture : livraison d'US-013 (historique des résultats).
@@ -817,3 +817,12 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **`Quiz` expose les noms du hub (`created_at`, `question_summary`) alors que `QuestionService.list` les convertit en camelCase** 🟡 : le CDC donne ces types en snake_case et `getAll` rend la page telle quelle (#212). Réouverture : US-ANG-011 (composer un quiz) si elle veut un modèle commun ; pas séparé : une conversion dans `getAll`.
 - **Gabarit, styles et schéma de demande de page recopiés de `QuestionList` et `GameList`** 🟡 : `.page-header`, `.page-count`, `.cards-grid`, `.paginator`, objet `{ page }` : duplication assumée (trois écrans, trois variantes de carte). Réouverture : un quatrième écran paginé en cartes ; pas séparé : un composant de grille paginée partagé.
 - **Commit `green:` qui modifie un test existant** 🟡 : `green: reach the quiz list from the sidebar…` met à jour le test « liens dont la route n'existe pas » de la sidebar (Quiz n'est plus absent) ; il aurait pu être un `red:` à part. L'historique n'est pas réécrit.
+
+## Mesurées pendant `docs(specs): write US-ANG-011, compose a quiz`
+
+- **Question hors des 100 plus récentes sans titre** 🟡 : en édition, une question du quiz au-delà de la page chargée s'affiche « Question hors des 100 plus récentes » (CA-11) ; on ne peut ni la reconnaître ni la recocher une fois retirée. Réouverture : un quiz vu en usage avec une telle question ; pas séparé : une lecture `GET /questions/:id` par id manquant.
+- **Banque de questions sans thème, filtre ni recherche** 🟡 : titre, type et niveau seulement (CA-6) ; avec plusieurs dizaines de questions, retrouver la bonne se fait au défilement. Réouverture : plusieurs dizaines de questions ; pas séparé : les filtres du hub (US-006) et du thème.
+- **Pas de garde de sortie du formulaire de quiz** 🟡 : « Annuler » et la navigation perdent la composition en cours sans confirmation (CA-25). Réouverture : une composition perdue en usage.
+- **`404 QUESTION_NOT_FOUND` sans relecture de la banque** 🟡 : le toast demande de recharger la page (CA-18) ; la liste n'est pas relue. Réouverture : le cas vu en usage ; pas séparé : relire la banque et signaler les questions disparues.
+- **Maquette de composition suivie en partie** 🟡 : statistiques (durée estimée, points, composition par niveau), « Lancer une partie », « Paramètres » et pastille « Brouillon » ne sont pas repris. Réouverture : l'envie de voir la durée d'un quiz avant de le jouer.
+- **Messages d'erreur du nom et du hub non confrontés au vrai hub** 🟡 : les trois messages du nom (CA-14) et les erreurs `409` / `404` (CA-17, CA-18) sont écrits d'après le CDC du hub ; `PUT` d'un quiz non livré (`405` aujourd'hui). Réouverture : smokes des tranches 6 et 7.

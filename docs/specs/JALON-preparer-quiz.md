@@ -38,7 +38,7 @@ Relevé dans le code du hub (lecture seule), `main` `aa7293a`.
 |---|---|---|---|---|
 | **003** questions | 8, 9 (réécrits) ; 10 à 12 (12 réécrit) ; 13 à 32 (13, 24, 25, 26, 30, 31 réécrits ; 14, 15 précisés) | 4 à 7 ; 33 à 39 | Filtres (Q2, Q8) ; médias sans son firmware (Q2) | Plusieurs centaines de questions ; le firmware sait jouer un son |
 | **004** quiz | 1, 2 (réécrit), 4, 7 à 18 (11 réécrit, 12 gardé, à revérifier) | 3 ; 5 ; 6 | 3 : `by_level` (#205) ; 5, 6 : filtre `name` (Q9) | Plusieurs dizaines de quiz |
-| **011** composer un quiz | à rédiger (session `docs(specs): write US-ANG-011, compose a quiz`, Q5, Q10) | | | |
+| **011** composer un quiz | tous (CA-1 à 27, rédigés le 2026-12-06, #213) : tranche 6 = création, tranche 7 = édition | | Glisser-déposer écarté (Q5) ; filtres de la banque (Q2, Q8) | La 101e question (CA-12) |
 
 CA-1 à 3 d'US-ANG-003 sont déjà livrés (#120, #121). Détail des réécritures dans les US elles-mêmes ; décisions : `docs/decisions/DECISIONS.md` #202 à #207.
 
@@ -63,7 +63,7 @@ CA-1 à 3 d'US-ANG-003 sont déjà livrés (#120, #121). Détail des réécritur
 - **`QuestionService.getById` est celui de `Play`** : il ne rend que `correct_answer` (`question.service.ts:73-77`, #138), lu par `play.ts:60`. L'édition (tranche 3) ajoute une lecture complète distincte, sans changer ce que `Play` reçoit.
 - **`QuestionService.list()` est figé à `page=1&limit=20`** (`question.service.ts:54-56`) et appelé par `QuestionList` dans un `forkJoin` avec les thèmes (`question-list.ts:37`) ; `count()` (dashboard) est un autre appel. La tranche 1 lui donne une page.
 - **`QuizService.list()` a trois appelants** (`game-create.ts:70`, `game-list.ts:75`, `latest-games.ts:42`) qui attendent l'index `{ id, name }` des 100 plus récents : la liste paginée des quiz (tranche 5) est une méthode distincte. **`QuizService.getById` est appelé par `Play`** (`play.ts:41`) et ne rend que `question_ids` (`quiz.service.ts:14-16`, `28-32`) : l'édition d'un quiz (tranche 7) a besoin de `name`, sans casser `Play`.
-- **`limit=100` devient destructif en édition** (tranche 7) : le formulaire de quiz charge une page de 100 questions (Q8) ; une question du quiz absente de cette page ne serait pas cochée, et le `PUT` la retirerait en silence. La dette « 101e question » change de nature ; à régler par US-ANG-011 (§ 5, points pour US-ANG-011).
+- **`limit=100` devient destructif en édition** (tranche 7) : le formulaire de quiz charge une page de 100 questions (Q8) ; une question du quiz absente de cette page ne serait pas cochée, et le `PUT` la retirerait en silence. **Réglé le 2026-12-06 par US-ANG-011 CA-11** : la question hors page reste dans la sélection (titre inconnu) et n'est plus retirée en silence ; il ne reste que l'impossibilité de la cocher (CA-12, dette 🟡).
 - **Trou de Q7 après un rechargement** (#203) : Q7 compte sur les liens désactivés et `noActiveGameGuard` ; mais une partie `OPEN` ou `QUESTION_*` rechargée laisse l'état initial (#182, dette « Partie active `OPEN` ou `QUESTION_*` sans signal propre ») : Contenu reste ouvert, et le hub relit quiz et questions à chaque question. Accepté en dette.
 - **Le code d'erreur est dans `error`** (`{ status, error, message }`) : réutiliser la lecture de `hubCodeOf` (`game-create.ts:21-23`), pas `status` seul, pour distinguer `QUESTION_IN_QUIZ` de `QUESTION_IN_GAME`, et `QUESTION_ALREADY_EXISTS` des autres `409`.
 - **Sidebar et routes** : « Quiz » est absent de `contentLinks` (`sidebar.ts:23-26`) et `/content/quizzes` d'`app.routes.ts:38` ; la tranche 5 ajoute les deux dans le groupe `content`, sous `noActiveGameGuard`. `/content/questions/new` et `/content/questions/:id` viennent avec les tranches 2 et 3, dans le même groupe.
@@ -93,7 +93,7 @@ Une ligne par tranche, une PR chacune. Titres du cadrage. « Smoke » : `oui` = 
 Remarques :
 - Les tranches 4, 7 et 8 sont bloquées par le hub (`500`, `405`, `405` aujourd'hui), comme le prévoit le cadrage. Ordre proposé : 1, 2, 3, 5, puis 4, 6, 7, 8 selon les livraisons du hub et d'US-ANG-011.
 - CA-10 (crayon) passe de la tranche 4 (cadrage) à la tranche 3 : sans lui l'édition n'est atteignable que par l'URL (#206 (4)). Le crayon (004 CA-8) et « Nouveau quiz » (004 CA-9) ne sont affichés qu'avec les tranches 7 et 6 ; la corbeille d'un quiz (004 CA-10 à 12) avec la tranche 8.
-- **Ce que la session US-ANG-011 devra régler** (avant la tranche 7) : préremplissage par l'ordre des `question_ids` et le nom (`QuizService.getById` n'expose pas `name`) ; question du quiz absente de la page `limit=100` (retrait silencieux au `PUT`) ; `409 QUIZ_ALREADY_EXISTS` au renommage ; moins de 10 questions ; le lien d'US-ANG-006 CA-17 vers `/content/quizzes/new` (§ 6).
+- **Ce que la session US-ANG-011 devait régler** (**réglé le 2026-12-06**, US-ANG-011 CA-2, 10, 11, 12, 15, 17, 23 ; lien d'US-ANG-006 CA-17 : valide dès la tranche 6, sans changement) : préremplissage par l'ordre des `question_ids` et le nom (`QuizService.getById` n'expose pas `name`) ; question du quiz absente de la page `limit=100` (retrait silencieux au `PUT`) ; `409 QUIZ_ALREADY_EXISTS` au renommage ; moins de 10 questions ; le lien d'US-ANG-006 CA-17 vers `/content/quizzes/new` (§ 6).
 
 ## 6. Hors jalon repéré en chemin (non traité)
 

@@ -200,6 +200,132 @@ describe('QuizList', () => {
         expect(getAll).toHaveBeenCalledTimes(1);
       });
 
+      it('deletes the quiz of the clicked card once the confirmation is accepted (CA-11)', async () => {
+        const fixture = render(of(pageOf([geography, cinema])));
+        ask.mockResolvedValue(true);
+        deleteQuiz.mockResolvedValue(undefined);
+        await fixture.whenStable();
+
+        await clickTrash(fixture, 1);
+
+        expect(deleteQuiz).toHaveBeenCalledExactlyOnceWith('quiz-2');
+      });
+
+      it.each([
+        { cause: 'the quiz is gone (404)', failure: () => Promise.reject(new HttpErrorResponse({ status: 404, error: { status: 404, error: 'QUIZ_NOT_FOUND', message: 'x' } })) },
+        { cause: 'the hub fails (500)', failure: () => Promise.reject(new HttpErrorResponse({ status: 500 })) },
+        { cause: 'another refusal (403)', failure: () => Promise.reject(new HttpErrorResponse({ status: 403, error: { status: 403, error: 'OTHER', message: 'x' } })) },
+        { cause: 'the network is down', failure: () => Promise.reject(new Error('offline')) },
+      ])('warns with "Le quiz n\'a pas pu être supprimé" and reloads nothing when $cause (CA-12)', async ({ failure }) => {
+        const fixture = render(of(pageOf([geography])));
+        ask.mockResolvedValue(true);
+        deleteQuiz.mockImplementation(failure);
+        await fixture.whenStable();
+
+        await clickTrash(fixture);
+
+        expect(toasts()).toEqual([{ message: 'Le quiz n\'a pas pu être supprimé', type: 'error', duration: 4000 }]);
+        expect(getAll).toHaveBeenCalledTimes(1);
+        expect(cards(fixture)).toHaveLength(1);
+      });
+
+      it('explains the QUIZ_IN_USE refusal (403) in an error toast of 4 seconds, and reloads nothing (CA-12)', async () => {
+        const fixture = render(of(pageOf([geography])));
+        ask.mockResolvedValue(true);
+        deleteQuiz.mockRejectedValue(new HttpErrorResponse({ status: 403, error: { status: 403, error: 'QUIZ_IN_USE', message: 'x' } }));
+        await fixture.whenStable();
+
+        await clickTrash(fixture);
+
+        expect(toasts()).toEqual([{ message: 'Ce quiz est utilisé par une partie active', type: 'error', duration: 4000 }]);
+        expect(getAll).toHaveBeenCalledTimes(1);
+        expect(cards(fixture)).toHaveLength(1);
+      });
+
+      describe('once the hub has deleted the quiz', () => {
+        // Un hub doublé : `delete` retire le quiz, `getAll` rend les restants, vingt par page.
+        const renderWithHub = (initial: Quiz[]) => {
+          let remaining = initial;
+          const fixture = render((page: number) => of(pageOf(
+            remaining.slice((page - 1) * 20, page * 20), remaining.length, { page, totalPages: Math.ceil(remaining.length / 20) },
+          )));
+          deleteQuiz.mockImplementation(async (id: string) => { remaining = remaining.filter(candidate => candidate.id !== id); });
+          ask.mockResolvedValue(true);
+          return fixture;
+        };
+        const quizzesOf = (count: number) => Array.from({ length: count }, (_, index) => ({ ...cinema, id: `quiz-${index}`, name: `Quiz ${index}` }));
+        const goToNextPage = async (fixture: ComponentFixture<QuizList>) => {
+          element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+          await fixture.whenStable();
+        };
+
+        it('says "Quiz supprimé" in a toast of 4 seconds', async () => {
+          const fixture = renderWithHub(quizzesOf(2));
+          await fixture.whenStable();
+
+          await clickTrash(fixture);
+
+          expect(toasts()).toEqual([{ message: 'Quiz supprimé', type: 'success', duration: 4000 }]);
+        });
+
+        it('reloads the page that is shown, not the first one, and drops the card (CA-11)', async () => {
+          const fixture = renderWithHub(quizzesOf(25));
+          await fixture.whenStable();
+          await goToNextPage(fixture);
+
+          await clickTrash(fixture);
+
+          expect(getAll).toHaveBeenLastCalledWith({ page: 2, limit: 20 });
+          expect(getAll).toHaveBeenCalledTimes(3);
+          expect(cards(fixture)).toHaveLength(4);
+        });
+
+        it('falls back on the last page that exists when the deleted quiz was alone on the last one (CA-11)', async () => {
+          const fixture = renderWithHub(quizzesOf(21));
+          await fixture.whenStable();
+          await goToNextPage(fixture);
+
+          await clickTrash(fixture);
+
+          expect(cards(fixture)).toHaveLength(20);
+          expect(element(fixture).querySelector('[data-testid="quiz-total"]')?.textContent?.trim()).toBe('20 au total');
+        });
+
+        it('falls back on the last page that exists, which is not the first one, when the last page empties (CA-11)', async () => {
+          const fixture = renderWithHub(quizzesOf(41));
+          await fixture.whenStable();
+          await goToNextPage(fixture);
+          await goToNextPage(fixture);
+
+          await clickTrash(fixture);
+
+          expect(getAll).toHaveBeenLastCalledWith({ page: 2, limit: 20 });
+          expect(cards(fixture)).toHaveLength(20);
+          expect(element(fixture).querySelector('[data-testid="quiz-total"]')?.textContent?.trim()).toBe('40 au total');
+        });
+
+        it('does not load page 0 when the deletion empties the whole list (CA-11, CA-13)', async () => {
+          const fixture = renderWithHub(quizzesOf(1));
+          await fixture.whenStable();
+
+          await clickTrash(fixture);
+
+          expect(getAll).not.toHaveBeenCalledWith({ page: 0, limit: 20 });
+          expect(getAll).toHaveBeenCalledTimes(2);
+          expect(cards(fixture)).toHaveLength(0);
+          expect(element(fixture).querySelector('[data-testid="quizzes-empty"]')).not.toBeNull();
+        });
+
+        it('reloads the page only once, without a fall-back load, when it still has quizzes (CA-11)', async () => {
+          const fixture = renderWithHub(quizzesOf(25));
+          await fixture.whenStable();
+          await clickTrash(fixture);
+
+          expect(getAll).toHaveBeenCalledTimes(2);
+          expect(getAll).toHaveBeenLastCalledWith({ page: 1, limit: 20 });
+        });
+      });
+
       it('does nothing when the deletion is cancelled: no request, no reload, no toast (CA-10)', async () => {
         const fixture = render(of(pageOf([geography])));
         ask.mockResolvedValue(false);

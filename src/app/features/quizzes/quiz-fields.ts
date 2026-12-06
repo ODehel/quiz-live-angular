@@ -6,9 +6,10 @@ export function cleanedName(name: string): string {
 export const NAME_MIN_LENGTH = 3;
 export const NAME_MAX_LENGTH = 40;
 
-export type NameProblem = 'BAD_LENGTH';
+export type NameProblem = 'BAD_LENGTH' | 'NO_CAPITAL';
 
 export function nameProblem(name: string): NameProblem | null {
-    const { length } = cleanedName(name);
-    return length < NAME_MIN_LENGTH || length > NAME_MAX_LENGTH ? 'BAD_LENGTH' : null;
+    const cleaned = cleanedName(name);
+    if (cleaned.length < NAME_MIN_LENGTH || cleaned.length > NAME_MAX_LENGTH) return 'BAD_LENGTH';
+    return /^\p{Lu}/u.test(cleaned) ? null : 'NO_CAPITAL';
 }

@@ -260,6 +260,24 @@ describe('QuizForm', () => {
     });
   });
 
+  describe('when the hub has more than 100 questions (CA-12)', () => {
+    it('tells that only the 100 most recent are offered, out of the total', async () => {
+      const fixture = render(of({ ...bankOf(100), total: 101 }));
+
+      await fixture.whenStable();
+
+      expect(find(fixture, 'bank-limit')?.textContent?.trim()).toBe('Les 100 questions les plus récentes sont proposées, sur 101');
+    });
+
+    it('says nothing with exactly 100 questions, all of them offered', async () => {
+      const fixture = render(of(bankOf(100)));
+
+      await fixture.whenStable();
+
+      expect(find(fixture, 'bank-limit')).toBeNull();
+    });
+  });
+
   describe('when the questions cannot be read (CA-4)', () => {
     it('goes back to the list of the quizzes with an error toast, and never shows the form', async () => {
       const fixture = render(throwError(() => new Error('hub down')));

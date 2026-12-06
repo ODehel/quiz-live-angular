@@ -78,4 +78,33 @@ describe('GameStateService, intermediate ranking', () => {
             expect(service.state().ranking).toEqual([]);
         });
     });
+
+    describe('dismissRanking', () => {
+        it('takes the ranking away: the overlay goes (CA-39)', () => {
+            receive(intermediateRanking());
+
+            service.dismissRanking();
+
+            expect(service.state().ranking).toBeNull();
+        });
+
+        it('leaves the rest of the game as it is', () => {
+            receive(intermediateRanking());
+            const before = service.state();
+
+            service.dismissRanking();
+
+            expect(service.state()).toEqual({ ...before, ranking: null });
+        });
+    });
+
+    describe('a new game', () => {
+        it('forgets the ranking of the previous game when a game is created', () => {
+            receive(intermediateRanking());
+
+            service.initFromGame({ id: 'game-2', quizId: 'quiz-1', participants: [{ order: 1, name: 'Zoé' }] });
+
+            expect(service.state().ranking).toBeNull();
+        });
+    });
 });

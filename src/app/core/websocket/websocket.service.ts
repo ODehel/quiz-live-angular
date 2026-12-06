@@ -27,6 +27,7 @@ export type OutboundMessage = {
     | 'trigger_choices'
     | 'trigger_correction'
     | 'trigger_next_question'
+    | 'trigger_intermediate_ranking'
     | 'validate_answer'
     | 'invalidate_answer';
 };

@@ -17,6 +17,12 @@
                 }
             }
         }
+        @if (canShowRanking()) {
+            <button type="button" class="btn-secondary" data-testid="show-ranking" (click)="showRanking()">Afficher le classement</button>
+        }
         <button type="button" class="btn-secondary" data-testid="abandon-game" [disabled]="abandoning()" (click)="onAbandonClick()">Abandonner la partie</button>
     </section>
 </div>
+@if (gameState.state().ranking !== null) {
+    <app-ranking />
+}

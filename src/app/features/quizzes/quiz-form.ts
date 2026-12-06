@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { combineLatest, of } from 'rxjs';
+import { catchError, combineLatest, EMPTY, of, OperatorFunction } from 'rxjs';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { levelDots } from '../questions/level-dots';
@@ -75,8 +75,8 @@ export class QuizForm {
     constructor() {
         // En édition, rien ne s'affiche avant les deux lectures : un formulaire vide serait trompeur (CA-2).
         combineLatest({
-            bank: inject(QuestionService).listForQuiz(),
-            quiz: this.quizId === null ? of(null) : this.quizzes.getById(this.quizId)
+            bank: inject(QuestionService).listForQuiz().pipe(this.abortOnFailure('Les questions n\'ont pas pu être chargées')),
+            quiz: this.quizId === null ? of(null) : this.quizzes.getById(this.quizId).pipe(this.abortOnFailure('Le quiz n\'a pas pu être ouvert'))
         })
             .pipe(takeUntilDestroyed())
             .subscribe({
@@ -87,14 +87,16 @@ export class QuizForm {
                     }
                     this.bank.set(bank);
                 },
-                error: () => this.onReadFailed()
             });
     }
 
-    // Sans questions il n'y a rien à composer : retour à la liste, plutôt qu'un formulaire inutilisable (CA-4).
-    private onReadFailed(): void {
-        this.toast.add({ message: 'Les questions n\'ont pas pu être chargées', type: 'error', duration: TOAST_DURATION });
-        void this.router.navigate(['/content/quizzes']);
+    // Sans l'une des deux lectures il n'y a rien à composer : retour à la liste, avec le message de la lecture qui a échoué, plutôt qu'un formulaire vide ou inutilisable (CA-3, CA-4).
+    private abortOnFailure<T>(message: string): OperatorFunction<T, T> {
+        return catchError(() => {
+            this.toast.add({ message, type: 'error', duration: TOAST_DURATION });
+            void this.router.navigate(['/content/quizzes']);
+            return EMPTY;
+        });
     }
 
     protected isSelected(id: string): boolean {

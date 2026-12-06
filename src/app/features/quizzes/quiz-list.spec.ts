@@ -172,4 +172,72 @@ describe('QuizList', () => {
       expect(textIn(cards(fixture)[0], 'quiz-created')).toBe('Créé le 01/12/2026');
     });
   });
+
+  describe('paging (CA-7)', () => {
+    const twoPages = (page: number) => of(page === 1
+      ? pageOf([geography], 22, { page: 1, totalPages: 2 })
+      : pageOf([cinema], 22, { page: 2, totalPages: 2 }));
+    const part = (fixture: ComponentFixture<QuizList>, testId: string) =>
+      element(fixture).querySelector(`[data-testid="${testId}"]`) as HTMLElement;
+
+    it('shows the paginator, on the page and the number of pages of the hub', async () => {
+      const fixture = render(twoPages);
+
+      await fixture.whenStable();
+
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
+    });
+
+    it('loads and shows the next page on "Suivant", then the previous one on "Précédent"', async () => {
+      const fixture = render(twoPages);
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenLastCalledWith({ page: 2, limit: 20 });
+      expect(cards(fixture).map(card => textIn(card, 'quiz-name'))).toEqual(['Cinéma']);
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 2 sur 2');
+
+      part(fixture, 'paginator-previous').click();
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenLastCalledWith({ page: 1, limit: 20 });
+      expect(cards(fixture).map(card => textIn(card, 'quiz-name'))).toEqual(['Géographie']);
+    });
+
+    it('keeps the page in view while the next one is loading', async () => {
+      const second = new Subject<PagedResponse<Quiz>>();
+      const fixture = render(page => (page === 1 ? twoPages(1) : second));
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(cards(fixture).map(card => textIn(card, 'quiz-name'))).toEqual(['Géographie']);
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
+    });
+
+    it('drops a page that was asked for, then replaced by another one, when it answers late', async () => {
+      const third = new Subject<PagedResponse<Quiz>>();
+      const threePages = (page: number) => (page === 3
+        ? third
+        : of(pageOf([page === 1 ? geography : cinema], 50, { page, totalPages: 3 })));
+      const fixture = render(threePages);
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-previous').click();
+      await fixture.whenStable();
+      third.next(pageOf([cinema], 50, { page: 3, totalPages: 3 }));
+      third.complete();
+      await fixture.whenStable();
+
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 3');
+      expect(cards(fixture).map(card => textIn(card, 'quiz-name'))).toEqual(['Géographie']);
+    });
+  });
 });

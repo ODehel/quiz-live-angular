@@ -1,4 +1,6 @@
+import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { gameAt, intermediateRanking } from '../../core/game-state/game-state.test-helpers';
@@ -16,7 +18,7 @@ describe('Ranking', () => {
   beforeEach(async () => {
     incoming = new Subject<string>();
     TestBed.configureTestingModule({
-      providers: [{ provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) }],
+      providers: [importProvidersFrom(LucideAngularModule.pick({ X })), { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) }],
     });
     gameState = TestBed.inject(GameStateService);
     gameAt(gameState, receive, 'QUESTION_CLOSED');

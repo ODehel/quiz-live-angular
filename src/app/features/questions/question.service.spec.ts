@@ -299,4 +299,26 @@ describe('QuestionService', () => {
       await expect(updated).rejects.toMatchObject({ status: 409, error: { error: 'QUESTION_ALREADY_EXISTS' } });
     });
   });
+
+  describe('delete', () => {
+    it('DELETEs the question at its own url and reads nothing of the 204', async () => {
+      const deleted = service.delete('question-2');
+
+      const req = httpMock.expectOne('/api/v1/questions/question-2');
+      expect(req.request.method).toBe('DELETE');
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await expect(deleted).resolves.toBeUndefined();
+    });
+
+    it('rejects with the refusal of the hub, so the list can read its code', async () => {
+      const deleted = service.delete('question-2');
+
+      httpMock.expectOne('/api/v1/questions/question-2').flush(
+        { status: 409, error: 'QUESTION_IN_QUIZ', message: 'x' },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+      await expect(deleted).rejects.toMatchObject({ status: 409, error: { error: 'QUESTION_IN_QUIZ' } });
+    });
+  });
 });

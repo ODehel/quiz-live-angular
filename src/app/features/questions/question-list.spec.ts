@@ -1,7 +1,10 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { config as rxjsConfig, Observable, of, Subject, throwError } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { ThemeList as ThemeListData, ThemeService } from '../themes/theme.service';
 import { Question, QuestionList as QuestionListData, QuestionService } from './question.service';
@@ -39,6 +42,8 @@ describe('QuestionList', () => {
   let list: ReturnType<typeof vi.fn>;
   let listThemes: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.fn>;
+  let deleteQuestion: ReturnType<typeof vi.fn>;
+  let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
 
   const render = (
     questions: Observable<QuestionListData> | ((page: number) => Observable<QuestionListData>),
@@ -47,9 +52,12 @@ describe('QuestionList', () => {
     list = vi.fn(typeof questions === 'function' ? questions : () => questions);
     listThemes = vi.fn(() => themeList);
     navigate = vi.fn(() => Promise.resolve(true));
+    deleteQuestion = vi.fn();
+    ask = vi.fn<ConfirmationService['ask']>(() => new Promise<boolean>(() => undefined));
     TestBed.configureTestingModule({
       providers: [
-        { provide: QuestionService, useValue: { list } },
+        { provide: QuestionService, useValue: { list, delete: deleteQuestion } },
+        { provide: ConfirmationService, useValue: { ask } },
         { provide: ThemeService, useValue: { list: listThemes } },
         { provide: Router, useValue: { navigate } },
       ],
@@ -98,6 +106,171 @@ describe('QuestionList', () => {
       pencils(fixture)[1].click();
 
       expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/questions', 'question-2']);
+    });
+  });
+
+  describe('delete trash (CA-11)', () => {
+    const trashes = (fixture: ComponentFixture<QuestionList>) =>
+      Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="question-delete"]'));
+
+    it('is on every card, as a button named "Supprimer la question", with a trash icon', async () => {
+      const fixture = render(of(questionsOf([mcq, speed])));
+
+      await fixture.whenStable();
+
+      expect(trashes(fixture).length).toBe(2);
+      expect(trashes(fixture).map(button => button.getAttribute('aria-label'))).toEqual(['Supprimer la question', 'Supprimer la question']);
+      expect(trashes(fixture)[0].querySelector('app-icon')?.getAttribute('name')).toBe('trash-2');
+    });
+
+    describe('a click on it', () => {
+      const clickTrash = async (fixture: ComponentFixture<QuestionList>, index = 0) => {
+        trashes(fixture)[index].click();
+        await fixture.whenStable();
+      };
+
+      it('asks for a destructive confirmation that names the question, before any request (CA-11)', async () => {
+        const fixture = render(of(questionsOf([mcq, speed])));
+        await fixture.whenStable();
+
+        await clickTrash(fixture, 1);
+
+        expect(ask).toHaveBeenCalledExactlyOnceWith({
+          title: 'Supprimer la question ?',
+          message: 'La question « Reconnaissez ce morceau de musique classique » sera supprimée.',
+          confirmLabel: 'Supprimer',
+          cancelLabel: 'Annuler',
+          variant: 'destructive',
+        });
+        expect(deleteQuestion).not.toHaveBeenCalled();
+      });
+
+      it('deletes the question of the clicked card once the confirmation is accepted (CA-12)', async () => {
+        const fixture = render(of(questionsOf([mcq, speed])));
+        ask.mockResolvedValue(true);
+        deleteQuestion.mockResolvedValue(undefined);
+        await fixture.whenStable();
+
+        await clickTrash(fixture, 1);
+
+        expect(deleteQuestion).toHaveBeenCalledExactlyOnceWith('question-2');
+      });
+
+      const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration }));
+
+      it.each([
+        { cause: 'the question is gone (404)', failure: () => Promise.reject(new HttpErrorResponse({ status: 404, error: { status: 404, error: 'QUESTION_NOT_FOUND', message: 'x' } })) },
+        { cause: 'the hub fails (500)', failure: () => Promise.reject(new HttpErrorResponse({ status: 500 })) },
+        { cause: 'another conflict (409)', failure: () => Promise.reject(new HttpErrorResponse({ status: 409, error: { status: 409, error: 'OTHER', message: 'x' } })) },
+        { cause: 'the network is down', failure: () => Promise.reject(new Error('offline')) },
+      ])('warns with "La question n\'a pas pu être supprimée" and reloads nothing when $cause (CA-12)', async ({ failure }) => {
+        const fixture = render(of(questionsOf([mcq])));
+        ask.mockResolvedValue(true);
+        deleteQuestion.mockImplementation(failure);
+        await fixture.whenStable();
+
+        await clickTrash(fixture);
+
+        expect(toasts()).toEqual([{ message: 'La question n\'a pas pu être supprimée', type: 'error', duration: 4000 }]);
+        expect(list).toHaveBeenCalledTimes(1);
+        expect(cards(fixture)).toHaveLength(1);
+      });
+
+      it.each([
+        { code: 'QUESTION_IN_QUIZ', message: 'Cette question appartient à un ou plusieurs quiz' },
+        { code: 'QUESTION_IN_GAME', message: 'Cette question a été jouée dans une partie' },
+      ])('explains the $code refusal in an error toast of 4 seconds, and reloads nothing (CA-12)', async ({ code, message }) => {
+        const fixture = render(of(questionsOf([mcq])));
+        ask.mockResolvedValue(true);
+        deleteQuestion.mockRejectedValue(new HttpErrorResponse({ status: 409, error: { status: 409, error: code, message: 'x' } }));
+        await fixture.whenStable();
+
+        await clickTrash(fixture);
+
+        expect(toasts()).toEqual([{ message, type: 'error', duration: 4000 }]);
+        expect(list).toHaveBeenCalledTimes(1);
+        expect(cards(fixture)).toHaveLength(1);
+      });
+
+      describe('once the hub has deleted the question', () => {
+        // Un hub doublé : `delete` retire la question, `list` rend les restantes, vingt par page.
+        const renderWithHub = (initial: Question[]) => {
+          let remaining = initial;
+          const fixture = render((page: number) => of(questionsOf(
+            remaining.slice((page - 1) * 20, page * 20), remaining.length, { page, totalPages: Math.ceil(remaining.length / 20) },
+          )));
+          deleteQuestion.mockImplementation(async (id: string) => { remaining = remaining.filter(candidate => candidate.id !== id); });
+          ask.mockResolvedValue(true);
+          return fixture;
+        };
+
+        it('reloads the page that is shown, not the first one, and drops the card (CA-12)', async () => {
+          const many = Array.from({ length: 25 }, (_, index) => ({ ...plain, id: `question-${index}`, title: `Question ${index} ?` }));
+          const fixture = renderWithHub(many);
+          await fixture.whenStable();
+          element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+          await fixture.whenStable();
+
+          await clickTrash(fixture);
+
+          expect(list).toHaveBeenLastCalledWith(2);
+          expect(list).toHaveBeenCalledTimes(3);
+          expect(cards(fixture)).toHaveLength(4);
+          expect(toasts()).toEqual([]);
+        });
+
+        it('falls back on the last page that exists when the deleted question was alone on the last one (CA-9)', async () => {
+          const many = Array.from({ length: 21 }, (_, index) => ({ ...plain, id: `question-${index}`, title: `Question ${index} ?` }));
+          const fixture = renderWithHub(many);
+          await fixture.whenStable();
+          element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+          await fixture.whenStable();
+
+          await clickTrash(fixture);
+
+          expect(cards(fixture)).toHaveLength(20);
+          expect(element(fixture).querySelector('[data-testid="question-total"]')?.textContent?.trim()).toBe('20 au total');
+        });
+
+        it('falls back on the last page that exists, which is not the first one, when the last page empties (CA-9)', async () => {
+          const many = Array.from({ length: 41 }, (_, index) => ({ ...plain, id: `question-${index}`, title: `Question ${index} ?` }));
+          const fixture = renderWithHub(many);
+          await fixture.whenStable();
+          for (let step = 0; step < 2; step++) {
+            element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+            await fixture.whenStable();
+          }
+
+          await clickTrash(fixture);
+
+          expect(list).toHaveBeenLastCalledWith(2);
+          expect(cards(fixture)).toHaveLength(20);
+          expect(element(fixture).querySelector('[data-testid="question-total"]')?.textContent?.trim()).toBe('40 au total');
+        });
+
+        it('does not load page 0 when the deletion empties the whole list (CA-9)', async () => {
+          const fixture = renderWithHub([plain]);
+          await fixture.whenStable();
+
+          await clickTrash(fixture);
+
+          expect(list).not.toHaveBeenCalledWith(0);
+          expect(list).toHaveBeenCalledTimes(2);
+          expect(cards(fixture)).toHaveLength(0);
+        });
+      });
+
+      it('does nothing when the deletion is cancelled: no request, no reload, no toast (CA-11)', async () => {
+        const fixture = render(of(questionsOf([mcq])));
+        ask.mockResolvedValue(false);
+        await fixture.whenStable();
+
+        await clickTrash(fixture);
+
+        expect(deleteQuestion).not.toHaveBeenCalled();
+        expect(list).toHaveBeenCalledTimes(1);
+        expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+      });
     });
   });
 

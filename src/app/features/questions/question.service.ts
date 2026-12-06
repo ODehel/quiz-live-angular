@@ -142,4 +142,9 @@ export class QuestionService {
     async update(id: string, dto: CreateQuestionDto): Promise<void> {
         await firstValueFrom(this.http.put(`/api/v1/questions/${id}`, dto));
     }
+
+    // La réponse `204` n'est pas lue ; le refus du hub remonte tel quel, la liste lit son code (CA-12).
+    async delete(id: string): Promise<void> {
+        await firstValueFrom(this.http.delete(`/api/v1/questions/${id}`));
+    }
 }

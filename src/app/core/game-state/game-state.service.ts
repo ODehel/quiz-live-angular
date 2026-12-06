@@ -44,6 +44,8 @@ export interface GameState {
     invalidatedOrders: number[];
     // Le classement final de `game_completed` : tous les participants, sans `participant_order` ; `null` tant que la partie n'est pas finie (décision #136).
     finalRanking: RankingEntry[] | null;
+    // Le dernier `intermediate_ranking` du hub, tant que le maître ne l'a pas fermé : `null` sinon (US-ANG-008 CA-37 à CA-39).
+    ranking: RankingEntry[] | null;
 }
 
 // Le participant dont le buzzer tient la question SPEED.
@@ -136,6 +138,7 @@ const INITIAL_STATE: GameState = {
     invalidatedOrders: [],
     lastSummarySpeed: null,
     finalRanking: null,
+    ranking: null,
 };
 
 export class GameStateService {
@@ -183,6 +186,7 @@ export class GameStateService {
         ['timer_end', () => this.state.update(state => ({ ...state, timerEnded: true }))],
         ['question_result_summary', data => this.onResultSummary(data)],
         ['game_completed', data => this.when(data, isGameCompleted, message => this.complete(message))],
+        ['intermediate_ranking', data => this.when(data, isGameCompleted, message => this.showRanking(message))],
         ['error', data => this.when(data, isHubError, message => this.onHubError(message))],
     ]);
 
@@ -319,6 +323,10 @@ export class GameStateService {
 
     private complete(message: { ranking: RankingEntry[] }): void {
         this.state.update(state => ({ ...state, status: 'COMPLETED', finalRanking: message.ranking, nextQuestionRequested: false }));
+    }
+
+    private showRanking(message: { ranking: RankingEntry[] }): void {
+        this.state.update(state => ({ ...state, ranking: message.ranking }));
     }
 
     private onHubError(message: { code: string }): void {

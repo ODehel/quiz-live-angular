@@ -112,3 +112,24 @@
   font-size: 12px;
   color: var(--text-secondary);
 }
+
+.row-button {
+  padding: 4px 10px;
+  background: transparent;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.row-button:hover:not(:disabled) {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.row-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

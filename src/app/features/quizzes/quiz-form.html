@@ -36,6 +36,9 @@
                         <span class="question-rank" data-testid="selected-rank">{{$index + 1}}</span>
                         <span class="question-title" data-testid="selected-title">{{question.title}}</span>
                         <span class="question-type" data-testid="selected-type">{{question.type}}</span>
+                        <button type="button" class="row-button" data-testid="move-up" [attr.aria-label]="'Monter ' + question.title" [disabled]="$first" (click)="onMove($index, -1)">↑</button>
+                        <button type="button" class="row-button" data-testid="move-down" [attr.aria-label]="'Descendre ' + question.title" [disabled]="$last" (click)="onMove($index, 1)">↓</button>
+                        <button type="button" class="row-button" data-testid="remove" [attr.aria-label]="'Retirer ' + question.title" (click)="onToggle(question.id)">Retirer</button>
                     </li>
                 }
             </ol>

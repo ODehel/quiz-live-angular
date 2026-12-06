@@ -50,4 +50,13 @@ export class QuizForm {
     protected onToggle(id: string): void {
         this.selectedQuestionIds.update(ids => (ids.includes(id) ? ids.filter(other => other !== id) : [...ids, id]));
     }
+
+    // Échange la question avec sa voisine ; les boutons désactivés aux deux bouts empêchent de sortir du tableau (CA-8, CA-9).
+    protected onMove(index: number, offset: -1 | 1): void {
+        this.selectedQuestionIds.update(ids => {
+            const moved = [...ids];
+            [moved[index], moved[index + offset]] = [moved[index + offset], moved[index]];
+            return moved;
+        });
+    }
 }

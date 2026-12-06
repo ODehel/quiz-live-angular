@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { Observable, of, Subject } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
 import { QuestionService, QuizBankQuestion } from '../questions/question.service';
 import { QuizForm } from './quiz-form';
@@ -60,6 +60,18 @@ describe('QuizForm', () => {
 
       expect(find(fixture, 'quiz-form-loading')).toBeNull();
       expect(find<HTMLInputElement>(fixture, 'name-input')?.value).toBe('');
+    });
+  });
+
+  describe('when the questions cannot be read (CA-4)', () => {
+    it('goes back to the list of the quizzes with an error toast, and never shows the form', async () => {
+      const fixture = render(throwError(() => new Error('hub down')));
+
+      await fixture.whenStable();
+
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes']);
+      expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Les questions n\'ont pas pu être chargées', type: 'error', duration: 4000 });
+      expect(find(fixture, 'name-input')).toBeNull();
     });
   });
 });

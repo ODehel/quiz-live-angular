@@ -620,4 +620,16 @@ describe('QuizForm', () => {
       expect(find(fixture, 'name-input')).toBeNull();
     });
   });
+
+  describe('when the questions cannot be read while editing (CA-4)', () => {
+    it('says the questions could not be loaded, not that the quiz could not be opened, and never shows the form', async () => {
+      const fixture = render(throwError(() => new Error('hub down')), { id: 'quiz-1', quiz: of({ name: 'Soirée famille', question_ids: [] }) });
+
+      await fixture.whenStable();
+
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes']);
+      expect(addToast).toHaveBeenCalledExactlyOnceWith({ message: 'Les questions n\'ont pas pu être chargées', type: 'error', duration: 4000 });
+      expect(find(fixture, 'name-input')).toBeNull();
+    });
+  });
 });

@@ -3,6 +3,7 @@
     @if (loaded(); as list) {
         <span class="page-count" data-testid="quiz-total">{{list.total}} au total</span>
     }
+    <button type="button" class="btn-primary" data-testid="new-quiz-button" (click)="onNewQuizClick()">Nouveau quiz</button>
 </header>
 @if (loaded(); as list) {
     @if (list.total === 0) {

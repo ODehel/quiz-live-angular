@@ -199,5 +199,5 @@ La route est ajoutée comme enfant de `content` avec le même guard `noActiveGam
 ---
 
 **Dernière mise à jour** : 2026-12-06 (`feat(quizzes): list the quizzes`)
-**Statut** : Partiellement implémentée (2026-12-06, `feat(quizzes): list the quizzes`, #212) : **livrés** CA-1, 2, 4, 7 et 13 à 18 (tranche 5) : `QuizService.getAll`, `QuizList` (`features/quizzes/quiz-list.*`), route `/content/quizzes`, lien « Quiz » de la sidebar ; rendu non vérifié, smoke d'Olivier attendu. **Restent** : CA-9 (tranche 6), CA-8 (tranche 7), CA-10 à 12 (tranche 8) ; CA-3, 5 et 6 repoussés. Voir [JALON-preparer-quiz.md](JALON-preparer-quiz.md).
+**Statut** : Partiellement implémentée (2026-12-06, `feat(quizzes): list the quizzes`, #212) : **livrés** CA-1, 2, 4, 7 et 13 à 18 (tranche 5) : `QuizService.getAll`, `QuizList` (`features/quizzes/quiz-list.*`), route `/content/quizzes`, lien « Quiz » de la sidebar ; rendu non vérifié, smoke d'Olivier attendu. Puis CA-9 (« Nouveau quiz ») livré par la tranche 6 (`feat(quizzes): compose a new quiz`, #214). **Restent** : CA-8 (tranche 7), CA-10 à 12 (tranche 8) ; CA-3, 5 et 6 repoussés. Voir [JALON-preparer-quiz.md](JALON-preparer-quiz.md).
 **Sprint** : 3

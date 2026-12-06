@@ -50,7 +50,7 @@ describe('routes', () => {
         },
         { provide: SERVER_ADDRESS, useValue: 'localhost:3000' },
         { provide: ThemeService, useValue: { list: () => of({ themes: [], total: 0 }) } },
-        { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }), read: () => of({ type: 'SPEED', themeId: '', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30 }) } },
+        { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }), listForQuiz: () => of({ questions: [], total: 0 }), read: () => of({ type: 'SPEED', themeId: '', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30 }) } },
         { provide: QuizService, useValue: { list: () => of([]), getAll: () => of({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 }), getById: () => of({ question_ids: [] }) } },
         { provide: GameService, useValue: { create: () => new Promise(() => {}), getAll: () => of({ games: listedGames, page: 1, total: listedGames.length, totalPages: 1 }), getById: (id: string) => readGame(id) } },
         { provide: HealthService, useValue: { hubVersion: signal<string | null>('1.0.0').asReadonly(), refresh: refreshHubVersion } }
@@ -116,6 +116,22 @@ describe('routes', () => {
     sessionReady = false;
 
     await RouterTestingHarness.create('/content/quizzes');
+
+    expect(TestBed.inject(Router).url).toBe('/error');
+  });
+
+  it('renders the quiz form on /content/quizzes/new when the session is ready', async () => {
+    const harness = await RouterTestingHarness.create('/content/quizzes/new');
+
+    const page = (harness.fixture.nativeElement as HTMLElement)
+      .querySelector('[data-testid="quiz-form-title"]');
+    expect(page).not.toBeNull();
+  });
+
+  it('redirects /content/quizzes/new to the error page when the session is not ready', async () => {
+    sessionReady = false;
+
+    await RouterTestingHarness.create('/content/quizzes/new');
 
     expect(TestBed.inject(Router).url).toBe('/error');
   });
@@ -756,6 +772,8 @@ describe('routes', () => {
       ['/content/questions/new', 'OPEN', '/pilot/play'],
       ['/content/questions/0190a1b2-0000-7000-8000-000000000001', 'PENDING', '/pilot/lobby'],
       ['/content/questions/0190a1b2-0000-7000-8000-000000000001', 'OPEN', '/pilot/play'],
+      ['/content/quizzes/new', 'PENDING', '/pilot/lobby'],
+      ['/content/quizzes/new', 'OPEN', '/pilot/play'],
     ] as const)('sends %s to the game page of a %s game, %s, like every page of the content group', async (url, status, page) => {
       gameIsAt(status);
 

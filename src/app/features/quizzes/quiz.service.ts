@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { firstValueFrom, map, Observable } from 'rxjs';
 
 export interface QuizSummary {
     id: string;
@@ -12,6 +12,12 @@ interface QuizListResponse {
 }
 
 export interface QuizDetail {
+    question_ids: string[];
+}
+
+// Ce que le hub reçoit pour créer un quiz (US-ANG-011 CA-16) : le nom normalisé et les questions dans l'ordre de la sélection.
+export interface CreateQuizDto {
+    name: string;
     question_ids: string[];
 }
 
@@ -60,5 +66,10 @@ export class QuizService {
         return this.http
             .get<QuizDetail>(`/api/v1/quizzes/${id}`)
             .pipe(map(({ question_ids }) => ({ question_ids })));
+    }
+
+    // La réponse du hub n'est pas lue : le formulaire ne s'intéresse qu'au succès ou au refus ; le refus remonte tel quel, le composant lit son code (décision #206 point 12).
+    async create(dto: CreateQuizDto): Promise<void> {
+        await firstValueFrom(this.http.post('/api/v1/quizzes', dto));
     }
 }

@@ -1,0 +1,140 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import { hubCodeOf } from '../../core/hub/hub-code';
+import { ToastService } from '../../core/toast/toast.service';
+import { levelDots } from '../questions/level-dots';
+import { QUIZ_BANK_PAGE_SIZE, QuestionService, QuizBankQuestion } from '../questions/question.service';
+import { CreateQuizDto, QuizService } from './quiz.service';
+import { cleanedName, MIN_QUESTIONS, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NameProblem, nameProblem } from './quiz-fields';
+
+const TOAST_DURATION = 4000;
+const NAME_TAKEN_MESSAGE = 'Ce nom existe déjà';
+
+// Un seul message à la fois, dans l'ordre : longueur, majuscule, caractères (CA-14).
+const NAME_MESSAGES: Record<NameProblem, string> = {
+    BAD_LENGTH: `Le nom doit faire entre ${NAME_MIN_LENGTH} et ${NAME_MAX_LENGTH} caractères`,
+    NO_CAPITAL: 'Le nom doit commencer par une majuscule',
+    BAD_CHARACTERS: 'Lettres, chiffres, espaces, apostrophes et tirets seulement ; le nom finit par une lettre ou un chiffre',
+};
+
+@Component({
+    selector: 'app-quiz-form',
+    templateUrl: './quiz-form.html',
+    styleUrl: './quiz-form.scss',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [RouterLink]
+})
+export class QuizForm {
+    private readonly quizzes = inject(QuizService);
+    private readonly router = inject(Router);
+    private readonly toast = inject(ToastService);
+    // Les 100 questions les plus récentes ; `null` tant qu'elles ne sont pas arrivées : pas de formulaire avant la lecture (CA-1).
+    protected readonly bank = signal<{ questions: QuizBankQuestion[]; total: number } | null>(null);
+    protected readonly name = signal('');
+    // Le champ n'affiche son erreur qu'une fois touché (CA-14).
+    private readonly nameTouched = signal(false);
+    // Un clic sur le bouton d'envoi montre toutes les erreurs d'un coup (CA-10, CA-14, CA-15).
+    private readonly submitted = signal(false);
+    // Le hub a refusé le nom saisi (`409 QUIZ_ALREADY_EXISTS`) : vrai jusqu'à la prochaine frappe dans le nom (CA-17).
+    private readonly nameTaken = signal(false);
+    private submitting = false;
+    protected readonly nameMessage = computed(() => {
+        const problem = nameProblem(this.name());
+        if (this.nameTaken()) return NAME_TAKEN_MESSAGE;
+        return (this.nameTouched() || this.submitted()) && problem !== null ? NAME_MESSAGES[problem] : null;
+    });
+    protected readonly levelDots = levelDots;
+    protected readonly minQuestions = MIN_QUESTIONS;
+    protected readonly pageSize = QUIZ_BANK_PAGE_SIZE;
+    // Source de vérité de l'ordre du quiz (CA-9) : le panneau « Questions du quiz » en est dérivé, jamais lu depuis le DOM.
+    protected readonly selectedQuestionIds = signal<string[]>([]);
+
+    protected readonly count = computed(() => this.selectedQuestionIds().length);
+    protected readonly counterState = computed(() => {
+        if (this.count() >= MIN_QUESTIONS) return 'success';
+        return this.submitted() ? 'error' : 'neutral';
+    });
+
+    // Le quiz tel que le hub le reçoit, ou `null` tant que le nom est invalide ou que le minimum de questions n'est pas atteint (CA-15, CA-16).
+    private readonly request = computed<CreateQuizDto | null>(() => {
+        if (nameProblem(this.name()) !== null || this.count() < MIN_QUESTIONS) return null;
+        return { name: cleanedName(this.name()), question_ids: this.selectedQuestionIds() };
+    });
+
+    // Une question cochée vient toujours de la banque : en création, rien d'autre ne peut entrer dans la sélection.
+    protected readonly selectedQuestions = computed(() => {
+        const byId = new Map(this.bank()?.questions.map(question => [question.id, question]));
+        return this.selectedQuestionIds().map(id => byId.get(id) as QuizBankQuestion);
+    });
+
+    constructor() {
+        inject(QuestionService)
+            .listForQuiz()
+            .pipe(takeUntilDestroyed())
+            .subscribe({ next: bank => this.bank.set(bank), error: () => this.onReadFailed() });
+    }
+
+    // Sans questions il n'y a rien à composer : retour à la liste, plutôt qu'un formulaire inutilisable (CA-4).
+    private onReadFailed(): void {
+        this.toast.add({ message: 'Les questions n\'ont pas pu être chargées', type: 'error', duration: TOAST_DURATION });
+        void this.router.navigate(['/content/quizzes']);
+    }
+
+    protected isSelected(id: string): boolean {
+        return this.selectedQuestionIds().includes(id);
+    }
+
+    // Cocher ajoute à la fin (ordre des clics) ; décocher retire et laisse l'ordre relatif des autres (CA-7).
+    protected onToggle(id: string): void {
+        this.selectedQuestionIds.update(ids => (ids.includes(id) ? ids.filter(other => other !== id) : [...ids, id]));
+    }
+
+    // Échange la question avec sa voisine ; les boutons désactivés aux deux bouts empêchent de sortir du tableau (CA-8, CA-9).
+    protected onMove(index: number, offset: -1 | 1): void {
+        this.selectedQuestionIds.update(ids => {
+            const moved = [...ids];
+            [moved[index], moved[index + offset]] = [moved[index + offset], moved[index]];
+            return moved;
+        });
+    }
+
+    protected onNameInput(event: Event): void {
+        this.name.set((event.target as HTMLInputElement).value);
+        this.nameTouched.set(true);
+        this.nameTaken.set(false);
+    }
+
+    // Sans confirmation : la composition en cours est perdue (CA-25, pas de garde de sortie).
+    protected onCancel(): void {
+        void this.router.navigate(['/content/quizzes']);
+    }
+
+    protected async onSubmit(): Promise<void> {
+        this.submitted.set(true);
+        const request = this.request();
+        if (request === null || this.submitting) return;
+        this.submitting = true;
+        try {
+            await this.quizzes.create(request);
+            this.toast.add({ message: 'Quiz créé', type: 'success', duration: TOAST_DURATION });
+            void this.router.navigate(['/content/quizzes']);
+        } catch (error) {
+            this.onSaveFailed(error);
+        } finally {
+            this.submitting = false;
+        }
+    }
+
+    // Le formulaire reste ouvert dans tous les cas : rien de ce qui a été composé n'est perdu (CA-17 à CA-19).
+    private onSaveFailed(error: unknown): void {
+        const code = hubCodeOf(error);
+        if (code === 'QUIZ_ALREADY_EXISTS') {
+            this.nameTaken.set(true);
+        } else if (code === 'QUESTION_NOT_FOUND') {
+            this.toast.add({ message: 'Une question du quiz n\'existe plus, rechargez la page', type: 'error', duration: TOAST_DURATION });
+        } else {
+            this.toast.add({ message: 'Erreur serveur, réessayez', type: 'error', duration: TOAST_DURATION });
+        }
+    }
+}

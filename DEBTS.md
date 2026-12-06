@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-06 (`docs(specs): write US-ANG-011, compose a quiz`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-06 (`feat(quizzes): compose a new quiz`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -772,7 +772,7 @@ Points laissés ouverts par le cadrage du 2026-12-05 (Q2 à Q10, #202), puis ré
 - **Commit `green:` sans `red:`** 🟡 : `096f149 green: lay out the question form…` met en page le formulaire (CSS et gabarit) sans test ; il aurait dû être `chore:`. L'historique ne se réécrit pas (#209). Réouverture : sans objet, constat seul ; à ne pas reproduire.
 - **Textes du formulaire inventés** 🟡 : le CDC ne fixe que « Les choix doivent être uniques », « Ce titre existe déjà », « Question créée », « Erreur serveur, réessayez » et « Créer la question » ; sont de l'agent « Nouvelle question » (bouton et titre), « Propositions », les libellés, « Le thème est obligatoire », les trois messages de titre, « Ce champ est obligatoire » et « 40 caractères maximum » (#209). Réouverture : relecture des textes par Olivier.
 - **Rendu du formulaire jamais vu dans un navigateur** 🟠 : jsdom ne montre ni la mise en page, ni les curseurs, ni les points colorés, ni le surlignage des champs en erreur (`aria-invalid`). La maquette ne sert que de forme : ni « Étape N », ni aperçu, ni zones de médias. À regarder par Olivier sur `/content/questions/new` (smoke de la tranche 2).
-- **CSS du formulaire copiée de `game-create.scss`** 🟡 : `:host`, `.form-section`, `.field-label`, `.field-input`, `.field-error`, `.level-dot` (aussi dans `question-list.scss`) sont redéfinis dans `question-form.scss`. Réouverture : un troisième formulaire (composition d'un quiz, tranche 6) ; pas séparé : une feuille partagée de formulaire.
+- **CSS du formulaire copiée de `game-create.scss`** 🟡 : `:host`, `.form-section`, `.field-label`, `.field-input`, `.field-error`, `.level-dot` (aussi dans `question-list.scss`) sont redéfinis dans `question-form.scss`. **Rouverte par `feat(quizzes): compose a new quiz`** : `quiz-form.scss` en recopie encore `:host`, `.form-section`, `.field*`, `.level-dot`, `.btn-secondary` (quatrième copie, non extraite : sans navigateur, une feuille partagée ne se vérifie pas). Réouverture : un cinquième écran, ou le smoke visuel des formulaires ; pas séparé : une feuille partagée de formulaire.
 - **Le composant `Button` n'est pas utilisé** 🟡 : `shared/ui/button` est un squelette (`<button><ng-content/></button>`, sans type ni style) qu'aucun écran n'emploie ; le formulaire et la liste prennent un `<button class="btn-primary">` comme `game-create` et `game-list` (#209). Réouverture : le jour où `Button` porte un comportement.
 - **Quitter le formulaire perd la saisie sans confirmation** 🟡 : aucun CA ne la demande ; un clic sur la sidebar ou « précédent » efface tout.
 - **Un toast refusé (cinq déjà affichés) n'empêche ni la navigation ni le message perdu** 🟡 : `ToastService.add()` rend `false` et le formulaire ne s'en soucie pas, comme `NewGameOpener` ; un « Question créée » ou « Erreur serveur, réessayez » peut disparaître.
@@ -826,3 +826,11 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **`404 QUESTION_NOT_FOUND` sans relecture de la banque** 🟡 : le toast demande de recharger la page (CA-18) ; la liste n'est pas relue. Réouverture : le cas vu en usage ; pas séparé : relire la banque et signaler les questions disparues.
 - **Maquette de composition suivie en partie** 🟡 : statistiques (durée estimée, points, composition par niveau), « Lancer une partie », « Paramètres » et pastille « Brouillon » ne sont pas repris. Réouverture : l'envie de voir la durée d'un quiz avant de le jouer.
 - **Messages d'erreur du nom et du hub non confrontés au vrai hub** 🟡 : les trois messages du nom (CA-14) et les erreurs `409` / `404` (CA-17, CA-18) sont écrits d'après le CDC du hub ; `PUT` d'un quiz non livré (`405` aujourd'hui). Réouverture : smokes des tranches 6 et 7.
+
+## Mesurées pendant `feat(quizzes): compose a new quiz`
+
+- **`GameCreate` n'a pas le lien « créez d'abord un quiz »** 🟠 : US-ANG-006 CA-17 et US-ANG-011 le disent valide « sans changement de code », or le composant n'affiche que « Aucun quiz disponible » et `game-create.spec.ts` exige l'absence de lien (#133). La route `/content/quizzes/new` existe depuis cette tranche. Réouverture : le smoke d'une base sans quiz ; pas séparé : un `routerLink` et l'inversion de ce test.
+- **Budget du bundle initial dépassé de 5,49 kB** 🟡 : `ng build` avertit (505,49 kB pour 500 kB) depuis l'ajout de `QuizForm`, chargé comme toutes les routes (pas de `loadComponent`). Avertissement, pas erreur. Réouverture : le budget devient une erreur, ou la tranche 7 ; pas séparé : des routes différées pour le groupe `content`.
+- **Rendu du formulaire de quiz non vu dans un navigateur** 🟡 : deux panneaux, compteur coloré et boutons de ligne vérifiés par le DOM seulement ; styles inspirés de `question-form.scss` et de la maquette (structure à deux panneaux). Réouverture : le smoke de la tranche 6.
+- **Bouton « Créer le quiz » toujours actif, `submitted` jamais remis à faux** 🟡 : après un premier clic, les erreurs restent affichées pendant toute la saisie (comme `QuestionForm`, CA-15). Réouverture : un retour d'usage.
+

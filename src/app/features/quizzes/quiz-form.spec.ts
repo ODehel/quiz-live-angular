@@ -278,6 +278,49 @@ describe('QuizForm', () => {
     });
   });
 
+  describe('name (CA-14)', () => {
+    const typeName = async (fixture: ComponentFixture<QuizForm>, text: string) => {
+      const input = find<HTMLInputElement>(fixture, 'name-input') as HTMLInputElement;
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    const error = (fixture: ComponentFixture<QuizForm>) => find(fixture, 'name-error')?.textContent?.trim() ?? null;
+
+    it('shows no message before the field is touched', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(error(fixture)).toBeNull();
+    });
+
+    it.each([
+      ['Ab', 'Le nom doit faire entre 3 et 40 caractères'],
+      ['abc', 'Le nom doit commencer par une majuscule'],
+      ['Abc!', 'Lettres, chiffres, espaces, apostrophes et tirets seulement ; le nom finit par une lettre ou un chiffre'],
+    ])('says what is wrong with %j, as soon as it is typed', async (text, message) => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await typeName(fixture, text);
+
+      expect(error(fixture)).toBe(message);
+      expect(find(fixture, 'name-input')?.getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('says nothing of a valid name, and judges the name as the hub will see it, once cleaned', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await typeName(fixture, '  Soirée   famille ');
+      expect(error(fixture)).toBeNull();
+
+      await typeName(fixture, '  Ab ');
+      expect(error(fixture)).toBe('Le nom doit faire entre 3 et 40 caractères');
+    });
+  });
+
   describe('when the questions cannot be read (CA-4)', () => {
     it('goes back to the list of the quizzes with an error toast, and never shows the form', async () => {
       const fixture = render(throwError(() => new Error('hub down')));

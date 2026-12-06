@@ -367,6 +367,7 @@ export class GameStateService {
             startedAt: null,
             timeLimit: null,
             finalRanking: null,
+            ranking: null,
         }));
     }
 
@@ -383,6 +384,10 @@ export class GameStateService {
 
     beginNextQuestion(): void {
         this.state.update(state => ({ ...state, status: 'OPEN', nextQuestionRequested: true }));
+    }
+
+    dismissRanking(): void {
+        this.state.update(state => ({ ...state, ranking: null }));
     }
 
     reset(): void {

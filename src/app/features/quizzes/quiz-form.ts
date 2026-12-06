@@ -32,9 +32,11 @@ export class QuizForm {
     protected readonly name = signal('');
     // Le champ n'affiche son erreur qu'une fois touché (CA-14).
     private readonly nameTouched = signal(false);
+    // Un clic sur le bouton d'envoi montre toutes les erreurs d'un coup (CA-10, CA-14, CA-15).
+    private readonly submitted = signal(false);
     protected readonly nameMessage = computed(() => {
         const problem = nameProblem(this.name());
-        return this.nameTouched() && problem !== null ? NAME_MESSAGES[problem] : null;
+        return (this.nameTouched() || this.submitted()) && problem !== null ? NAME_MESSAGES[problem] : null;
     });
     protected readonly levelDots = levelDots;
     protected readonly minQuestions = MIN_QUESTIONS;
@@ -43,7 +45,10 @@ export class QuizForm {
     protected readonly selectedQuestionIds = signal<string[]>([]);
 
     protected readonly count = computed(() => this.selectedQuestionIds().length);
-    protected readonly counterState = computed(() => (this.count() >= MIN_QUESTIONS ? 'success' : 'neutral'));
+    protected readonly counterState = computed(() => {
+        if (this.count() >= MIN_QUESTIONS) return 'success';
+        return this.submitted() ? 'error' : 'neutral';
+    });
 
     // Une question cochée vient toujours de la banque : en création, rien d'autre ne peut entrer dans la sélection.
     protected readonly selectedQuestions = computed(() => {
@@ -85,5 +90,9 @@ export class QuizForm {
     protected onNameInput(event: Event): void {
         this.name.set((event.target as HTMLInputElement).value);
         this.nameTouched.set(true);
+    }
+
+    protected onSubmit(): void {
+        this.submitted.set(true);
     }
 }

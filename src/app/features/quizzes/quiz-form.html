@@ -54,6 +54,9 @@
             </ol>
         </section>
     </div>
+    <footer class="page-footer">
+        <button type="button" class="btn-primary" data-testid="submit-quiz" (click)="onSubmit()">Créer le quiz</button>
+    </footer>
 } @else {
     <p class="loading-state" data-testid="quiz-form-loading">Chargement...</p>
 }

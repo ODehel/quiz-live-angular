@@ -19,6 +19,8 @@ const TOAST_DURATION = 4000;
 const REFUSALS = new Map([
   ['ANSWERS_PENDING', 'Des joueurs n\'ont pas encore répondu'],
   ['INVALID_STATE', 'Cette action n\'est pas possible dans l\'état actuel de la partie'],
+  // Un son système : cas théoriquement impossible, géré défensivement (US-ANG-005 CA-14).
+  ['UNKNOWN_SYSTEM_SOUND', 'Son système inconnu du serveur'],
 ]);
 const UNKNOWN_REFUSAL = 'Le hub a refusé la commande';
 // Le refus du classement porte son propre texte : le maître n'a rien d'autre à comprendre de « l'état actuel » (CA-40).

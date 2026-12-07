@@ -80,6 +80,26 @@ describe('Play', () => {
     expect(textsOf(fixture, 'player-name')).toEqual(['Léa', 'Tom']);
   });
 
+  describe('the system sounds (US-ANG-008 CA-4, US-ANG-005 CA-11)', () => {
+    const soundButtons = (fixture: ComponentFixture<Play>) => textsOf(fixture, 'sound-waiting').concat(textsOf(fixture, 'sound-suspense'));
+
+    it('shows the two sound buttons next to the players, before the first question', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(soundButtons(fixture)).toEqual(['Waiting', 'Suspense']);
+    });
+
+    it('keeps them while a question is played', async () => {
+      const fixture = render();
+      incoming.next(JSON.stringify(questionTitle()));
+      await fixture.whenStable();
+
+      expect(soundButtons(fixture)).toEqual(['Waiting', 'Suspense']);
+    });
+  });
+
   describe('between two questions (CA-5)', () => {
     it('asks the hub for the title of the next question at the click on "Déclencher la question"', async () => {
       const fixture = render();

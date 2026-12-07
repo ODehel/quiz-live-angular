@@ -7,6 +7,11 @@ updates:
       day: "monday"
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      # @angular/build exige une plage TypeScript étroite (ex. >=6.0 <6.1 en 22.x) :
+      # TypeScript ne monte qu'avec une version majeure d'Angular, jamais seul.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       angular:
         patterns:

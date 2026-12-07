@@ -11,6 +11,7 @@ import { QuizService } from '../quizzes/quiz.service';
 import { McqControl } from './mcq-control';
 import { PlayerList } from './player-list';
 import { Ranking } from './ranking';
+import { SoundPanel } from './sound-panel';
 import { SpeedControl } from './speed-control';
 
 const TOAST_DURATION = 4000;
@@ -25,7 +26,7 @@ const RANKING_REFUSAL = 'Classement indisponible dans cet état';
 
 @Component({
   selector: 'app-play',
-  imports: [McqControl, PlayerList, Ranking, SpeedControl],
+  imports: [McqControl, PlayerList, Ranking, SoundPanel, SpeedControl],
   templateUrl: './play.html',
   styleUrl: './play.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

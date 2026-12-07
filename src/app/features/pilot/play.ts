@@ -16,11 +16,12 @@ import { SpeedControl } from './speed-control';
 
 const TOAST_DURATION = 4000;
 
+const SOUND_REFUSAL_CODE = 'UNKNOWN_SYSTEM_SOUND';
 const REFUSALS = new Map([
   ['ANSWERS_PENDING', 'Des joueurs n\'ont pas encore répondu'],
   ['INVALID_STATE', 'Cette action n\'est pas possible dans l\'état actuel de la partie'],
   // Un son système : cas théoriquement impossible, géré défensivement (US-ANG-005 CA-14).
-  ['UNKNOWN_SYSTEM_SOUND', 'Son système inconnu du serveur'],
+  [SOUND_REFUSAL_CODE, 'Son système inconnu du serveur'],
 ]);
 const UNKNOWN_REFUSAL = 'Le hub a refusé la commande';
 // Le refus du classement porte son propre texte : le maître n'a rien d'autre à comprendre de « l'état actuel » (CA-40).
@@ -105,7 +106,8 @@ export class Play {
       if (this.gameState.status() === 'COMPLETED') void this.router.navigate(['/pilot/results']);
     });
     this.gameState.hubErrors$.pipe(takeUntilDestroyed()).subscribe(code => {
-      this.waiting.set(false);
+      // Le refus d'un son répond au son : une commande de partie en attente le reste.
+      if (code !== SOUND_REFUSAL_CODE) this.waiting.set(false);
       this.toast.add({ message: this.refusalText(code), type: 'error', duration: TOAST_DURATION });
     });
   }

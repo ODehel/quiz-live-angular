@@ -108,6 +108,18 @@ describe('Play', () => {
       expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_system_sound', sound_id: 'SUSPENSE' });
       expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(false);
     });
+
+    it('tells the master with a discreet toast when the hub does not know the sound (CA-14)', async () => {
+      const fixture = render();
+      await click(fixture, 'sound-waiting');
+
+      incoming.next(JSON.stringify({ type: 'error', code: 'UNKNOWN_SYSTEM_SOUND', message: 'Unknown system sound identifier.' }));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([
+        { message: 'Son système inconnu du serveur', type: 'error', duration: 4000 },
+      ]);
+    });
   });
 
   describe('between two questions (CA-5)', () => {

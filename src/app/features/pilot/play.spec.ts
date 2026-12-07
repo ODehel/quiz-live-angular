@@ -111,6 +111,7 @@ describe('Play', () => {
 
     it('tells the master with a discreet toast when the hub does not know the sound (CA-14)', async () => {
       const fixture = render();
+      await fixture.whenStable();
       await click(fixture, 'sound-waiting');
 
       incoming.next(JSON.stringify({ type: 'error', code: 'UNKNOWN_SYSTEM_SOUND', message: 'Unknown system sound identifier.' }));
@@ -119,6 +120,17 @@ describe('Play', () => {
       expect(TestBed.inject(ToastService).notifications()).toEqual([
         { message: 'Son système inconnu du serveur', type: 'error', duration: 4000 },
       ]);
+    });
+
+    it('leaves a pending game command waiting: the refusal of a sound answers the sound, not the command', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await click(fixture, 'trigger-title');
+
+      incoming.next(JSON.stringify({ type: 'error', code: 'UNKNOWN_SYSTEM_SOUND', message: 'Unknown system sound identifier.' }));
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(true);
     });
   });
 

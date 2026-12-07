@@ -16,9 +16,9 @@ describe('SoundPanel', () => {
   };
 
   it.each([
-    ['sound-waiting', 'WAITING', 'CA-12'],
-    ['sound-suspense', 'SUSPENSE', 'CA-13'],
-  ])('sends the system sound %2$s to every buzzer at the click on its button, without targets (US-ANG-005 %3$s)', async (testId, sound_id) => {
+    { testId: 'sound-waiting', sound_id: 'WAITING', ca: 'CA-12' },
+    { testId: 'sound-suspense', sound_id: 'SUSPENSE', ca: 'CA-13' },
+  ])('sends the system sound $sound_id to every buzzer at the click on its button, without targets (US-ANG-005 $ca)', async ({ testId, sound_id }) => {
     const fixture = render();
     await fixture.whenStable();
 

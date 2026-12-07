@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { WebSocketService } from '../../core/websocket/websocket.service';
+import { SystemSoundId, WebSocketService } from '../../core/websocket/websocket.service';
 
 // Les sons système, déclenchables à tout moment pendant le pilotage : un broadcast, sans `targets` (US-ANG-005 CA-11 à CA-13).
 @Component({
@@ -11,7 +11,7 @@ import { WebSocketService } from '../../core/websocket/websocket.service';
 export class SoundPanel {
   private readonly hub = inject(WebSocketService);
 
-  protected playWaiting(): void {
-    this.hub.send({ type: 'trigger_system_sound', sound_id: 'WAITING' });
+  protected play(sound_id: SystemSoundId): void {
+    this.hub.send({ type: 'trigger_system_sound', sound_id });
   }
 }

@@ -15,12 +15,15 @@ describe('SoundPanel', () => {
     await fixture.whenStable();
   };
 
-  it('sends the system sound WAITING to every buzzer at the click on "Waiting" (US-ANG-005 CA-12)', async () => {
+  it.each([
+    ['sound-waiting', 'WAITING', 'CA-12'],
+    ['sound-suspense', 'SUSPENSE', 'CA-13'],
+  ])('sends the system sound %2$s to every buzzer at the click on its button, without targets (US-ANG-005 %3$s)', async (testId, sound_id) => {
     const fixture = render();
     await fixture.whenStable();
 
-    await click(fixture, 'sound-waiting');
+    await click(fixture, testId);
 
-    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_system_sound', sound_id: 'WAITING' });
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_system_sound', sound_id });
   });
 });

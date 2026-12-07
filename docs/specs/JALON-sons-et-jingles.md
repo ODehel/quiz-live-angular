@@ -31,6 +31,8 @@ Les tranches Angular 2 à 6 attendent les tranches hub correspondantes (cadrées
 | 5 | `feat(pilot): play the system sounds` (`SoundPanel`, « Waiting » et « Suspense ») | CA-11 à CA-14 ; US-ANG-008 CA-4 | US-018 CA-10 à CA-13 | oui |
 | 6 | `feat(pilot): play a jingle on the buzzers` | CA-15, CA-17 à CA-19 | US-017 CA-22 à CA-30 | oui |
 
+**État** : la tranche 5 est livrée (CA-11 à CA-14 ; US-ANG-008 CA-4, part sons ; `SoundPanel` dans `Play`, décision #226). CA-15 et CA-17 à CA-19 attendent la tranche 6.
+
 ## 3. Réécritures
 
 | CA | Ce que le jalon applique |

@@ -98,6 +98,16 @@ describe('Play', () => {
 
       expect(soundButtons(fixture)).toEqual(['Waiting', 'Suspense']);
     });
+
+    it('sends the sound through the hub at the click and leaves the game button usable: a sound changes no status, nothing to wait for', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'sound-suspense');
+
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_system_sound', sound_id: 'SUSPENSE' });
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(false);
+    });
   });
 
   describe('between two questions (CA-5)', () => {

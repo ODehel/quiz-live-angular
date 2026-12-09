@@ -31,7 +31,7 @@ Les tranches Angular 2 à 6 attendent les tranches hub correspondantes (cadrées
 | 5 | `feat(pilot): play the system sounds` (`SoundPanel`, « Waiting » et « Suspense ») | CA-11 à CA-14 ; US-ANG-008 CA-4 | US-018 CA-10 à CA-13 | oui |
 | 6 | `feat(pilot): play a jingle on the buzzers` | CA-15, CA-17 à CA-19 | US-017 CA-22 à CA-30 | oui |
 
-**État** : la tranche 5 est livrée (CA-11 à CA-14 ; US-ANG-008 CA-4, part sons ; `SoundPanel` dans `Play`, décision #226). CA-15 et CA-17 à CA-19 attendent la tranche 6.
+**État** (2026-12-09) : les tranches 2 et 5 sont livrées. Tranche 2 : CA-1 à CA-3 (`SoundService.getAll()`, page `SoundList` sous `/content/sounds`, lien « Jingles » de la sidebar, décisions #227 et #228 ; smoke à venir). Tranche 5 : CA-11 à CA-14 ; US-ANG-008 CA-4, part sons ; `SoundPanel` dans `Play`, décision #226. Restent les tranches 3 (CA-4 à CA-8), 4 (CA-9, CA-10) et 6 (CA-15, CA-17 à CA-19).
 
 ## 3. Réécritures
 
@@ -50,6 +50,7 @@ Les tranches Angular 2 à 6 attendent les tranches hub correspondantes (cadrées
 | Fichier audio refusé par le hub à l'upload | Message inline selon le code (`INVALID_MEDIA_TYPE`, `FILE_TOO_LARGE`, `SOUND_ALREADY_EXISTS`), comme US-ANG-005 CA-5 à CA-8. |
 | Jingle supprimé entre la liste et l'envoi | Toast « Jingle introuvable sur le serveur » (`SOUND_NOT_FOUND`, CA-19). |
 | Liste des jingles du panneau | Une page `limit=100` (CA-15) ; au-delà, dette. |
+| Échec du chargement de la liste des jingles (tranche 2, #228) | Comme la liste des quiz (US-ANG-004 CA-18) : toast « Erreur lors du chargement » de 4 s ; rien d'autre après un premier échec ; un échec au changement de page garde la page affichée. Note datée sous CA-3 de US-ANG-005. |
 | Son envoyé sans buzzer connecté | Rien de spécial : le hub traite sans erreur (US-017 CA-30, US-018 CA-9). |
 
 ## 5. Points à challenger

@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-06 (`feat(pilot): show the intermediate ranking`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-07 (`feat(pilot): play the system sounds`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -577,7 +577,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 ## Mesurées pendant `docs(specs): frame the first real game on the Angular side`
 
 - **Résultats : détail par question et historique repoussés** 🟠 : US-ANG-008 CA-41 (part historique), CA-43, CA-45, CA-46 et US-ANG-010 CA-25 ; l'écran final n'affiche que le classement de `game_completed` (décision #136). Après un rechargement de `/pilot/results`, retour au dashboard (#173). Réouverture : le hub livre `GET /games/:id/results` (US-013), ou un détail par question est demandé en jeu réel. *Annotation (`docs(specs): add the sync slice to the second milestone on the Angular side`) : le rechargement de `/pilot/results` est pris en charge par la tranche 4b (décision #191), condition inchangée tant que non livrée, puis « tranches hub 4 et 6 livrées + smoke ».*
-- **Sons et jingles repoussés** 🟡 : la part `SoundPanelComponent` de US-ANG-008 CA-4 ; le classement intermédiaire (CA-3, CA-35 à CA-40) est livré par `feat(pilot): show the intermediate ranking` depuis que le hub livre US-014 (`10fcf9a`, #331). Réouverture : le hub livre US-018, ou des sons et jingles pendant le pilotage.
+- **Jingles repoussés** 🟡 : la part jingles du panneau (US-ANG-005 CA-15, CA-17 à CA-19) ; `SoundPanel` livre les sons système (#226) ; le classement intermédiaire (CA-3, CA-35 à CA-40) est livré par `feat(pilot): show the intermediate ranking` depuis que le hub livre US-014 (`10fcf9a`, #331). Réouverture : le hub livre US-018, ou des sons et jingles pendant le pilotage.
 - **Reprise et resynchronisation repoussées : le hub n'émet aucun `game_state_sync` complet** 🟠 : US-ANG-007 CA-24, US-ANG-008 CA-48 à CA-50, US-ANG-010 CA-14 à CA-19, CA-20 et CA-21 à CA-23, US-ANG-006 CA-6 et US-ANG-002 CA-15 (reprise d'une partie `OPEN` ou `QUESTION_*`, #182 ; détection d'une partie disparue pendant une coupure, #187). Une coupure WebSocket pendant la partie ne change rien à l'écran (décision #142) : un `buzz_locked` ou un résumé perdu laisse les boutons désactivés, la sortie est « Abandonner la partie » (#137). Réouverture : le hub émet un sync complet (US-019 CA-11), ou une partie réelle bloquée par une coupure. *US-ANG-010 CA-18 (part `COMPLETED`) est livré en code dormant (#195) ; CA-14 à 17, 19, 20 et 21 à 23 restent hors jalon (le sync actif est ignoré). Condition : tranches hub 3, 4, 6 livrées + smoke ; la reprise d'une partie active reste à décider.*
 - **`IN_ERROR` inatteignable** 🟡 : US-ANG-008 CA-7 et US-ANG-010 CA-24 à CA-26 ; le hub n'émet jamais `IN_ERROR` (retry et `IN_ERROR` repoussés, US-011 CA-35 et CA-36) et ferme la socket admin en `1011` sur une exception du pilote. Réouverture : le hub livre `IN_ERROR`.
 - **US-ANG-008 CA-31 sans objet et `timer_tick` jamais émis** 🟡 : le hub suspend le chrono en `QUESTION_BUZZED` (aucun `timer_end`) et n'envoie pas `timer_tick` ; le chrono est local (décision #141). Réouverture : le hub change ce comportement (décision hub #143) ou livre `timer_tick` (US-011 CA-11).
@@ -611,7 +611,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **`Play` et `GameStateService` cumulent plusieurs raisons de changer** 🟡 : `Play` envoie au hub, porte les textes d'erreur, lit le quiz et la réponse attendue, gère l'attente et, depuis `feat(pilot): show the final ranking when the game completes`, navigue à la fin de partie ; `GameStateService` compte 530 lignes et quinze messages (`game_completed` en plus, avec son garde et son champ). Réouverture atteinte à chaque tranche, rien extrait (périmètre figé). Pas séparé : un module de gardes du fil, un service de texte d'erreur, un service de lecture du contenu en jeu.
 - **Un échec de `GET /quizzes/:id` n'est visible que par `—`** 🟡 : aucun toast ni nouvel essai (#157). Réouverture : un total manquant gênant au smoke ; pas séparé : toast et bouton de nouvel essai.
 - **Le chrono ne se recale qu'au `buzz_unlocked` et retarde du temps de transit** 🟡 : horloge locale démarrée à la réception (#159, #171), coupure WebSocket hors tranche (#142). Réouverture : un écart visible au smoke ou la reprise après coupure (US-ANG-010).
-- **La colonne droite et le `SoundPanel` du CA-20 ne sont pas livrés** 🟡 : repoussés (#158). Réouverture : la tranche qui livre le `SoundPanel`.
+- **La colonne droite du CA-20 n'est pas livrée** 🟡 : repoussée (#158) ; le `SoundPanel` est dans la colonne gauche, sous `PlayerList` (#226). Réouverture : la tranche des jingles.
 
 ## Mesurées pendant `feat(pilot): abandon a game in progress`
 
@@ -860,7 +860,7 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Médias Angular (US-ANG-003 CA-33 à 39, US-016 du hub)** 🟠 : hors jalon. Réouverture : CrowPanel Advanced (flash 16 Mo) et décision de format.
 - **Plusieurs vrais buzzers** 🟠 : hors jalon. Réouverture : un deuxième CrowPanel.
 - **Classement intermédiaire automatique** 🟡 : seul le bouton du maître existe (#218). Réouverture : un maître qui oublie le bouton.
-- **`SoundPanel` et CA-4 d'US-ANG-008** 🟡 : le bouton de classement est dans `Play` faute de panneau (#218). Réouverture : sons et jingles pendant le pilotage.
+- **Bouton de classement dans `Play`, hors `SoundPanel`** 🟡 : #218 le plaçait faute de panneau ; le `SoundPanel` existe (sons système, #226) mais ne le porte pas. Réouverture : la tranche des jingles, ou un maître qui veut tout au même endroit.
 - **Classement non montrable en pleine question** 🟡 : plus restrictif que le hub (US-014 CA-2, #218). Réouverture : un maître qui le demande.
 
 ## Mesurées pendant `feat(pilot): show the intermediate ranking`
@@ -895,3 +895,15 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Débit et fréquence du wav non contrôlés** 🟡 : le hub ne vérifie que le type MIME et la taille ; un wav hors budget du buzzer reste muet sans avertissement. Réouverture : le cadrage firmware du lot C fixe le débit.
 - **Taille maximale de 10 Mo** 🟡 : limite du hub, provisoire (budget mémoire du buzzer). Réouverture : le hub la change.
 - **Jingles sans effet audible avant le lot C** 🟡 : le buzzer ne les lit pas encore ; le panneau les envoie quand même. Réouverture : lot C du firmware.
+
+## Mesurées pendant `feat(pilot): play the system sounds`
+
+- **Les boutons de sons n'ont jamais été vus ni entendus sur un vrai hub et un vrai buzzer** 🟠 : prouvé en jsdom seulement (`sound-panel.spec.ts`, `play.spec.ts`, hub doublé) ; le message réel, l'effet audible et le toast `UNKNOWN_SYSTEM_SOUND` (inatteignable avec le catalogue figé) ne sont pas observés. Réouverture : le smoke de la tranche.
+- **Les boutons de sons restent actifs sans hub joignable** 🟡 : `WebSocketService.send()` ignore silencieusement l'envoi sans socket ; le clic ne dit rien. Réouverture : un maître qui clique sans effet ; pas séparé : désactiver selon `isConnected()`.
+- **`.btn-secondary` recopié dans `sound-panel.scss`** 🟡 : duplication fortuite de `play.scss` (styles de composant scopés, trois valeurs identiques). Réouverture : un troisième bouton secondaire ; pas séparé : une classe partagée dans `styles.scss`.
+- **Style du panneau sans test** 🟡 : disposition (boutons côte à côte, retour à la ligne, sous la liste) non prouvée, jsdom ne calcule pas les styles. Réouverture : le smoke d'Olivier montre un défaut.
+- **Deux sons seulement, liste figée dans le type** 🟡 : `SystemSoundId` = `WAITING | SUSPENSE` (le hub joue aussi `GAME_START`, `GAME_END` seuls, automatiques). Réouverture : un son système manuel de plus au catalogue du hub.
+- **`green:` qui modifie un test existant** 🟡 : `green: show the sound buttons while the game is piloted` réécrit la vérification du test « seul bouton » de la partie `PENDING` (#163) pour exclure les boutons de sons ; il aurait pu être un `red:` à part. L'historique n'est pas réécrit.
+- **Clic du test du toast sans effet avant `red: keep a pending game command waiting…`** 🟡 : ce `red:` complète le test du toast (`whenStable` avant le clic) ; le clic du test précédent tombait dans le vide, sans effet sur son verdict. Réouverture : un test de `play.spec.ts` dont le clic précède le rendu ; pas séparé : un `spec:` à part.
+- **Tout code autre que `UNKNOWN_SYSTEM_SOUND` remet `waiting` à faux** 🟡 : dans `play.ts`, un `INVALID_MESSAGE` renvoyé pour un son (inatteignable avec le type fermé `SystemSoundId`) lèverait l'attente d'une commande de partie et afficherait le texte générique. Réouverture : un son hors du type fermé, ou un autre code que le hub renvoie pour un son ; pas séparé : relier le code refusé à la commande envoyée (`lastCommand`).
+- **Budget du bundle initial dépassé de 18,49 kB** 🟡 : 518,49 kB pour 500 kB (515,74 kB avant, +2,75 kB), même cause que l'entrée de `feat(quizzes): compose a new quiz`.

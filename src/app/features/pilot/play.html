@@ -1,6 +1,7 @@
 <div class="layout">
     <aside class="players" aria-label="Participants">
         <app-player-list />
+        <app-sound-panel />
     </aside>
     <section class="stage">
         @if (gameState.status() === 'OPEN') {

@@ -80,6 +80,60 @@ describe('Play', () => {
     expect(textsOf(fixture, 'player-name')).toEqual(['Léa', 'Tom']);
   });
 
+  describe('the system sounds (US-ANG-008 CA-4, US-ANG-005 CA-11)', () => {
+    const soundButtons = (fixture: ComponentFixture<Play>) => textsOf(fixture, 'sound-waiting').concat(textsOf(fixture, 'sound-suspense'));
+
+    it('shows the two sound buttons next to the players, before the first question', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(soundButtons(fixture)).toEqual(['Waiting', 'Suspense']);
+    });
+
+    it('keeps them while a question is played', async () => {
+      const fixture = render();
+      incoming.next(JSON.stringify(questionTitle()));
+      await fixture.whenStable();
+
+      expect(soundButtons(fixture)).toEqual(['Waiting', 'Suspense']);
+    });
+
+    it('sends the sound through the hub at the click and leaves the game button usable: a sound changes no status, nothing to wait for', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'sound-suspense');
+
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_system_sound', sound_id: 'SUSPENSE' });
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(false);
+    });
+
+    it('tells the master with a discreet toast when the hub does not know the sound (CA-14)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await click(fixture, 'sound-waiting');
+
+      incoming.next(JSON.stringify({ type: 'error', code: 'UNKNOWN_SYSTEM_SOUND', message: 'Unknown system sound identifier.' }));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([
+        { message: 'Son système inconnu du serveur', type: 'error', duration: 4000 },
+      ]);
+    });
+
+    it('leaves a pending game command waiting: the refusal of a sound answers the sound, not the command', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await click(fixture, 'trigger-title');
+
+      incoming.next(JSON.stringify({ type: 'error', code: 'UNKNOWN_SYSTEM_SOUND', message: 'Unknown system sound identifier.' }));
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(true);
+    });
+  });
+
   describe('between two questions (CA-5)', () => {
     it('asks the hub for the title of the next question at the click on "Déclencher la question"', async () => {
       const fixture = render();
@@ -869,7 +923,8 @@ describe('Play', () => {
       TestBed.inject(GameStateService).initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }] });
       await fixture.whenStable();
 
-      expect(element(fixture).querySelectorAll('button')).toHaveLength(1);
+      // Les boutons de sons sont toujours là (US-ANG-005 CA-11) : « seul bouton » vaut pour les boutons de partie.
+      expect(element(fixture).querySelectorAll('button:not([data-testid^="sound-"])')).toHaveLength(1);
       expect(abandonButton(fixture)).not.toBeNull();
     });
 

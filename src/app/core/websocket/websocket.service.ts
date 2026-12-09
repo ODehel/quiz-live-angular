@@ -20,17 +20,22 @@ export interface SocketLike {
   close(code?: number, reason?: string): void;
 }
 
-export type OutboundMessage = {
-  readonly type:
-    | 'request_game_state'
-    | 'trigger_title'
-    | 'trigger_choices'
-    | 'trigger_correction'
-    | 'trigger_next_question'
-    | 'trigger_intermediate_ranking'
-    | 'validate_answer'
-    | 'invalidate_answer';
-};
+export type SystemSoundId = 'WAITING' | 'SUSPENSE';
+
+export type OutboundMessage =
+  | {
+    readonly type:
+      | 'request_game_state'
+      | 'trigger_title'
+      | 'trigger_choices'
+      | 'trigger_correction'
+      | 'trigger_next_question'
+      | 'trigger_intermediate_ranking'
+      | 'validate_answer'
+      | 'invalidate_answer';
+  }
+  // Sans `targets` : broadcast à tous les buzzers (US-ANG-005 CA-12, CA-13).
+  | { readonly type: 'trigger_system_sound'; readonly sound_id: SystemSoundId };
 
 export type WebSocketCtor =new (url: string) => SocketLike;
 

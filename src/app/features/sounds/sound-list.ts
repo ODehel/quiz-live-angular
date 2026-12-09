@@ -20,13 +20,14 @@ const TOAST_DURATION = 4000;
 export class SoundList {
     private readonly sounds = inject(SoundService);
     private readonly toast = inject(ToastService);
-    private readonly page = signal(1);
+    // Un objet par demande : redemander la même page après un échec relance le chargement.
+    private readonly pageRequest = signal({ page: 1 });
     protected readonly loaded = signal<PagedResponse<Sound> | null>(null);
 
     constructor() {
-        toObservable(this.page)
+        toObservable(this.pageRequest)
             .pipe(
-                switchMap(page => this.load(page)),
+                switchMap(({ page }) => this.load(page)),
                 takeUntilDestroyed()
             )
             .subscribe(page => this.loaded.set(page));
@@ -43,6 +44,6 @@ export class SoundList {
     }
 
     protected onPageChange(page: number): void {
-        this.page.set(page);
+        this.pageRequest.set({ page });
     }
 }

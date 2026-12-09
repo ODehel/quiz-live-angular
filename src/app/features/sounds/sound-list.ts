@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PagedResponse } from '../quizzes/quiz.service';
@@ -9,7 +10,8 @@ const PAGE_SIZE = 20;
     selector: 'app-sound-list',
     templateUrl: './sound-list.html',
     styleUrl: './sound-list.scss',
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [DatePipe]
 })
 export class SoundList {
     protected readonly loaded = signal<PagedResponse<Sound> | null>(null);

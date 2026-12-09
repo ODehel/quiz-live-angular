@@ -64,4 +64,16 @@ describe('SoundList', () => {
       expect(rows(fixture).map(row => textIn(row, 'sound-created'))).toEqual(['Ajouté le 02/12/2026', 'Ajouté le 30/11/2026']);
     });
   });
+
+  describe('empty state (US-ANG-005 CA-3)', () => {
+    it('invites to upload a first jingle, without any row nor grid, when the hub has none', async () => {
+      const fixture = render(of(pageOf([], 0, { totalPages: 0 })));
+
+      await fixture.whenStable();
+
+      expect(textIn(element(fixture), 'sounds-empty')).toBe('Aucun jingle — uploadez votre premier jingle');
+      expect(rows(fixture)).toHaveLength(0);
+      expect(element(fixture).querySelector('[data-testid="sounds-grid"]')).toBeNull();
+    });
+  });
 });

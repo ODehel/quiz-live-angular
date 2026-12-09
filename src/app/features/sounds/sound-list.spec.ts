@@ -100,4 +100,20 @@ describe('SoundList', () => {
       expect(element(fixture).querySelector('[data-testid="sounds-empty"]')).toBeNull();
     });
   });
+
+  describe('paging (choice of the agent: the shared paginator, like the quiz list)', () => {
+    const twoPages = (page: number) => of(page === 1
+      ? pageOf([suspense], 21, { page: 1, totalPages: 2 })
+      : pageOf([generique], 21, { page: 2, totalPages: 2 }));
+    const part = (fixture: ComponentFixture<SoundList>, testId: string) =>
+      element(fixture).querySelector(`[data-testid="${testId}"]`) as HTMLElement;
+
+    it('shows the paginator, on the page and the number of pages of the hub', async () => {
+      const fixture = render(twoPages);
+
+      await fixture.whenStable();
+
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
+    });
+  });
 });

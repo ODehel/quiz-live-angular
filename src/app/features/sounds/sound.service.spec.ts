@@ -37,5 +37,14 @@ describe('SoundService', () => {
 
       expect(result).toEqual(page);
     });
+
+    // Signature de la spec (`params?: { page?, limit? }`) : sans paramètre, le hub applique ses défauts (page 1, 20 par page).
+    it('sends no paging parameter when none is given, nor the one that is left out', () => {
+      service.getAll().subscribe();
+      service.getAll({ limit: 100 }).subscribe();
+
+      httpMock.expectOne(req => req.urlWithParams === '/api/v1/sounds').flush({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 });
+      httpMock.expectOne('/api/v1/sounds?limit=100').flush({ data: [], page: 1, limit: 100, total: 0, total_pages: 0 });
+    });
   });
 });

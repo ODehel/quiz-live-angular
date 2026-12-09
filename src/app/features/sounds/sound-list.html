@@ -1,1 +1,8 @@
 <h1 class="page-title" data-testid="sounds-title">Jingles</h1>
+@if (loaded(); as list) {
+    @for (sound of list.data; track sound.id) {
+        <article data-testid="sound-row">
+            <h2 data-testid="sound-name">{{sound.name}}</h2>
+        </article>
+    }
+}

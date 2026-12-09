@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { SoundService } from './sound.service';
+import { PagedResponse } from '../quizzes/quiz.service';
+import { Sound, SoundService } from './sound.service';
 
 const PAGE_SIZE = 20;
 
@@ -11,9 +12,11 @@ const PAGE_SIZE = 20;
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SoundList {
+    protected readonly loaded = signal<PagedResponse<Sound> | null>(null);
+
     constructor() {
         inject(SoundService).getAll({ page: 1, limit: PAGE_SIZE })
             .pipe(takeUntilDestroyed())
-            .subscribe();
+            .subscribe(page => this.loaded.set(page));
     }
 }

@@ -202,5 +202,27 @@ describe('SoundList', () => {
       expect(element(fixture).querySelector('[data-testid="sounds-empty"]')).toBeNull();
       expect(element(fixture).querySelector('app-paginator')).toBeNull();
     });
+
+    it('keeps the page in view when the next one fails, and asks for it again on a new click', async () => {
+      let secondTries = 0;
+      const fixture = render(page => {
+        if (page === 1) return of(pageOf([suspense], 21, { page: 1, totalPages: 2 }));
+        secondTries += 1;
+        return secondTries === 1 ? failure() : of(pageOf([generique], 21, { page: 2, totalPages: 2 }));
+      });
+      const next = () => (element(fixture).querySelector('[data-testid="paginator-next"]') as HTMLElement).click();
+      await fixture.whenStable();
+
+      next();
+      await fixture.whenStable();
+
+      expect(toasts()).toEqual([{ message: 'Erreur lors du chargement', type: 'error', duration: 4000 }]);
+      expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Tic-tac final']);
+
+      next();
+      await fixture.whenStable();
+
+      expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Générique']);
+    });
   });
 });

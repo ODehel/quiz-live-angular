@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of } from 'rxjs';
 import { PagedResponse } from '../quizzes/quiz.service';
 import { Sound, SoundService } from './sound.service';
@@ -15,6 +15,10 @@ describe('SoundList', () => {
     { page = 1, totalPages = 1 } = {},
   ): PagedResponse<Sound> => ({ data: sounds, page, limit: 20, total, total_pages: totalPages });
 
+  const suspense: Sound = {
+    id: 'sound-2', name: 'Tic-tac final', filename: 'tic-tac.wav', url: '/uploads/sounds/sound-2.wav', created_at: '2026-12-02T10:00:00.000Z',
+  };
+
   let getAll: ReturnType<typeof vi.fn>;
 
   const render = (answer: Observable<PagedResponse<Sound>> | ((page: number) => Observable<PagedResponse<Sound>>)) => {
@@ -25,6 +29,12 @@ describe('SoundList', () => {
     return TestBed.createComponent(SoundList);
   };
 
+  const element = (fixture: ComponentFixture<SoundList>) => fixture.nativeElement as HTMLElement;
+  const rows = (fixture: ComponentFixture<SoundList>) =>
+    Array.from(element(fixture).querySelectorAll('[data-testid="sound-row"]'));
+  const textIn = (row: Element, testId: string) =>
+    row.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+
   describe('loading (US-ANG-005 CA-1)', () => {
     it('asks the hub for the first page of 20 jingles, once', async () => {
       const fixture = render(of(pageOf([generique])));
@@ -32,6 +42,16 @@ describe('SoundList', () => {
       await fixture.whenStable();
 
       expect(getAll).toHaveBeenCalledExactlyOnceWith({ page: 1, limit: 20 });
+    });
+  });
+
+  describe('rows (US-ANG-005 CA-2)', () => {
+    it('shows one row per jingle, with its name, in the order of the hub (newest first)', async () => {
+      const fixture = render(of(pageOf([suspense, generique])));
+
+      await fixture.whenStable();
+
+      expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Tic-tac final', 'Générique']);
     });
   });
 });

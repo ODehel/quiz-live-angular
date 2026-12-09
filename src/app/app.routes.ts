@@ -6,6 +6,7 @@ import { Playground } from './features/playground/playground';
 import { ThemeList } from './features/themes/theme-list';
 import { QuestionList } from './features/questions/question-list';
 import { QuizList } from './features/quizzes/quiz-list';
+import { SoundList } from './features/sounds/sound-list';
 import { QuestionForm } from './features/questions/question-form';
 import { QuizForm } from './features/quizzes/quiz-form';
 import { GameCreate } from './features/games/game-create';
@@ -38,7 +39,7 @@ export const routes: Routes = [
             // Résultats finaux (US-ANG-008 CA-6, CA-22, CA-44, CA-47) : seulement pour une partie terminée par `game_completed` ; sinon retour au dashboard (décision #173).
             { path: 'pilot/results', component: GameResults, canActivate: [completedGameGuard] },
             // Groupe Contenu (décision #101) : `noActiveGameGuard` est joué à chaque navigation vers un enfant de `content`, d'une page de contenu à une autre aussi (CA-22, décisions #117 et #118) ; `authGuard` reste sur `Shell`.
-            { path: 'content', canActivateChild: [noActiveGameGuard], children: [{ path: 'themes', component: ThemeList }, { path: 'questions', component: QuestionList }, { path: 'questions/new', component: QuestionForm }, { path: 'questions/:id', component: QuestionForm }, { path: 'quizzes', component: QuizList }, { path: 'quizzes/new', component: QuizForm }, { path: 'quizzes/:id', component: QuizForm }] }
+            { path: 'content', canActivateChild: [noActiveGameGuard], children: [{ path: 'themes', component: ThemeList }, { path: 'questions', component: QuestionList }, { path: 'questions/new', component: QuestionForm }, { path: 'questions/:id', component: QuestionForm }, { path: 'quizzes', component: QuizList }, { path: 'quizzes/new', component: QuizForm }, { path: 'quizzes/:id', component: QuizForm }, { path: 'sounds', component: SoundList }] }
         ]
     },
     { path: 'playground', component: Playground },

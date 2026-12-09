@@ -1,6 +1,6 @@
 <h1 class="page-title" data-testid="sounds-title">Jingles</h1>
 @if (loaded(); as list) {
-    @if (list.data.length === 0) {
+    @if (list.total === 0) {
         <p class="empty-state" data-testid="sounds-empty">Aucun jingle — uploadez votre premier jingle</p>
     } @else {
         <div class="cards-grid" data-testid="sounds-grid">

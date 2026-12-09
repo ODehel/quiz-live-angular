@@ -1,0 +1,19 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SoundService } from './sound.service';
+
+const PAGE_SIZE = 20;
+
+@Component({
+    selector: 'app-sound-list',
+    templateUrl: './sound-list.html',
+    styleUrl: './sound-list.scss',
+    changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class SoundList {
+    constructor() {
+        inject(SoundService).getAll({ page: 1, limit: PAGE_SIZE })
+            .pipe(takeUntilDestroyed())
+            .subscribe();
+    }
+}

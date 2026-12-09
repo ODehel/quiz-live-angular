@@ -192,5 +192,15 @@ describe('SoundList', () => {
 
       expect(toasts()).toEqual([{ message: 'Erreur lors du chargement', type: 'error', duration: 4000 }]);
     });
+
+    it('shows neither rows, nor the invitation, nor the paginator after a first failure', async () => {
+      const fixture = render(failure());
+
+      await fixture.whenStable();
+
+      expect(rows(fixture)).toHaveLength(0);
+      expect(element(fixture).querySelector('[data-testid="sounds-empty"]')).toBeNull();
+      expect(element(fixture).querySelector('app-paginator')).toBeNull();
+    });
   });
 });

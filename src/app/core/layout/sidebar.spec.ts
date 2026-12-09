@@ -24,6 +24,7 @@ describe('Sidebar', () => {
           { path: 'content/themes', component: BlankPage },
           { path: 'content/questions', component: BlankPage },
           { path: 'content/quizzes', component: BlankPage },
+          { path: 'content/sounds', component: BlankPage },
           { path: 'games', component: BlankPage },
           { path: 'games/new', component: BlankPage },
         ]),
@@ -209,8 +210,30 @@ describe('Sidebar', () => {
     });
   });
 
+  describe('the "Jingles" link (CA-20, decisions #101 to #103)', () => {
+    it('shows "Jingles" after "Quiz", which leads to /content/sounds, and the sidebar has all its six links', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const sounds = link(fixture, 'nav-sounds');
+      expect(sounds?.textContent?.trim()).toBe('Jingles');
+      expect(sounds?.getAttribute('href')).toBe('/content/sounds');
+      expect(link(fixture, 'nav-quizzes')?.parentElement?.nextElementSibling).toBe(sounds?.parentElement);
+      const nav = element(fixture).querySelector('[data-testid="sidebar"]');
+      expect(Array.from(nav?.children ?? []).map((child) => child.textContent?.trim())).toEqual([
+        'Tableau de bord',
+        'Thèmes',
+        'Questions',
+        'Quiz',
+        'Jingles',
+        'Toutes les parties',
+      ]);
+    });
+  });
+
   describe('the "Toutes les parties" link', () => {
-    it('shows "Toutes les parties" after "Quiz", which leads to /games', async () => {
+    it('shows "Toutes les parties" after "Jingles", which leads to /games', async () => {
       const fixture = render();
 
       await fixture.whenStable();
@@ -218,7 +241,7 @@ describe('Sidebar', () => {
       const games = link(fixture, 'nav-games');
       expect(games?.textContent?.trim()).toBe('Toutes les parties');
       expect(games?.getAttribute('href')).toBe('/games');
-      expect(link(fixture, 'nav-quizzes')?.parentElement?.nextElementSibling).toBe(games);
+      expect(link(fixture, 'nav-sounds')?.parentElement?.nextElementSibling).toBe(games);
     });
 
     it('is highlighted on /games, and none of the others is', async () => {
@@ -265,25 +288,6 @@ describe('Sidebar', () => {
       expect(games.hasAttribute('aria-disabled')).toBe(false);
       expect(games.parentElement?.hasAttribute('title')).toBe(false);
       expect(getComputedStyle(games).pointerEvents).not.toBe('none');
-    });
-  });
-
-  describe('links whose route does not exist yet', () => {
-    it('leaves Jingles out of the DOM, with nothing left behind', async () => {
-      const fixture = render();
-
-      await fixture.whenStable();
-
-      const nav = element(fixture).querySelector('[data-testid="sidebar"]');
-      expect(Array.from(nav?.children ?? []).map((child) => child.textContent?.trim())).toEqual([
-        'Tableau de bord',
-        'Thèmes',
-        'Questions',
-        'Quiz',
-        'Toutes les parties',
-      ]);
-      expect(nav?.textContent).not.toContain('Jingles');
-      expect(element(fixture).querySelectorAll('a').length).toBe(5);
     });
   });
 

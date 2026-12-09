@@ -115,5 +115,16 @@ describe('SoundList', () => {
 
       expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
     });
+
+    it.each([
+      ['everything fits on one page', pageOf([generique], 1, { totalPages: 1 })],
+      ['the hub has no jingle', pageOf([], 0, { totalPages: 0 })],
+    ])('leaves the paginator out when %s', async (_case, answer) => {
+      const fixture = render(of(answer));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('app-paginator')).toBeNull();
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Observable, of } from 'rxjs';
+import { Observable, of, Subject } from 'rxjs';
 import { PagedResponse } from '../quizzes/quiz.service';
 import { Sound, SoundService } from './sound.service';
 import { SoundList } from './sound-list';
@@ -74,6 +74,22 @@ describe('SoundList', () => {
       expect(textIn(element(fixture), 'sounds-empty')).toBe('Aucun jingle — uploadez votre premier jingle');
       expect(rows(fixture)).toHaveLength(0);
       expect(element(fixture).querySelector('[data-testid="sounds-grid"]')).toBeNull();
+    });
+
+    it('is not said before the hub has answered', async () => {
+      const fixture = render(new Subject<PagedResponse<Sound>>());
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="sounds-empty"]')).toBeNull();
+    });
+
+    it('is not said when the hub has jingles', async () => {
+      const fixture = render(of(pageOf([generique])));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="sounds-empty"]')).toBeNull();
     });
   });
 });

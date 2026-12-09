@@ -126,5 +126,23 @@ describe('SoundList', () => {
 
       expect(element(fixture).querySelector('app-paginator')).toBeNull();
     });
+
+    it('loads and shows the next page on "Suivant", then the previous one on "Précédent"', async () => {
+      const fixture = render(twoPages);
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenLastCalledWith({ page: 2, limit: 20 });
+      expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Générique']);
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 2 sur 2');
+
+      part(fixture, 'paginator-previous').click();
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenLastCalledWith({ page: 1, limit: 20 });
+      expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Tic-tac final']);
+    });
   });
 });

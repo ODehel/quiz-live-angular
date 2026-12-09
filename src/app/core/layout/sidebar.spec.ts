@@ -230,6 +230,45 @@ describe('Sidebar', () => {
         'Toutes les parties',
       ]);
     });
+
+    it('is highlighted on /content/sounds, and none of the others is', async () => {
+      const fixture = render();
+      await TestBed.inject(Router).navigateByUrl('/content/sounds');
+
+      await fixture.whenStable();
+
+      expect(link(fixture, 'nav-sounds')?.classList.contains('active')).toBe(true);
+      expect(link(fixture, 'nav-sounds')?.getAttribute('aria-current')).toBe('page');
+      for (const other of ['nav-dashboard', 'nav-themes', 'nav-questions', 'nav-quizzes', 'nav-games']) {
+        expect(link(fixture, other)?.classList.contains('active')).toBe(false);
+      }
+    });
+
+    it('is disabled like the other content links while a game is in progress, with the same tooltip, and stays highlighted (CA-21)', async () => {
+      const fixture = render();
+      piloting.set(true);
+      await TestBed.inject(Router).navigateByUrl('/content/sounds');
+
+      await fixture.whenStable();
+
+      const sounds = link(fixture, 'nav-sounds') as HTMLElement;
+      expect(sounds.hasAttribute('href')).toBe(false);
+      expect(sounds.getAttribute('aria-disabled')).toBe('true');
+      expect(sounds.classList.contains('locked')).toBe(true);
+      expect(sounds.classList.contains('active')).toBe(true);
+      expect(tooltipOf(fixture, 'nav-sounds')).toBe('Indisponible pendant une partie');
+    });
+
+    it('stays enabled in the "Déconnecté" state, whatever the game (CA-29)', async () => {
+      const fixture = render();
+      piloting.set(true);
+      disconnected.set(true);
+
+      await fixture.whenStable();
+
+      expect(link(fixture, 'nav-sounds')?.getAttribute('href')).toBe('/content/sounds');
+      expect(tooltipOf(fixture, 'nav-sounds')).toBeUndefined();
+    });
   });
 
   describe('the "Toutes les parties" link', () => {

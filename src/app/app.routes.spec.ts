@@ -122,6 +122,14 @@ describe('routes', () => {
     expect(title?.textContent?.trim()).toBe('Jingles');
   });
 
+  it('redirects /content/sounds to the error page when the session is not ready', async () => {
+    sessionReady = false;
+
+    await RouterTestingHarness.create('/content/sounds');
+
+    expect(TestBed.inject(Router).url).toBe('/error');
+  });
+
   it('redirects /content/quizzes to the error page when the session is not ready', async () => {
     sessionReady = false;
 
@@ -822,6 +830,18 @@ describe('routes', () => {
       gameIsAt(status);
 
       await RouterTestingHarness.create('/content/quizzes');
+
+      expect(failedNavigations).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe(page);
+    });
+
+    it.each([
+      ['PENDING', '/pilot/lobby'],
+      ['OPEN', '/pilot/play'],
+    ] as const)('sends /content/sounds to the game page of a %s game, %s, like every page of the content group (US-ANG-002 CA-22)', async (status, page) => {
+      gameIsAt(status);
+
+      await RouterTestingHarness.create('/content/sounds');
 
       expect(failedNavigations).toEqual([]);
       expect(TestBed.inject(Router).url).toBe(page);

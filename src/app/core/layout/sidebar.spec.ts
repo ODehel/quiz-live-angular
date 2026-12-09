@@ -211,7 +211,7 @@ describe('Sidebar', () => {
   });
 
   describe('the "Jingles" link (CA-20, decisions #101 to #103)', () => {
-    it('shows "Jingles" after "Quiz", which leads to /content/sounds, and the sidebar has all its six links', async () => {
+    it('shows "Jingles" after "Quiz", which leads to /content/sounds', async () => {
       const fixture = render();
 
       await fixture.whenStable();
@@ -220,6 +220,13 @@ describe('Sidebar', () => {
       expect(sounds?.textContent?.trim()).toBe('Jingles');
       expect(sounds?.getAttribute('href')).toBe('/content/sounds');
       expect(link(fixture, 'nav-quizzes')?.parentElement?.nextElementSibling).toBe(sounds?.parentElement);
+    });
+
+    it('completes the sidebar: its six links, and nothing else', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
       const nav = element(fixture).querySelector('[data-testid="sidebar"]');
       expect(Array.from(nav?.children ?? []).map((child) => child.textContent?.trim())).toEqual([
         'Tableau de bord',

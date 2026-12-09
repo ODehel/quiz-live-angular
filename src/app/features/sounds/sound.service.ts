@@ -16,7 +16,8 @@ export interface Sound {
 export class SoundService {
     private readonly http = inject(HttpClient);
 
-    getAll({ page, limit }: { page: number; limit: number }): Observable<PagedResponse<Sound>> {
-        return this.http.get<PagedResponse<Sound>>('/api/v1/sounds', { params: { page, limit } });
+    // Interface publique de la spec : un paramètre absent n'est pas envoyé, le hub applique son défaut (page 1, 20 par page).
+    getAll(params: { page?: number; limit?: number } = {}): Observable<PagedResponse<Sound>> {
+        return this.http.get<PagedResponse<Sound>>('/api/v1/sounds', { params });
     }
 }

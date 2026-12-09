@@ -53,5 +53,15 @@ describe('SoundList', () => {
 
       expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Tic-tac final', 'Générique']);
     });
+
+    // Le jour est celui du navigateur : la date du hub est donnée en heure locale.
+    it('shows the upload date of each jingle as "Ajouté le dd/mm/yyyy"', async () => {
+      const at = (month: number, day: number) => new Date(2026, month, day, 10).toISOString();
+      const fixture = render(of(pageOf([{ ...suspense, created_at: at(11, 2) }, { ...generique, created_at: at(10, 30) }])));
+
+      await fixture.whenStable();
+
+      expect(rows(fixture).map(row => textIn(row, 'sound-created'))).toEqual(['Ajouté le 02/12/2026', 'Ajouté le 30/11/2026']);
+    });
   });
 });

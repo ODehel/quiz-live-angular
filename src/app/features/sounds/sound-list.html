@@ -13,6 +13,6 @@
         </div>
     }
     @if (list.total_pages > 1) {
-        <app-paginator [page]="list.page" [totalPages]="list.total_pages" />
+        <app-paginator [page]="list.page" [totalPages]="list.total_pages" (pageChange)="onPageChange($event)" />
     }
 }

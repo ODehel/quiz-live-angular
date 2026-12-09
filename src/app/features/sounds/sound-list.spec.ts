@@ -144,5 +144,38 @@ describe('SoundList', () => {
       expect(getAll).toHaveBeenLastCalledWith({ page: 1, limit: 20 });
       expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Tic-tac final']);
     });
+
+    it('keeps the page in view while the next one is loading', async () => {
+      const second = new Subject<PagedResponse<Sound>>();
+      const fixture = render(page => (page === 1 ? twoPages(1) : second));
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Tic-tac final']);
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
+    });
+
+    it('drops a page that was asked for, then replaced by another one, when it answers late', async () => {
+      const third = new Subject<PagedResponse<Sound>>();
+      const fixture = render(page => (page === 3
+        ? third
+        : of(pageOf([page === 1 ? suspense : generique], 41, { page, totalPages: 3 }))));
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-previous').click();
+      await fixture.whenStable();
+      third.next(pageOf([generique], 41, { page: 3, totalPages: 3 }));
+      third.complete();
+      await fixture.whenStable();
+
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 3');
+      expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Tic-tac final']);
+    });
   });
 });

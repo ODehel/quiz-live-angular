@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Observable, of, Subject } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
+import { ToastService } from '../../core/toast/toast.service';
 import { PagedResponse } from '../quizzes/quiz.service';
 import { Sound, SoundService } from './sound.service';
 import { SoundList } from './sound-list';
@@ -176,6 +177,20 @@ describe('SoundList', () => {
 
       expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 3');
       expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Tic-tac final']);
+    });
+  });
+
+  // Constat reporté d'office (CDC muet) : un échec se traite comme sur la liste des quiz (US-ANG-004 CA-18).
+  describe('load failure (choice reported by the orchestrator, like the quiz list)', () => {
+    const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration }));
+    const failure = () => throwError(() => new Error('offline'));
+
+    it('warns with "Erreur lors du chargement" in an error toast of 4 seconds', async () => {
+      const fixture = render(failure());
+
+      await fixture.whenStable();
+
+      expect(toasts()).toEqual([{ message: 'Erreur lors du chargement', type: 'error', duration: 4000 }]);
     });
   });
 });

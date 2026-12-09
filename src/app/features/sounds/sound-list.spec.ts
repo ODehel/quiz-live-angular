@@ -91,5 +91,13 @@ describe('SoundList', () => {
 
       expect(element(fixture).querySelector('[data-testid="sounds-empty"]')).toBeNull();
     });
+
+    it('is not said for an empty page past the last one: the hub still counts jingles (choice of the agent, like the quiz list)', async () => {
+      const fixture = render(of(pageOf([], 3, { page: 5, totalPages: 1 })));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="sounds-empty"]')).toBeNull();
+    });
   });
 });

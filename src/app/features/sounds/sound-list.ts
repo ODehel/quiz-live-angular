@@ -1,12 +1,14 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { switchMap } from 'rxjs';
+import { catchError, EMPTY, Observable, switchMap } from 'rxjs';
+import { ToastService } from '../../core/toast/toast.service';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { PagedResponse } from '../quizzes/quiz.service';
 import { Sound, SoundService } from './sound.service';
 
 const PAGE_SIZE = 20;
+const TOAST_DURATION = 4000;
 
 @Component({
     selector: 'app-sound-list',
@@ -17,16 +19,27 @@ const PAGE_SIZE = 20;
 })
 export class SoundList {
     private readonly sounds = inject(SoundService);
+    private readonly toast = inject(ToastService);
     private readonly page = signal(1);
     protected readonly loaded = signal<PagedResponse<Sound> | null>(null);
 
     constructor() {
         toObservable(this.page)
             .pipe(
-                switchMap(page => this.sounds.getAll({ page, limit: PAGE_SIZE })),
+                switchMap(page => this.load(page)),
                 takeUntilDestroyed()
             )
             .subscribe(page => this.loaded.set(page));
+    }
+
+    // Échec traité comme sur la liste des quiz (constat reporté d'office) : un toast, la page affichée reste.
+    private load(page: number): Observable<PagedResponse<Sound>> {
+        return this.sounds.getAll({ page, limit: PAGE_SIZE }).pipe(
+            catchError(() => {
+                this.toast.add({ message: 'Erreur lors du chargement', type: 'error', duration: TOAST_DURATION });
+                return EMPTY;
+            })
+        );
     }
 
     protected onPageChange(page: number): void {

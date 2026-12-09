@@ -1,13 +1,15 @@
-<h1 class="page-title" data-testid="sounds-title">Jingles</h1>
+<header class="page-header">
+    <h1 class="page-title" data-testid="sounds-title">Jingles</h1>
+</header>
 @if (loaded(); as list) {
     @if (list.total === 0) {
         <p class="empty-state" data-testid="sounds-empty">Aucun jingle — uploadez votre premier jingle</p>
     } @else {
         <div class="cards-grid" data-testid="sounds-grid">
             @for (sound of list.data; track sound.id) {
-                <article data-testid="sound-row">
-                    <h2 data-testid="sound-name">{{sound.name}}</h2>
-                    <p data-testid="sound-created">Ajouté le {{sound.created_at | date:'dd/MM/yyyy'}}</p>
+                <article class="sound-card" data-testid="sound-row">
+                    <h2 class="sound-card-title" data-testid="sound-name">{{sound.name}}</h2>
+                    <p class="sound-card-date" data-testid="sound-created">Ajouté le {{sound.created_at | date:'dd/MM/yyyy'}}</p>
                 </article>
             }
         </div>

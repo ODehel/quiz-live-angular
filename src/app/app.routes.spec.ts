@@ -8,6 +8,7 @@ import { AppWindow, House, LucideAngularModule, MapPinOff, OctagonAlert, Plus, R
 import { ThemeService } from './features/themes/theme.service';
 import { QuestionService } from './features/questions/question.service';
 import { QuizService } from './features/quizzes/quiz.service';
+import { SoundService } from './features/sounds/sound.service';
 import { HealthService } from './core/health/health.service';
 import { GameService } from './features/games/game.service';
 import { GameStateService, GameStatus } from './core/game-state/game-state.service';
@@ -52,6 +53,7 @@ describe('routes', () => {
         { provide: ThemeService, useValue: { list: () => of({ themes: [], total: 0 }) } },
         { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }), listForQuiz: () => of({ questions: [], total: 0 }), read: () => of({ type: 'SPEED', themeId: '', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30 }) } },
         { provide: QuizService, useValue: { list: () => of([]), getAll: () => of({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 }), getById: () => of({ name: 'Géographie', question_ids: [] }) } },
+        { provide: SoundService, useValue: { getAll: () => of({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 }) } },
         { provide: GameService, useValue: { create: () => new Promise(() => {}), getAll: () => of({ games: listedGames, page: 1, total: listedGames.length, totalPages: 1 }), getById: (id: string) => readGame(id) } },
         { provide: HealthService, useValue: { hubVersion: signal<string | null>('1.0.0').asReadonly(), refresh: refreshHubVersion } }
       ],
@@ -110,6 +112,14 @@ describe('routes', () => {
     const page = (harness.fixture.nativeElement as HTMLElement)
       .querySelector('[data-testid="quizzes-title"]');
     expect(page).not.toBeNull();
+  });
+
+  it('renders the jingle list, titled "Jingles", on /content/sounds when the session is ready (US-ANG-002 CA-20, decision #102)', async () => {
+    const harness = await RouterTestingHarness.create('/content/sounds');
+
+    const title = (harness.fixture.nativeElement as HTMLElement)
+      .querySelector('[data-testid="sounds-title"]');
+    expect(title?.textContent?.trim()).toBe('Jingles');
   });
 
   it('redirects /content/quizzes to the error page when the session is not ready', async () => {

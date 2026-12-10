@@ -63,6 +63,13 @@ describe('SoundUploadDialog', () => {
       expect(part<HTMLInputElement>(fixture, 'name-field')?.labels?.[0]?.textContent?.trim()).toBe('Nom du jingle');
     });
 
+    // Le sélecteur caché a son libellé (accessibilité, règle SonarCloud des champs sans libellé) ; un clic sur le libellé l'ouvre aussi.
+    it('labels the file picker "Fichier wav"', async () => {
+      const fixture = await render();
+
+      expect(part<HTMLInputElement>(fixture, 'file-picker')?.labels?.[0]?.textContent?.trim()).toBe('Fichier wav');
+    });
+
     it('invites to drop or pick a wav until a file is chosen', async () => {
       const fixture = await render();
 

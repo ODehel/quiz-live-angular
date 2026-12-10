@@ -33,6 +33,7 @@ export class SoundUploadDialog {
     protected readonly name = signal('');
     protected readonly file = signal<File | null>(null);
     protected readonly error = signal<string | null>(null);
+    private sending = false;
 
     protected onPick(event: Event): void {
         this.choose((event.target as HTMLInputElement).files?.[0]);
@@ -51,17 +52,20 @@ export class SoundUploadDialog {
     // Le nom part normalisé comme le hub le stockera (US-017 CA-3).
     protected async onSubmit(): Promise<void> {
         const file = this.file();
-        if (file === null) return;
+        if (file === null || this.sending) return;
         const refusal = uploadRefusal(this.name(), file);
         if (refusal !== null) {
             this.error.set(REFUSAL_MESSAGES[refusal]);
             return;
         }
+        this.sending = true;
         try {
             this.dialogRef.close(await this.sounds.upload(cleanedName(this.name()), file));
         } catch (error) {
             // Le dialogue reste ouvert : le maître corrige le nom ou le fichier et renvoie (CA-7, CA-8).
             this.error.set(messageOf(hubCodeOf(error)));
+        } finally {
+            this.sending = false;
         }
     }
 

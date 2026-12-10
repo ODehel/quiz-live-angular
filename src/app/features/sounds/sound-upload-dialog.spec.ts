@@ -114,5 +114,14 @@ describe('SoundUploadDialog', () => {
       expect(upload).toHaveBeenCalledExactlyOnceWith('Générique intro', file);
       expect(dialogRef.close).toHaveBeenCalledExactlyOnceWith(created);
     });
+    // Choix de l'agent : sans fichier il n'y a rien à envoyer, le bouton attend le choix.
+    it('cannot be sent before a file is chosen', async () => {
+      const fixture = await render();
+      const button = part<HTMLButtonElement>(fixture, 'submit') as HTMLButtonElement;
+
+      expect(button.disabled).toBe(true);
+      await pick(fixture, wav());
+      expect(button.disabled).toBe(false);
+    });
   });
 });

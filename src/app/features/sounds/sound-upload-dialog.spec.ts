@@ -109,6 +109,26 @@ describe('SoundUploadDialog', () => {
       expect(part(fixture, 'drop-zone')?.textContent).toContain('intro.final.wav');
     });
 
+    // Décision #229 point 3 : chaque fichier choisi remplace le nom, même saisi à la main.
+    it('replaces a name typed by hand with the name of the picked file', async () => {
+      const fixture = await render();
+      await typeName(fixture, 'Mon jingle');
+
+      await pick(fixture, wav('generique.wav'));
+
+      expect(part<HTMLInputElement>(fixture, 'name-field')?.value).toBe('generique');
+    });
+
+    it('replaces a name typed by hand with the name of the dropped file', async () => {
+      const fixture = await render();
+      await typeName(fixture, 'Mon jingle');
+
+      part(fixture, 'drop-zone')?.dispatchEvent(dragEvent('drop', [wav('intro.final.wav')]));
+      await fixture.whenStable();
+
+      expect(part<HTMLInputElement>(fixture, 'name-field')?.value).toBe('intro.final');
+    });
+
     // Sans cela, le navigateur refuse le dépôt, ou ouvre le fichier à la place de la page.
     it.each(['dragover', 'drop'] as const)('keeps the browser from handling a %s on the drop zone itself', async (type) => {
       const fixture = await render();

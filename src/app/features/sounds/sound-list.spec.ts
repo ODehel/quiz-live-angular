@@ -1,6 +1,7 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of, Subject, throwError } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { PagedResponse } from '../quizzes/quiz.service';
 import { Sound, SoundService } from './sound.service';
@@ -25,14 +26,22 @@ describe('SoundList', () => {
 
   let getAll: ReturnType<typeof vi.fn>;
   let upload: ReturnType<typeof vi.fn>;
+  let deleteSound: ReturnType<typeof vi.fn>;
+  let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
 
   const render = (answer: Observable<PagedResponse<Sound>> | ((page: number) => Observable<PagedResponse<Sound>>)) => {
     getAll = vi.fn(typeof answer === 'function' ? ({ page }: { page: number }) => answer(page) : () => answer);
     upload = vi.fn();
+    deleteSound = vi.fn();
+    ask = vi.fn<ConfirmationService['ask']>(() => new Promise<boolean>(() => undefined));
     TestBed.configureTestingModule({
-      providers: [{ provide: SoundService, useValue: { getAll, upload } }],
+      providers: [
+        { provide: SoundService, useValue: { getAll, upload, delete: deleteSound } },
+        { provide: ConfirmationService, useValue: { ask } },
+      ],
     });
     stubIconIn(SoundUploadDialog);
+    stubIconIn(SoundList);
     return TestBed.createComponent(SoundList);
   };
 
@@ -316,6 +325,20 @@ describe('SoundList', () => {
       expect(openDialog()).toBeNull();
       expect(toasts()).toEqual([]);
       expect(getAll).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('delete (US-ANG-005 CA-9)', () => {
+    const trashes = (fixture: ComponentFixture<SoundList>) =>
+      Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="sound-delete"]'));
+
+    it('offers on every row a button named "Supprimer le jingle", with a trash icon', async () => {
+      const fixture = render(of(pageOf([suspense, generique])));
+
+      await fixture.whenStable();
+
+      expect(trashes(fixture).map(button => button.getAttribute('aria-label'))).toEqual(['Supprimer le jingle', 'Supprimer le jingle']);
+      expect(trashes(fixture)[0].querySelector('app-icon')?.getAttribute('name')).toBe('trash-2');
     });
   });
 });

@@ -29,4 +29,9 @@ export class SoundService {
         body.append('file', new File([file], file.name, { type: 'audio/wav' }));
         return firstValueFrom(this.http.post<Sound>('/api/v1/sounds', body));
     }
+
+    // `204` attendu, réponse non lue (US-ANG-005 CA-10).
+    async delete(id: string): Promise<void> {
+        await firstValueFrom(this.http.delete(`/api/v1/sounds/${id}`));
+    }
 }

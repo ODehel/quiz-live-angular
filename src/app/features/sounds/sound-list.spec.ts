@@ -1,6 +1,8 @@
 import { Dialog } from '@angular/cdk/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of, Subject, throwError } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { PagedResponse } from '../quizzes/quiz.service';
 import { Sound, SoundService } from './sound.service';
@@ -25,14 +27,22 @@ describe('SoundList', () => {
 
   let getAll: ReturnType<typeof vi.fn>;
   let upload: ReturnType<typeof vi.fn>;
+  let deleteSound: ReturnType<typeof vi.fn>;
+  let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
 
   const render = (answer: Observable<PagedResponse<Sound>> | ((page: number) => Observable<PagedResponse<Sound>>)) => {
     getAll = vi.fn(typeof answer === 'function' ? ({ page }: { page: number }) => answer(page) : () => answer);
     upload = vi.fn();
+    deleteSound = vi.fn();
+    ask = vi.fn<ConfirmationService['ask']>(() => new Promise<boolean>(() => undefined));
     TestBed.configureTestingModule({
-      providers: [{ provide: SoundService, useValue: { getAll, upload } }],
+      providers: [
+        { provide: SoundService, useValue: { getAll, upload, delete: deleteSound } },
+        { provide: ConfirmationService, useValue: { ask } },
+      ],
     });
     stubIconIn(SoundUploadDialog);
+    stubIconIn(SoundList);
     return TestBed.createComponent(SoundList);
   };
 
@@ -316,6 +326,189 @@ describe('SoundList', () => {
       expect(openDialog()).toBeNull();
       expect(toasts()).toEqual([]);
       expect(getAll).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('delete (US-ANG-005 CA-9)', () => {
+    const trashes = (fixture: ComponentFixture<SoundList>) =>
+      Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="sound-delete"]'));
+
+    it('offers on every row a button named "Supprimer le jingle", with a trash icon', async () => {
+      const fixture = render(of(pageOf([suspense, generique])));
+
+      await fixture.whenStable();
+
+      expect(trashes(fixture).map(button => button.getAttribute('aria-label'))).toEqual(['Supprimer le jingle', 'Supprimer le jingle']);
+      expect(trashes(fixture)[0].querySelector('app-icon')?.getAttribute('name')).toBe('trash-2');
+    });
+
+    describe('a click on it', () => {
+      const clickTrash = async (fixture: ComponentFixture<SoundList>, index = 0) => {
+        trashes(fixture)[index].click();
+        await fixture.whenStable();
+      };
+
+      // Libellés : choix de l'agent, sur le modèle de la suppression d'un quiz (#216).
+      it('asks for a destructive confirmation that names the clicked jingle, before any deletion', async () => {
+        const fixture = render(of(pageOf([suspense, generique])));
+        await fixture.whenStable();
+
+        await clickTrash(fixture, 1);
+
+        expect(ask).toHaveBeenCalledExactlyOnceWith({
+          title: 'Supprimer le jingle ?',
+          message: 'Le jingle « Générique » sera supprimé.',
+          confirmLabel: 'Supprimer',
+          cancelLabel: 'Annuler',
+          variant: 'destructive',
+        });
+        expect(deleteSound).not.toHaveBeenCalled();
+      });
+
+      it('deletes the clicked jingle once the confirmation is accepted (CA-10)', async () => {
+        const fixture = render(of(pageOf([suspense, generique])));
+        ask.mockResolvedValue(true);
+        deleteSound.mockResolvedValue(undefined);
+        await fixture.whenStable();
+
+        await clickTrash(fixture, 1);
+
+        expect(deleteSound).toHaveBeenCalledExactlyOnceWith('sound-1');
+      });
+
+      it('does nothing when the deletion is cancelled: no request, no reload, no toast (CA-9)', async () => {
+        const fixture = render(of(pageOf([generique])));
+        ask.mockResolvedValue(false);
+        await fixture.whenStable();
+
+        await clickTrash(fixture);
+
+        expect(deleteSound).not.toHaveBeenCalled();
+        expect(getAll).toHaveBeenCalledOnce();
+        expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+      });
+
+      // Constat reporté d'office : tout échec du DELETE se dit de la même façon, sans relire la liste.
+      it.each([
+        { cause: 'the jingle is gone (404 NOT_FOUND)', failure: () => Promise.reject(new HttpErrorResponse({ status: 404, error: { status: 404, error: 'NOT_FOUND', message: 'The requested sound was not found.' } })) },
+        { cause: 'the hub fails (500)', failure: () => Promise.reject(new HttpErrorResponse({ status: 500 })) },
+        { cause: 'the hub answers an unknown code', failure: () => Promise.reject(new HttpErrorResponse({ status: 418, error: { status: 418, error: 'OTHER', message: 'x' } })) },
+        { cause: 'the network is down', failure: () => Promise.reject(new Error('offline')) },
+      ])('warns with "Le jingle n\'a pas pu être supprimé" in an error toast of 4 seconds and reloads nothing when $cause', async ({ failure }) => {
+        const fixture = render(of(pageOf([generique])));
+        ask.mockResolvedValue(true);
+        deleteSound.mockImplementation(failure);
+        await fixture.whenStable();
+
+        await clickTrash(fixture);
+
+        expect(TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration })))
+          .toEqual([{ message: 'Le jingle n\'a pas pu être supprimé', type: 'error', duration: 4000 }]);
+        expect(getAll).toHaveBeenCalledOnce();
+        expect(rows(fixture)).toHaveLength(1);
+      });
+
+      describe('once the hub has deleted the jingle (CA-10)', () => {
+        const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration }));
+        // Un hub doublé : `delete` retire le jingle, `getAll` rend les restants, vingt par page.
+        const renderWithHub = (initial: Sound[]) => {
+          let remaining = initial;
+          const fixture = render((page: number) => of(pageOf(
+            remaining.slice((page - 1) * 20, page * 20), remaining.length, { page, totalPages: Math.ceil(remaining.length / 20) },
+          )));
+          deleteSound.mockImplementation(async (id: string) => { remaining = remaining.filter(candidate => candidate.id !== id); });
+          ask.mockResolvedValue(true);
+          return fixture;
+        };
+        const soundsOf = (count: number) => Array.from({ length: count }, (_, index) => ({ ...generique, id: `sound-${index}`, name: `Jingle ${index}` }));
+        const goToNextPage = async (fixture: ComponentFixture<SoundList>) => {
+          element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+          await fixture.whenStable();
+        };
+
+        it('says "Jingle supprimé" in a toast of 4 seconds and reloads the page in view, not the first one', async () => {
+          const fixture = renderWithHub(soundsOf(25));
+          await fixture.whenStable();
+          await goToNextPage(fixture);
+
+          await clickTrash(fixture);
+
+          expect(toasts()).toEqual([{ message: 'Jingle supprimé', type: 'success', duration: 4000 }]);
+          expect(getAll).toHaveBeenCalledTimes(3);
+          expect(getAll).toHaveBeenLastCalledWith({ page: 2, limit: 20 });
+          expect(rows(fixture)).toHaveLength(4);
+        });
+
+        // Constat reporté d'office : la page affichée est gardée, même si la demande d'une autre page vient d'échouer.
+        it('reloads the page in view, not the one whose loading has just failed', async () => {
+          let remaining = soundsOf(25);
+          const fixture = render((page: number) => page === 2
+            ? throwError(() => new Error('offline'))
+            : of(pageOf(remaining.slice(0, 20), remaining.length, { page, totalPages: 2 })));
+          deleteSound.mockImplementation(async (id: string) => { remaining = remaining.filter(candidate => candidate.id !== id); });
+          ask.mockResolvedValue(true);
+          await fixture.whenStable();
+          await goToNextPage(fixture);
+
+          await clickTrash(fixture);
+
+          expect(getAll).toHaveBeenLastCalledWith({ page: 1, limit: 20 });
+          expect(rows(fixture).map(row => textIn(row, 'sound-name'))).not.toContain('Jingle 0');
+        });
+
+        // Constat reporté d'office : une page vidée par la suppression se replie sur la dernière, comme la liste des quiz.
+        it('falls back on the last page that exists when the deleted jingle was alone on the last one', async () => {
+          const fixture = renderWithHub(soundsOf(21));
+          await fixture.whenStable();
+          await goToNextPage(fixture);
+
+          await clickTrash(fixture);
+
+          expect(getAll).toHaveBeenLastCalledWith({ page: 1, limit: 20 });
+          expect(rows(fixture)).toHaveLength(20);
+        });
+
+        it('falls back on the last page that exists, which is not the first one, when the last page empties', async () => {
+          const fixture = renderWithHub(soundsOf(41));
+          await fixture.whenStable();
+          await goToNextPage(fixture);
+          await goToNextPage(fixture);
+
+          await clickTrash(fixture);
+
+          expect(getAll).toHaveBeenLastCalledWith({ page: 2, limit: 20 });
+          expect(rows(fixture)).toHaveLength(20);
+        });
+
+        it('reloads the page only once, without a fall-back load, when it still has jingles', async () => {
+          const fixture = renderWithHub(soundsOf(25));
+          await fixture.whenStable();
+
+          await clickTrash(fixture);
+
+          expect(getAll).toHaveBeenCalledTimes(2);
+          expect(getAll).toHaveBeenLastCalledWith({ page: 1, limit: 20 });
+        });
+
+        it('looks for no other page when a plain page load lands past the end: the fall-back belongs to a deletion only', async () => {
+          const fixture = render(of(pageOf([], 25, { page: 3, totalPages: 2 })));
+
+          await fixture.whenStable();
+
+          expect(getAll).toHaveBeenCalledOnce();
+        });
+
+        it('does not load page 0 when the deletion empties the whole list, and invites to upload a first jingle (CA-3)', async () => {
+          const fixture = renderWithHub(soundsOf(1));
+          await fixture.whenStable();
+
+          await clickTrash(fixture);
+
+          expect(getAll).not.toHaveBeenCalledWith({ page: 0, limit: 20 });
+          expect(getAll).toHaveBeenCalledTimes(2);
+          expect(element(fixture).querySelector('[data-testid="sounds-empty"]')).not.toBeNull();
+        });
+      });
     });
   });
 });

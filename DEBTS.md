@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-10 (`feat(sounds): upload a jingle`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-10 (`feat(sounds): delete a jingle`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -931,3 +931,12 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Budget du bundle initial dépassé de 29,12 kB** 🟡 : 529,12 kB pour 500 kB (521,97 kB avant, +7,15 kB : le dialogue d'envoi dans le bundle initial), même cause que l'entrée de `feat(quizzes): compose a new quiz`.
 - **Garde du choix vide écrite avant son test** 🟡 : entorse de cycle (relevée à la revue) ; `if (file === undefined) return` (`SoundUploadDialog.choose`) est née au `green:` « fill the jingle name in from the picked file », sans rouge qui la réclame ; prouvée ensuite par le `spec:` « keep the chosen jingle when the file picker is closed without a choice ». Constat, rien à solder.
 - **Tests nés verts dans des commits `red:`** 🟡 : entorse de cycle (relevée à la revue) ; « refuse a jingle larger than 10 MiB » (dont « judges a wav of exactly 10 MiB », non nommé dans le message), « refuse a jingle without a valid name », « say why a jingle is refused before it is sent », « send a jingle once while the hub has not answered », « invite to drop or pick a wav in the upload dialog », « reload the jingles and say so once one is uploaded » portent, à côté du rouge, des tests nés verts qui auraient dû partir en `spec:`. Tous mutés ensuite ; historique non réécrit (pas de force push). Constat, rien à solder.
+
+## Mesurées pendant `feat(sounds): delete a jingle`
+
+- **Suppression d'un jingle jamais vue dans un navigateur ni sur le hub réel** 🟠 : prouvée en jsdom, hub doublé ; corbeille, dialogue, `DELETE` réel et `404 NOT_FOUND` non observés. Réouverture : le smoke de la tranche.
+- **Repli sur la dernière page recopié dans un quatrième écran** 🟡 : `isPastTheEnd`, `{ page, fallBackOnLastPage }` et le double `switchMap` de `quiz-list.ts` sont recopiés dans `sound-list.ts` (#231 : « comme la liste des quiz »). Rattachée à l'entrée « Le repli sur la dernière page après suppression est recopié dans trois écrans » ; même pas séparé.
+- **Branche `?? 1` du rechargement inatteignable** 🟡 : `this.loaded()?.page ?? 1` (`SoundList.onDeleteClick`, comme `QuizList`) ; une corbeille n'existe que si une page est affichée, la branche n'est pas couverte. Réouverture : un refactor du repli partagé.
+- **Drapeau `fallBackOnLastPage: false` de l'envoi et du paginateur non muté** 🟡 : aucun test ne fait arriver au-delà de la fin une page relue après un envoi ou demandée au paginateur (le paginateur ne propose que des pages existantes) ; seul le chargement initial est prouvé. Réouverture : une liste rétrécie par un autre onglet vue au smoke.
+- **Plusieurs suppressions en parallèle** 🟡 : rien n'empêche de cliquer une autre corbeille pendant un `DELETE` en cours ; chaque réponse relit la page. Réouverture : un double clic vu au smoke.
+- **Budget du bundle initial dépassé de 30,78 kB** 🟡 : 530,78 kB pour 500 kB (529,12 kB avant, +1,66 kB), même cause que l'entrée de `feat(quizzes): compose a new quiz`.

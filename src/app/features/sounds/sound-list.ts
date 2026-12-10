@@ -26,15 +26,15 @@ export class SoundList {
     private readonly toast = inject(ToastService);
     private readonly dialog = inject(Dialog);
     private readonly confirmation = inject(ConfirmationService);
-    // Un objet par demande : redemander la même page après un échec relance le chargement.
-    private readonly pageRequest = signal({ page: 1 });
+    // Un objet par demande : redemander la même page (après un échec, un envoi ou une suppression) relance le chargement.
+    private readonly pageRequest = signal({ page: 1, fallBackOnLastPage: false });
     protected readonly loaded = signal<PagedResponse<Sound> | null>(null);
 
     constructor() {
         toObservable(this.pageRequest)
             .pipe(
-                switchMap(({ page }) => this.load(page).pipe(
-                    switchMap(loaded => loaded.data.length === 0 && loaded.total > 0 ? this.load(loaded.total_pages) : of(loaded))
+                switchMap(({ page, fallBackOnLastPage }) => this.load(page).pipe(
+                    switchMap(loaded => fallBackOnLastPage && loaded.data.length === 0 && loaded.total > 0 ? this.load(loaded.total_pages) : of(loaded))
                 )),
                 takeUntilDestroyed()
             )
@@ -56,7 +56,7 @@ export class SoundList {
         this.dialog.open<Sound>(SoundUploadDialog).closed.subscribe(sound => {
             if (sound === undefined) return;
             this.toast.add({ message: 'Jingle ajouté', type: 'success', duration: TOAST_DURATION });
-            this.pageRequest.set({ page: this.pageRequest().page });
+            this.pageRequest.set({ page: this.pageRequest().page, fallBackOnLastPage: false });
         });
     }
 
@@ -77,10 +77,10 @@ export class SoundList {
             return;
         }
         this.toast.add({ message: 'Jingle supprimé', type: 'success', duration: TOAST_DURATION });
-        this.pageRequest.set({ page: this.loaded()?.page ?? 1 });
+        this.pageRequest.set({ page: this.loaded()?.page ?? 1, fallBackOnLastPage: true });
     }
 
     protected onPageChange(page: number): void {
-        this.pageRequest.set({ page });
+        this.pageRequest.set({ page, fallBackOnLastPage: false });
     }
 }

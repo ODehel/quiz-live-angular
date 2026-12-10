@@ -76,5 +76,17 @@ describe('SoundService', () => {
       expect({ type: sent.type, name: sent.name, content: await sent.text() }).toEqual({ type: 'audio/wav', name: 'generique.wav', content: 'RIFF' });
       req.flush(created, { status: 201, statusText: 'Created' });
     });
+
+    // Le dialogue lit le code du refus (CA-7, CA-8) : la promesse est rejetée avec la réponse du hub, telle quelle.
+    it('rejects with the refusal of the hub, as it is', async () => {
+      const result = service.upload('Générique', new File(['RIFF'], 'generique.wav', { type: 'audio/wav' }));
+
+      httpMock.expectOne('/api/v1/sounds').flush(
+        { status: 409, error: 'SOUND_ALREADY_EXISTS', message: 'A sound with this name already exists.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+      await expect(result).rejects.toMatchObject({ status: 409, error: { error: 'SOUND_ALREADY_EXISTS' } });
+    });
   });
 });

@@ -14,6 +14,11 @@ import { SoundUploadDialog } from './sound-upload-dialog';
 const PAGE_SIZE = 20;
 const TOAST_DURATION = 4000;
 
+// Une page vide alors que des jingles existent : la page demandée est au-delà de la dernière (recopié de `QuizList`, voir DEBTS).
+function isPastTheEnd(page: PagedResponse<Sound>): boolean {
+    return page.data.length === 0 && page.total > 0;
+}
+
 @Component({
     selector: 'app-sound-list',
     templateUrl: './sound-list.html',
@@ -34,7 +39,8 @@ export class SoundList {
         toObservable(this.pageRequest)
             .pipe(
                 switchMap(({ page, fallBackOnLastPage }) => this.load(page).pipe(
-                    switchMap(loaded => fallBackOnLastPage && loaded.data.length === 0 && loaded.total > 0 ? this.load(loaded.total_pages) : of(loaded))
+                    // Après une suppression, la page affichée peut ne plus exister : le hub répond `200` avec `data: []`.
+                    switchMap(loaded => fallBackOnLastPage && isPastTheEnd(loaded) ? this.load(loaded.total_pages) : of(loaded))
                 )),
                 takeUntilDestroyed()
             )
@@ -61,6 +67,7 @@ export class SoundList {
     }
 
     // Libellés calqués sur la suppression d'un quiz (#216) ; la confirmation précède tout appel réseau (CA-9).
+    // Tout échec du `DELETE` se dit de la même façon ; après `204`, la page affichée est relue (constats reportés d'office, #231).
     protected async onDeleteClick({ id, name }: Sound): Promise<void> {
         const confirmed = await this.confirmation.ask({
             title: 'Supprimer le jingle ?',

@@ -115,6 +115,30 @@ describe('SoundUploadDialog', () => {
       expect(upload).toHaveBeenCalledExactlyOnceWith('Générique intro', file);
       expect(dialogRef.close).toHaveBeenCalledExactlyOnceWith(created);
     });
+
+    // Choix de l'agent, comme les formulaires du dépôt : un double clic n'envoie pas deux fois le même jingle.
+    it('sends once while the hub has not answered, however often the button is clicked', async () => {
+      const fixture = await render();
+      upload.mockReturnValue(new Promise(() => undefined));
+      await pick(fixture, wav());
+
+      await submit(fixture);
+      await submit(fixture);
+
+      expect(upload).toHaveBeenCalledOnce();
+    });
+
+    it('can be sent again once the hub has refused it', async () => {
+      const fixture = await render();
+      upload.mockRejectedValueOnce(new HttpErrorResponse({ status: 500 })).mockResolvedValueOnce(created);
+      await pick(fixture, wav());
+      await submit(fixture);
+
+      await submit(fixture);
+
+      expect(upload).toHaveBeenCalledTimes(2);
+      expect(dialogRef.close).toHaveBeenCalledExactlyOnceWith(created);
+    });
     // Choix de l'agent : sans fichier il n'y a rien à envoyer, le bouton attend le choix.
     it('cannot be sent before a file is chosen', async () => {
       const fixture = await render();

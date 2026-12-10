@@ -468,6 +468,28 @@ describe('SoundList', () => {
           expect(rows(fixture)).toHaveLength(20);
         });
 
+        it('falls back on the last page that exists, which is not the first one, when the last page empties', async () => {
+          const fixture = renderWithHub(soundsOf(41));
+          await fixture.whenStable();
+          await goToNextPage(fixture);
+          await goToNextPage(fixture);
+
+          await clickTrash(fixture);
+
+          expect(getAll).toHaveBeenLastCalledWith({ page: 2, limit: 20 });
+          expect(rows(fixture)).toHaveLength(20);
+        });
+
+        it('reloads the page only once, without a fall-back load, when it still has jingles', async () => {
+          const fixture = renderWithHub(soundsOf(25));
+          await fixture.whenStable();
+
+          await clickTrash(fixture);
+
+          expect(getAll).toHaveBeenCalledTimes(2);
+          expect(getAll).toHaveBeenLastCalledWith({ page: 1, limit: 20 });
+        });
+
         it('looks for no other page when a plain page load lands past the end: the fall-back belongs to a deletion only', async () => {
           const fixture = render(of(pageOf([], 25, { page: 3, totalPages: 2 })));
 

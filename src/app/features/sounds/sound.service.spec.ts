@@ -99,5 +99,17 @@ describe('SoundService', () => {
       req.flush(null, { status: 204, statusText: 'No Content' });
       await expect(deleted).resolves.toBeUndefined();
     });
+
+    // La liste dit l'échec (constat reporté d'office) : la promesse est rejetée avec la réponse du hub, telle quelle.
+    it('rejects with the refusal of the hub, as it is', async () => {
+      const deleted = service.delete('sound-1');
+
+      httpMock.expectOne('/api/v1/sounds/sound-1').flush(
+        { status: 404, error: 'NOT_FOUND', message: 'The requested sound was not found.' },
+        { status: 404, statusText: 'Not Found' },
+      );
+
+      await expect(deleted).rejects.toMatchObject({ status: 404, error: { error: 'NOT_FOUND' } });
+    });
   });
 });

@@ -66,5 +66,15 @@ describe('SoundService', () => {
       req.flush(created, { status: 201, statusText: 'Created' });
       expect(await result).toEqual(created);
     });
+
+    // #225 : le hub n'accepte que `audio/wav` ; un wav déclaré autrement par le navigateur (Windows, type vide) serait refusé en 400.
+    it.each(['audio/x-wav', 'audio/wave', ''])('sends the file typed audio/wav when the browser declares it "%s", with its name and content', async (type) => {
+      void service.upload('Générique', new File(['RIFF'], 'generique.wav', { type }));
+
+      const req = httpMock.expectOne('/api/v1/sounds');
+      const sent = (req.request.body as FormData).get('file') as File;
+      expect({ type: sent.type, name: sent.name, content: await sent.text() }).toEqual({ type: 'audio/wav', name: 'generique.wav', content: 'RIFF' });
+      req.flush(created, { status: 201, statusText: 'Created' });
+    });
   });
 });

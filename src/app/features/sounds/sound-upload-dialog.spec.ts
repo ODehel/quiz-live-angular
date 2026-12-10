@@ -37,6 +37,10 @@ describe('SoundUploadDialog', () => {
     await fixture.whenStable();
   };
 
+  // jsdom n'a pas de `DataTransfer` : l'événement porte la liste de fichiers comme celui du navigateur.
+  const dragEvent = (type: 'dragover' | 'drop', files: File[] = []) =>
+    Object.assign(new Event(type, { bubbles: true, cancelable: true }), { dataTransfer: { files } });
+
   describe('choosing a file (US-ANG-005 CA-4)', () => {
     it('fills the name in with the name of the picked file, without its extension, and names the file in the drop zone', async () => {
       const fixture = await render();
@@ -56,6 +60,25 @@ describe('SoundUploadDialog', () => {
 
       expect(part<HTMLInputElement>(fixture, 'name-field')?.value).toBe('generique');
       expect(part(fixture, 'drop-zone')?.textContent).toContain('generique.wav');
+    });
+    it('fills the name in from a file dropped on the drop zone', async () => {
+      const fixture = await render();
+
+      part(fixture, 'drop-zone')?.dispatchEvent(dragEvent('drop', [wav('intro.final.wav')]));
+      await fixture.whenStable();
+
+      expect(part<HTMLInputElement>(fixture, 'name-field')?.value).toBe('intro.final');
+      expect(part(fixture, 'drop-zone')?.textContent).toContain('intro.final.wav');
+    });
+
+    // Sans cela, le navigateur refuse le dépôt, ou ouvre le fichier à la place de la page.
+    it.each(['dragover', 'drop'] as const)('keeps the browser from handling a %s on the drop zone itself', async (type) => {
+      const fixture = await render();
+      const event = dragEvent(type, [wav()]);
+
+      part(fixture, 'drop-zone')?.dispatchEvent(event);
+
+      expect(event.defaultPrevented).toBe(true);
     });
   });
 });

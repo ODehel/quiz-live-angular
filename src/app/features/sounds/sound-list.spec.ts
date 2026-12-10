@@ -374,6 +374,18 @@ describe('SoundList', () => {
 
         expect(deleteSound).toHaveBeenCalledExactlyOnceWith('sound-1');
       });
+
+      it('does nothing when the deletion is cancelled: no request, no reload, no toast (CA-9)', async () => {
+        const fixture = render(of(pageOf([generique])));
+        ask.mockResolvedValue(false);
+        await fixture.whenStable();
+
+        await clickTrash(fixture);
+
+        expect(deleteSound).not.toHaveBeenCalled();
+        expect(getAll).toHaveBeenCalledOnce();
+        expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+      });
     });
   });
 });

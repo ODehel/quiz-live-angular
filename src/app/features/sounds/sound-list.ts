@@ -2,7 +2,7 @@ import { Dialog } from '@angular/cdk/dialog';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, Observable, switchMap } from 'rxjs';
+import { catchError, EMPTY, Observable, of, switchMap } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { Icon } from '../../shared/ui/icon/icon';
@@ -33,7 +33,9 @@ export class SoundList {
     constructor() {
         toObservable(this.pageRequest)
             .pipe(
-                switchMap(({ page }) => this.load(page)),
+                switchMap(({ page }) => this.load(page).pipe(
+                    switchMap(loaded => loaded.data.length === 0 ? this.load(loaded.total_pages) : of(loaded))
+                )),
                 takeUntilDestroyed()
             )
             .subscribe(page => this.loaded.set(page));

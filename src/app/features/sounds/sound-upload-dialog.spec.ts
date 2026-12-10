@@ -54,6 +54,24 @@ describe('SoundUploadDialog', () => {
   const dragEvent = (type: 'dragover' | 'drop', files: File[] = []) =>
     Object.assign(new Event(type, { bubbles: true, cancelable: true }), { dataTransfer: { files } });
 
+  // Libellés : choix de l'agent (CDC muet), le titre reprend le bouton de la liste (CA-4).
+  describe('labels', () => {
+    it('is titled "Uploader un jingle", with a field labelled "Nom du jingle"', async () => {
+      const fixture = await render();
+
+      expect(part(fixture, 'title')?.textContent?.trim()).toBe('Uploader un jingle');
+      expect(part<HTMLInputElement>(fixture, 'name-field')?.labels?.[0]?.textContent?.trim()).toBe('Nom du jingle');
+    });
+
+    it('invites to drop or pick a wav until a file is chosen', async () => {
+      const fixture = await render();
+
+      expect(part(fixture, 'drop-zone')?.textContent?.trim()).toBe('Déposez un fichier wav ici, ou cliquez pour le choisir');
+      await pick(fixture, wav('generique.wav'));
+      expect(part(fixture, 'drop-zone')?.textContent?.trim()).toBe('generique.wav');
+    });
+  });
+
   describe('choosing a file (US-ANG-005 CA-4)', () => {
     it('fills the name in with the name of the picked file, without its extension, and names the file in the drop zone', async () => {
       const fixture = await render();

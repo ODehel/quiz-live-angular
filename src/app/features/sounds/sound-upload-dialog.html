@@ -1,0 +1,3 @@
+<input class="field-input" id="sound-name-field" data-testid="name-field" type="text" [value]="name()" />
+<button type="button" class="drop-zone" data-testid="drop-zone">{{file()?.name}}</button>
+<input type="file" hidden data-testid="file-picker" (change)="onPick($event)" />

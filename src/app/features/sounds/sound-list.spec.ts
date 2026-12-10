@@ -467,6 +467,17 @@ describe('SoundList', () => {
           expect(getAll).toHaveBeenLastCalledWith({ page: 1, limit: 20 });
           expect(rows(fixture)).toHaveLength(20);
         });
+
+        it('does not load page 0 when the deletion empties the whole list, and invites to upload a first jingle (CA-3)', async () => {
+          const fixture = renderWithHub(soundsOf(1));
+          await fixture.whenStable();
+
+          await clickTrash(fixture);
+
+          expect(getAll).not.toHaveBeenCalledWith({ page: 0, limit: 20 });
+          expect(getAll).toHaveBeenCalledTimes(2);
+          expect(element(fixture).querySelector('[data-testid="sounds-empty"]')).not.toBeNull();
+        });
       });
     });
   });

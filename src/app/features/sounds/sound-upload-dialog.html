@@ -1,4 +1,4 @@
 <input class="field-input" id="sound-name-field" data-testid="name-field" type="text" [value]="name()" (input)="onNameInput($event)" />
 <button type="button" class="drop-zone" data-testid="drop-zone" (click)="picker.click()" (dragover)="$event.preventDefault()" (drop)="onDrop($event)">{{file()?.name}}</button>
 <input #picker type="file" hidden data-testid="file-picker" (change)="onPick($event)" />
-<button type="button" class="btn-primary" data-testid="submit" (click)="onSubmit()">Uploader</button>
+<button type="button" class="btn-primary" data-testid="submit" [disabled]="file() === null" (click)="onSubmit()">Uploader</button>

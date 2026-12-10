@@ -23,7 +23,8 @@ export class Sidebar {
     protected readonly contentLinks = [
         this.contentLink('nav-themes', 'Thèmes', '/content/themes'),
         this.contentLink('nav-questions', 'Questions', '/content/questions'),
-        this.contentLink('nav-quizzes', 'Quiz', '/content/quizzes')
+        this.contentLink('nav-quizzes', 'Quiz', '/content/quizzes'),
+        this.contentLink('nav-sounds', 'Jingles', '/content/sounds')
     ];
 
     private contentLink(testId: string, label: string, url: string) {

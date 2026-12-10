@@ -1,0 +1,228 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Observable, of, Subject, throwError } from 'rxjs';
+import { ToastService } from '../../core/toast/toast.service';
+import { PagedResponse } from '../quizzes/quiz.service';
+import { Sound, SoundService } from './sound.service';
+import { SoundList } from './sound-list';
+
+describe('SoundList', () => {
+  const generique: Sound = {
+    id: 'sound-1', name: 'Générique', filename: 'generique.wav', url: '/uploads/sounds/sound-1.wav', created_at: '2026-12-01T10:00:00.000Z',
+  };
+
+  const pageOf = (
+    sounds: Sound[],
+    total = sounds.length,
+    { page = 1, totalPages = 1 } = {},
+  ): PagedResponse<Sound> => ({ data: sounds, page, limit: 20, total, total_pages: totalPages });
+
+  const suspense: Sound = {
+    id: 'sound-2', name: 'Tic-tac final', filename: 'tic-tac.wav', url: '/uploads/sounds/sound-2.wav', created_at: '2026-12-02T10:00:00.000Z',
+  };
+
+  let getAll: ReturnType<typeof vi.fn>;
+
+  const render = (answer: Observable<PagedResponse<Sound>> | ((page: number) => Observable<PagedResponse<Sound>>)) => {
+    getAll = vi.fn(typeof answer === 'function' ? ({ page }: { page: number }) => answer(page) : () => answer);
+    TestBed.configureTestingModule({
+      providers: [{ provide: SoundService, useValue: { getAll } }],
+    });
+    return TestBed.createComponent(SoundList);
+  };
+
+  const element = (fixture: ComponentFixture<SoundList>) => fixture.nativeElement as HTMLElement;
+  const rows = (fixture: ComponentFixture<SoundList>) =>
+    Array.from(element(fixture).querySelectorAll('[data-testid="sound-row"]'));
+  const textIn = (row: Element, testId: string) =>
+    row.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+
+  describe('loading (US-ANG-005 CA-1)', () => {
+    it('asks the hub for the first page of 20 jingles, once', async () => {
+      const fixture = render(of(pageOf([generique])));
+
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenCalledExactlyOnceWith({ page: 1, limit: 20 });
+    });
+  });
+
+  describe('rows (US-ANG-005 CA-2)', () => {
+    it('shows one row per jingle, with its name, in the order of the hub (newest first)', async () => {
+      const fixture = render(of(pageOf([suspense, generique])));
+
+      await fixture.whenStable();
+
+      expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Tic-tac final', 'Générique']);
+    });
+
+    // Le jour est celui du navigateur : la date du hub est donnée en heure locale.
+    it('shows the upload date of each jingle as "Ajouté le dd/mm/yyyy"', async () => {
+      const at = (month: number, day: number) => new Date(2026, month, day, 10).toISOString();
+      const fixture = render(of(pageOf([{ ...suspense, created_at: at(11, 2) }, { ...generique, created_at: at(10, 30) }])));
+
+      await fixture.whenStable();
+
+      expect(rows(fixture).map(row => textIn(row, 'sound-created'))).toEqual(['Ajouté le 02/12/2026', 'Ajouté le 30/11/2026']);
+    });
+  });
+
+  describe('empty state (US-ANG-005 CA-3)', () => {
+    it('invites to upload a first jingle, without any row nor grid, when the hub has none', async () => {
+      const fixture = render(of(pageOf([], 0, { totalPages: 0 })));
+
+      await fixture.whenStable();
+
+      expect(textIn(element(fixture), 'sounds-empty')).toBe('Aucun jingle — uploadez votre premier jingle');
+      expect(rows(fixture)).toHaveLength(0);
+      expect(element(fixture).querySelector('[data-testid="sounds-grid"]')).toBeNull();
+    });
+
+    it('is not said before the hub has answered', async () => {
+      const fixture = render(new Subject<PagedResponse<Sound>>());
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="sounds-empty"]')).toBeNull();
+    });
+
+    it('is not said when the hub has jingles', async () => {
+      const fixture = render(of(pageOf([generique])));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="sounds-empty"]')).toBeNull();
+    });
+
+    it('is not said for an empty page past the last one: the hub still counts jingles (choice of the agent, like the quiz list)', async () => {
+      const fixture = render(of(pageOf([], 3, { page: 5, totalPages: 1 })));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="sounds-empty"]')).toBeNull();
+    });
+  });
+
+  describe('paging (choice of the agent: the shared paginator, like the quiz list)', () => {
+    const twoPages = (page: number) => of(page === 1
+      ? pageOf([suspense], 21, { page: 1, totalPages: 2 })
+      : pageOf([generique], 21, { page: 2, totalPages: 2 }));
+    const part = (fixture: ComponentFixture<SoundList>, testId: string) =>
+      element(fixture).querySelector(`[data-testid="${testId}"]`) as HTMLElement;
+
+    it('shows the paginator, on the page and the number of pages of the hub', async () => {
+      const fixture = render(twoPages);
+
+      await fixture.whenStable();
+
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
+    });
+
+    it.each([
+      ['everything fits on one page', pageOf([generique], 1, { totalPages: 1 })],
+      ['the hub has no jingle', pageOf([], 0, { totalPages: 0 })],
+    ])('leaves the paginator out when %s', async (_case, answer) => {
+      const fixture = render(of(answer));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('app-paginator')).toBeNull();
+    });
+
+    it('loads and shows the next page on "Suivant", then the previous one on "Précédent"', async () => {
+      const fixture = render(twoPages);
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenLastCalledWith({ page: 2, limit: 20 });
+      expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Générique']);
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 2 sur 2');
+
+      part(fixture, 'paginator-previous').click();
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenLastCalledWith({ page: 1, limit: 20 });
+      expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Tic-tac final']);
+    });
+
+    it('keeps the page in view while the next one is loading', async () => {
+      const second = new Subject<PagedResponse<Sound>>();
+      const fixture = render(page => (page === 1 ? twoPages(1) : second));
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Tic-tac final']);
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 2');
+    });
+
+    it('drops a page that was asked for, then replaced by another one, when it answers late', async () => {
+      const third = new Subject<PagedResponse<Sound>>();
+      const fixture = render(page => (page === 3
+        ? third
+        : of(pageOf([page === 1 ? suspense : generique], 41, { page, totalPages: 3 }))));
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+      part(fixture, 'paginator-next').click();
+      await fixture.whenStable();
+
+      part(fixture, 'paginator-previous').click();
+      await fixture.whenStable();
+      third.next(pageOf([generique], 41, { page: 3, totalPages: 3 }));
+      third.complete();
+      await fixture.whenStable();
+
+      expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 1 sur 3');
+      expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Tic-tac final']);
+    });
+  });
+
+  // Constat reporté d'office (CDC muet) : un échec se traite comme sur la liste des quiz (US-ANG-004 CA-18).
+  describe('load failure (choice reported by the orchestrator, like the quiz list)', () => {
+    const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration }));
+    const failure = () => throwError(() => new Error('offline'));
+
+    it('warns with "Erreur lors du chargement" in an error toast of 4 seconds', async () => {
+      const fixture = render(failure());
+
+      await fixture.whenStable();
+
+      expect(toasts()).toEqual([{ message: 'Erreur lors du chargement', type: 'error', duration: 4000 }]);
+    });
+
+    it('shows neither rows, nor the invitation, nor the paginator after a first failure', async () => {
+      const fixture = render(failure());
+
+      await fixture.whenStable();
+
+      expect(rows(fixture)).toHaveLength(0);
+      expect(element(fixture).querySelector('[data-testid="sounds-empty"]')).toBeNull();
+      expect(element(fixture).querySelector('app-paginator')).toBeNull();
+    });
+
+    it('keeps the page in view when the next one fails, and asks for it again on a new click', async () => {
+      let secondTries = 0;
+      const fixture = render(page => {
+        if (page === 1) return of(pageOf([suspense], 21, { page: 1, totalPages: 2 }));
+        secondTries += 1;
+        return secondTries === 1 ? failure() : of(pageOf([generique], 21, { page: 2, totalPages: 2 }));
+      });
+      const next = () => (element(fixture).querySelector('[data-testid="paginator-next"]') as HTMLElement).click();
+      await fixture.whenStable();
+
+      next();
+      await fixture.whenStable();
+
+      expect(toasts()).toEqual([{ message: 'Erreur lors du chargement', type: 'error', duration: 4000 }]);
+      expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Tic-tac final']);
+
+      next();
+      await fixture.whenStable();
+
+      expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Générique']);
+    });
+  });
+});

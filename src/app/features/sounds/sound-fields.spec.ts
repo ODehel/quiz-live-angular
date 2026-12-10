@@ -38,4 +38,31 @@ describe('uploadRefusal (US-ANG-005 CA-5)', () => {
 
     expect(uploadRefusal('Générique', mp3)).toBe('INVALID_MEDIA_TYPE');
   });
+
+  // Constat reporté d'office : nom obligatoire, 100 caractères au plus, comptés en points de code une fois normalisé comme le hub (US-017 CA-3, CA-4).
+  describe('name', () => {
+    const wav = fileOf('intro.wav', 'audio/wav');
+
+    it.each([
+      ['empty', ''],
+      ['blank', ' \t  '],
+      ['101 characters long', 'a'.repeat(101)],
+      ['101 characters long once its blanks are collapsed', `  ${'a'.repeat(50)}   ${'a'.repeat(50)}  `],
+    ])('refuses a name that is %s', (_case, name) => {
+      expect(uploadRefusal(name, wav)).toBe('VALIDATION_ERROR');
+    });
+
+    it.each([
+      ['one character', 'a'],
+      ['100 characters', 'a'.repeat(100)],
+      ['100 characters counted as code points (200 UTF-16 units)', '🎵'.repeat(100)],
+      ['100 characters once trimmed and its blanks collapsed', `   ${'a'.repeat(50)} \t  ${'a'.repeat(49)}   `],
+    ])('accepts a name of %s', (_case, name) => {
+      expect(uploadRefusal(name, wav)).toBeNull();
+    });
+
+    it('names an invalid name before a file that is not a wav', () => {
+      expect(uploadRefusal('   ', fileOf('intro.mp3', 'audio/mpeg'))).toBe('VALIDATION_ERROR');
+    });
+  });
 });

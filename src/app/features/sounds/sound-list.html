@@ -10,6 +10,9 @@
             @for (sound of list.data; track sound.id) {
                 <article class="sound-card" data-testid="sound-row">
                     <h2 class="sound-card-title" data-testid="sound-name">{{sound.name}}</h2>
+                    <button type="button" data-testid="sound-delete" aria-label="Supprimer le jingle">
+                        <app-icon name="trash-2" [size]="14" />
+                    </button>
                     <p class="sound-card-date" data-testid="sound-created">Ajouté le {{sound.created_at | date:'dd/MM/yyyy'}}</p>
                 </article>
             }

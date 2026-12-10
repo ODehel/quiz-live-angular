@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, Observable, switchMap } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
+import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { PagedResponse } from '../quizzes/quiz.service';
 import { Sound, SoundService } from './sound.service';
@@ -17,7 +18,7 @@ const TOAST_DURATION = 4000;
     templateUrl: './sound-list.html',
     styleUrl: './sound-list.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [DatePipe, Paginator]
+    imports: [DatePipe, Icon, Paginator]
 })
 export class SoundList {
     private readonly sounds = inject(SoundService);

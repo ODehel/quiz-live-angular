@@ -1,9 +1,12 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
 import { PagedResponse } from '../quizzes/quiz.service';
 import { Sound, SoundService } from './sound.service';
 import { SoundList } from './sound-list';
+import { SoundUploadDialog } from './sound-upload-dialog';
+import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 
 describe('SoundList', () => {
   const generique: Sound = {
@@ -21,12 +24,15 @@ describe('SoundList', () => {
   };
 
   let getAll: ReturnType<typeof vi.fn>;
+  let upload: ReturnType<typeof vi.fn>;
 
   const render = (answer: Observable<PagedResponse<Sound>> | ((page: number) => Observable<PagedResponse<Sound>>)) => {
     getAll = vi.fn(typeof answer === 'function' ? ({ page }: { page: number }) => answer(page) : () => answer);
+    upload = vi.fn();
     TestBed.configureTestingModule({
-      providers: [{ provide: SoundService, useValue: { getAll } }],
+      providers: [{ provide: SoundService, useValue: { getAll, upload } }],
     });
+    stubIconIn(SoundUploadDialog);
     return TestBed.createComponent(SoundList);
   };
 
@@ -223,6 +229,93 @@ describe('SoundList', () => {
       await fixture.whenStable();
 
       expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Générique']);
+    });
+  });
+  describe('upload (US-ANG-005 CA-4)', () => {
+    const openDialog = () => document.querySelector('.cdk-dialog-container');
+    const clickUpload = async (fixture: ComponentFixture<SoundList>) => {
+      (element(fixture).querySelector('[data-testid="upload-sound"]') as HTMLElement).click();
+      await fixture.whenStable();
+    };
+
+    afterEach(() => TestBed.inject(Dialog).closeAll());
+
+    const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration }));
+    const created: Sound = { ...suspense, id: 'sound-3', name: 'Générique intro' };
+    // Dans le dialogue ouvert : un wav choisi au sélecteur, puis « Uploader ».
+    const sendFromDialog = async (fixture: ComponentFixture<SoundList>) => {
+      const dialog = openDialog() as HTMLElement;
+      const picker = dialog.querySelector('[data-testid="file-picker"]') as HTMLInputElement;
+      Object.defineProperty(picker, 'files', { value: [new File(['RIFF'], 'generique.wav', { type: 'audio/wav' })] });
+      picker.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      (dialog.querySelector('[data-testid="submit"]') as HTMLElement).click();
+      await fixture.whenStable();
+    };
+
+    it.each([
+      ['the hub has jingles', pageOf([generique])],
+      ['the hub has none', pageOf([], 0, { totalPages: 0 })],
+    ])('offers an "Uploader un jingle" button when %s', async (_case, answer) => {
+      const fixture = render(of(answer));
+
+      await fixture.whenStable();
+
+      expect(textIn(element(fixture), 'upload-sound')).toBe('Uploader un jingle');
+    });
+
+    it('opens the upload dialog when the button is clicked, not before', async () => {
+      const fixture = render(of(pageOf([generique])));
+      await fixture.whenStable();
+      expect(openDialog()).toBeNull();
+
+      await clickUpload(fixture);
+
+      expect(openDialog()?.querySelector('[data-testid="title"]')?.textContent?.trim()).toBe('Uploader un jingle');
+    });
+    describe('once the hub has created the jingle (US-ANG-005 CA-6)', () => {
+      it('says "Jingle ajouté" in a toast of 4 seconds, reloads the list and closes the dialog', async () => {
+        const fixture = render(of(pageOf([generique])));
+        await fixture.whenStable();
+        upload.mockResolvedValue(created);
+        await clickUpload(fixture);
+
+        getAll.mockReturnValue(of(pageOf([created, generique])));
+        await sendFromDialog(fixture);
+
+        expect(toasts()).toEqual([{ message: 'Jingle ajouté', type: 'success', duration: 4000 }]);
+        expect(getAll).toHaveBeenCalledTimes(2);
+        expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Générique intro', 'Générique']);
+        expect(openDialog()).toBeNull();
+      });
+
+      // « La liste est rechargée » : la page affichée, lue de nouveau au hub.
+      it('reloads the page in view', async () => {
+        const fixture = render(page => of(pageOf([page === 1 ? suspense : generique], 21, { page, totalPages: 2 })));
+        await fixture.whenStable();
+        (element(fixture).querySelector('[data-testid="paginator-next"]') as HTMLElement).click();
+        await fixture.whenStable();
+        upload.mockResolvedValue(created);
+        await clickUpload(fixture);
+
+        await sendFromDialog(fixture);
+
+        expect(getAll).toHaveBeenCalledTimes(3);
+        expect(getAll).toHaveBeenLastCalledWith({ page: 2, limit: 20 });
+      });
+    });
+
+    it('neither says nor reloads anything when the dialog is closed without sending', async () => {
+      const fixture = render(of(pageOf([generique])));
+      await fixture.whenStable();
+      await clickUpload(fixture);
+
+      (openDialog()?.querySelector('[data-testid="cancel"]') as HTMLElement).click();
+      await fixture.whenStable();
+
+      expect(openDialog()).toBeNull();
+      expect(toasts()).toEqual([]);
+      expect(getAll).toHaveBeenCalledOnce();
     });
   });
 });

@@ -47,4 +47,46 @@ describe('SoundService', () => {
       httpMock.expectOne('/api/v1/sounds?limit=100').flush({ data: [], page: 1, limit: 100, total: 0, total_pages: 0 });
     });
   });
+
+  describe('upload (US-ANG-005 CA-6)', () => {
+    const created = { id: 'sound-9', name: 'Générique', filename: 'sound-9.wav', url: '/uploads/sounds/sound-9.wav', created_at: '2026-12-10T10:00:00.000Z' };
+
+    it('POSTs the name and the file as multipart/form-data and gives the jingle created by the hub', async () => {
+      const file = new File(['RIFF'], 'generique.wav', { type: 'audio/wav' });
+
+      const result = service.upload('Générique', file);
+
+      const req = httpMock.expectOne('/api/v1/sounds');
+      expect(req.request.method).toBe('POST');
+      const body = req.request.body as FormData;
+      expect(body.get('name')).toBe('Générique');
+      const sent = body.get('file') as File;
+      expect(sent.name).toBe('generique.wav');
+      expect(await sent.text()).toBe('RIFF');
+      req.flush(created, { status: 201, statusText: 'Created' });
+      expect(await result).toEqual(created);
+    });
+
+    // #225 : le hub n'accepte que `audio/wav` ; un wav déclaré autrement par le navigateur (Windows, type vide) serait refusé en 400.
+    it.each(['audio/x-wav', 'audio/wave', ''])('sends the file typed audio/wav when the browser declares it "%s", with its name and content', async (type) => {
+      void service.upload('Générique', new File(['RIFF'], 'generique.wav', { type }));
+
+      const req = httpMock.expectOne('/api/v1/sounds');
+      const sent = (req.request.body as FormData).get('file') as File;
+      expect({ type: sent.type, name: sent.name, content: await sent.text() }).toEqual({ type: 'audio/wav', name: 'generique.wav', content: 'RIFF' });
+      req.flush(created, { status: 201, statusText: 'Created' });
+    });
+
+    // Le dialogue lit le code du refus (CA-7, CA-8) : la promesse est rejetée avec la réponse du hub, telle quelle.
+    it('rejects with the refusal of the hub, as it is', async () => {
+      const result = service.upload('Générique', new File(['RIFF'], 'generique.wav', { type: 'audio/wav' }));
+
+      httpMock.expectOne('/api/v1/sounds').flush(
+        { status: 409, error: 'SOUND_ALREADY_EXISTS', message: 'A sound with this name already exists.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+      await expect(result).rejects.toMatchObject({ status: 409, error: { error: 'SOUND_ALREADY_EXISTS' } });
+    });
+  });
 });

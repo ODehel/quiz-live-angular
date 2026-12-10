@@ -1,0 +1,22 @@
+<div class="dialog-header">
+    <div class="dialog-title" data-testid="title">Uploader un jingle</div>
+    <button type="button" class="dialog-close" data-testid="close" aria-label="Fermer" (click)="cancel()"><app-icon name="x" [size]="16" /></button>
+</div>
+<div class="dialog-body">
+    <div class="field">
+        <label class="field-label" for="sound-name-field">Nom du jingle</label>
+        <input class="field-input" id="sound-name-field" data-testid="name-field" type="text" [value]="name()" (input)="onNameInput($event)" />
+    </div>
+    <div class="field">
+        <label class="field-label" for="sound-file-picker">Fichier wav</label>
+        <button type="button" class="drop-zone" data-testid="drop-zone" (click)="picker.click()" (dragover)="$event.preventDefault()" (drop)="onDrop($event)">{{file()?.name ?? 'Déposez un fichier wav ici, ou cliquez pour le choisir'}}</button>
+        <input #picker id="sound-file-picker" type="file" hidden data-testid="file-picker" (change)="onPick($event)" />
+    </div>
+    @if (error(); as message) {
+        <p class="upload-error" data-testid="upload-error">{{message}}</p>
+    }
+</div>
+<div class="dialog-footer">
+    <button type="button" class="dialog-btn" data-testid="cancel" (click)="cancel()">Annuler</button>
+    <button type="button" class="btn-primary" data-testid="submit" [disabled]="file() === null" (click)="onSubmit()">Uploader</button>
+</div>

@@ -46,8 +46,13 @@ export class SoundList {
         );
     }
 
+    // Le dialogue se ferme avec le jingle créé (`201`) : la page affichée est relue, avec un toast (CA-6) ; sans résultat, rien.
     protected onUploadClick(): void {
-        this.dialog.open(SoundUploadDialog);
+        this.dialog.open<Sound>(SoundUploadDialog).closed.subscribe(sound => {
+            if (sound === undefined) return;
+            this.toast.add({ message: 'Jingle ajouté', type: 'success', duration: TOAST_DURATION });
+            this.pageRequest.set({ page: this.pageRequest().page });
+        });
     }
 
     protected onPageChange(page: number): void {

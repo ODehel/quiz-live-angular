@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-09 (`feat(sounds): list the jingles`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-10 (`feat(sounds): upload a jingle`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -918,3 +918,14 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Le bloc de tests `the "Jingles" link` est la quatrième copie des blocs « Questions » et « Quiz »** 🟡 : `src/app/core/layout/sidebar.spec.ts` (l. 213 à 279) recopie les tests des autres liens de contenu, alors que l'entrée levée par la décision #122 disait « à paramétrer (`it.each`) au troisième lien ». Non paramétré ici (le lien suit la spec figée, #227 point 5). Réouverture : un refactor dédié qui paramètre (`it.each`) les tests des liens de contenu.
 - **Texte et durée du toast d'échec écrits deux fois** 🟡 : « Erreur lors du chargement » et `TOAST_DURATION = 4000` figurent dans `src/app/features/sounds/sound-list.ts` et `src/app/features/quizzes/quiz-list.ts`, par la règle #228 (traiter l'échec comme la liste des quiz). Rattachée à la dette de cette section « Après un premier échec de chargement, la page n'a que son titre et un toast » (et à sa jumelle de `feat(quizzes): list the quizzes`). Réouverture : l'état d'erreur avec réessai commun aux listes, qui porterait aussi le texte et la durée.
 - **Budget du bundle initial dépassé de 21,97 kB** 🟡 : 521,97 kB pour 500 kB (518,49 kB avant, +3,48 kB : `SoundList` dans le bundle initial), même cause que l'entrée de `feat(quizzes): compose a new quiz`.
+
+## Mesurées pendant `feat(sounds): upload a jingle`
+
+- **Envoi d'un jingle jamais vu dans un navigateur ni sur le hub réel** 🟠 : prouvé en jsdom, hub doublé ; dépôt réel, sélecteur, multipart réel et type `audio/wav` reçu par le hub non observés. Un `413` rendu par le hub pendant la lecture du corps peut arriver au navigateur comme un échec réseau (« Erreur lors de l'envoi » au lieu de « Fichier trop volumineux ») ; le contrôle local de 10 Mo le précède. Réouverture : le smoke de la tranche.
+- **Dialogue fermé pendant l'envoi** 🟡 : Échap ou le fond ferment le dialogue CDK même pendant l'envoi ; le jingle est créé sans toast ni relecture de la liste. Réouverture : un maître surpris au smoke ; pas séparé : `disableClose` pendant l'envoi.
+- **Aucun état d'envoi visible** 🟡 : pendant un envoi (jusqu'à 10 Mo), le bouton reste tel quel ; les clics sont ignorés. Réouverture : un envoi lent vu au smoke.
+- **Message d'erreur affiché jusqu'au prochain envoi** 🟡 : la saisie du nom ou un nouveau fichier ne l'efface pas (`QuizForm` efface « Ce nom existe déjà » à la frappe). Réouverture : un message trompeur vu au smoke ; pas séparé : effacer à la saisie et au choix.
+- **Styles du dialogue recopiés de `theme-name-dialog.scss`** 🟡 : cadre, en-tête, champ et pied identiques dans `sound-upload-dialog.scss` (deux dialogues de saisie). Réouverture : un troisième dialogue de saisie ; pas séparé : styles de dialogue partagés dans `styles.scss`. Style sans test (jsdom), commit `refactor:`.
+- **`cleanedName` importé de `features/quizzes` par `features/sounds`** 🟡 : même règle du hub (trim, blancs fusionnés), importée plutôt que recopiée ; second couplage, à côté de `PagedResponse`. Réouverture et pas séparé : ceux de l'entrée `PagedResponse` (déplacer dans `shared/`).
+- **`sound-upload-dialog.html` à 0 % dans le rapport de couverture** 🟡 : toutes les specs le recompilent en JIT (`stubIconIn`) ; rattachée à l'entrée « Les templates `.html` s'affichent à 0 % ». Le code du dialogue (`.ts`) est à 100 % des lignes.
+- **Budget du bundle initial dépassé de 29,00 kB** 🟡 : 529,00 kB pour 500 kB (521,97 kB avant, +7,03 kB : le dialogue d'envoi dans le bundle initial), même cause que l'entrée de `feat(quizzes): compose a new quiz`.

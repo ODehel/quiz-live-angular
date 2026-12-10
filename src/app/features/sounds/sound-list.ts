@@ -59,7 +59,7 @@ export class SoundList {
     }
 
     // Libellés calqués sur la suppression d'un quiz (#216) ; la confirmation précède tout appel réseau (CA-9).
-    protected async onDeleteClick({ name }: Sound): Promise<void> {
+    protected async onDeleteClick({ id, name }: Sound): Promise<void> {
         await this.confirmation.ask({
             title: 'Supprimer le jingle ?',
             message: `Le jingle « ${name} » sera supprimé.`,
@@ -67,6 +67,7 @@ export class SoundList {
             cancelLabel: 'Annuler',
             variant: 'destructive'
         });
+        await this.sounds.delete(id);
     }
 
     protected onPageChange(page: number): void {

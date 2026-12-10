@@ -1,4 +1,4 @@
-import { uploadRefusal } from './sound-fields';
+import { nameOf, uploadRefusal } from './sound-fields';
 
 describe('uploadRefusal (US-ANG-005 CA-5)', () => {
   const fileOf = (name: string, type: string) => new File(['RIFF'], name, { type });
@@ -64,5 +64,16 @@ describe('uploadRefusal (US-ANG-005 CA-5)', () => {
     it('names an invalid name before a file that is not a wav', () => {
       expect(uploadRefusal('   ', fileOf('intro.mp3', 'audio/mpeg'))).toBe('VALIDATION_ERROR');
     });
+  });
+});
+
+describe('nameOf (US-ANG-005 CA-4)', () => {
+  it.each([
+    ['generique.wav', 'generique'],
+    ['Générique intro.WAV', 'Générique intro'],
+    ['intro.final.wav', 'intro.final'],
+    ['jingle', 'jingle'],
+  ])('names the jingle of the file "%s" "%s": the name of the file without its extension', (fileName, name) => {
+    expect(nameOf(new File(['RIFF'], fileName))).toBe(name);
   });
 });

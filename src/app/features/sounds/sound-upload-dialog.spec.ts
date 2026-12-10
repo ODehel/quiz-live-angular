@@ -2,7 +2,7 @@ import { DialogRef } from '@angular/cdk/dialog';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Mock } from 'vitest';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
-import { SoundService } from './sound.service';
+import { Sound, SoundService } from './sound.service';
 import { SoundUploadDialog } from './sound-upload-dialog';
 
 describe('SoundUploadDialog', () => {
@@ -36,6 +36,18 @@ describe('SoundUploadDialog', () => {
     picker.dispatchEvent(new Event('change'));
     await fixture.whenStable();
   };
+
+  const typeName = async (fixture: ComponentFixture<SoundUploadDialog>, name: string) => {
+    const field = part<HTMLInputElement>(fixture, 'name-field') as HTMLInputElement;
+    field.value = name;
+    field.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  };
+  const submit = async (fixture: ComponentFixture<SoundUploadDialog>) => {
+    part(fixture, 'submit')?.click();
+    await fixture.whenStable();
+  };
+  const created: Sound = { id: 'sound-9', name: 'Générique intro', filename: 'sound-9.wav', url: '/uploads/sounds/sound-9.wav', created_at: '2026-12-10T10:00:00.000Z' };
 
   // jsdom n'a pas de `DataTransfer` : l'événement porte la liste de fichiers comme celui du navigateur.
   const dragEvent = (type: 'dragover' | 'drop', files: File[] = []) =>
@@ -87,6 +99,20 @@ describe('SoundUploadDialog', () => {
       part(fixture, 'drop-zone')?.click();
 
       expect(opened).toHaveBeenCalledOnce();
+    });
+  });
+  describe('sending (US-ANG-005 CA-6)', () => {
+    it('sends the name, as the hub will store it, and the chosen file, then closes the dialog with the created jingle', async () => {
+      const fixture = await render();
+      const file = wav('generique.wav');
+      upload.mockResolvedValue(created);
+      await pick(fixture, file);
+      await typeName(fixture, '  Générique   intro ');
+
+      await submit(fixture);
+
+      expect(upload).toHaveBeenCalledExactlyOnceWith('Générique intro', file);
+      expect(dialogRef.close).toHaveBeenCalledExactlyOnceWith(created);
     });
   });
 });

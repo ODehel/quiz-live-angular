@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -6,6 +7,7 @@ import { ToastService } from '../../core/toast/toast.service';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { PagedResponse } from '../quizzes/quiz.service';
 import { Sound, SoundService } from './sound.service';
+import { SoundUploadDialog } from './sound-upload-dialog';
 
 const PAGE_SIZE = 20;
 const TOAST_DURATION = 4000;
@@ -20,6 +22,7 @@ const TOAST_DURATION = 4000;
 export class SoundList {
     private readonly sounds = inject(SoundService);
     private readonly toast = inject(ToastService);
+    private readonly dialog = inject(Dialog);
     // Un objet par demande : redemander la même page après un échec relance le chargement.
     private readonly pageRequest = signal({ page: 1 });
     protected readonly loaded = signal<PagedResponse<Sound> | null>(null);
@@ -41,6 +44,10 @@ export class SoundList {
                 return EMPTY;
             })
         );
+    }
+
+    protected onUploadClick(): void {
+        this.dialog.open(SoundUploadDialog);
     }
 
     protected onPageChange(page: number): void {

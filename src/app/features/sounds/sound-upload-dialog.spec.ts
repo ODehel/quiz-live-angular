@@ -124,4 +124,33 @@ describe('SoundUploadDialog', () => {
       expect(button.disabled).toBe(false);
     });
   });
+  // CA-5 et constat reporté d'office (nom) : un message dans le dialogue, aucun appel réseau, le dialogue reste ouvert.
+  describe('local refusal (US-ANG-005 CA-5)', () => {
+    const tooLarge = () => Object.defineProperty(wav(), 'size', { value: 10 * 1024 * 1024 + 1 });
+
+    it.each([
+      ['a file that is not a wav', () => new File(['ID3'], 'intro.mp3', { type: 'audio/mpeg' }), 'Intro', 'Seuls les fichiers wav sont acceptés'],
+      ['a wav larger than 10 MiB', tooLarge, 'Intro', 'Fichier trop volumineux'],
+      ['a blank name', () => wav(), '   ', 'Nom invalide'],
+      ['a name longer than 100 characters', () => wav(), 'a'.repeat(101), 'Nom invalide'],
+    ])('says why %s is refused, without calling the hub nor closing the dialog', async (_case, file, name, message) => {
+      const fixture = await render();
+      await pick(fixture, file());
+      await typeName(fixture, name);
+
+      await submit(fixture);
+
+      expect(part(fixture, 'upload-error')?.textContent?.trim()).toBe(message);
+      expect(upload).not.toHaveBeenCalled();
+      expect(dialogRef.close).not.toHaveBeenCalled();
+    });
+
+    it('says nothing before the jingle is sent', async () => {
+      const fixture = await render();
+
+      await pick(fixture, new File(['ID3'], 'intro.mp3', { type: 'audio/mpeg' }));
+
+      expect(part(fixture, 'upload-error')).toBeNull();
+    });
+  });
 });

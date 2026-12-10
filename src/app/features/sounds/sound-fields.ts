@@ -1,7 +1,7 @@
 import { cleanedName } from '../quizzes/quiz-fields';
 
 // Ce que le hub refuserait, jugé avant l'envoi (US-ANG-005 CA-5) ; mêmes codes que ses refus (CA-8).
-type UploadRefusal = 'VALIDATION_ERROR' | 'INVALID_MEDIA_TYPE' | 'FILE_TOO_LARGE';
+export type UploadRefusal = 'VALIDATION_ERROR' | 'INVALID_MEDIA_TYPE' | 'FILE_TOO_LARGE';
 
 // Le nom du hub : de 1 à 100 caractères comptés en points de code, une fois normalisé (US-017 CA-3, CA-4).
 const NAME = /^.{1,100}$/u;

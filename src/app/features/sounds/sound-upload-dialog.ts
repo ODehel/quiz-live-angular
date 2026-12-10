@@ -1,8 +1,15 @@
 import { DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { cleanedName } from '../quizzes/quiz-fields';
-import { nameOf } from './sound-fields';
+import { nameOf, UploadRefusal, uploadRefusal } from './sound-fields';
 import { Sound, SoundService } from './sound.service';
+
+// Le message inline de chaque refus, qu'il soit jugé avant l'envoi ou rendu par le hub (CA-5, CA-8 ; nom : constat reporté d'office).
+const REFUSAL_MESSAGES: Record<UploadRefusal, string> = {
+    VALIDATION_ERROR: 'Nom invalide',
+    INVALID_MEDIA_TYPE: 'Seuls les fichiers wav sont acceptés',
+    FILE_TOO_LARGE: 'Fichier trop volumineux',
+};
 
 @Component({
     templateUrl: './sound-upload-dialog.html',
@@ -14,6 +21,7 @@ export class SoundUploadDialog {
     private readonly dialogRef: DialogRef<Sound> = inject(DialogRef);
     protected readonly name = signal('');
     protected readonly file = signal<File | null>(null);
+    protected readonly error = signal<string | null>(null);
 
     protected onPick(event: Event): void {
         this.choose((event.target as HTMLInputElement).files?.[0]);
@@ -33,6 +41,11 @@ export class SoundUploadDialog {
     protected async onSubmit(): Promise<void> {
         const file = this.file();
         if (file === null) return;
+        const refusal = uploadRefusal(this.name(), file);
+        if (refusal !== null) {
+            this.error.set(REFUSAL_MESSAGES[refusal]);
+            return;
+        }
         const sound = await this.sounds.upload(cleanedName(this.name()), file);
         this.dialogRef.close(sound);
     }

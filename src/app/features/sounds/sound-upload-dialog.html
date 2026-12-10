@@ -2,3 +2,6 @@
 <button type="button" class="drop-zone" data-testid="drop-zone" (click)="picker.click()" (dragover)="$event.preventDefault()" (drop)="onDrop($event)">{{file()?.name}}</button>
 <input #picker type="file" hidden data-testid="file-picker" (change)="onPick($event)" />
 <button type="button" class="btn-primary" data-testid="submit" [disabled]="file() === null" (click)="onSubmit()">Uploader</button>
+@if (error(); as message) {
+    <p class="upload-error" data-testid="upload-error">{{message}}</p>
+}

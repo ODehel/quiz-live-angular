@@ -20,3 +20,8 @@ export function uploadRefusal(name: string, file: File): UploadRefusal | null {
     if (!isWav) return 'INVALID_MEDIA_TYPE';
     return file.size > MAX_SIZE ? 'FILE_TOO_LARGE' : null;
 }
+
+// Le nom proposé pour un fichier choisi : son nom sans sa dernière extension (US-ANG-005 CA-4).
+export function nameOf(file: File): string {
+    return file.name.replace(/\.[^.]*$/, '');
+}

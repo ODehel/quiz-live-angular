@@ -69,6 +69,8 @@ export class SoundList {
         });
         if (!confirmed) return;
         await this.sounds.delete(id);
+        this.toast.add({ message: 'Jingle supprimé', type: 'success', duration: TOAST_DURATION });
+        this.pageRequest.set({ page: this.pageRequest().page });
     }
 
     protected onPageChange(page: number): void {

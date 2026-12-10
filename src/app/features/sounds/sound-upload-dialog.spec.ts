@@ -30,9 +30,9 @@ describe('SoundUploadDialog', () => {
   const wav = (name = 'generique.wav') => new File(['RIFF'], name, { type: 'audio/wav' });
 
   // jsdom ne laisse pas choisir un fichier : la liste du champ est posée, puis `change` est émis comme par le navigateur.
-  const pick = async (fixture: ComponentFixture<SoundUploadDialog>, file: File) => {
+  const pick = async (fixture: ComponentFixture<SoundUploadDialog>, ...files: File[]) => {
     const picker = part<HTMLInputElement>(fixture, 'file-picker') as HTMLInputElement;
-    Object.defineProperty(picker, 'files', { value: [file], configurable: true });
+    Object.defineProperty(picker, 'files', { value: files, configurable: true });
     picker.dispatchEvent(new Event('change'));
     await fixture.whenStable();
   };
@@ -45,6 +45,17 @@ describe('SoundUploadDialog', () => {
 
       expect(part<HTMLInputElement>(fixture, 'name-field')?.value).toBe('Générique intro');
       expect(part(fixture, 'drop-zone')?.textContent).toContain('Générique intro.wav');
+    });
+
+    // Un sélecteur fermé sans choix émet `change` avec une liste vide (Chrome) : rien de ce qui est choisi n'est perdu.
+    it('keeps the chosen file and the name when the picker is closed without a choice', async () => {
+      const fixture = await render();
+      await pick(fixture, wav('generique.wav'));
+
+      await pick(fixture);
+
+      expect(part<HTMLInputElement>(fixture, 'name-field')?.value).toBe('generique');
+      expect(part(fixture, 'drop-zone')?.textContent).toContain('generique.wav');
     });
   });
 });

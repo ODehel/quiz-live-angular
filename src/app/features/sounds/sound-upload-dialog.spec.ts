@@ -80,5 +80,13 @@ describe('SoundUploadDialog', () => {
 
       expect(event.defaultPrevented).toBe(true);
     });
+    it('opens the file picker when the drop zone is clicked', async () => {
+      const fixture = await render();
+      const opened = vi.spyOn(part<HTMLInputElement>(fixture, 'file-picker') as HTMLInputElement, 'click').mockImplementation(() => undefined);
+
+      part(fixture, 'drop-zone')?.click();
+
+      expect(opened).toHaveBeenCalledOnce();
+    });
   });
 });

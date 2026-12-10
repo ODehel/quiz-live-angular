@@ -455,6 +455,18 @@ describe('SoundList', () => {
           expect(getAll).toHaveBeenLastCalledWith({ page: 1, limit: 20 });
           expect(rows(fixture).map(row => textIn(row, 'sound-name'))).not.toContain('Jingle 0');
         });
+
+        // Constat reporté d'office : une page vidée par la suppression se replie sur la dernière, comme la liste des quiz.
+        it('falls back on the last page that exists when the deleted jingle was alone on the last one', async () => {
+          const fixture = renderWithHub(soundsOf(21));
+          await fixture.whenStable();
+          await goToNextPage(fixture);
+
+          await clickTrash(fixture);
+
+          expect(getAll).toHaveBeenLastCalledWith({ page: 1, limit: 20 });
+          expect(rows(fixture)).toHaveLength(20);
+        });
       });
     });
   });

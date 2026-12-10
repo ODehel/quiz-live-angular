@@ -1,6 +1,7 @@
 import { DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { hubCodeOf } from '../../core/hub/hub-code';
+import { Icon } from '../../shared/ui/icon/icon';
 import { cleanedName } from '../quizzes/quiz-fields';
 import { nameOf, UploadRefusal, uploadRefusal } from './sound-fields';
 import { Sound, SoundService } from './sound.service';
@@ -24,6 +25,7 @@ function messageOf(code: unknown): string {
 
 @Component({
     templateUrl: './sound-upload-dialog.html',
+    imports: [Icon],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SoundUploadDialog {
@@ -34,6 +36,10 @@ export class SoundUploadDialog {
     protected readonly file = signal<File | null>(null);
     protected readonly error = signal<string | null>(null);
     private sending = false;
+
+    protected cancel(): void {
+        this.dialogRef.close();
+    }
 
     protected onPick(event: Event): void {
         this.choose((event.target as HTMLInputElement).files?.[0]);

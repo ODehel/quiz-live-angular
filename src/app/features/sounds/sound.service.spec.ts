@@ -89,4 +89,15 @@ describe('SoundService', () => {
       await expect(result).rejects.toMatchObject({ status: 409, error: { error: 'SOUND_ALREADY_EXISTS' } });
     });
   });
+
+  describe('delete (US-ANG-005 CA-10)', () => {
+    it('sends a DELETE to the jingle, whose id is in the address, and resolves when the hub answers 204', async () => {
+      const deleted = service.delete('sound-1');
+
+      const req = httpMock.expectOne('/api/v1/sounds/sound-1');
+      expect(req.request.method).toBe('DELETE');
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await expect(deleted).resolves.toBeUndefined();
+    });
+  });
 });

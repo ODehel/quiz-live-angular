@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { catchError, EMPTY, Observable, switchMap } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
@@ -24,6 +25,7 @@ export class SoundList {
     private readonly sounds = inject(SoundService);
     private readonly toast = inject(ToastService);
     private readonly dialog = inject(Dialog);
+    private readonly confirmation = inject(ConfirmationService);
     // Un objet par demande : redemander la même page après un échec relance le chargement.
     private readonly pageRequest = signal({ page: 1 });
     protected readonly loaded = signal<PagedResponse<Sound> | null>(null);
@@ -53,6 +55,17 @@ export class SoundList {
             if (sound === undefined) return;
             this.toast.add({ message: 'Jingle ajouté', type: 'success', duration: TOAST_DURATION });
             this.pageRequest.set({ page: this.pageRequest().page });
+        });
+    }
+
+    // Libellés calqués sur la suppression d'un quiz (#216) ; la confirmation précède tout appel réseau (CA-9).
+    protected async onDeleteClick({ name }: Sound): Promise<void> {
+        await this.confirmation.ask({
+            title: 'Supprimer le jingle ?',
+            message: `Le jingle « ${name} » sera supprimé.`,
+            confirmLabel: 'Supprimer',
+            cancelLabel: 'Annuler',
+            variant: 'destructive'
         });
     }
 

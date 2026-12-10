@@ -1,15 +1,26 @@
 import { DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { hubCodeOf } from '../../core/hub/hub-code';
 import { cleanedName } from '../quizzes/quiz-fields';
 import { nameOf, UploadRefusal, uploadRefusal } from './sound-fields';
 import { Sound, SoundService } from './sound.service';
 
 // Le message inline de chaque refus, qu'il soit jugé avant l'envoi ou rendu par le hub (CA-5, CA-8 ; nom : constat reporté d'office).
-const REFUSAL_MESSAGES: Record<UploadRefusal, string> = {
+const REFUSAL_MESSAGES: Record<UploadRefusal | 'SOUND_ALREADY_EXISTS', string> = {
     VALIDATION_ERROR: 'Nom invalide',
     INVALID_MEDIA_TYPE: 'Seuls les fichiers wav sont acceptés',
     FILE_TOO_LARGE: 'Fichier trop volumineux',
+    SOUND_ALREADY_EXISTS: 'Un jingle porte déjà ce nom',
 };
+
+// Tout autre échec (500, réseau, code inconnu) : constat reporté d'office.
+const SEND_FAILED_MESSAGE = 'Erreur lors de l\'envoi';
+
+function messageOf(code: unknown): string {
+    return typeof code === 'string' && Object.hasOwn(REFUSAL_MESSAGES, code)
+        ? REFUSAL_MESSAGES[code as keyof typeof REFUSAL_MESSAGES]
+        : SEND_FAILED_MESSAGE;
+}
 
 @Component({
     templateUrl: './sound-upload-dialog.html',
@@ -46,8 +57,12 @@ export class SoundUploadDialog {
             this.error.set(REFUSAL_MESSAGES[refusal]);
             return;
         }
-        const sound = await this.sounds.upload(cleanedName(this.name()), file);
-        this.dialogRef.close(sound);
+        try {
+            this.dialogRef.close(await this.sounds.upload(cleanedName(this.name()), file));
+        } catch (error) {
+            // Le dialogue reste ouvert : le maître corrige le nom ou le fichier et renvoie (CA-7, CA-8).
+            this.error.set(messageOf(hubCodeOf(error)));
+        }
     }
 
     // Le nom est rempli d'après le fichier choisi, modifiable ensuite (CA-4) ; un choix vide ne change rien.

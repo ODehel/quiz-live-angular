@@ -386,6 +386,38 @@ describe('SoundList', () => {
         expect(getAll).toHaveBeenCalledOnce();
         expect(TestBed.inject(ToastService).notifications()).toEqual([]);
       });
+
+      describe('once the hub has deleted the jingle (CA-10)', () => {
+        const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration }));
+        // Un hub doublé : `delete` retire le jingle, `getAll` rend les restants, vingt par page.
+        const renderWithHub = (initial: Sound[]) => {
+          let remaining = initial;
+          const fixture = render((page: number) => of(pageOf(
+            remaining.slice((page - 1) * 20, page * 20), remaining.length, { page, totalPages: Math.ceil(remaining.length / 20) },
+          )));
+          deleteSound.mockImplementation(async (id: string) => { remaining = remaining.filter(candidate => candidate.id !== id); });
+          ask.mockResolvedValue(true);
+          return fixture;
+        };
+        const soundsOf = (count: number) => Array.from({ length: count }, (_, index) => ({ ...generique, id: `sound-${index}`, name: `Jingle ${index}` }));
+        const goToNextPage = async (fixture: ComponentFixture<SoundList>) => {
+          element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+          await fixture.whenStable();
+        };
+
+        it('says "Jingle supprimé" in a toast of 4 seconds and reloads the page in view, not the first one', async () => {
+          const fixture = renderWithHub(soundsOf(25));
+          await fixture.whenStable();
+          await goToNextPage(fixture);
+
+          await clickTrash(fixture);
+
+          expect(toasts()).toEqual([{ message: 'Jingle supprimé', type: 'success', duration: 4000 }]);
+          expect(getAll).toHaveBeenCalledTimes(3);
+          expect(getAll).toHaveBeenLastCalledWith({ page: 2, limit: 20 });
+          expect(rows(fixture)).toHaveLength(4);
+        });
+      });
     });
   });
 });

@@ -47,4 +47,24 @@ describe('SoundService', () => {
       httpMock.expectOne('/api/v1/sounds?limit=100').flush({ data: [], page: 1, limit: 100, total: 0, total_pages: 0 });
     });
   });
+
+  describe('upload (US-ANG-005 CA-6)', () => {
+    const created = { id: 'sound-9', name: 'Générique', filename: 'sound-9.wav', url: '/uploads/sounds/sound-9.wav', created_at: '2026-12-10T10:00:00.000Z' };
+
+    it('POSTs the name and the file as multipart/form-data and gives the jingle created by the hub', async () => {
+      const file = new File(['RIFF'], 'generique.wav', { type: 'audio/wav' });
+
+      const result = service.upload('Générique', file);
+
+      const req = httpMock.expectOne('/api/v1/sounds');
+      expect(req.request.method).toBe('POST');
+      const body = req.request.body as FormData;
+      expect(body.get('name')).toBe('Générique');
+      const sent = body.get('file') as File;
+      expect(sent.name).toBe('generique.wav');
+      expect(await sent.text()).toBe('RIFF');
+      req.flush(created, { status: 201, statusText: 'Created' });
+      expect(await result).toEqual(created);
+    });
+  });
 });

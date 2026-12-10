@@ -340,5 +340,29 @@ describe('SoundList', () => {
       expect(trashes(fixture).map(button => button.getAttribute('aria-label'))).toEqual(['Supprimer le jingle', 'Supprimer le jingle']);
       expect(trashes(fixture)[0].querySelector('app-icon')?.getAttribute('name')).toBe('trash-2');
     });
+
+    describe('a click on it', () => {
+      const clickTrash = async (fixture: ComponentFixture<SoundList>, index = 0) => {
+        trashes(fixture)[index].click();
+        await fixture.whenStable();
+      };
+
+      // Libellés : choix de l'agent, sur le modèle de la suppression d'un quiz (#216).
+      it('asks for a destructive confirmation that names the clicked jingle, before any deletion', async () => {
+        const fixture = render(of(pageOf([suspense, generique])));
+        await fixture.whenStable();
+
+        await clickTrash(fixture, 1);
+
+        expect(ask).toHaveBeenCalledExactlyOnceWith({
+          title: 'Supprimer le jingle ?',
+          message: 'Le jingle « Générique » sera supprimé.',
+          confirmLabel: 'Supprimer',
+          cancelLabel: 'Annuler',
+          variant: 'destructive',
+        });
+        expect(deleteSound).not.toHaveBeenCalled();
+      });
+    });
   });
 });

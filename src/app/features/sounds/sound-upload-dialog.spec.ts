@@ -1,4 +1,5 @@
 import { DialogRef } from '@angular/cdk/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Mock } from 'vitest';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
@@ -151,6 +152,30 @@ describe('SoundUploadDialog', () => {
       await pick(fixture, new File(['ID3'], 'intro.mp3', { type: 'audio/mpeg' }));
 
       expect(part(fixture, 'upload-error')).toBeNull();
+    });
+  });
+  // CA-7, CA-8 ; « Nom invalide » et « Erreur lors de l'envoi » : constats reportés d'office.
+  describe('refusal of the hub (US-ANG-005 CA-7, CA-8)', () => {
+    const refusal = (status: number, error: string) => new HttpErrorResponse({ status, error: { status, error, message: 'refused' } });
+
+    it.each([
+      ['409 SOUND_ALREADY_EXISTS', refusal(409, 'SOUND_ALREADY_EXISTS'), 'Un jingle porte déjà ce nom'],
+      ['413 FILE_TOO_LARGE', refusal(413, 'FILE_TOO_LARGE'), 'Fichier trop volumineux'],
+      ['400 INVALID_MEDIA_TYPE', refusal(400, 'INVALID_MEDIA_TYPE'), 'Seuls les fichiers wav sont acceptés'],
+      ['400 VALIDATION_ERROR', refusal(400, 'VALIDATION_ERROR'), 'Nom invalide'],
+      ['500 INTERNAL_SERVER_ERROR', refusal(500, 'INTERNAL_SERVER_ERROR'), "Erreur lors de l'envoi"],
+      ['a code it does not know', refusal(400, 'SOMETHING_NEW'), "Erreur lors de l'envoi"],
+      ['a code named like a property of every object', refusal(400, 'toString'), "Erreur lors de l'envoi"],
+      ['a network failure', new HttpErrorResponse({ status: 0, error: new ProgressEvent('error') }), "Erreur lors de l'envoi"],
+    ])('says so in the dialog, which stays open, on %s', async (_case, error, message) => {
+      const fixture = await render();
+      upload.mockRejectedValue(error);
+      await pick(fixture, wav());
+
+      await submit(fixture);
+
+      expect(part(fixture, 'upload-error')?.textContent?.trim()).toBe(message);
+      expect(dialogRef.close).not.toHaveBeenCalled();
     });
   });
 });

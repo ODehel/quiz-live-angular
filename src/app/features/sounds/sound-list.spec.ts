@@ -417,6 +417,23 @@ describe('SoundList', () => {
           expect(getAll).toHaveBeenLastCalledWith({ page: 2, limit: 20 });
           expect(rows(fixture)).toHaveLength(4);
         });
+
+        // Constat reporté d'office : la page affichée est gardée, même si la demande d'une autre page vient d'échouer.
+        it('reloads the page in view, not the one whose loading has just failed', async () => {
+          let remaining = soundsOf(25);
+          const fixture = render((page: number) => page === 2
+            ? throwError(() => new Error('offline'))
+            : of(pageOf(remaining.slice(0, 20), remaining.length, { page, totalPages: 2 })));
+          deleteSound.mockImplementation(async (id: string) => { remaining = remaining.filter(candidate => candidate.id !== id); });
+          ask.mockResolvedValue(true);
+          await fixture.whenStable();
+          await goToNextPage(fixture);
+
+          await clickTrash(fixture);
+
+          expect(getAll).toHaveBeenLastCalledWith({ page: 1, limit: 20 });
+          expect(rows(fixture).map(row => textIn(row, 'sound-name'))).not.toContain('Jingle 0');
+        });
       });
     });
   });

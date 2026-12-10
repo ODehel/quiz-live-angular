@@ -68,7 +68,12 @@ export class SoundList {
             variant: 'destructive'
         });
         if (!confirmed) return;
-        await this.sounds.delete(id);
+        try {
+            await this.sounds.delete(id);
+        } catch {
+            this.toast.add({ message: 'Le jingle n\'a pas pu être supprimé', type: 'error', duration: TOAST_DURATION });
+            return;
+        }
         this.toast.add({ message: 'Jingle supprimé', type: 'success', duration: TOAST_DURATION });
         this.pageRequest.set({ page: this.loaded()?.page ?? 1 });
     }

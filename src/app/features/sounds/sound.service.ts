@@ -22,10 +22,11 @@ export class SoundService {
     }
 
     // `POST` en `multipart/form-data` (`name`, `file`) ; le refus du hub remonte tel quel, le dialogue lit son code (US-ANG-005 CA-6 à CA-8).
+    // Le fichier part typé `audio/wav`, le seul type que le hub accepte, quel que soit celui que le navigateur lui a donné (#225).
     upload(name: string, file: File): Promise<Sound> {
         const body = new FormData();
         body.append('name', name);
-        body.append('file', file);
+        body.append('file', new File([file], file.name, { type: 'audio/wav' }));
         return firstValueFrom(this.http.post<Sound>('/api/v1/sounds', body));
     }
 }

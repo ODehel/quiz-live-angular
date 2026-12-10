@@ -202,4 +202,15 @@ describe('SoundUploadDialog', () => {
       expect(dialogRef.close).not.toHaveBeenCalled();
     });
   });
+  describe('giving up', () => {
+    it.each(['cancel', 'close'])('closes the dialog without a jingle nor any call from the "%s" button', async (testId) => {
+      const fixture = await render();
+      await pick(fixture, wav());
+
+      part(fixture, testId)?.click();
+
+      expect(dialogRef.close).toHaveBeenCalledExactlyOnceWith();
+      expect(upload).not.toHaveBeenCalled();
+    });
+  });
 });

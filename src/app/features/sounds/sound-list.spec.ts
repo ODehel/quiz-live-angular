@@ -1,4 +1,5 @@
 import { Dialog } from '@angular/cdk/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
@@ -385,6 +386,26 @@ describe('SoundList', () => {
         expect(deleteSound).not.toHaveBeenCalled();
         expect(getAll).toHaveBeenCalledOnce();
         expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+      });
+
+      // Constat reporté d'office : tout échec du DELETE se dit de la même façon, sans relire la liste.
+      it.each([
+        { cause: 'the jingle is gone (404 NOT_FOUND)', failure: () => Promise.reject(new HttpErrorResponse({ status: 404, error: { status: 404, error: 'NOT_FOUND', message: 'The requested sound was not found.' } })) },
+        { cause: 'the hub fails (500)', failure: () => Promise.reject(new HttpErrorResponse({ status: 500 })) },
+        { cause: 'the hub answers an unknown code', failure: () => Promise.reject(new HttpErrorResponse({ status: 418, error: { status: 418, error: 'OTHER', message: 'x' } })) },
+        { cause: 'the network is down', failure: () => Promise.reject(new Error('offline')) },
+      ])('warns with "Le jingle n\'a pas pu être supprimé" in an error toast of 4 seconds and reloads nothing when $cause', async ({ failure }) => {
+        const fixture = render(of(pageOf([generique])));
+        ask.mockResolvedValue(true);
+        deleteSound.mockImplementation(failure);
+        await fixture.whenStable();
+
+        await clickTrash(fixture);
+
+        expect(TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration })))
+          .toEqual([{ message: 'Le jingle n\'a pas pu être supprimé', type: 'error', duration: 4000 }]);
+        expect(getAll).toHaveBeenCalledOnce();
+        expect(rows(fixture)).toHaveLength(1);
       });
 
       describe('once the hub has deleted the jingle (CA-10)', () => {

@@ -468,6 +468,14 @@ describe('SoundList', () => {
           expect(rows(fixture)).toHaveLength(20);
         });
 
+        it('looks for no other page when a plain page load lands past the end: the fall-back belongs to a deletion only', async () => {
+          const fixture = render(of(pageOf([], 25, { page: 3, totalPages: 2 })));
+
+          await fixture.whenStable();
+
+          expect(getAll).toHaveBeenCalledOnce();
+        });
+
         it('does not load page 0 when the deletion empties the whole list, and invites to upload a first jingle (CA-3)', async () => {
           const fixture = renderWithHub(soundsOf(1));
           await fixture.whenStable();

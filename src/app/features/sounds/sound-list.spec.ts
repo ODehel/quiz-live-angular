@@ -363,6 +363,17 @@ describe('SoundList', () => {
         });
         expect(deleteSound).not.toHaveBeenCalled();
       });
+
+      it('deletes the clicked jingle once the confirmation is accepted (CA-10)', async () => {
+        const fixture = render(of(pageOf([suspense, generique])));
+        ask.mockResolvedValue(true);
+        deleteSound.mockResolvedValue(undefined);
+        await fixture.whenStable();
+
+        await clickTrash(fixture, 1);
+
+        expect(deleteSound).toHaveBeenCalledExactlyOnceWith('sound-1');
+      });
     });
   });
 });

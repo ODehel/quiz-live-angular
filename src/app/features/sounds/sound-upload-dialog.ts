@@ -25,6 +25,7 @@ function messageOf(code: unknown): string {
 
 @Component({
     templateUrl: './sound-upload-dialog.html',
+    styleUrl: './sound-upload-dialog.scss',
     imports: [Icon],
     changeDetection: ChangeDetectionStrategy.OnPush
 })

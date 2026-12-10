@@ -34,7 +34,7 @@ export class SoundList {
         toObservable(this.pageRequest)
             .pipe(
                 switchMap(({ page }) => this.load(page).pipe(
-                    switchMap(loaded => loaded.data.length === 0 ? this.load(loaded.total_pages) : of(loaded))
+                    switchMap(loaded => loaded.data.length === 0 && loaded.total > 0 ? this.load(loaded.total_pages) : of(loaded))
                 )),
                 takeUntilDestroyed()
             )

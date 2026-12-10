@@ -1,4 +1,4 @@
-// Repris de `quiz-list.scss` et de la maquette `quiz-buzzer-jingles-list.html` (carte de jingle sans lecture, ni actions, ni méta).
+// Repris de `quiz-list.scss` et de la maquette `quiz-buzzer-jingles-list.html` (carte de jingle sans lecture ni méta ; seule action : la corbeille).
 :host {
   display: block;
   min-height: calc(100vh - var(--topbar-height));
@@ -51,6 +51,35 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.sound-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+// Corbeille de la maquette (`.jingle-card-action.danger`), visible en permanence : la maquette ne la montre qu'au survol.
+.sound-card-action {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.sound-card-action:hover {
+  background: var(--semantic-danger-soft);
+  color: var(--semantic-danger);
+  border-color: var(--semantic-danger);
 }
 
 .sound-card-title {

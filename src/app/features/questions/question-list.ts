@@ -41,7 +41,7 @@ export class QuestionList {
     private readonly questions = inject(QuestionService);
     private readonly confirmation = inject(ConfirmationService);
     private readonly toast = inject(ToastService);
-    private readonly pages;
+    private readonly pages: ReturnType<typeof pagedLoading>;
     private readonly list = signal<LoadedQuestions | null>(null);
 
     // Le total est celui du hub, pas le nombre de cartes de la page affichée.

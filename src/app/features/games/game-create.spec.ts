@@ -193,6 +193,16 @@ describe('GameCreate', () => {
       expect(textOf(fixture, 'participant-count')).toBe('1 / 10');
     });
 
+    it('shows the count in a span carrying the page count pill of the lists', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const count = element(fixture).querySelector('[data-testid="participant-count"]');
+      expect(count?.tagName).toBe('SPAN');
+      expect(count?.classList.contains('page-count')).toBe(true);
+    });
+
     it('adds an empty field at the end when "+ Ajouter" is clicked, and counts it', async () => {
       const fixture = render();
 

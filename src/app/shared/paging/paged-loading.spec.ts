@@ -53,4 +53,15 @@ describe('pagedLoading', () => {
 
     expect(load.mock.calls).toEqual([[1], [1]]);
   });
+
+  it('reloads the page last asked for', () => {
+    const { pages } = start();
+    pages.goTo(2);
+    TestBed.tick();
+
+    pages.reload();
+    TestBed.tick();
+
+    expect(load.mock.calls).toEqual([[1], [2], [2]]);
+  });
 });

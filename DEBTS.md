@@ -949,7 +949,7 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `refactor: share the form fields`
 
-- **Disposition `.field` recopiée dans quatre feuilles** 🟡 : `.field` (colonne flex) reste local dans `question-form.scss`, `quiz-form.scss`, `theme-name-dialog.scss` et `sound-upload-dialog.scss`, avec un `gap` de 6px dans les deux formulaires et de 8px dans les deux dialogues ; l'unifier changerait un écran (#237). Réouverture : un nouvel écran qui le recopie, ou le smoke visuel des formulaires ; pas séparé : trancher l'écart, puis une règle globale à côté de `.field-*` dans `styles.scss`.
+- **Écart du `.field` entre formulaires et dialogues** 🟡 : la règle globale `.field` de `styles.scss` groupe à 6px (#242) ; `theme-name-dialog.scss` et `sound-upload-dialog.scss` la surchargent à 8px, faute de chiffre au design system. Réouverture : le smoke visuel des dialogues ; pas séparé : trancher l'écart, puis retirer les deux surcharges.
 
 ## Mesurées pendant `refactor: share the page title`
 
@@ -967,6 +967,6 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **`URL(` en majuscules lu comme du texte par les garde-fous de style** 🟠 : `endOfVerbatim` de `src/styles.spec.ts` ne reconnaît que `url(` en minuscules ; dans `URL(https://…)` (CSS l'accepte), le `//` passe pour un commentaire et une copie écrite plus loin sur la même ligne disparaît de `rulesFor` et `mentionsOf` : faux vert (#240). Aucune feuille du dépôt n'écrit `URL(`. Réouverture : un `URL(` dans une feuille de `src/` ; pas séparé : un rouge « copie après `URL(` », puis la comparaison sans casse.
 - **Parenthèse ou interpolation dans un `url(...)` sans guillemets : faux vert des garde-fous de style** 🟠 : la branche `url(` sans guillemets de `endOfVerbatim` s'arrête à la première `)` ; dans `url(a(1)//b.png)` ou `url(#{fn($x)}//a.png)`, la lecture reprend trop tôt, le `//` passe pour un commentaire et une copie écrite plus loin sur la même ligne disparaît de `rulesFor` et `mentionsOf` (#240). Aucune feuille du dépôt n'en a. Réouverture : une URL sans guillemets avec parenthèse ou `#{…}` dans `src/` ; pas séparé : un rouge par forme, puis une fin d'URL qui compte les parenthèses (ou qui saute une interpolation).
 
-## Mesurées pendant `fix(ui): unify the form section`
+## Mesurées pendant `fix(ui): group the quiz field of the game creation`
 
-- **Champ « Quiz » de `game-create` sans enveloppe `.field`** 🟡 : dans `game-create.html`, la première `.form-section` contient directement le libellé « Quiz », son `<select>` et l'indication ; le `gap` de la section sépare donc aussi le libellé de la liste déroulante, désormais à 16px (12px avant #241), contre 6px (formulaires) ou 8px (dialogues) via `.field` ailleurs. Réouverture : le smoke de « Nouvelle partie » ou un nouveau champ dans cet écran ; pas séparé : envelopper le champ dans un `.field` (changement visible, `fix(ui)`).
+- **Une règle d'écran à sélecteur composé changerait `.field` sans test rouge** 🟡 : le garde-fou de `src/styles.spec.ts` ne lit que le sélecteur exact `.field` (un comptage de mentions confondrait `.field-label`) ; `.card .field` ou `.field:first-child` dans une feuille d'écran passerait (#242). Même cause que « Une règle `h1` d'écran passerait devant `.page-title` sans test rouge ». Réouverture : un champ vu différent d'un écran à l'autre ; pas séparé : un comptage de `.field` non suivi de `-`, ou un test de rendu en navigateur.

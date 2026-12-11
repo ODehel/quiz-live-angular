@@ -1,5 +1,7 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Observable, of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
+import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { PagedResponse } from '../quizzes/quiz.service';
 import { Sound, SoundService } from '../sounds/sound.service';
@@ -90,6 +92,18 @@ describe('SoundPanel', () => {
       await choose(fixture, 'sound-1');
 
       expect(sendButton(fixture).disabled).toBe(false);
+    });
+
+    it('tells the master with an error toast when the jingles cannot be read, and offers none to send (decision #233)', async () => {
+      const fixture = render(throwError(() => new HttpErrorResponse({ status: 500 })));
+
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([
+        { message: 'Erreur lors du chargement', type: 'error', duration: 4000 },
+      ]);
+      expect(jingleOptions(fixture)).toEqual([]);
+      expect(sendButton(fixture).disabled).toBe(true);
     });
   });
 });

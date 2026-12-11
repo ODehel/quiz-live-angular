@@ -234,3 +234,12 @@ describe('global styles: the page count (total badge of the lists)', () => {
     });
   });
 });
+
+describe('screen styles: the page count is never redefined by a screen', () => {
+  it.each(screenSheets)(
+    '%s names the page count nowhere, nested rules included',
+    (_path, sheet) => {
+      expect(mentionsOf(sheet, '.page-count')).toBe(0);
+    },
+  );
+});

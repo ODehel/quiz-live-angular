@@ -36,8 +36,10 @@ describe('SoundPanel', () => {
   const jingleOptions = (fixture: ComponentFixture<SoundPanel>) =>
     Array.from(element(fixture).querySelectorAll<HTMLOptionElement>('[data-testid="jingle-option"]'))
       .map(option => ({ value: option.value, name: option.textContent?.trim() }));
+  const jingleSelect = (fixture: ComponentFixture<SoundPanel>) => element(fixture).querySelector<HTMLSelectElement>('[data-testid="jingle-select"]')!;
+  const sendButton = (fixture: ComponentFixture<SoundPanel>) => element(fixture).querySelector<HTMLButtonElement>('[data-testid="send-jingle"]')!;
   const choose = async (fixture: ComponentFixture<SoundPanel>, soundId: string) => {
-    const select = element(fixture).querySelector<HTMLSelectElement>('[data-testid="jingle-select"]')!;
+    const select = jingleSelect(fixture);
     select.value = soundId;
     select.dispatchEvent(new Event('change'));
     await fixture.whenStable();
@@ -76,6 +78,18 @@ describe('SoundPanel', () => {
       await click(fixture, 'send-jingle');
 
       expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'play_sound', sound_id: 'sound-2' });
+    });
+
+    it('chooses no jingle at mount and disables "Envoyer" until one is chosen (CA-18)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      expect(jingleSelect(fixture).value).toBe('');
+      expect(sendButton(fixture).disabled).toBe(true);
+
+      await choose(fixture, 'sound-1');
+
+      expect(sendButton(fixture).disabled).toBe(false);
     });
   });
 });

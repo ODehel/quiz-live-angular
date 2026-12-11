@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-11 (`test: ignore the comments in the style guards`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-11 (`fix(ui): unify the form section`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -966,3 +966,7 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Chaîne jamais fermée dans une feuille : borne sans test** 🟡 : `endOfString` de `src/styles.spec.ts` s'arrête à la fin de la feuille si le guillemet fermant manque (`index < sheet.length`) ; sans cette borne la boucle ne finirait pas, donc le mutant ne se tue pas par un test rouge (il pend). Feuille invalide, que Sass refuserait (#240). Réouverture : une feuille réelle qui la déclenche ; pas séparé : un test sur une chaîne non fermée.
 - **`URL(` en majuscules lu comme du texte par les garde-fous de style** 🟠 : `endOfVerbatim` de `src/styles.spec.ts` ne reconnaît que `url(` en minuscules ; dans `URL(https://…)` (CSS l'accepte), le `//` passe pour un commentaire et une copie écrite plus loin sur la même ligne disparaît de `rulesFor` et `mentionsOf` : faux vert (#240). Aucune feuille du dépôt n'écrit `URL(`. Réouverture : un `URL(` dans une feuille de `src/` ; pas séparé : un rouge « copie après `URL(` », puis la comparaison sans casse.
 - **Parenthèse ou interpolation dans un `url(...)` sans guillemets : faux vert des garde-fous de style** 🟠 : la branche `url(` sans guillemets de `endOfVerbatim` s'arrête à la première `)` ; dans `url(a(1)//b.png)` ou `url(#{fn($x)}//a.png)`, la lecture reprend trop tôt, le `//` passe pour un commentaire et une copie écrite plus loin sur la même ligne disparaît de `rulesFor` et `mentionsOf` (#240). Aucune feuille du dépôt n'en a. Réouverture : une URL sans guillemets avec parenthèse ou `#{…}` dans `src/` ; pas séparé : un rouge par forme, puis une fin d'URL qui compte les parenthèses (ou qui saute une interpolation).
+
+## Mesurées pendant `fix(ui): unify the form section`
+
+- **Champ « Quiz » de `game-create` sans enveloppe `.field`** 🟡 : dans `game-create.html`, la première `.form-section` contient directement le libellé « Quiz », son `<select>` et l'indication ; le `gap` de la section sépare donc aussi le libellé de la liste déroulante, désormais à 16px (12px avant #241), contre 6px (formulaires) ou 8px (dialogues) via `.field` ailleurs. Réouverture : le smoke de « Nouvelle partie » ou un nouveau champ dans cet écran ; pas séparé : envelopper le champ dans un `.field` (changement visible, `fix(ui)`).

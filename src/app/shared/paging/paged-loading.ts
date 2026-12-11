@@ -21,11 +21,12 @@ interface PagedLoading {
 
 // À appeler dans un contexte d'injection (constructeur d'un écran) : le chargement s'arrête avec l'écran.
 export function pagedLoading<T>({ load, onLoaded }: PagedLoadingSource<T>): PagedLoading {
-    const pageRequest = signal(1);
+    // Un objet par demande : redemander la même page relance le chargement.
+    const pageRequest = signal({ page: 1 });
     toObservable(pageRequest)
-        .pipe(switchMap(page => load(page)), takeUntilDestroyed())
+        .pipe(switchMap(({ page }) => load(page)), takeUntilDestroyed())
         .subscribe(onLoaded);
     return {
-        goTo: page => pageRequest.set(page)
+        goTo: page => pageRequest.set({ page })
     };
 }

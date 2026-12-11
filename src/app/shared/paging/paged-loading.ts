@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Observable, switchMap } from 'rxjs';
+import { Observable, of, switchMap } from 'rxjs';
 
 // Ce que l'utilitaire lit d'une page chargée, quelle que soit sa forme (`data` / `total_pages`, `games` / `totalPages`...).
 export interface PageCount {
@@ -18,17 +18,34 @@ interface PagedLoadingSource<T> {
 interface PagedLoading {
     goTo(page: number): void;
     reload(): void;
+    reloadAfterDeletion(page: number): void;
+}
+
+// Une page vide alors que la liste ne l'est pas : la page demandée est au-delà de la dernière.
+function isPastTheEnd({ itemCount, total }: PageCount): boolean {
+    return itemCount === 0 && total > 0;
 }
 
 // À appeler dans un contexte d'injection (constructeur d'un écran) : le chargement s'arrête avec l'écran.
-export function pagedLoading<T>({ load, onLoaded }: PagedLoadingSource<T>): PagedLoading {
+export function pagedLoading<T>({ load, countOf, onLoaded }: PagedLoadingSource<T>): PagedLoading {
     // Un objet par demande : redemander la même page relance le chargement.
-    const pageRequest = signal({ page: 1 });
+    const pageRequest = signal({ page: 1, fallBackOnLastPage: false });
     toObservable(pageRequest)
-        .pipe(switchMap(({ page }) => load(page)), takeUntilDestroyed())
+        .pipe(
+            switchMap(({ page, fallBackOnLastPage }) => load(page).pipe(
+                // Après une suppression, la page demandée peut ne plus exister : le hub répond `200` avec une page vide.
+                switchMap(loaded => {
+                    if (!fallBackOnLastPage) return of(loaded);
+                    const count = countOf(loaded);
+                    return isPastTheEnd(count) ? load(count.totalPages) : of(loaded);
+                })
+            )),
+            takeUntilDestroyed()
+        )
         .subscribe(onLoaded);
     return {
-        goTo: page => pageRequest.set({ page }),
-        reload: () => pageRequest.set({ page: pageRequest().page })
+        goTo: page => pageRequest.set({ page, fallBackOnLastPage: false }),
+        reload: () => pageRequest.set({ page: pageRequest().page, fallBackOnLastPage: false }),
+        reloadAfterDeletion: page => pageRequest.set({ page, fallBackOnLastPage: true })
     };
 }

@@ -925,8 +925,8 @@ describe('Play', () => {
       TestBed.inject(GameStateService).initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }] });
       await fixture.whenStable();
 
-      // Les boutons de sons sont toujours là (US-ANG-005 CA-11) : « seul bouton » vaut pour les boutons de partie.
-      expect(element(fixture).querySelectorAll('button:not([data-testid^="sound-"])')).toHaveLength(1);
+      // Le panneau de sons est toujours là (US-ANG-005 CA-11 à CA-19) : « seul bouton » vaut pour les boutons de partie.
+      expect(element(fixture).querySelectorAll('button:not(app-sound-panel button)')).toHaveLength(1);
       expect(abandonButton(fixture)).not.toBeNull();
     });
 

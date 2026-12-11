@@ -5,10 +5,8 @@
   background: var(--bg-base);
 }
 
+/* Complément local de la règle globale (#243) : le :host des listes est un bloc, la marge espace l'en-tête. */
 .page-header {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
   margin-bottom: 24px;
 }
 

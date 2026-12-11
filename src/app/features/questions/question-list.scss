@@ -16,16 +16,6 @@
   margin-left: auto;
 }
 
-.page-count {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--accent-primary-soft);
-  color: var(--accent-primary);
-}
-
 .cards-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));

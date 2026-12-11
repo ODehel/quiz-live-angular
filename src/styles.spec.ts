@@ -218,3 +218,28 @@ describe('screen styles: the page title is never redefined by a screen', () => {
     },
   );
 });
+
+describe('global styles: the page count (total badge of the lists)', () => {
+  it('shows every page count as a mono pill in the soft primary accent', () => {
+    expect(rulesFor(globalStyles, '.page-count')).toEqual({
+      '.page-count': {
+        'font-family': 'var(--font-mono)',
+        'font-size': '12px',
+        'font-weight': '500',
+        padding: '4px 10px',
+        'border-radius': '999px',
+        background: 'var(--accent-primary-soft)',
+        color: 'var(--accent-primary)',
+      },
+    });
+  });
+});
+
+describe('screen styles: the page count is never redefined by a screen', () => {
+  it.each(screenSheets)(
+    '%s names the page count nowhere, nested rules included',
+    (_path, sheet) => {
+      expect(mentionsOf(sheet, '.page-count')).toBe(0);
+    },
+  );
+});

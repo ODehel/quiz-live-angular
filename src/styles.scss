@@ -127,6 +127,17 @@
   color: var(--text-primary);
 }
 
+/* Pastille du total des listes (« N au total ») : une seule définition (décision #239). */
+.page-count {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+}
+
 /* Champs de formulaire : design system § 9, une seule définition (décision #237).
    `padding: 0` est neutre pour un <label> et retire celui d'un <legend>. */
 .field-label {

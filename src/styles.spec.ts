@@ -340,3 +340,21 @@ describe('screen styles: the page count is never redefined by a screen', () => {
     },
   );
 });
+
+describe('global styles: the section card of the forms (design system, Section card)', () => {
+  it('lays out every form section as a 16px-gap surface card, fieldset included (FS-1)', () => {
+    expect(rulesFor(globalStyles, '.form-section')).toEqual({
+      '.form-section': {
+        display: 'flex',
+        'flex-direction': 'column',
+        gap: '16px',
+        'min-width': '0',
+        margin: '0',
+        padding: '22px',
+        background: 'var(--bg-surface)',
+        border: '1px solid var(--border-subtle)',
+        'border-radius': '14px',
+      },
+    });
+  });
+});

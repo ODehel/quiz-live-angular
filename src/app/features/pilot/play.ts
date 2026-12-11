@@ -16,12 +16,13 @@ import { SpeedControl } from './speed-control';
 
 const TOAST_DURATION = 4000;
 
-const SOUND_REFUSAL_CODE = 'UNKNOWN_SYSTEM_SOUND';
+// Les refus qui répondent à un son du panneau, jamais à une commande de partie (US-ANG-005 CA-14, CA-19).
+const SOUND_REFUSAL_CODES = new Set(['UNKNOWN_SYSTEM_SOUND', 'SOUND_NOT_FOUND']);
 const REFUSALS = new Map([
   ['ANSWERS_PENDING', 'Des joueurs n\'ont pas encore répondu'],
   ['INVALID_STATE', 'Cette action n\'est pas possible dans l\'état actuel de la partie'],
   // Un son système : cas théoriquement impossible, géré défensivement (US-ANG-005 CA-14).
-  [SOUND_REFUSAL_CODE, 'Son système inconnu du serveur'],
+  ['UNKNOWN_SYSTEM_SOUND', 'Son système inconnu du serveur'],
   // Le jingle a pu être supprimé entre la lecture du panneau et l'envoi (US-ANG-005 CA-19).
   ['SOUND_NOT_FOUND', 'Jingle introuvable sur le serveur'],
 ]);
@@ -109,7 +110,7 @@ export class Play {
     });
     this.gameState.hubErrors$.pipe(takeUntilDestroyed()).subscribe(code => {
       // Le refus d'un son répond au son : une commande de partie en attente le reste.
-      if (code !== SOUND_REFUSAL_CODE) this.waiting.set(false);
+      if (!SOUND_REFUSAL_CODES.has(code)) this.waiting.set(false);
       this.toast.add({ message: this.refusalText(code), type: 'error', duration: TOAST_DURATION });
     });
   }

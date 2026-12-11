@@ -138,6 +138,20 @@
   color: var(--accent-primary);
 }
 
+/* Carte de section des formulaires : design system « Section card », une seule définition (décision #241).
+   `min-width: 0` et `margin: 0` retirent les valeurs par défaut d'un <fieldset>. */
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 22px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+}
+
 /* Champs de formulaire : design system § 9, une seule définition (décision #237).
    `padding: 0` est neutre pour un <label> et retire celui d'un <legend>. */
 .field-label {

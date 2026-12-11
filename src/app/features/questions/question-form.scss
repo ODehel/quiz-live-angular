@@ -9,18 +9,6 @@
   background: var(--bg-base);
 }
 
-.form-section {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  margin: 0;
-  padding: 22px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-}
-
 .proposals {
   display: flex;
   flex-direction: column;

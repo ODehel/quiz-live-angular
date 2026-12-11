@@ -9,18 +9,6 @@
   background: var(--bg-base);
 }
 
-.form-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  margin: 0;
-  padding: 22px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-}
-
 /* Surcharge locale de la règle globale (#237) : la pastille du compteur à côté du libellé. */
 .field-label {
   display: flex;

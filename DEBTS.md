@@ -947,10 +947,6 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **`spec:` commité pendant un `red:` en cours** 🟡 : `spec: count only the game buttons of a PENDING game…` a été commité entre `red:` et `green: send the chosen jingle to every buzzer`, suite rouge sur le seul test de CA-17. L'historique n'est pas réécrit.
 - **Budget du bundle initial dépassé de 32,42 kB** 🟡 : 532,42 kB pour 500 kB (530,78 kB avant, +1,64 kB), même cause que l'entrée de `feat(quizzes): compose a new quiz`.
 
-## Mesurées pendant `refactor: share the form fields`
-
-- **Écart du `.field` entre formulaires et dialogues** 🟡 : la règle globale `.field` de `styles.scss` groupe à 6px (#242) ; `theme-name-dialog.scss` et `sound-upload-dialog.scss` la surchargent à 8px, faute de chiffre au design system. Réouverture : le smoke visuel des dialogues ; pas séparé : trancher l'écart, puis retirer les deux surcharges.
-
 ## Mesurées pendant `refactor: share the page title`
 
 - **`.page-header` des formulaires et du lobby** 🟡 : `lobby.scss` a sa variante (`gap` 16px, sans marge) ; `quiz-form`, `question-form` et `game-create` portent la classe sans style local : une règle globale changerait ces quatre écrans (#238). Les copies des listes relèvent de « Gabarit et styles de page recopiés dans quatre écrans ». Pas séparé : trancher leur en-tête au smoke visuel.
@@ -969,4 +965,5 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `fix(ui): group the quiz field of the game creation`
 
-- **Une règle d'écran à sélecteur composé changerait `.field` sans test rouge** 🟡 : le garde-fou de `src/styles.spec.ts` ne lit que le sélecteur exact `.field` (un comptage de mentions confondrait `.field-label`) ; `.card .field` ou `.field:first-child` dans une feuille d'écran passerait (#242). Même cause que « Une règle `h1` d'écran passerait devant `.page-title` sans test rouge ». Réouverture : un champ vu différent d'un écran à l'autre ; pas séparé : un comptage de `.field` non suivi de `-`, ou un test de rendu en navigateur.
+- **Une règle d'écran à sélecteur composé changerait `.field` sans test rouge** 🟡 : le garde-fou de `src/styles.spec.ts` ne lit que le sélecteur exact `.field` (un comptage de mentions confondrait `.field-label`) ; `.card .field` ou `.field:first-child` dans une feuille d'écran passerait (#242). Même cause que « Une règle `h1` d'écran passerait devant `.page-title` sans test rouge » et « Une règle d'écran plus spécifique changerait la pastille du total sans test rouge » : un même test de rendu en navigateur les solderait toutes les trois. Réouverture : un champ vu différent d'un écran à l'autre ; pas séparé : un comptage de `.field` non suivi de `-`, ou un test de rendu en navigateur.
+- **Écart du `.field` entre formulaires et dialogues** 🟡 : la règle globale `.field` de `styles.scss` groupe à 6px (#242) ; `theme-name-dialog.scss` et `sound-upload-dialog.scss` la surchargent à 8px, faute de chiffre au design system. Réouverture : le smoke visuel des dialogues ; pas séparé : trancher l'écart, puis retirer les deux surcharges.

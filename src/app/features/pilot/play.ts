@@ -22,6 +22,8 @@ const REFUSALS = new Map([
   ['INVALID_STATE', 'Cette action n\'est pas possible dans l\'état actuel de la partie'],
   // Un son système : cas théoriquement impossible, géré défensivement (US-ANG-005 CA-14).
   [SOUND_REFUSAL_CODE, 'Son système inconnu du serveur'],
+  // Le jingle a pu être supprimé entre la lecture du panneau et l'envoi (US-ANG-005 CA-19).
+  ['SOUND_NOT_FOUND', 'Jingle introuvable sur le serveur'],
 ]);
 const UNKNOWN_REFUSAL = 'Le hub a refusé la commande';
 // Le refus du classement porte son propre texte : le maître n'a rien d'autre à comprendre de « l'état actuel » (CA-40).

@@ -1,6 +1,6 @@
 import { createEnvironmentInjector, EnvironmentInjector, runInInjectionContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Observable, of } from 'rxjs';
+import { Observable, of, Subject } from 'rxjs';
 import { PageCount, pagedLoading } from './paged-loading';
 
 type PagedLoading = ReturnType<typeof pagedLoading>;
@@ -103,6 +103,31 @@ describe('pagedLoading', () => {
       expect(load.mock.calls).toEqual([[1], [3]]);
       expect(loaded).toEqual([pageOf(1), pageOf(3, itemCount, { total, totalPages: 2 })]);
     });
+  });
+
+  it('cancels the page still loading when another page is asked for', () => {
+    const pending = new Subject<FakePage>();
+    const { pages } = start(page => page === 2 ? pending : of(pageOf(page)));
+    pages.goTo(2);
+    TestBed.tick();
+
+    pages.goTo(3);
+    TestBed.tick();
+    pending.next(pageOf(2));
+
+    expect(loaded).toEqual([pageOf(1), pageOf(3)]);
+  });
+
+  it('stops handing pages over once its injector is destroyed', () => {
+    const pending = new Subject<FakePage>();
+    const { pages, injector } = start(page => page === 2 ? pending : of(pageOf(page)));
+    pages.goTo(2);
+    TestBed.tick();
+
+    injector.destroy();
+    pending.next(pageOf(2));
+
+    expect(loaded).toEqual([pageOf(1)]);
   });
 
   // Hors suppression, une page vide est montrée telle quelle : le paginateur ne propose que des pages existantes.

@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { Observable, of } from 'rxjs';
 import { PageCount, pagedLoading } from './paged-loading';
 
+type PagedLoading = ReturnType<typeof pagedLoading>;
+
 describe('pagedLoading', () => {
   // Une page chargée réduite à ce que l'utilitaire lit, plus son numéro pour savoir laquelle est arrivée.
   interface FakePage extends PageCount {
@@ -79,5 +81,41 @@ describe('pagedLoading', () => {
       expect(load.mock.calls).toEqual([[1], [3], [2]]);
       expect(loaded).toEqual([pageOf(1), pageOf(2)]);
     });
+
+    it('loads the last page instead of an empty page when a single item is left', () => {
+      const { pages } = start(pageAfterDeletion(0, 1));
+
+      pages.reloadAfterDeletion(3);
+      TestBed.tick();
+
+      expect(load.mock.calls).toEqual([[1], [3], [2]]);
+    });
+
+    it.each([
+      ['an empty page of an empty list', 0, 0],
+      ['a page that still has an item', 1, 5],
+    ])('hands over %s as it is', (_name, itemCount, total) => {
+      const { pages } = start(pageAfterDeletion(itemCount, total));
+
+      pages.reloadAfterDeletion(3);
+      TestBed.tick();
+
+      expect(load.mock.calls).toEqual([[1], [3]]);
+      expect(loaded).toEqual([pageOf(1), pageOf(3, itemCount, { total, totalPages: 2 })]);
+    });
+  });
+
+  // Hors suppression, une page vide est montrée telle quelle : le paginateur ne propose que des pages existantes.
+  it.each([
+    ['asked for', (pages: PagedLoading) => pages.goTo(3)],
+    ['reloaded', (pages: PagedLoading) => { pages.goTo(3); TestBed.tick(); pages.reload(); }],
+  ])('hands over an empty page %s without falling back on the last page', (_name, ask) => {
+    const { pages } = start(page => of(page === 3 ? pageOf(3, 0, { total: 5, totalPages: 2 }) : pageOf(page)));
+
+    ask(pages);
+    TestBed.tick();
+
+    expect(load.mock.calls.flat()).not.toContain(2);
+    expect(loaded.at(-1)).toEqual(pageOf(3, 0, { total: 5, totalPages: 2 }));
   });
 });

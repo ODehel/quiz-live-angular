@@ -353,6 +353,31 @@ describe('global styles: the page header (decision #243)', () => {
   });
 });
 
+describe('screen styles: the page header keeps only the bottom margin of the lists', () => {
+  const listMargin: Record<string, Declarations> = { '.page-header': { 'margin-bottom': '24px' } };
+  const localLayouts: Record<string, Record<string, Declarations>> = {
+    'features/themes/theme-list.scss': listMargin,
+    'features/quizzes/quiz-list.scss': listMargin,
+    'features/questions/question-list.scss': listMargin,
+    'features/sounds/sound-list.scss': listMargin,
+    'features/games/game-list.scss': listMargin,
+  };
+
+  it.each(screenSheets)(
+    '%s declares on the page header no rule but the 24px bottom margin of the lists (PH-2)',
+    (path, sheet) => {
+      expect(rulesFor(sheet, '.page-header')).toEqual(localLayouts[path] ?? {});
+    },
+  );
+
+  it.each(screenSheets)(
+    '%s names the page header nowhere else, nested rules included (PH-2)',
+    (path, sheet) => {
+      expect(mentionsOf(sheet, '.page-header')).toBe(Object.keys(localLayouts[path] ?? {}).length);
+    },
+  );
+});
+
 describe('global styles: the page count (total badge of the lists)', () => {
   it('shows every page count as a mono pill in the soft primary accent', () => {
     expect(rulesFor(globalStyles, '.page-count')).toEqual({

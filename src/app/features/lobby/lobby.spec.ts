@@ -118,7 +118,7 @@ describe('Lobby', () => {
       expect(textsOf(fixture, 'participant-count')).toEqual(['1 participant']);
     });
 
-    it('shows the count in the page count pill of the lists, as a span without paragraph margin', async () => {
+    it('shows the count in a span carrying the page count pill of the lists', async () => {
       const fixture = render();
 
       await fixture.whenStable();

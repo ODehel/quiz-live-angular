@@ -17,6 +17,7 @@ interface PagedLoadingSource<T> {
 
 interface PagedLoading {
     goTo(page: number): void;
+    reload(): void;
 }
 
 // À appeler dans un contexte d'injection (constructeur d'un écran) : le chargement s'arrête avec l'écran.
@@ -27,6 +28,7 @@ export function pagedLoading<T>({ load, onLoaded }: PagedLoadingSource<T>): Page
         .pipe(switchMap(({ page }) => load(page)), takeUntilDestroyed())
         .subscribe(onLoaded);
     return {
-        goTo: page => pageRequest.set({ page })
+        goTo: page => pageRequest.set({ page }),
+        reload: () => pageRequest.set({ page: pageRequest().page })
     };
 }

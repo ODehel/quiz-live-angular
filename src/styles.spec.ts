@@ -32,13 +32,22 @@ function withoutComments(sheet: string): string {
     } else if (sheet.startsWith('//', index)) {
       index = positionOf(sheet, '\n', index);
     } else {
-      const char = sheet[index];
-      const end = char === '"' || char === "'" ? endOfString(sheet, index) : index + 1;
+      const end = endOfVerbatim(sheet, index);
       kept += sheet.slice(index, end);
       index = end;
     }
   }
   return kept;
+}
+
+function endOfVerbatim(sheet: string, index: number): number {
+  if (sheet[index] === '"' || sheet[index] === "'") {
+    return endOfString(sheet, index);
+  }
+  if (sheet.startsWith('url(', index)) {
+    return positionOf(sheet, ')', index) + 1;
+  }
+  return index + 1;
 }
 
 function endOfString(sheet: string, start: number): number {

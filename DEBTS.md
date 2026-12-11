@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-11 (`refactor: share the page title`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-11 (`test: ignore the comments in the style guards`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -950,7 +950,6 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 ## Mesurées pendant `refactor: share the form fields`
 
 - **Disposition `.field` recopiée dans quatre feuilles** 🟡 : `.field` (colonne flex) reste local dans `question-form.scss`, `quiz-form.scss`, `theme-name-dialog.scss` et `sound-upload-dialog.scss`, avec un `gap` de 6px dans les deux formulaires et de 8px dans les deux dialogues ; l'unifier changerait un écran (#237). Réouverture : un nouvel écran qui le recopie, ou le smoke visuel des formulaires ; pas séparé : trancher l'écart, puis une règle globale à côté de `.field-*` dans `styles.scss`.
-- **`rulesFor` et `mentionsOf` de `src/styles.spec.ts` ne retirent que les commentaires `/* */`** 🟡 : un commentaire SCSS `//` qui nomme une classe surveillée est lu comme une règle ou une mention ; faux rouge possible (copie signalée à tort), jamais un faux vert. Réouverture : un rouge de `styles.spec.ts` causé par un commentaire ; pas séparé : retirer aussi les commentaires `//` avant l'analyse.
 
 ## Mesurées pendant `refactor: share the page title`
 
@@ -961,3 +960,7 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 - **La page des jingles n'affiche pas son total** 🟡 : la maquette `quiz-buzzer-jingles-list.html` montre « N au total » à côté du titre, comme les trois autres listes ; `sound-list.html` ne l'a pas, et US-ANG-005 ne le demande pas. L'ajouter est un `feat` (changement visible), hors de ce refactor (#239). Réouverture : le smoke visuel de `/content/sounds` ou une session sur les jingles ; pas séparé : un `feat(sounds)` qui ajoute la pastille avec un `data-testid` et son test.
 - **Une règle d'écran plus spécifique changerait la pastille du total sans test rouge** 🟡 : une règle comme `.page-header span` dans une feuille d'écran passerait devant `.page-count` sans la nommer ; jsdom ne calcule pas le CSS et `styles.spec.ts` ne cherche que la classe. Même cause que « Une règle `h1` d'écran passerait devant `.page-title` sans test rouge », gardée à part parce qu'elle vise une autre règle globale (#239). Réouverture : une pastille vue différente d'un écran à l'autre ; pas séparé : un smoke visuel ou un test de rendu en navigateur.
+
+## Mesurées pendant `test: ignore the comments in the style guards`
+
+- **Chaîne jamais fermée dans une feuille : borne sans test** 🟡 : `endOfString` de `src/styles.spec.ts` s'arrête à la fin de la feuille si le guillemet fermant manque (`index < sheet.length`) ; sans cette borne la boucle ne finirait pas, donc le mutant ne se tue pas par un test rouge (il pend). Feuille invalide, que Sass refuserait (#240). Réouverture : une feuille réelle qui la déclenche ; pas séparé : un test sur une chaîne non fermée.

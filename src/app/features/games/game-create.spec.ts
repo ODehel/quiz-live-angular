@@ -290,6 +290,21 @@ describe('GameCreate', () => {
       expect(errorsOf(fixture)).toEqual([null, 'Ce nom est déjà utilisé']);
     });
 
+    describe('marking a field in error (US-ANG-006 CA-19, decision #246)', () => {
+      const invalidOf = (fixture: ComponentFixture<GameCreate>) =>
+        inputsOf(fixture).map(input => input.getAttribute('aria-invalid') === 'true');
+
+      it('marks a field as invalid once its name has been cleared', async () => {
+        const fixture = render();
+        await fixture.whenStable();
+        await typeIn(fixture, 0, 'Léa');
+
+        await typeIn(fixture, 0, '');
+
+        expect(invalidOf(fixture)).toEqual([true]);
+      });
+    });
+
     it('lets "+ Ajouter" add up to the tenth field, then disables it', async () => {
       const fixture = render();
       for (let added = 1; added < 9; added++) await click(fixture, 'add-participant');

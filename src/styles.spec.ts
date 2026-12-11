@@ -105,6 +105,10 @@ describe('style guards: what only looks like a comment hides no copy', () => {
     ['a double-quoted string', '.card { content: "//"; } .btn-secondary { margin: 0; }'],
     ['a single-quoted string', ".card { content: '/*'; } .btn-secondary { margin: 0; } /* end */"],
     ['a string with an escaped quote', '.card { content: "\\"//"; } .btn-secondary { margin: 0; }'],
+    [
+      'an unquoted url',
+      '.card { background: url(https://exemple.fr/a.png); } .btn-secondary { margin: 0; }',
+    ],
   ];
 
   it.each(copiedSheets)('reads the copy after %s', (_case, sheet) => {

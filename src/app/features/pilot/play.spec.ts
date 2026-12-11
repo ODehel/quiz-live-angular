@@ -16,6 +16,7 @@ import { WebSocketService } from '../../core/websocket/websocket.service';
 import { GameService } from '../games/game.service';
 import { QuestionService } from '../questions/question.service';
 import { QuizService } from '../quizzes/quiz.service';
+import { SoundService } from '../sounds/sound.service';
 import { Play } from './play';
 
 @Component({ template: '' })
@@ -52,6 +53,7 @@ describe('Play', () => {
         { provide: WebSocketService, useValue: { send } },
         { provide: QuizService, useValue: { getById } },
         { provide: QuestionService, useValue: { getById: getQuestion } },
+        { provide: SoundService, useValue: { getAll: () => of({ data: [], page: 1, limit: 100, total: 0, total_pages: 0 }) } },
         { provide: MONOTONIC_CLOCK, useValue: { now: () => 0 } },
         { provide: TIMER, useValue: { schedule } },
       ],
@@ -80,7 +82,7 @@ describe('Play', () => {
     expect(textsOf(fixture, 'player-name')).toEqual(['Léa', 'Tom']);
   });
 
-  describe('the system sounds (US-ANG-008 CA-4, US-ANG-005 CA-11)', () => {
+  describe('the sound panel (US-ANG-008 CA-4, US-ANG-005 CA-11 to CA-19)', () => {
     const soundButtons = (fixture: ComponentFixture<Play>) => textsOf(fixture, 'sound-waiting').concat(textsOf(fixture, 'sound-suspense'));
 
     it('shows the two sound buttons next to the players, before the first question', async () => {
@@ -122,15 +124,30 @@ describe('Play', () => {
       ]);
     });
 
-    it('leaves a pending game command waiting: the refusal of a sound answers the sound, not the command', async () => {
+    it.each([
+      { code: 'UNKNOWN_SYSTEM_SOUND', message: 'Unknown system sound identifier.', ca: 'CA-14' },
+      { code: 'SOUND_NOT_FOUND', message: 'Sound not found.', ca: 'CA-19' },
+    ])('leaves a pending game command waiting on $code: the refusal of a sound answers the sound, not the command ($ca)', async ({ code, message }) => {
       const fixture = render();
       await fixture.whenStable();
       await click(fixture, 'trigger-title');
 
-      incoming.next(JSON.stringify({ type: 'error', code: 'UNKNOWN_SYSTEM_SOUND', message: 'Unknown system sound identifier.' }));
+      incoming.next(JSON.stringify({ type: 'error', code, message }));
       await fixture.whenStable();
 
       expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(true);
+    });
+
+    it('tells the master with a toast when the hub no longer knows the jingle sent (US-ANG-005 CA-19)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      incoming.next(JSON.stringify({ type: 'error', code: 'SOUND_NOT_FOUND', message: 'Sound not found.' }));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([
+        { message: 'Jingle introuvable sur le serveur', type: 'error', duration: 4000 },
+      ]);
     });
   });
 
@@ -923,8 +940,8 @@ describe('Play', () => {
       TestBed.inject(GameStateService).initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }] });
       await fixture.whenStable();
 
-      // Les boutons de sons sont toujours là (US-ANG-005 CA-11) : « seul bouton » vaut pour les boutons de partie.
-      expect(element(fixture).querySelectorAll('button:not([data-testid^="sound-"])')).toHaveLength(1);
+      // Le panneau de sons est toujours là (US-ANG-005 CA-11 à CA-19) : « seul bouton » vaut pour les boutons de partie.
+      expect(element(fixture).querySelectorAll('button:not(app-sound-panel button)')).toHaveLength(1);
       expect(abandonButton(fixture)).not.toBeNull();
     });
 

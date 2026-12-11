@@ -31,7 +31,7 @@ Les tranches Angular 2 à 6 attendent les tranches hub correspondantes (cadrées
 | 5 | `feat(pilot): play the system sounds` (`SoundPanel`, « Waiting » et « Suspense ») | CA-11 à CA-14 ; US-ANG-008 CA-4 | US-018 CA-10 à CA-13 | oui |
 | 6 | `feat(pilot): play a jingle on the buzzers` | CA-15, CA-17 à CA-19 | US-017 CA-22 à CA-30 | oui |
 
-**État** (2026-12-10) : les tranches 2, 3, 4 et 5 sont livrées. Tranche 4 : CA-9 et CA-10 (`SoundService.delete()`, corbeille de chaque carte de `SoundList`, confirmation avant le `DELETE`, décisions #231 et #232 ; smoke à venir). Tranche 3 : CA-4 à CA-8 (`SoundService.upload()`, dialogue `SoundUploadDialog` ouvert par « Uploader un jingle », décisions #229 et #230 ; smoke à venir). Tranche 2 : CA-1 à CA-3 (`SoundService.getAll()`, page `SoundList` sous `/content/sounds`, lien « Jingles » de la sidebar, décisions #227 et #228 ; smoke à venir). Tranche 5 : CA-11 à CA-14 ; US-ANG-008 CA-4, part sons ; `SoundPanel` dans `Play`, décision #226. Reste la tranche 6 (CA-15, CA-17 à CA-19).
+**État** (2026-12-11) : les six tranches sont livrées ; le jalon est clos côté Angular (smokes des tranches 2 à 6 à venir). Tranche 6 : CA-15, CA-17 à CA-19 ; US-ANG-008 CA-4, part jingles (select et « Envoyer » dans `SoundPanel`, sous Waiting et Suspense ; `SOUND_NOT_FOUND` dit par `Play`, décisions #233 et #234 ; smoke à venir). Tranche 4 : CA-9 et CA-10 (`SoundService.delete()`, corbeille de chaque carte de `SoundList`, confirmation avant le `DELETE`, décisions #231 et #232 ; smoke à venir). Tranche 3 : CA-4 à CA-8 (`SoundService.upload()`, dialogue `SoundUploadDialog` ouvert par « Uploader un jingle », décisions #229 et #230 ; smoke à venir). Tranche 2 : CA-1 à CA-3 (`SoundService.getAll()`, page `SoundList` sous `/content/sounds`, lien « Jingles » de la sidebar, décisions #227 et #228 ; smoke à venir). Tranche 5 : CA-11 à CA-14 ; US-ANG-008 CA-4, part sons ; `SoundPanel` dans `Play`, décision #226.
 
 ## 3. Réécritures
 
@@ -52,6 +52,7 @@ Les tranches Angular 2 à 6 attendent les tranches hub correspondantes (cadrées
 | Échec de la suppression d'un jingle et page rechargée (tranche 4, #231) | Tout échec du `DELETE` (`404 NOT_FOUND`, `500`, réseau, code inconnu) : toast d'erreur « Le jingle n'a pas pu être supprimé » de 4 s, liste non rechargée ; après `204`, la page affichée est relue, repli sur la dernière page si elle est vide (comme la liste des quiz). Note datée sous CA-10 de US-ANG-005. |
 | Jingle supprimé entre la liste et l'envoi | Toast « Jingle introuvable sur le serveur » (`SOUND_NOT_FOUND`, CA-19). |
 | Liste des jingles du panneau | Une page `limit=100` (CA-15) ; au-delà, dette. |
+| Échec du chargement des jingles du panneau (tranche 6, #233, **décision d'Olivier**, partie jouée) | Toast d'erreur « Erreur lors du chargement » de 4 s (même règle que la page des jingles, #228) ; select vide, « Envoyer » désactivé. Note datée sous CA-15 de US-ANG-005. |
 | Échec du chargement de la liste des jingles (tranche 2, #228) | Comme la liste des quiz (US-ANG-004 CA-18) : toast « Erreur lors du chargement » de 4 s ; rien d'autre après un premier échec ; un échec au changement de page garde la page affichée. Note datée sous CA-3 de US-ANG-005. |
 | Son envoyé sans buzzer connecté | Rien de spécial : le hub traite sans erreur (US-017 CA-30, US-018 CA-9). |
 

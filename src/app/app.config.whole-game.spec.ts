@@ -286,6 +286,8 @@ describe('a whole game on the wired application', () => {
       participants: SEATS.map(({ order, name, buzzer }) => ({ order, name, buzzer_username: buzzer })),
     });
     await hubAnswers(`/api/v1/quizzes/${QUIZ_ID}`, { id: QUIZ_ID, name: 'Quiz en famille', question_ids: QUESTION_IDS });
+    // Le panneau de sons lit les jingles une fois, à son montage (US-ANG-005 CA-15).
+    await hubAnswers('/api/v1/sounds?limit=100', { data: [], page: 1, limit: 100, total: 0, total_pages: 0 });
   };
 
   // --- une question de QCM, du titre à la correction

@@ -35,7 +35,9 @@ export type OutboundMessage =
       | 'invalidate_answer';
   }
   // Sans `targets` : broadcast à tous les buzzers (US-ANG-005 CA-12, CA-13).
-  | { readonly type: 'trigger_system_sound'; readonly sound_id: SystemSoundId };
+  | { readonly type: 'trigger_system_sound'; readonly sound_id: SystemSoundId }
+  // Sans `targets` : broadcast à tous les buzzers (US-ANG-005 CA-17, CA-16 repoussé).
+  | { readonly type: 'play_sound'; readonly sound_id: string };
 
 export type WebSocketCtor =new (url: string) => SocketLike;
 

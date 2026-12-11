@@ -114,3 +114,51 @@ describe('screen styles: the secondary button keeps only its local layout', () =
     },
   );
 });
+
+describe('global styles: the form fields (design system § 9)', () => {
+  it('gives every field label the mono uppercase look, without the padding of a legend', () => {
+    expect(rulesFor(globalStyles, '.field-label')).toEqual({
+      '.field-label': {
+        padding: '0',
+        'font-family': 'var(--font-mono)',
+        'font-size': '11px',
+        'text-transform': 'uppercase',
+        'letter-spacing': '0.1em',
+        color: 'var(--text-secondary)',
+      },
+    });
+  });
+
+  it('gives every field input its resting, focused and invalid appearance', () => {
+    expect(rulesFor(globalStyles, '.field-input')).toEqual({
+      '.field-input': {
+        width: '100%',
+        padding: '10px 12px',
+        background: 'var(--bg-base)',
+        border: '1px solid var(--border-default)',
+        'border-radius': '8px',
+        color: 'var(--text-primary)',
+        'font-family': 'var(--font-ui)',
+        'font-size': '14px',
+        outline: 'none',
+        transition: 'all 0.15s ease',
+      },
+      'textarea.field-input': { resize: 'vertical' },
+      '.field-input:focus': {
+        'border-color': 'var(--accent-primary)',
+        'box-shadow': '0 0 0 3px var(--accent-primary-soft)',
+      },
+      ".field-input[aria-invalid='true']": { 'border-color': 'var(--semantic-danger)' },
+    });
+  });
+
+  it('writes every field error in small danger text', () => {
+    expect(rulesFor(globalStyles, '.field-error')).toEqual({
+      '.field-error': {
+        margin: '0',
+        color: 'var(--semantic-danger)',
+        'font-size': '12px',
+      },
+    });
+  });
+});

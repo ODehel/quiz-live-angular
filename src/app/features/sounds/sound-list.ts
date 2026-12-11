@@ -1,10 +1,10 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, Observable, of, switchMap } from 'rxjs';
+import { catchError, EMPTY, Observable } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
+import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { PagedResponse } from '../quizzes/quiz.service';
@@ -13,11 +13,6 @@ import { SoundUploadDialog } from './sound-upload-dialog';
 
 const PAGE_SIZE = 20;
 const TOAST_DURATION = 4000;
-
-// Une page vide alors que des jingles existent : la page demandée est au-delà de la dernière (recopié de `QuizList`, voir DEBTS).
-function isPastTheEnd(page: PagedResponse<Sound>): boolean {
-    return page.data.length === 0 && page.total > 0;
-}
 
 @Component({
     selector: 'app-sound-list',
@@ -31,21 +26,12 @@ export class SoundList {
     private readonly toast = inject(ToastService);
     private readonly dialog = inject(Dialog);
     private readonly confirmation = inject(ConfirmationService);
-    // Un objet par demande : redemander la même page (après un échec, un envoi ou une suppression) relance le chargement.
-    private readonly pageRequest = signal({ page: 1, fallBackOnLastPage: false });
     protected readonly loaded = signal<PagedResponse<Sound> | null>(null);
-
-    constructor() {
-        toObservable(this.pageRequest)
-            .pipe(
-                switchMap(({ page, fallBackOnLastPage }) => this.load(page).pipe(
-                    // Après une suppression, la page affichée peut ne plus exister : le hub répond `200` avec `data: []`.
-                    switchMap(loaded => fallBackOnLastPage && isPastTheEnd(loaded) ? this.load(loaded.total_pages) : of(loaded))
-                )),
-                takeUntilDestroyed()
-            )
-            .subscribe(page => this.loaded.set(page));
-    }
+    private readonly pages = pagedLoading({
+        load: page => this.load(page),
+        countOf: page => ({ itemCount: page.data.length, total: page.total, totalPages: page.total_pages }),
+        onLoaded: page => this.loaded.set(page)
+    });
 
     // Échec traité comme sur la liste des quiz (constat reporté d'office) : un toast, la page affichée reste.
     private load(page: number): Observable<PagedResponse<Sound>> {
@@ -62,7 +48,7 @@ export class SoundList {
         this.dialog.open<Sound>(SoundUploadDialog).closed.subscribe(sound => {
             if (sound === undefined) return;
             this.toast.add({ message: 'Jingle ajouté', type: 'success', duration: TOAST_DURATION });
-            this.pageRequest.set({ page: this.pageRequest().page, fallBackOnLastPage: false });
+            this.pages.reload();
         });
     }
 
@@ -84,10 +70,10 @@ export class SoundList {
             return;
         }
         this.toast.add({ message: 'Jingle supprimé', type: 'success', duration: TOAST_DURATION });
-        this.pageRequest.set({ page: this.loaded()?.page ?? 1, fallBackOnLastPage: true });
+        this.pages.reloadAfterDeletion(this.loaded()?.page ?? 1);
     }
 
     protected onPageChange(page: number): void {
-        this.pageRequest.set({ page, fallBackOnLastPage: false });
+        this.pages.goTo(page);
     }
 }

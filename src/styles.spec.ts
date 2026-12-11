@@ -118,6 +118,14 @@ describe('style guards: what only looks like a comment hides no copy', () => {
       'an unquoted url',
       '.card { background: url(https://exemple.fr/a.png); } .btn-secondary { margin: 0; }',
     ],
+    [
+      'a quoted url that holds a parenthesis',
+      '.card { background: url("a).png//b"); } .btn-secondary { margin: 0; }',
+    ],
+    [
+      'a quoted data url',
+      `.card { background: url("data:image/svg+xml,<svg style='fill:rgb(0,0,0)' xmlns='http://www.w3.org/2000/svg'/>"); } .btn-secondary { margin: 0; }`,
+    ],
   ];
 
   it.each(copiedSheets)('reads the copy after %s', (_case, sheet) => {

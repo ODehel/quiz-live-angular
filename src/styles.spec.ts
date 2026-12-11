@@ -21,7 +21,7 @@ function rulesFor(sheet: string, className: string): Record<string, Declarations
 }
 
 function mentionsOf(sheet: string, className: string): number {
-  return sheet.replace(/\/\*[\s\S]*?\*\//g, '').split(className).length - 1;
+  return sheet.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '').split(className).length - 1;
 }
 
 function parseDeclarations(body: string): Declarations {

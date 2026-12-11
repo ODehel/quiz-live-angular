@@ -135,11 +135,13 @@
   gap: 12px;
 }
 
-/* Pastille du total des listes (« N au total ») : une seule définition (décision #239). */
+/* Pastille du total des listes (« N au total ») : une seule définition (décision #239).
+   `letter-spacing: normal` : même rendu dans un libellé de champ (0.1em), décision #245. */
 .page-count {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 500;
+  letter-spacing: normal;
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--accent-primary-soft);

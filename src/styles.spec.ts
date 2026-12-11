@@ -59,6 +59,10 @@ describe('style guards: a comment is neither a rule nor a mention', () => {
   it.each(commentedSheets)('reads no rule in %s', (_case, sheet) => {
     expect(rulesFor(sheet, '.btn-secondary')).toEqual({});
   });
+
+  it.each(commentedSheets)('counts no mention in %s', (_case, sheet) => {
+    expect(mentionsOf(sheet, '.btn-secondary')).toBe(0);
+  });
 });
 
 describe('global styles: the secondary button (design system § 8, Default variant)', () => {

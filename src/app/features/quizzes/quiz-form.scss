@@ -150,16 +150,6 @@
   color: var(--accent-primary);
 }
 
-.form-section {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 22px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-}
-
 .field {
   display: flex;
   flex-direction: column;

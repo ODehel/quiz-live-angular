@@ -5,7 +5,16 @@ import gameListStyles from './app/features/games/game-list.scss' with { loader: 
 import lobbyStyles from './app/features/lobby/lobby.scss' with { loader: 'text' };
 import playStyles from './app/features/pilot/play.scss' with { loader: 'text' };
 import soundPanelStyles from './app/features/pilot/sound-panel.scss' with { loader: 'text' };
+import questionFormStyles from './app/features/questions/question-form.scss' with {
+  loader: 'text',
+};
 import quizFormStyles from './app/features/quizzes/quiz-form.scss' with { loader: 'text' };
+import soundUploadDialogStyles from './app/features/sounds/sound-upload-dialog.scss' with {
+  loader: 'text',
+};
+import themeNameDialogStyles from './app/features/themes/theme-name-dialog.scss' with {
+  loader: 'text',
+};
 
 type Declarations = Record<string, string>;
 
@@ -161,4 +170,43 @@ describe('global styles: the form fields (design system § 9)', () => {
       },
     });
   });
+});
+
+describe('screen styles: the form fields keep only their local layout', () => {
+  const fieldClasses = ['.field-label', '.field-input', '.field-error'];
+
+  function fieldRulesOf(sheet: string): Record<string, Declarations> {
+    return Object.assign({}, ...fieldClasses.map((className) => rulesFor(sheet, className)));
+  }
+
+  function fieldMentionsOf(sheet: string): number {
+    return fieldClasses.reduce((total, className) => total + mentionsOf(sheet, className), 0);
+  }
+
+  const gameCreateLabelLayout = {
+    '.field-label': { display: 'flex', 'align-items': 'center', gap: '10px' },
+  };
+
+  it.each([
+    ['question-form.scss', questionFormStyles, {}],
+    ['quiz-form.scss', quizFormStyles, {}],
+    ['theme-name-dialog.scss', themeNameDialogStyles, {}],
+    ['sound-upload-dialog.scss', soundUploadDialogStyles, {}],
+    ['game-create.scss', gameCreateStyles, gameCreateLabelLayout],
+  ])('%s declares no copy of the form fields', (_sheet, sheet, expected) => {
+    expect(fieldRulesOf(sheet)).toEqual(expected);
+  });
+
+  it.each([
+    ['question-form.scss', questionFormStyles, 0],
+    ['quiz-form.scss', quizFormStyles, 0],
+    ['theme-name-dialog.scss', themeNameDialogStyles, 0],
+    ['sound-upload-dialog.scss', soundUploadDialogStyles, 0],
+    ['game-create.scss', gameCreateStyles, 1],
+  ])(
+    '%s names the form fields nowhere else, nested rules included',
+    (_sheet, sheet, localOverrides) => {
+      expect(fieldMentionsOf(sheet)).toBe(localOverrides);
+    },
+  );
 });

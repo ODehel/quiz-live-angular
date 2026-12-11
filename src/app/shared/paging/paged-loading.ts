@@ -15,10 +15,17 @@ interface PagedLoadingSource<T> {
     onLoaded: (loaded: T) => void;
 }
 
+interface PagedLoading {
+    goTo(page: number): void;
+}
+
 // À appeler dans un contexte d'injection (constructeur d'un écran) : le chargement s'arrête avec l'écran.
-export function pagedLoading<T>({ load, onLoaded }: PagedLoadingSource<T>): void {
+export function pagedLoading<T>({ load, onLoaded }: PagedLoadingSource<T>): PagedLoading {
     const pageRequest = signal(1);
     toObservable(pageRequest)
         .pipe(switchMap(page => load(page)), takeUntilDestroyed())
         .subscribe(onLoaded);
+    return {
+        goTo: page => pageRequest.set(page)
+    };
 }

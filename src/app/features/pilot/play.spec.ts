@@ -16,6 +16,7 @@ import { WebSocketService } from '../../core/websocket/websocket.service';
 import { GameService } from '../games/game.service';
 import { QuestionService } from '../questions/question.service';
 import { QuizService } from '../quizzes/quiz.service';
+import { SoundService } from '../sounds/sound.service';
 import { Play } from './play';
 
 @Component({ template: '' })
@@ -52,6 +53,7 @@ describe('Play', () => {
         { provide: WebSocketService, useValue: { send } },
         { provide: QuizService, useValue: { getById } },
         { provide: QuestionService, useValue: { getById: getQuestion } },
+        { provide: SoundService, useValue: { getAll: () => of({ data: [], page: 1, limit: 100, total: 0, total_pages: 0 }) } },
         { provide: MONOTONIC_CLOCK, useValue: { now: () => 0 } },
         { provide: TIMER, useValue: { schedule } },
       ],

@@ -73,6 +73,20 @@ describe('style guards: a comment is neither a rule nor a mention', () => {
   });
 });
 
+describe('style guards: what only looks like a comment hides no copy', () => {
+  const copiedSheets = [
+    ['a double-quoted string', '.card { content: "//"; } .btn-secondary { margin: 0; }'],
+  ];
+
+  it.each(copiedSheets)('reads the copy after %s', (_case, sheet) => {
+    expect(rulesFor(sheet, '.btn-secondary')).toEqual({ '.btn-secondary': { margin: '0' } });
+  });
+
+  it.each(copiedSheets)('counts the copy after %s', (_case, sheet) => {
+    expect(mentionsOf(sheet, '.btn-secondary')).toBe(1);
+  });
+});
+
 describe('global styles: the secondary button (design system § 8, Default variant)', () => {
   const secondary = rulesFor(globalStyles, '.btn-secondary');
 

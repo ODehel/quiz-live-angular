@@ -93,6 +93,10 @@ describe('style guards: a comment is neither a rule nor a mention', () => {
       'a line comment inside a rule',
       '.card {\n  // .btn-secondary { margin: 0; }\n  color: red;\n}',
     ],
+    [
+      'a line comment that ends between two halves of a class name',
+      '.btn// the line break stays\n-secondary { margin: 0; }',
+    ],
     ['a line comment on the last line', '.card { color: red; }\n// .btn-secondary { margin: 0; }'],
     [
       'a block comment over several lines',

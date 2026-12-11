@@ -217,3 +217,18 @@ describe('screen styles: the form fields keep only their local layout', () => {
     },
   );
 });
+
+describe('global styles: the page title (design system § 3)', () => {
+  it('sets every page title in the 32px bold display font', () => {
+    expect(rulesFor(globalStyles, '.page-title')).toEqual({
+      '.page-title': {
+        margin: '0',
+        'font-family': 'var(--font-display)',
+        'font-size': '32px',
+        'font-weight': '700',
+        'letter-spacing': '-0.02em',
+        color: 'var(--text-primary)',
+      },
+    });
+  });
+});

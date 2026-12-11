@@ -161,6 +161,13 @@ describe('global styles: the form fields (design system § 9)', () => {
     });
   });
 
+  it('keeps the danger border of an invalid field while it has the focus', () => {
+    const sheet = globalStyles.replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(sheet.indexOf(".field-input[aria-invalid='true']")).toBeGreaterThan(
+      sheet.indexOf('.field-input:focus'),
+    );
+  });
+
   it('writes every field error in small danger text', () => {
     expect(rulesFor(globalStyles, '.field-error')).toEqual({
       '.field-error': {

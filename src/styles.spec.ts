@@ -263,6 +263,31 @@ describe('global styles: the form fields (design system § 9)', () => {
   });
 });
 
+describe('global styles: the field that groups a label, its input and its message', () => {
+  it('stacks every field in a 6px-gap column', () => {
+    expect(rulesFor(globalStyles, '.field')['.field']).toEqual({
+      display: 'flex',
+      'flex-direction': 'column',
+      gap: '6px',
+    });
+  });
+});
+
+describe('screen styles: the field keeps only the 8px gap of the dialogs', () => {
+  const dialogGap: Declarations = { gap: '8px' };
+  const localLayouts: Record<string, Declarations> = {
+    'features/themes/theme-name-dialog.scss': dialogGap,
+    'features/sounds/sound-upload-dialog.scss': dialogGap,
+  };
+
+  it.each(screenSheets)(
+    '%s declares on the field no rule but the 8px gap of the dialogs, nested rules included',
+    (path, sheet) => {
+      expect(rulesFor(sheet, '.field')['.field']).toEqual(localLayouts[path]);
+    },
+  );
+});
+
 describe('screen styles: the form fields keep only their local layout', () => {
   const fieldClasses = ['.field-label', '.field-input', '.field-error'];
 

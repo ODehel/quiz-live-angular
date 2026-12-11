@@ -119,6 +119,18 @@ describe('GameCreate', () => {
       expect(textOf(fixture, 'no-quiz')).toBe('Aucun quiz disponible — créez d\'abord un quiz');
     });
 
+    it('groups the label "Quiz", its select and the hint under it in the same field', async () => {
+      const fixture = render(of([]));
+
+      await fixture.whenStable();
+
+      const fieldOf = (selector: string) => element(fixture).querySelector(selector)?.closest('.field');
+      const field = fieldOf('[data-testid="quiz-select"]');
+      expect(field).not.toBeNull();
+      expect(fieldOf('label[for="quiz-select"]')).toBe(field);
+      expect(fieldOf('[data-testid="no-quiz"]')).toBe(field);
+    });
+
     it('does not claim there is no quiz when the list fails to load, the failure being left to RxJS like the other lists', async () => {
       const reported: unknown[] = [];
       const previous = rxjsConfig.onUnhandledError;

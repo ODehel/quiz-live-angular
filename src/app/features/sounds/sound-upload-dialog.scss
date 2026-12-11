@@ -1,4 +1,4 @@
-// Cadre, en-tête, disposition du champ (`.field`) et pied repris de `theme-name-dialog.scss` ; aspect du champ dans `styles.scss` (#237) ; zone de dépôt et message d'erreur propres à ce dialogue.
+// Cadre, en-tête, écart de 8px du champ (`.field`) et pied repris de `theme-name-dialog.scss` ; disposition du champ (#242) et son aspect (#237) dans `styles.scss` ; zone de dépôt et message d'erreur propres à ce dialogue.
 :host,
 :host * {
   box-sizing: border-box;
@@ -62,9 +62,8 @@
   overflow-y: auto;
 }
 
+/* Surcharge locale de la règle globale (#242) : les dialogues gardent leur écart de 8px. */
 .field {
-  display: flex;
-  flex-direction: column;
   gap: 8px;
 }
 

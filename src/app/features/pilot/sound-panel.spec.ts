@@ -82,6 +82,22 @@ describe('SoundPanel', () => {
       expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'play_sound', sound_id: 'sound-2' });
     });
 
+    it('keeps the jingle chosen after a send, without any message: a second click sends it again', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await choose(fixture, 'sound-2');
+
+      await click(fixture, 'send-jingle');
+      await click(fixture, 'send-jingle');
+
+      expect(jingleSelect(fixture).value).toBe('sound-2');
+      expect(send.mock.calls).toEqual([
+        [{ type: 'play_sound', sound_id: 'sound-2' }],
+        [{ type: 'play_sound', sound_id: 'sound-2' }],
+      ]);
+      expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+    });
+
     it('chooses no jingle at mount and disables "Envoyer" until one is chosen (CA-18)', async () => {
       const fixture = render();
       await fixture.whenStable();

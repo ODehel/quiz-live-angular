@@ -11,7 +11,8 @@ export interface PageCount {
 
 interface PagedLoadingSource<T> {
     load: (page: number) => Observable<T>;
-    countOf: (loaded: T) => PageCount;
+    // `null` : ce qui est chargé n'est pas une page (un échec rendu tel quel par l'écran), rien à replier.
+    countOf: (loaded: T) => PageCount | null;
     onLoaded: (loaded: T) => void;
 }
 
@@ -37,7 +38,7 @@ export function pagedLoading<T>({ load, countOf, onLoaded }: PagedLoadingSource<
                 switchMap(loaded => {
                     if (!fallBackOnLastPage) return of(loaded);
                     const count = countOf(loaded);
-                    return isPastTheEnd(count) ? load(count.totalPages) : of(loaded);
+                    return count !== null && isPastTheEnd(count) ? load(count.totalPages) : of(loaded);
                 })
             )),
             takeUntilDestroyed()

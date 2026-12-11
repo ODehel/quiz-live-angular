@@ -87,7 +87,8 @@
               "branches": 93.27,
               "functions": 85.56,
               "lines": 90.23
-            }
+            },
+            "runnerConfig": true
           }
         }
       }

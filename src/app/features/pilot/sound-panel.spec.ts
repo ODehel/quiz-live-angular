@@ -36,6 +36,12 @@ describe('SoundPanel', () => {
   const jingleOptions = (fixture: ComponentFixture<SoundPanel>) =>
     Array.from(element(fixture).querySelectorAll<HTMLOptionElement>('[data-testid="jingle-option"]'))
       .map(option => ({ value: option.value, name: option.textContent?.trim() }));
+  const choose = async (fixture: ComponentFixture<SoundPanel>, soundId: string) => {
+    const select = element(fixture).querySelector<HTMLSelectElement>('[data-testid="jingle-select"]')!;
+    select.value = soundId;
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  };
 
   it.each([
     { testId: 'sound-waiting', sound_id: 'WAITING', ca: 'CA-12' },
@@ -60,6 +66,16 @@ describe('SoundPanel', () => {
         { value: 'sound-1', name: 'Générique' },
         { value: 'sound-2', name: 'Tic-tac final' },
       ]);
+    });
+
+    it('sends the chosen jingle to every buzzer at the click on "Envoyer", without targets (CA-17)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await choose(fixture, 'sound-2');
+
+      await click(fixture, 'send-jingle');
+
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'play_sound', sound_id: 'sound-2' });
     });
   });
 });

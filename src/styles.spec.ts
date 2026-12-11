@@ -379,12 +379,13 @@ describe('screen styles: the page header keeps only the bottom margin of the lis
 });
 
 describe('global styles: the page count (total badge of the lists)', () => {
-  it('shows every page count as a mono pill in the soft primary accent', () => {
+  it('shows every page count as a mono pill in the soft primary accent, with normal spacing even inside a field label', () => {
     expect(rulesFor(globalStyles, '.page-count')).toEqual({
       '.page-count': {
         'font-family': 'var(--font-mono)',
         'font-size': '12px',
         'font-weight': '500',
+        'letter-spacing': 'normal',
         padding: '4px 10px',
         'border-radius': '999px',
         background: 'var(--accent-primary-soft)',

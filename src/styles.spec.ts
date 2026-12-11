@@ -8,8 +8,7 @@ type Declarations = Record<string, string>;
 
 function rulesFor(sheet: string, className: string): Record<string, Declarations> {
   const rules: Record<string, Declarations> = {};
-  const withoutComments = sheet.replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const [, selectorList, body] of withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+  for (const [, selectorList, body] of withoutComments(sheet).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const declarations = parseDeclarations(body);
     for (const selector of selectorList.split(',').map((item) => item.trim())) {
       if (selector.includes(className)) {
@@ -21,7 +20,47 @@ function rulesFor(sheet: string, className: string): Record<string, Declarations
 }
 
 function mentionsOf(sheet: string, className: string): number {
-  return sheet.replace(/\/\*[\s\S]*?\*\//g, '').split(className).length - 1;
+  return withoutComments(sheet).split(className).length - 1;
+}
+
+function withoutComments(sheet: string): string {
+  let kept = '';
+  let index = 0;
+  while (index < sheet.length) {
+    if (sheet.startsWith('/*', index)) {
+      index = positionOf(sheet, '*/', index + 2) + 2;
+    } else if (sheet.startsWith('//', index)) {
+      index = positionOf(sheet, '\n', index);
+    } else {
+      const end = endOfVerbatim(sheet, index);
+      kept += sheet.slice(index, end);
+      index = end;
+    }
+  }
+  return kept;
+}
+
+function endOfVerbatim(sheet: string, index: number): number {
+  if (sheet[index] === '"' || sheet[index] === "'") {
+    return endOfString(sheet, index);
+  }
+  if (/^url\((?!\s*['"])/.test(sheet.slice(index))) {
+    return positionOf(sheet, ')', index) + 1;
+  }
+  return index + 1;
+}
+
+function endOfString(sheet: string, start: number): number {
+  let index = start + 1;
+  while (index < sheet.length && sheet[index] !== sheet[start]) {
+    index += sheet[index] === '\\' ? 2 : 1;
+  }
+  return index + 1;
+}
+
+function positionOf(sheet: string, marker: string, from: number): number {
+  const position = sheet.indexOf(marker, from);
+  return position === -1 ? sheet.length : position;
 }
 
 function parseDeclarations(body: string): Declarations {
@@ -45,6 +84,64 @@ describe('screen styles: the sheets under test', () => {
         'shared/ui/paginator/paginator.scss',
       ]),
     );
+  });
+});
+
+describe('style guards: a comment is neither a rule nor a mention', () => {
+  const commentedSheets = [
+    [
+      'a line comment inside a rule',
+      '.card {\n  // .btn-secondary { margin: 0; }\n  color: red;\n}',
+    ],
+    [
+      'a line comment that ends between two halves of a class name',
+      '.btn// the line break stays\n-secondary { margin: 0; }',
+    ],
+    ['a line comment on the last line', '.card { color: red; }\n// .btn-secondary { margin: 0; }'],
+    [
+      'a block comment over several lines',
+      '/*\n  .btn-secondary { margin: 0; }\n*/\n.card { color: red; }',
+    ],
+  ];
+
+  it.each(commentedSheets)('reads no rule in %s', (_case, sheet) => {
+    expect(rulesFor(sheet, '.btn-secondary')).toEqual({});
+  });
+
+  it.each(commentedSheets)('counts no mention in %s', (_case, sheet) => {
+    expect(mentionsOf(sheet, '.btn-secondary')).toBe(0);
+  });
+});
+
+describe('style guards: what only looks like a comment hides no copy', () => {
+  const copiedSheets = [
+    ['a double-quoted string', '.card { content: "//"; } .btn-secondary { margin: 0; }'],
+    ['a single-quoted string', ".card { content: '/*'; } .btn-secondary { margin: 0; } /* end */"],
+    ['a string with an escaped quote', '.card { content: "\\"//"; } .btn-secondary { margin: 0; }'],
+    [
+      'an unquoted url',
+      '.card { background: url(https://exemple.fr/a.png); } .btn-secondary { margin: 0; }',
+    ],
+    [
+      'a quoted url that holds a parenthesis',
+      '.card { background: url("a).png//b"); } .btn-secondary { margin: 0; }',
+    ],
+    [
+      'a quoted url after a space',
+      '.card { background: url( "a).png//b"); } .btn-secondary { margin: 0; }',
+    ],
+    [
+      'a quoted data url',
+      `.card { background: url("data:image/svg+xml,<svg style='fill:rgb(0,0,0)' xmlns='http://www.w3.org/2000/svg'/>"); } .btn-secondary { margin: 0; }`,
+    ],
+  ];
+
+  it.each(copiedSheets)('reads the copy after %s', (_case, sheet) => {
+    expect(rulesFor(sheet, '.btn-secondary')).toEqual({ '.btn-secondary': { margin: '0' } });
+  });
+
+  it.each(copiedSheets)('counts the copy after %s', (_case, sheet) => {
+    expect(mentionsOf(sheet, '.btn-secondary')).toBe(1);
   });
 });
 
@@ -149,7 +246,7 @@ describe('global styles: the form fields (design system § 9)', () => {
   });
 
   it('keeps the danger border of an invalid field while it has the focus', () => {
-    const sheet = globalStyles.replace(/\/\*[\s\S]*?\*\//g, '');
+    const sheet = withoutComments(globalStyles);
     expect(sheet.indexOf(".field-input[aria-invalid='true']")).toBeGreaterThan(
       sheet.indexOf('.field-input:focus'),
     );

@@ -8,7 +8,7 @@ type Declarations = Record<string, string>;
 
 function rulesFor(sheet: string, className: string): Record<string, Declarations> {
   const rules: Record<string, Declarations> = {};
-  const withoutComments = sheet.replace(/\/\*[\s\S]*?\*\//g, '');
+  const withoutComments = sheet.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
   for (const [, selectorList, body] of withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const declarations = parseDeclarations(body);
     for (const selector of selectorList.split(',').map((item) => item.trim())) {

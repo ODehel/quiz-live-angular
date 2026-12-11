@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-11 (`fix(ui): unify the form section`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-11 (`fix(ui): align the lobby count with the list counts`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -969,6 +969,10 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `fix(ui): align the header of the forms and the lobby`
 
-- **La pastille du lobby n'est pas `.page-count`** 🟡 : `.count` de `lobby.scss` a une marge interne de 2px 10px (4px 10px pour `.page-count`) et pas de graisse 500 ; laissée hors périmètre par choix d'Olivier (#243). Réouverture : le smoke visuel du lobby ; pas séparé : un `fix(ui)` qui pose `.page-count` sur la pastille et retire `.count`.
 - **Une règle d'écran sans la classe changerait l'en-tête sans test rouge** 🟡 : le garde-fou de `src/styles.spec.ts` cherche `.page-header` ; `header { gap: 16px }` dans une feuille d'écran passerait (mutant survivant, #243). Même cause que « Une règle `h1` d'écran passerait devant `.page-title` sans test rouge » : un même test de rendu en navigateur les solderait. Réouverture : un en-tête vu différent d'un écran à l'autre ; pas séparé : un test de rendu en navigateur.
 - **Le texte du bouton « Nouveau thème » est 3px hors de la ligne de base du titre** 🟡 : mesuré au smoke de #243 (le 2026-12-11, méthode des métriques de la police, donc approchée). Seul bouton d'en-tête de liste qui commence par une icône : le bouton est `inline-flex`, sa ligne de base est prise sur l'icône, pas sur son texte. Déjà le cas sur main : les règles de `theme-list.scss` sont identiques avant et après #243. Réouverture : un décalage vu à l'œil ; pas séparé : un `fix(ui)` qui aligne le bouton (ex. `align-self: center`), avec smoke.
+
+## Mesurées pendant `fix(ui): align the lobby count with the list counts`
+
+- **La pastille « 1 / 10 » de « Nouvelle partie » n'est ni `.page-count` ni une pastille du design system** 🟡 : `.count` de `game-create.scss` (dans la légende « Participants ») a une marge interne de 2px 8px, sans police ni taille propres ; le design system (« Pills / badges ») dit 4px 10px, et `.page-count` (4px 10px, mono 12px, graisse 500) habille désormais les listes et le lobby. Laissée hors périmètre par choix d'Olivier (#244). Réouverture : le smoke visuel de « Nouvelle partie » ; pas séparé : un `fix(ui)` qui tranche entre `.page-count` et une pastille de libellé, puis retire `.count`.
+- **La règle globale `.page-count` ne suit pas la pastille du design system** 🟡 : `src/styles.scss` (#239, réutilisée par le lobby en #244) est en mono 12px, graisse 500, fond `accent-primary-soft`, texte `accent-primary`, sans bordure ni majuscules ; le design system (« Pills / badges ») dit fond surface, bordure 1px subtle, mono 10px majuscules, couleur muted (marge interne 4px 10px et rayon 999px concordent). Le réel des listes fait référence (choix d'Olivier, #244). Réouverture : une relecture du design system ou une pastille vue différente de la maquette ; pas séparé : un `fix(ui)` qui tranche entre la règle et le design system (aligner l'une sur l'autre), garde-fou dans `src/styles.spec.ts`, avec smoke.

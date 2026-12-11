@@ -3,8 +3,9 @@
     <button type="button" class="btn-secondary" data-testid="sound-suspense" (click)="play('SUSPENSE')">Suspense</button>
 </div>
 <select #jingleSelect data-testid="jingle-select" aria-label="Jingle" (change)="selectedId.set(jingleSelect.value)">
+    <option value="" disabled selected>— Choisir un jingle —</option>
     @for (jingle of jingles(); track jingle.id) {
         <option data-testid="jingle-option" [value]="jingle.id">{{jingle.name}}</option>
     }
 </select>
-<button type="button" class="btn-secondary" data-testid="send-jingle" (click)="sendJingle()">Envoyer</button>
+<button type="button" class="btn-secondary" data-testid="send-jingle" [disabled]="!canSend()" (click)="sendJingle()">Envoyer</button>

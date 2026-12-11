@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { SystemSoundId, WebSocketService } from '../../core/websocket/websocket.service';
@@ -18,6 +18,7 @@ export class SoundPanel {
   private readonly hub = inject(WebSocketService);
   protected readonly jingles = toSignal(inject(SoundService).getAll({ limit: JINGLE_LIMIT }).pipe(map(({ data }) => data)), { initialValue: [] });
   protected readonly selectedId = signal<string | null>(null);
+  protected readonly canSend = computed(() => this.selectedId() !== null);
 
   protected play(sound_id: SystemSoundId): void {
     this.hub.send({ type: 'trigger_system_sound', sound_id });

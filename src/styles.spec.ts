@@ -15,12 +15,16 @@ function rulesFor(sheet: string, className: string): Record<string, Declarations
   for (const [, selectorList, body] of withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const declarations = parseDeclarations(body);
     for (const selector of selectorList.split(',').map((item) => item.trim())) {
-      if (selector.startsWith(className)) {
+      if (selector.includes(className)) {
         rules[selector] = { ...rules[selector], ...declarations };
       }
     }
   }
   return rules;
+}
+
+function mentionsOf(sheet: string, className: string): number {
+  return sheet.replace(/\/\*[\s\S]*?\*\//g, '').split(className).length - 1;
 }
 
 function parseDeclarations(body: string): Declarations {
@@ -94,4 +98,19 @@ describe('screen styles: the secondary button keeps only its local layout', () =
   ])('%s declares no copy of the secondary button (BS-1)', (_sheet, sheet, expected) => {
     expect(rulesFor(sheet, '.btn-secondary')).toEqual(expected);
   });
+
+  it.each([
+    ['lobby.scss', lobbyStyles, 0],
+    ['sound-panel.scss', soundPanelStyles, 0],
+    ['quiz-form.scss', quizFormStyles, 0],
+    ['game-list.scss', gameListStyles, 0],
+    ['play.scss (BS-5)', playStyles, 1],
+    ['game-create.scss (BS-5)', gameCreateStyles, 1],
+    ['latest-games.scss (BS-6)', latestGamesStyles, 1],
+  ])(
+    '%s names the secondary button nowhere else, nested rules included (BS-1)',
+    (_sheet, sheet, localOverrides) => {
+      expect(mentionsOf(sheet, '.btn-secondary')).toBe(localOverrides);
+    },
+  );
 });

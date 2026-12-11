@@ -294,6 +294,14 @@ describe('GameCreate', () => {
       const invalidOf = (fixture: ComponentFixture<GameCreate>) =>
         inputsOf(fixture).map(input => input.getAttribute('aria-invalid') === 'true');
 
+      it('does not mark a field that nobody has typed in yet', async () => {
+        const fixture = render();
+
+        await fixture.whenStable();
+
+        expect(invalidOf(fixture)).toEqual([false]);
+      });
+
       it('marks a field as invalid once its name has been cleared', async () => {
         const fixture = render();
         await fixture.whenStable();

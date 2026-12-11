@@ -14,10 +14,10 @@ describe('pagedLoading', () => {
   const pageOf = (page: number, itemCount = 1, { total = 1, totalPages = 1 } = {}): FakePage =>
     ({ page, itemCount, total, totalPages });
 
-  let load: ReturnType<typeof vi.fn<(page: number) => Observable<FakePage>>>;
-  let loaded: FakePage[];
+  let load: ReturnType<typeof vi.fn<(page: number) => Observable<FakePage | null>>>;
+  let loaded: (FakePage | null)[];
 
-  const start = (answer: (page: number) => Observable<FakePage> = page => of(pageOf(page))) => {
+  const start = (answer: (page: number) => Observable<FakePage | null> = page => of(pageOf(page))) => {
     load = vi.fn(answer);
     loaded = [];
     const injector = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
@@ -69,19 +69,13 @@ describe('pagedLoading', () => {
 
   // Un écran peut charger autre chose qu'une page (un échec rendu `null`) : rien n'est alors à replier.
   it('hands over a load that is not a page without falling back', () => {
-    const answers: (FakePage | null)[] = [];
-    const injector = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
-    const pages = runInInjectionContext(injector, () => pagedLoading<FakePage | null>({
-      load: () => of(null),
-      countOf: page => page,
-      onLoaded: page => answers.push(page)
-    }));
-    TestBed.tick();
+    const { pages } = start(() => of(null));
 
     pages.reloadAfterDeletion(3);
     TestBed.tick();
 
-    expect(answers).toEqual([null, null]);
+    expect(load.mock.calls).toEqual([[1], [3]]);
+    expect(loaded).toEqual([null, null]);
   });
 
   describe('after a deletion', () => {

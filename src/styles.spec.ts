@@ -407,6 +407,7 @@ describe('screen styles: the page count is never redefined by a screen', () => {
 describe('screen styles: the counts outside the lists are the page count of the lists', () => {
   it.each([
     'features/lobby/lobby.scss', // decision #244
+    'features/games/game-create.scss', // decision #245
   ])('leaves %s without a local count pill, nested rules included', (path) => {
     const sheet = screenSheets.find(([sheetPath]) => sheetPath === path)?.[1];
 

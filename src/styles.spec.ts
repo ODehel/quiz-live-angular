@@ -32,7 +32,8 @@ function withoutComments(sheet: string): string {
     } else if (sheet.startsWith('//', index)) {
       index = positionOf(sheet, '\n', index);
     } else {
-      const end = sheet[index] === '"' ? positionOf(sheet, '"', index + 1) + 1 : index + 1;
+      const char = sheet[index];
+      const end = char === '"' || char === "'" ? positionOf(sheet, char, index + 1) + 1 : index + 1;
       kept += sheet.slice(index, end);
       index = end;
     }

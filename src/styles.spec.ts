@@ -8,8 +8,7 @@ type Declarations = Record<string, string>;
 
 function rulesFor(sheet: string, className: string): Record<string, Declarations> {
   const rules: Record<string, Declarations> = {};
-  const withoutComments = sheet.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
-  for (const [, selectorList, body] of withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+  for (const [, selectorList, body] of withoutComments(sheet).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const declarations = parseDeclarations(body);
     for (const selector of selectorList.split(',').map((item) => item.trim())) {
       if (selector.includes(className)) {
@@ -21,7 +20,11 @@ function rulesFor(sheet: string, className: string): Record<string, Declarations
 }
 
 function mentionsOf(sheet: string, className: string): number {
-  return sheet.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '').split(className).length - 1;
+  return withoutComments(sheet).split(className).length - 1;
+}
+
+function withoutComments(sheet: string): string {
+  return sheet.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
 }
 
 function parseDeclarations(body: string): Declarations {
@@ -166,7 +169,7 @@ describe('global styles: the form fields (design system § 9)', () => {
   });
 
   it('keeps the danger border of an invalid field while it has the focus', () => {
-    const sheet = globalStyles.replace(/\/\*[\s\S]*?\*\//g, '');
+    const sheet = withoutComments(globalStyles);
     expect(sheet.indexOf(".field-input[aria-invalid='true']")).toBeGreaterThan(
       sheet.indexOf('.field-input:focus'),
     );

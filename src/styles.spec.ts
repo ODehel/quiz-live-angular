@@ -123,6 +123,10 @@ describe('style guards: what only looks like a comment hides no copy', () => {
       '.card { background: url("a).png//b"); } .btn-secondary { margin: 0; }',
     ],
     [
+      'a quoted url after a space',
+      '.card { background: url( "a).png//b"); } .btn-secondary { margin: 0; }',
+    ],
+    [
       'a quoted data url',
       `.card { background: url("data:image/svg+xml,<svg style='fill:rgb(0,0,0)' xmlns='http://www.w3.org/2000/svg'/>"); } .btn-secondary { margin: 0; }`,
     ],

@@ -117,6 +117,50 @@
   cursor: not-allowed;
 }
 
+/* Champs de formulaire : design system § 9, une seule définition (décision #237).
+   `padding: 0` est neutre pour un <label> et retire celui d'un <legend>. */
+.field-label {
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+}
+
+.field-input {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  outline: none;
+  transition: all 0.15s ease;
+}
+
+textarea.field-input {
+  resize: vertical;
+}
+
+/* L'ordre compte : un champ invalide garde sa bordure rouge quand il a le focus. */
+.field-input:focus {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-primary-soft);
+}
+
+.field-input[aria-invalid='true'] {
+  border-color: var(--semantic-danger);
+}
+
+.field-error {
+  margin: 0;
+  color: var(--semantic-danger);
+  font-size: 12px;
+}
+
 body {
   font-family: var(--font-ui);
   color: var(--text-primary);

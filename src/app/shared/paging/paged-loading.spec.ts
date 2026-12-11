@@ -34,4 +34,14 @@ describe('pagedLoading', () => {
     expect(load.mock.calls).toEqual([[1]]);
     expect(loaded).toEqual([pageOf(1)]);
   });
+
+  it('loads the page asked for and hands it over', () => {
+    const { pages } = start();
+
+    pages.goTo(3);
+    TestBed.tick();
+
+    expect(load.mock.calls).toEqual([[1], [3]]);
+    expect(loaded).toEqual([pageOf(1), pageOf(3)]);
+  });
 });

@@ -57,6 +57,11 @@ describe('style guards: a comment is neither a rule nor a mention', () => {
       'a line comment inside a rule',
       '.card {\n  // .btn-secondary { margin: 0; }\n  color: red;\n}',
     ],
+    ['a line comment on the last line', '.card { color: red; }\n// .btn-secondary { margin: 0; }'],
+    [
+      'a block comment over several lines',
+      '/*\n  .btn-secondary { margin: 0; }\n*/\n.card { color: red; }',
+    ],
   ];
 
   it.each(commentedSheets)('reads no rule in %s', (_case, sheet) => {

@@ -18,7 +18,7 @@
 <fieldset class="form-section">
     <legend class="field-label">
         Participants
-        <span class="count" data-testid="participant-count">{{rows().length}} / {{maxParticipants}}</span>
+        <span class="page-count" data-testid="participant-count">{{rows().length}} / {{maxParticipants}}</span>
     </legend>
     @for (row of rows(); track $index) {
         <div class="participant" data-testid="participant-row">

@@ -379,12 +379,13 @@ describe('screen styles: the page header keeps only the bottom margin of the lis
 });
 
 describe('global styles: the page count (total badge of the lists)', () => {
-  it('shows every page count as a mono pill in the soft primary accent', () => {
+  it('shows every page count as a mono pill in the soft primary accent, with normal spacing even inside a field label', () => {
     expect(rulesFor(globalStyles, '.page-count')).toEqual({
       '.page-count': {
         'font-family': 'var(--font-mono)',
         'font-size': '12px',
         'font-weight': '500',
+        'letter-spacing': 'normal',
         padding: '4px 10px',
         'border-radius': '999px',
         background: 'var(--accent-primary-soft)',
@@ -403,12 +404,15 @@ describe('screen styles: the page count is never redefined by a screen', () => {
   );
 });
 
-describe('screen styles: the lobby count is the page count of the lists (decision #244)', () => {
-  it('leaves the lobby sheet without a local count pill, nested rules included', () => {
-    const lobby = screenSheets.find(([path]) => path === 'features/lobby/lobby.scss')?.[1];
+describe('screen styles: the counts outside the lists are the page count of the lists', () => {
+  it.each([
+    'features/lobby/lobby.scss', // decision #244
+    'features/games/game-create.scss', // decision #245
+  ])('leaves %s without a local count pill, nested rules included', (path) => {
+    const sheet = screenSheets.find(([sheetPath]) => sheetPath === path)?.[1];
 
-    expect(lobby).toBeDefined();
-    expect(mentionsOf(lobby ?? '', '.count')).toBe(0);
+    expect(sheet).toBeDefined();
+    expect(mentionsOf(sheet ?? '', '.count')).toBe(0);
   });
 });
 

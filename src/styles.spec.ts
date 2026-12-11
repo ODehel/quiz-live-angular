@@ -358,3 +358,12 @@ describe('global styles: the section card of the forms (design system, Section c
     });
   });
 });
+
+describe('screen styles: the section card is never redefined by a screen', () => {
+  it.each(screenSheets)(
+    '%s names the section card nowhere, nested rules included (FS-2)',
+    (_path, sheet) => {
+      expect(mentionsOf(sheet, '.form-section')).toBe(0);
+    },
+  );
+});

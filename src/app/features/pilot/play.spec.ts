@@ -134,6 +134,18 @@ describe('Play', () => {
 
       expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(true);
     });
+
+    it('tells the master with a toast when the hub no longer knows the jingle sent (US-ANG-005 CA-19)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      incoming.next(JSON.stringify({ type: 'error', code: 'SOUND_NOT_FOUND', message: 'Sound not found.' }));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([
+        { message: 'Jingle introuvable sur le serveur', type: 'error', duration: 4000 },
+      ]);
+    });
   });
 
   describe('between two questions (CA-5)', () => {

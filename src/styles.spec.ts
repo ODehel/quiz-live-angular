@@ -24,7 +24,25 @@ function mentionsOf(sheet: string, className: string): number {
 }
 
 function withoutComments(sheet: string): string {
-  return sheet.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
+  let kept = '';
+  let index = 0;
+  while (index < sheet.length) {
+    if (sheet.startsWith('/*', index)) {
+      index = positionOf(sheet, '*/', index + 2) + 2;
+    } else if (sheet.startsWith('//', index)) {
+      index = positionOf(sheet, '\n', index);
+    } else {
+      const end = sheet[index] === '"' ? positionOf(sheet, '"', index + 1) + 1 : index + 1;
+      kept += sheet.slice(index, end);
+      index = end;
+    }
+  }
+  return kept;
+}
+
+function positionOf(sheet: string, marker: string, from: number): number {
+  const position = sheet.indexOf(marker, from);
+  return position === -1 ? sheet.length : position;
 }
 
 function parseDeclarations(body: string): Declarations {

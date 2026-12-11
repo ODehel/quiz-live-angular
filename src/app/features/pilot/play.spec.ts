@@ -124,12 +124,15 @@ describe('Play', () => {
       ]);
     });
 
-    it('leaves a pending game command waiting: the refusal of a sound answers the sound, not the command', async () => {
+    it.each([
+      { code: 'UNKNOWN_SYSTEM_SOUND', message: 'Unknown system sound identifier.', ca: 'CA-14' },
+      { code: 'SOUND_NOT_FOUND', message: 'Sound not found.', ca: 'CA-19' },
+    ])('leaves a pending game command waiting on $code: the refusal of a sound answers the sound, not the command ($ca)', async ({ code, message }) => {
       const fixture = render();
       await fixture.whenStable();
       await click(fixture, 'trigger-title');
 
-      incoming.next(JSON.stringify({ type: 'error', code: 'UNKNOWN_SYSTEM_SOUND', message: 'Unknown system sound identifier.' }));
+      incoming.next(JSON.stringify({ type: 'error', code, message }));
       await fixture.whenStable();
 
       expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(true);

@@ -341,6 +341,18 @@ describe('screen styles: the page title is never redefined by a screen', () => {
   );
 });
 
+describe('global styles: the page header (decision #243)', () => {
+  it('lines up every page header on the baseline of its title, 12px apart (PH-1)', () => {
+    expect(rulesFor(globalStyles, '.page-header')).toEqual({
+      '.page-header': {
+        display: 'flex',
+        'align-items': 'baseline',
+        gap: '12px',
+      },
+    });
+  });
+});
+
 describe('global styles: the page count (total badge of the lists)', () => {
   it('shows every page count as a mono pill in the soft primary accent', () => {
     expect(rulesFor(globalStyles, '.page-count')).toEqual({

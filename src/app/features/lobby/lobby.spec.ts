@@ -117,6 +117,16 @@ describe('Lobby', () => {
 
       expect(textsOf(fixture, 'participant-count')).toEqual(['1 participant']);
     });
+
+    it('shows the count in the page count pill of the lists, as a span without paragraph margin', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const count = element(fixture).querySelector('[data-testid="participant-count"]');
+      expect(count?.tagName).toBe('SPAN');
+      expect(count?.classList.contains('page-count')).toBe(true);
+    });
   });
 
   describe('the connected buzzers', () => {

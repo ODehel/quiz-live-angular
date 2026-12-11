@@ -280,9 +280,12 @@ describe('screen styles: the field keeps only the 8px gap of the dialogs', () =>
     'features/sounds/sound-upload-dialog.scss': dialogGap,
   };
 
-  it.each(screenSheets)('%s declares no copy of the field, nested rules included', (path, sheet) => {
-    expect(rulesFor(sheet, '.field')['.field']).toEqual(localLayouts[path]);
-  });
+  it.each(screenSheets)(
+    '%s declares on the field no rule but the 8px gap of the dialogs, nested rules included',
+    (path, sheet) => {
+      expect(rulesFor(sheet, '.field')['.field']).toEqual(localLayouts[path]);
+    },
+  );
 });
 
 describe('screen styles: the form fields keep only their local layout', () => {

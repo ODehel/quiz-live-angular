@@ -84,7 +84,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | # | Critère | Résultat attendu |
 |---|---|---|
 | CA-18 | Le formulaire démarre avec un participant vide, le bouton "+ Ajouter" est disponible jusqu'à 10 participants | Minimum 1 participant au moment de la soumission |
-| CA-19 | Chaque champ de nom de participant est validé : non vide, ≤ 50 caractères | Message d'erreur inline sous le champ en erreur |
+| CA-19 | Chaque champ de nom de participant est validé : non vide, ≤ 50 caractères | Message d'erreur inline sous le champ en erreur. **Précisé le 2026-12-11** (décision #246) : le champ en erreur est aussi marqué (`aria-invalid`, bordure rouge) quand son message s'affiche, et seulement alors, comme les formulaires de question et de quiz |
 | CA-20 | Les noms de participants doivent être uniques au sein de la liste (comparaison locale insensible à la casse) | Message d'erreur inline "Ce nom est déjà utilisé" |
 | CA-21 | Le bouton de suppression `×` retire un participant — désactivé si un seul participant est présent | Au minimum 1 participant requis |
 | CA-22 | Le compteur `N / 10` s'affiche à côté du libellé "Participants" | Calculé depuis `participants().length` |

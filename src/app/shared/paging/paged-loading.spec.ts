@@ -64,4 +64,20 @@ describe('pagedLoading', () => {
 
     expect(load.mock.calls).toEqual([[1], [2], [2]]);
   });
+
+  describe('after a deletion', () => {
+    // La page 3 a disparu : le hub répond une page vide alors que la liste compte encore 5 éléments sur 2 pages.
+    const pageAfterDeletion = (itemCount: number, total: number) => (page: number) =>
+      of(page === 3 ? pageOf(3, itemCount, { total, totalPages: 2 }) : pageOf(page));
+
+    it('loads the last page instead of an empty page while the list is not empty', () => {
+      const { pages } = start(pageAfterDeletion(0, 5));
+
+      pages.reloadAfterDeletion(3);
+      TestBed.tick();
+
+      expect(load.mock.calls).toEqual([[1], [3], [2]]);
+      expect(loaded).toEqual([pageOf(1), pageOf(2)]);
+    });
+  });
 });

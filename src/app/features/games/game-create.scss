@@ -30,16 +30,11 @@
   border-radius: 14px;
 }
 
+/* Surcharge locale de la règle globale (#237) : la pastille du compteur à côté du libellé. */
 .field-label {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--text-secondary);
 }
 
 .count {
@@ -47,24 +42,6 @@
   border-radius: 999px;
   background: var(--accent-primary-soft);
   color: var(--accent-primary);
-}
-
-.field-input {
-  width: 100%;
-  padding: 10px 12px;
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: 8px;
-  color: var(--text-primary);
-  font-family: var(--font-ui);
-  font-size: 14px;
-  outline: none;
-  transition: all 0.15s ease;
-}
-
-.field-input:focus {
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px var(--accent-primary-soft);
 }
 
 .hint {
@@ -83,12 +60,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.field-error {
-  margin: 0;
-  color: var(--semantic-danger);
-  font-size: 12px;
 }
 
 .btn-icon {

@@ -24,7 +24,7 @@
         <div class="participant" data-testid="participant-row">
             <div class="participant-line">
                 <input class="field-input" data-testid="participant-input" [attr.aria-label]="'Nom du participant ' + ($index + 1)"
-                    [attr.aria-invalid]="true" [value]="row.name" (input)="onNameInput($index, $event)" />
+                    [attr.aria-invalid]="messages()[$index] !== null" [value]="row.name" (input)="onNameInput($index, $event)" />
                 <button type="button" class="btn-icon" data-testid="remove-participant" [disabled]="!canRemove()"
                     [attr.aria-label]="'Retirer le participant ' + ($index + 1)" (click)="onRemoveClick($index)">
                     <app-icon name="x" [size]="16" />

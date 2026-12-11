@@ -44,7 +44,7 @@ function endOfVerbatim(sheet: string, index: number): number {
   if (sheet[index] === '"' || sheet[index] === "'") {
     return endOfString(sheet, index);
   }
-  if (/^url\((?!['"])/.test(sheet.slice(index))) {
+  if (/^url\((?!\s*['"])/.test(sheet.slice(index))) {
     return positionOf(sheet, ')', index) + 1;
   }
   return index + 1;

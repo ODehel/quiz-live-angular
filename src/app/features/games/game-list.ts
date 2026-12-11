@@ -1,11 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { GameStateService, isInProgressStatus } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
+import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
 import { QuizService } from '../quizzes/quiz.service';
@@ -17,11 +17,6 @@ const TOAST_DURATION = 4000;
 interface LoadedGames {
     page: GameListPage;
     quizNames: Map<string, string>;
-}
-
-// Une page vide alors que des parties existent : la page demandée est au-delà de la dernière.
-function isPastTheEnd(page: GameListPage): boolean {
-    return page.games.length === 0 && page.total > 0;
 }
 
 @Component({
@@ -39,11 +34,18 @@ export class GameList {
     private readonly gameState = inject(GameStateService);
     private readonly router = inject(Router);
     private readonly toast = inject(ToastService);
-    // Un objet par demande : redemander la même page (après une suppression) relance le chargement.
-    private readonly pageRequest = signal({ page: 1, fallBackOnLastPage: false });
     protected readonly loaded = signal<LoadedGames | null>(null);
     // Un échec de l'un des deux appels masque toute la liste (décision #188).
     protected readonly failed = signal(false);
+    // Après une suppression, la page courante peut ne plus exister : le hub répond `200` avec `data: []` (#189 H3).
+    private readonly pages = pagedLoading({
+        load: page => this.load(page),
+        countOf: loaded => loaded && { itemCount: loaded.page.games.length, total: loaded.page.total, totalPages: loaded.page.totalPages },
+        onLoaded: loaded => {
+            this.failed.set(loaded === null);
+            if (loaded !== null) this.loaded.set(loaded);
+        }
+    });
 
     protected readonly rows = computed(() => {
         const loaded = this.loaded();
@@ -55,28 +57,14 @@ export class GameList {
         }));
     });
 
-    constructor() {
-        toObservable(this.pageRequest)
-            .pipe(
-                switchMap(({ page, fallBackOnLastPage }) => this.load(page).pipe(
-                    // Après une suppression, la page courante peut ne plus exister : le hub répond `200` avec `data: []` (#189 H3).
-                    switchMap(loaded => fallBackOnLastPage && isPastTheEnd(loaded.page) ? this.load(loaded.page.totalPages) : of(loaded)),
-                    catchError(() => of(null))
-                )),
-                takeUntilDestroyed()
-            )
-            .subscribe(loaded => {
-                this.failed.set(loaded === null);
-                if (loaded !== null) this.loaded.set(loaded);
-            });
-    }
-
-    private load(page: number): Observable<LoadedGames> {
+    // Un échec, de la page demandée comme de la dernière page du repli, est rendu `null`.
+    private load(page: number): Observable<LoadedGames | null> {
         return forkJoin({ page: this.games.getAll(page), quizzes: this.quizzes.list() }).pipe(
             map(({ page, quizzes }) => ({
                 page,
                 quizNames: new Map(quizzes.map(quiz => [quiz.id, quiz.name]))
-            }))
+            })),
+            catchError(() => of(null))
         );
     }
 
@@ -113,11 +101,11 @@ export class GameList {
             return;
         }
         if (this.gameState.state().gameId === id) this.gameState.reset();
-        this.pageRequest.set({ page: this.loaded()?.page.page ?? 1, fallBackOnLastPage: true });
+        this.pages.reloadAfterDeletion(this.loaded()?.page.page ?? 1);
         this.toast.add({ message: 'Partie supprimée', type: 'success', duration: TOAST_DURATION });
     }
 
     protected onPageChange(page: number): void {
-        this.pageRequest.set({ page, fallBackOnLastPage: false });
+        this.pages.goTo(page);
     }
 }

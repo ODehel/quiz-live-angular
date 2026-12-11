@@ -67,6 +67,23 @@ describe('pagedLoading', () => {
     expect(load.mock.calls).toEqual([[1], [2], [2]]);
   });
 
+  // Un écran peut charger autre chose qu'une page (un échec rendu `null`) : rien n'est alors à replier.
+  it('hands over a load that is not a page without falling back', () => {
+    const answers: (FakePage | null)[] = [];
+    const injector = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
+    const pages = runInInjectionContext(injector, () => pagedLoading<FakePage | null>({
+      load: () => of(null),
+      countOf: page => page,
+      onLoaded: page => answers.push(page)
+    }));
+    TestBed.tick();
+
+    pages.reloadAfterDeletion(3);
+    TestBed.tick();
+
+    expect(answers).toEqual([null, null]);
+  });
+
   describe('after a deletion', () => {
     // La page 3 a disparu : le hub répond une page vide alors que la liste compte encore 5 éléments sur 2 pages.
     const pageAfterDeletion = (itemCount: number, total: number) => (page: number) =>

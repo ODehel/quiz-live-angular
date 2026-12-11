@@ -94,6 +94,7 @@ describe('style guards: a comment is neither a rule nor a mention', () => {
 describe('style guards: what only looks like a comment hides no copy', () => {
   const copiedSheets = [
     ['a double-quoted string', '.card { content: "//"; } .btn-secondary { margin: 0; }'],
+    ['a single-quoted string', ".card { content: '/*'; } .btn-secondary { margin: 0; } /* end */"],
   ];
 
   it.each(copiedSheets)('reads the copy after %s', (_case, sheet) => {

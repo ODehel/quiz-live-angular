@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { forkJoin, map, Observable, of, shareReplay, switchMap } from 'rxjs';
+import { forkJoin, map, Observable, shareReplay } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
+import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { ThemeService } from '../themes/theme.service';
@@ -29,11 +29,6 @@ interface QuestionCard extends Question {
     levelDots: boolean[];
 }
 
-// Une page vide alors que des questions existent : la page demandée est au-delà de la dernière.
-function isPastTheEnd(page: QuestionListData): boolean {
-    return page.questions.length === 0 && page.total > 0;
-}
-
 @Component({
     selector: 'app-question-list',
     templateUrl: './question-list.html',
@@ -46,8 +41,7 @@ export class QuestionList {
     private readonly questions = inject(QuestionService);
     private readonly confirmation = inject(ConfirmationService);
     private readonly toast = inject(ToastService);
-    // Un objet par demande : redemander la même page (après une suppression) relance le chargement.
-    private readonly pageRequest = signal({ page: 1, fallBackOnLastPage: false });
+    private readonly pages;
     private readonly list = signal<LoadedQuestions | null>(null);
 
     // Le total est celui du hub, pas le nombre de cartes de la page affichée.
@@ -72,15 +66,11 @@ export class QuestionList {
             map(({ themes }) => new Map(themes.map(theme => [theme.id, theme.name]))),
             shareReplay(1)
         );
-        toObservable(this.pageRequest)
-            .pipe(
-                switchMap(({ page, fallBackOnLastPage }) => this.load(page, themeNames).pipe(
-                    // Après une suppression, la page courante peut ne plus exister : le hub répond `200` avec `data: []`.
-                    switchMap(loaded => fallBackOnLastPage && isPastTheEnd(loaded.page) ? this.load(loaded.page.totalPages, themeNames) : of(loaded))
-                )),
-                takeUntilDestroyed()
-            )
-            .subscribe(list => this.list.set(list));
+        this.pages = pagedLoading({
+            load: page => this.load(page, themeNames),
+            countOf: ({ page }) => ({ itemCount: page.questions.length, total: page.total, totalPages: page.totalPages }),
+            onLoaded: list => this.list.set(list)
+        });
     }
 
     private load(page: number, themeNames: Observable<Map<string, string>>): Observable<LoadedQuestions> {
@@ -88,7 +78,7 @@ export class QuestionList {
     }
 
     protected onPageChange(page: number): void {
-        this.pageRequest.set({ page, fallBackOnLastPage: false });
+        this.pages.goTo(page);
     }
 
     protected onEditClick(id: string): void {
@@ -110,7 +100,7 @@ export class QuestionList {
             this.toast.add({ message: DELETE_REFUSALS.get(hubCodeOf(error)) ?? DELETE_FAILED, type: 'error', duration: TOAST_DURATION });
             return;
         }
-        this.pageRequest.set({ page: this.list()?.page.page ?? 1, fallBackOnLastPage: true });
+        this.pages.reloadAfterDeletion(this.list()?.page.page ?? 1);
     }
 
     protected onNewQuestionClick(): void {

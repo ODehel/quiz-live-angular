@@ -33,12 +33,20 @@ function withoutComments(sheet: string): string {
       index = positionOf(sheet, '\n', index);
     } else {
       const char = sheet[index];
-      const end = char === '"' || char === "'" ? positionOf(sheet, char, index + 1) + 1 : index + 1;
+      const end = char === '"' || char === "'" ? endOfString(sheet, index) : index + 1;
       kept += sheet.slice(index, end);
       index = end;
     }
   }
   return kept;
+}
+
+function endOfString(sheet: string, start: number): number {
+  let index = start + 1;
+  while (index < sheet.length && sheet[index] !== sheet[start]) {
+    index += sheet[index] === '\\' ? 2 : 1;
+  }
+  return index + 1;
 }
 
 function positionOf(sheet: string, marker: string, from: number): number {

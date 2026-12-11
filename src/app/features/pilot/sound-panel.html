@@ -2,3 +2,8 @@
     <button type="button" class="btn-secondary" data-testid="sound-waiting" (click)="play('WAITING')">Waiting</button>
     <button type="button" class="btn-secondary" data-testid="sound-suspense" (click)="play('SUSPENSE')">Suspense</button>
 </div>
+<select data-testid="jingle-select" aria-label="Jingle">
+    @for (jingle of jingles(); track jingle.id) {
+        <option data-testid="jingle-option" [value]="jingle.id">{{jingle.name}}</option>
+    }
+</select>

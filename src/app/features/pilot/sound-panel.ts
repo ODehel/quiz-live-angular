@@ -1,5 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { SystemSoundId, WebSocketService } from '../../core/websocket/websocket.service';
+import { SoundService } from '../sounds/sound.service';
+
+// Une seule page, lue au montage : au-delà de 100 jingles, les suivants ne sont pas proposés (US-ANG-005 CA-15, voir DEBTS).
+const JINGLE_LIMIT = 100;
 
 // Les sons système, déclenchables à tout moment pendant le pilotage : un broadcast, sans `targets` (US-ANG-005 CA-11 à CA-13).
 @Component({
@@ -10,6 +16,7 @@ import { SystemSoundId, WebSocketService } from '../../core/websocket/websocket.
 })
 export class SoundPanel {
   private readonly hub = inject(WebSocketService);
+  protected readonly jingles = toSignal(inject(SoundService).getAll({ limit: JINGLE_LIMIT }).pipe(map(({ data }) => data)), { initialValue: [] });
 
   protected play(sound_id: SystemSoundId): void {
     this.hub.send({ type: 'trigger_system_sound', sound_id });

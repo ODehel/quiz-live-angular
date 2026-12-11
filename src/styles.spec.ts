@@ -404,12 +404,14 @@ describe('screen styles: the page count is never redefined by a screen', () => {
   );
 });
 
-describe('screen styles: the lobby count is the page count of the lists (decision #244)', () => {
-  it('leaves the lobby sheet without a local count pill, nested rules included', () => {
-    const lobby = screenSheets.find(([path]) => path === 'features/lobby/lobby.scss')?.[1];
+describe('screen styles: the counts outside the lists are the page count of the lists', () => {
+  it.each([
+    'features/lobby/lobby.scss', // decision #244
+  ])('leaves %s without a local count pill, nested rules included', (path) => {
+    const sheet = screenSheets.find(([sheetPath]) => sheetPath === path)?.[1];
 
-    expect(lobby).toBeDefined();
-    expect(mentionsOf(lobby ?? '', '.count')).toBe(0);
+    expect(sheet).toBeDefined();
+    expect(mentionsOf(sheet ?? '', '.count')).toBe(0);
   });
 });
 

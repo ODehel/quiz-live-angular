@@ -1,4 +1,11 @@
 import globalStyles from './styles.scss' with { loader: 'text' };
+import latestGamesStyles from './app/features/dashboard/latest-games.scss' with { loader: 'text' };
+import gameCreateStyles from './app/features/games/game-create.scss' with { loader: 'text' };
+import gameListStyles from './app/features/games/game-list.scss' with { loader: 'text' };
+import lobbyStyles from './app/features/lobby/lobby.scss' with { loader: 'text' };
+import playStyles from './app/features/pilot/play.scss' with { loader: 'text' };
+import soundPanelStyles from './app/features/pilot/sound-panel.scss' with { loader: 'text' };
+import quizFormStyles from './app/features/quizzes/quiz-form.scss' with { loader: 'text' };
 
 type Declarations = Record<string, string>;
 
@@ -57,5 +64,34 @@ describe('global styles: the secondary button (design system § 8, Default varia
       opacity: '0.35',
       cursor: 'not-allowed',
     });
+  });
+});
+
+describe('screen styles: the secondary button keeps only its local layout', () => {
+  it.each([
+    ['lobby.scss', lobbyStyles, {}],
+    ['sound-panel.scss', soundPanelStyles, {}],
+    ['quiz-form.scss', quizFormStyles, {}],
+    ['game-list.scss', gameListStyles, {}],
+    ['play.scss (BS-5)', playStyles, { '.btn-secondary': { 'margin-top': 'auto' } }],
+    [
+      'game-create.scss (BS-5)',
+      gameCreateStyles,
+      {
+        '.btn-secondary': {
+          display: 'inline-flex',
+          'align-items': 'center',
+          gap: '8px',
+          'align-self': 'flex-start',
+        },
+      },
+    ],
+    [
+      'latest-games.scss (BS-6)',
+      latestGamesStyles,
+      { '.btn-secondary': { padding: '6px 14px', 'font-size': '13px' } },
+    ],
+  ])('%s declares no copy of the secondary button (BS-1)', (_sheet, sheet, expected) => {
+    expect(rulesFor(sheet, '.btn-secondary')).toEqual(expected);
   });
 });

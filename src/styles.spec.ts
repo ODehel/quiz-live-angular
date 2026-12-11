@@ -1,20 +1,8 @@
 import globalStyles from './styles.scss' with { loader: 'text' };
-import latestGamesStyles from './app/features/dashboard/latest-games.scss' with { loader: 'text' };
-import gameCreateStyles from './app/features/games/game-create.scss' with { loader: 'text' };
-import gameListStyles from './app/features/games/game-list.scss' with { loader: 'text' };
-import lobbyStyles from './app/features/lobby/lobby.scss' with { loader: 'text' };
-import playStyles from './app/features/pilot/play.scss' with { loader: 'text' };
-import soundPanelStyles from './app/features/pilot/sound-panel.scss' with { loader: 'text' };
-import questionFormStyles from './app/features/questions/question-form.scss' with {
-  loader: 'text',
-};
-import quizFormStyles from './app/features/quizzes/quiz-form.scss' with { loader: 'text' };
-import soundUploadDialogStyles from './app/features/sounds/sound-upload-dialog.scss' with {
-  loader: 'text',
-};
-import themeNameDialogStyles from './app/features/themes/theme-name-dialog.scss' with {
-  loader: 'text',
-};
+
+const screenSheets = Object.entries(
+  import.meta.glob('/src/app/**/*.scss', { query: '?raw', import: 'default', eager: true }),
+).map(([path, sheet]) => [path.replace('/src/app/', ''), sheet] as const);
 
 type Declarations = Record<string, string>;
 
@@ -46,6 +34,19 @@ function parseDeclarations(body: string): Declarations {
   }
   return declarations;
 }
+
+describe('screen styles: the sheets under test', () => {
+  it('reads every component stylesheet under src/app, not an empty or partial list', () => {
+    expect(screenSheets.map(([path]) => path)).toEqual(
+      expect.arrayContaining([
+        'app.scss',
+        'features/dashboard/dashboard.scss',
+        'features/games/game-create.scss',
+        'shared/ui/paginator/paginator.scss',
+      ]),
+    );
+  });
+});
 
 describe('global styles: the secondary button (design system § 8, Default variant)', () => {
   const secondary = rulesFor(globalStyles, '.btn-secondary');
@@ -81,45 +82,31 @@ describe('global styles: the secondary button (design system § 8, Default varia
 });
 
 describe('screen styles: the secondary button keeps only its local layout', () => {
-  it.each([
-    ['lobby.scss', lobbyStyles, {}],
-    ['sound-panel.scss', soundPanelStyles, {}],
-    ['quiz-form.scss', quizFormStyles, {}],
-    ['game-list.scss', gameListStyles, {}],
-    ['play.scss (BS-5)', playStyles, { '.btn-secondary': { 'margin-top': 'auto' } }],
-    [
-      'game-create.scss (BS-5)',
-      gameCreateStyles,
-      {
-        '.btn-secondary': {
-          display: 'inline-flex',
-          'align-items': 'center',
-          gap: '8px',
-          'align-self': 'flex-start',
-        },
+  const localLayouts: Record<string, Record<string, Declarations>> = {
+    'features/pilot/play.scss': { '.btn-secondary': { 'margin-top': 'auto' } }, // BS-5
+    'features/games/game-create.scss': {
+      '.btn-secondary': {
+        display: 'inline-flex',
+        'align-items': 'center',
+        gap: '8px',
+        'align-self': 'flex-start',
       },
-    ],
-    [
-      'latest-games.scss (BS-6)',
-      latestGamesStyles,
-      { '.btn-secondary': { padding: '6px 14px', 'font-size': '13px' } },
-    ],
-  ])('%s declares no copy of the secondary button (BS-1)', (_sheet, sheet, expected) => {
-    expect(rulesFor(sheet, '.btn-secondary')).toEqual(expected);
+    }, // BS-5
+    'features/dashboard/latest-games.scss': {
+      '.btn-secondary': { padding: '6px 14px', 'font-size': '13px' },
+    }, // BS-6
+  };
+
+  it.each(screenSheets)('%s declares no copy of the secondary button (BS-1)', (path, sheet) => {
+    expect(rulesFor(sheet, '.btn-secondary')).toEqual(localLayouts[path] ?? {});
   });
 
-  it.each([
-    ['lobby.scss', lobbyStyles, 0],
-    ['sound-panel.scss', soundPanelStyles, 0],
-    ['quiz-form.scss', quizFormStyles, 0],
-    ['game-list.scss', gameListStyles, 0],
-    ['play.scss (BS-5)', playStyles, 1],
-    ['game-create.scss (BS-5)', gameCreateStyles, 1],
-    ['latest-games.scss (BS-6)', latestGamesStyles, 1],
-  ])(
+  it.each(screenSheets)(
     '%s names the secondary button nowhere else, nested rules included (BS-1)',
-    (_sheet, sheet, localOverrides) => {
-      expect(mentionsOf(sheet, '.btn-secondary')).toBe(localOverrides);
+    (path, sheet) => {
+      expect(mentionsOf(sheet, '.btn-secondary')).toBe(
+        Object.keys(localLayouts[path] ?? {}).length,
+      );
     },
   );
 });
@@ -190,30 +177,44 @@ describe('screen styles: the form fields keep only their local layout', () => {
     return fieldClasses.reduce((total, className) => total + mentionsOf(sheet, className), 0);
   }
 
-  const gameCreateLabelLayout = {
-    '.field-label': { display: 'flex', 'align-items': 'center', gap: '10px' },
+  const localLayouts: Record<string, Record<string, Declarations>> = {
+    'features/games/game-create.scss': {
+      '.field-label': { display: 'flex', 'align-items': 'center', gap: '10px' },
+    },
   };
 
-  it.each([
-    ['question-form.scss', questionFormStyles, {}],
-    ['quiz-form.scss', quizFormStyles, {}],
-    ['theme-name-dialog.scss', themeNameDialogStyles, {}],
-    ['sound-upload-dialog.scss', soundUploadDialogStyles, {}],
-    ['game-create.scss', gameCreateStyles, gameCreateLabelLayout],
-  ])('%s declares no copy of the form fields', (_sheet, sheet, expected) => {
-    expect(fieldRulesOf(sheet)).toEqual(expected);
+  it.each(screenSheets)('%s declares no copy of the form fields', (path, sheet) => {
+    expect(fieldRulesOf(sheet)).toEqual(localLayouts[path] ?? {});
   });
 
-  it.each([
-    ['question-form.scss', questionFormStyles, 0],
-    ['quiz-form.scss', quizFormStyles, 0],
-    ['theme-name-dialog.scss', themeNameDialogStyles, 0],
-    ['sound-upload-dialog.scss', soundUploadDialogStyles, 0],
-    ['game-create.scss', gameCreateStyles, 1],
-  ])(
+  it.each(screenSheets)(
     '%s names the form fields nowhere else, nested rules included',
-    (_sheet, sheet, localOverrides) => {
-      expect(fieldMentionsOf(sheet)).toBe(localOverrides);
+    (path, sheet) => {
+      expect(fieldMentionsOf(sheet)).toBe(Object.keys(localLayouts[path] ?? {}).length);
+    },
+  );
+});
+
+describe('global styles: the page title (design system § 3)', () => {
+  it('sets every page title in the 32px bold display font', () => {
+    expect(rulesFor(globalStyles, '.page-title')).toEqual({
+      '.page-title': {
+        margin: '0',
+        'font-family': 'var(--font-display)',
+        'font-size': '32px',
+        'font-weight': '700',
+        'letter-spacing': '-0.02em',
+        color: 'var(--text-primary)',
+      },
+    });
+  });
+});
+
+describe('screen styles: the page title is never redefined by a screen', () => {
+  it.each(screenSheets)(
+    '%s names the page title nowhere, nested rules included',
+    (_path, sheet) => {
+      expect(mentionsOf(sheet, '.page-title')).toBe(0);
     },
   );
 });

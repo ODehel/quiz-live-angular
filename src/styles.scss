@@ -127,6 +127,14 @@
   color: var(--text-primary);
 }
 
+/* En-tête de page : titre et voisins alignés sur sa ligne de base, à 12px, une seule définition (décision #243).
+   Les listes gardent en local leur marge basse de 24px. */
+.page-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
 /* Pastille du total des listes (« N au total ») : une seule définition (décision #239). */
 .page-count {
   font-family: var(--font-mono);

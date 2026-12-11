@@ -2,16 +2,23 @@ import globalStyles from './styles.scss' with { loader: 'text' };
 import latestGamesStyles from './app/features/dashboard/latest-games.scss' with { loader: 'text' };
 import gameCreateStyles from './app/features/games/game-create.scss' with { loader: 'text' };
 import gameListStyles from './app/features/games/game-list.scss' with { loader: 'text' };
+import gameResultsStyles from './app/features/games/game-results.scss' with { loader: 'text' };
 import lobbyStyles from './app/features/lobby/lobby.scss' with { loader: 'text' };
 import playStyles from './app/features/pilot/play.scss' with { loader: 'text' };
 import soundPanelStyles from './app/features/pilot/sound-panel.scss' with { loader: 'text' };
 import questionFormStyles from './app/features/questions/question-form.scss' with {
   loader: 'text',
 };
+import questionListStyles from './app/features/questions/question-list.scss' with {
+  loader: 'text',
+};
 import quizFormStyles from './app/features/quizzes/quiz-form.scss' with { loader: 'text' };
+import quizListStyles from './app/features/quizzes/quiz-list.scss' with { loader: 'text' };
+import soundListStyles from './app/features/sounds/sound-list.scss' with { loader: 'text' };
 import soundUploadDialogStyles from './app/features/sounds/sound-upload-dialog.scss' with {
   loader: 'text',
 };
+import themeListStyles from './app/features/themes/theme-list.scss' with { loader: 'text' };
 import themeNameDialogStyles from './app/features/themes/theme-name-dialog.scss' with {
   loader: 'text',
 };
@@ -230,5 +237,22 @@ describe('global styles: the page title (design system § 3)', () => {
         color: 'var(--text-primary)',
       },
     });
+  });
+});
+
+describe('screen styles: the page title is never redefined by a screen', () => {
+  it.each([
+    ['lobby.scss', lobbyStyles],
+    ['theme-list.scss', themeListStyles],
+    ['quiz-form.scss', quizFormStyles],
+    ['quiz-list.scss', quizListStyles],
+    ['question-list.scss', questionListStyles],
+    ['question-form.scss', questionFormStyles],
+    ['sound-list.scss', soundListStyles],
+    ['game-results.scss', gameResultsStyles],
+    ['game-create.scss', gameCreateStyles],
+    ['game-list.scss', gameListStyles],
+  ])('%s names the page title nowhere, nested rules included', (_sheet, sheet) => {
+    expect(mentionsOf(sheet, '.page-title')).toBe(0);
   });
 });

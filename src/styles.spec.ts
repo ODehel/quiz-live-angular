@@ -48,6 +48,19 @@ describe('screen styles: the sheets under test', () => {
   });
 });
 
+describe('style guards: a comment is neither a rule nor a mention', () => {
+  const commentedSheets = [
+    [
+      'a line comment inside a rule',
+      '.card {\n  // .btn-secondary { margin: 0; }\n  color: red;\n}',
+    ],
+  ];
+
+  it.each(commentedSheets)('reads no rule in %s', (_case, sheet) => {
+    expect(rulesFor(sheet, '.btn-secondary')).toEqual({});
+  });
+});
+
 describe('global styles: the secondary button (design system § 8, Default variant)', () => {
   const secondary = rulesFor(globalStyles, '.btn-secondary');
 

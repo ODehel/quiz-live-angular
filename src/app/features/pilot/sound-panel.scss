@@ -17,3 +17,26 @@
   cursor: pointer;
   transition: all 0.15s ease;
 }
+
+.btn-secondary:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.jingle {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.jingle-select {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 14px;
+}

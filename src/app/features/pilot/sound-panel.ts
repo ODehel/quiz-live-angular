@@ -9,7 +9,8 @@ import { SoundService } from '../sounds/sound.service';
 const JINGLE_LIMIT = 100;
 const TOAST_DURATION = 4000;
 
-// Les sons système, déclenchables à tout moment pendant le pilotage : un broadcast, sans `targets` (US-ANG-005 CA-11 à CA-13).
+// Les sons système et les jingles, déclenchables à tout moment pendant le pilotage : un broadcast, sans `targets` (US-ANG-005 CA-11 à CA-19, CA-16 repoussé).
+// Après un envoi, le jingle choisi reste et rien n'est affiché, comme pour les sons système ; un refus du hub est dit par `Play` (`hubErrors$`).
 @Component({
   selector: 'app-sound-panel',
   templateUrl: './sound-panel.html',

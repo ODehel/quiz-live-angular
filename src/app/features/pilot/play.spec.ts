@@ -82,7 +82,7 @@ describe('Play', () => {
     expect(textsOf(fixture, 'player-name')).toEqual(['Léa', 'Tom']);
   });
 
-  describe('the system sounds (US-ANG-008 CA-4, US-ANG-005 CA-11)', () => {
+  describe('the sound panel (US-ANG-008 CA-4, US-ANG-005 CA-11 to CA-19)', () => {
     const soundButtons = (fixture: ComponentFixture<Play>) => textsOf(fixture, 'sound-waiting').concat(textsOf(fixture, 'sound-suspense'));
 
     it('shows the two sound buttons next to the players, before the first question', async () => {

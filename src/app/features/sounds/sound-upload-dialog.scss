@@ -62,9 +62,8 @@
   overflow-y: auto;
 }
 
+/* Surcharge locale de la règle globale (#242) : les dialogues gardent leur écart de 8px. */
 .field {
-  display: flex;
-  flex-direction: column;
   gap: 8px;
 }
 

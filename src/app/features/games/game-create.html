@@ -2,16 +2,18 @@
     <h1 class="page-title" data-testid="game-create-title">Nouvelle partie</h1>
 </header>
 <section class="form-section">
-    <label class="field-label" for="quiz-select">Quiz</label>
-    <select class="field-input" id="quiz-select" data-testid="quiz-select" (change)="onQuizChange($event)">
-        <option value="" disabled [selected]="selectedQuizId() === null">— Sélectionner un quiz —</option>
-        @for (quiz of quizzes(); track quiz.id) {
-            <option [value]="quiz.id">{{quiz.name}}</option>
+    <div class="field">
+        <label class="field-label" for="quiz-select">Quiz</label>
+        <select class="field-input" id="quiz-select" data-testid="quiz-select" (change)="onQuizChange($event)">
+            <option value="" disabled [selected]="selectedQuizId() === null">— Sélectionner un quiz —</option>
+            @for (quiz of quizzes(); track quiz.id) {
+                <option [value]="quiz.id">{{quiz.name}}</option>
+            }
+        </select>
+        @if (quizzes()?.length === 0) {
+            <p class="hint" data-testid="no-quiz">Aucun quiz disponible — <a routerLink="/content/quizzes/new" data-testid="no-quiz-link">créez d'abord un quiz</a></p>
         }
-    </select>
-    @if (quizzes()?.length === 0) {
-        <p class="hint" data-testid="no-quiz">Aucun quiz disponible — <a routerLink="/content/quizzes/new" data-testid="no-quiz-link">créez d'abord un quiz</a></p>
-    }
+    </div>
 </section>
 <fieldset class="form-section">
     <legend class="field-label">

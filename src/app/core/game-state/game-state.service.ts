@@ -46,7 +46,11 @@ export interface GameState {
     finalRanking: RankingEntry[] | null;
     // Le dernier `intermediate_ranking` du hub, tant que le maître ne l'a pas fermé : `null` sinon (US-ANG-008 CA-37 à CA-39).
     ranking: RankingEntry[] | null;
+    // Le détail de chaque question jouée, des `question_result_summary` reçus : en mémoire seulement, trié par `questionIndex` (US-ANG-008 CA-45, décision #256).
+    questionDetails: QuestionDetail[];
 }
+
+type QuestionDetail = { questionIndex: number; title: string } & ({ type: 'MCQ'; results: McqResult[] } | { type: 'SPEED'; winner: SpeedWinner | null });
 
 // Le participant dont le buzzer tient la question SPEED.
 export interface Buzzer {
@@ -139,6 +143,7 @@ const INITIAL_STATE: GameState = {
     lastSummarySpeed: null,
     finalRanking: null,
     ranking: null,
+    questionDetails: [],
 };
 
 export class GameStateService {
@@ -309,6 +314,7 @@ export class GameStateService {
             status: 'QUESTION_CLOSED',
             lastSummaryMcq: { correct_answer: message.correct_answer, results: message.results },
             participants: withScoresOf(message.ranking, state.participants),
+            questionDetails: [{ questionIndex: state.questionIndex!, title: state.questionTitle!, type: 'MCQ', results: message.results }],
         }));
     }
 

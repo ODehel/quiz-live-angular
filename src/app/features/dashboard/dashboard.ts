@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { takeUntilDestroyed, toObservable, toSignal } from "@angular/core/rxjs-interop";
+import { Router } from "@angular/router";
 import { catchError, map, of, startWith, switchMap } from "rxjs";
 import { activeGameRoute } from "../../core/game-state/active-game-route";
 import { GameStateService, GameStatus } from "../../core/game-state/game-state.service";
 import { questionProgress } from "../../core/game-state/question-progress";
 import { WebSocketService } from "../../core/websocket/websocket.service";
-import { Router } from "@angular/router";
 import { Button } from "../../shared/ui/button/button";
 import { Icon } from "../../shared/ui/icon/icon";
 import { NewGameOpener } from "../games/new-game-opener";

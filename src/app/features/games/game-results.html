@@ -30,30 +30,33 @@
 
 @if (detailRows().length > 0) {
     <section class="question-detail" data-testid="detail-section">
-        <h2 class="detail-title" data-testid="detail-title">Détail par question</h2>
-        <table>
-            <thead>
-                <tr>
-                    @for (entry of fullRanking(); track entry.participant_name) {
-                        <th data-testid="detail-column">{{entry.participant_name}}</th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                @for (row of detailRows(); track row.number) {
-                    <tr data-testid="detail-row">
-                        <th scope="row">
-                            <span data-testid="detail-row-number">{{row.number}}</span>
-                            <span data-testid="detail-row-title">{{row.title}}</span>
-                            <span data-testid="detail-row-type">{{row.type}}</span>
-                        </th>
-                        @for (cell of row.cells; track $index) {
-                            <td [attr.data-tone]="cell.tone" data-testid="detail-cell">{{cell.text}}</td>
+        <h2 class="detail-title" id="detail-title" data-testid="detail-title">Détail par question</h2>
+        <div class="detail-scroll" role="region" tabindex="0" aria-labelledby="detail-title" data-testid="detail-scroll">
+            <table class="detail-table" aria-labelledby="detail-title">
+                <thead>
+                    <tr>
+                        <th scope="col">Question</th>
+                        @for (entry of fullRanking(); track entry.participant_name) {
+                            <th scope="col" class="detail-column" data-testid="detail-column">{{entry.participant_name}}</th>
                         }
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @for (row of detailRows(); track row.number) {
+                        <tr data-testid="detail-row">
+                            <th scope="row" class="detail-row-header">
+                                <span class="detail-row-number" data-testid="detail-row-number">{{row.number}}</span>
+                                <span class="detail-row-title" data-testid="detail-row-title">{{row.title}}</span>
+                                <span class="page-count" data-testid="detail-row-type">{{row.type}}</span>
+                            </th>
+                            @for (cell of row.cells; track $index) {
+                                <td class="detail-cell" [attr.data-tone]="cell.tone" data-testid="detail-cell">{{cell.text}}</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </section>
 }
 

@@ -272,13 +272,16 @@ describe('a whole game on the wired application', () => {
       { status: 201, statusText: 'Created' },
     );
     await settle();
+    // Le lobby lit le quiz à son montage et en montre le nom.
+    await hubAnswers(`/api/v1/quizzes/${QUIZ_ID}`, { id: QUIZ_ID, name: 'Quiz en famille', question_ids: QUESTION_IDS });
+    expect(text('quiz-name')).toBe('Quiz en famille');
     return created.request;
   };
 
   const connectTheBuzzers = () =>
     hubSends(...SEATS.map(({ buzzer }) => ({ type: 'buzzer_connected', username: buzzer })));
 
-  // « Démarrer » dans le lobby : la réponse du hub donne son buzzer à chaque participant, puis l'écran de pilotage lit le quiz.
+  // « Démarrer » dans le lobby : la réponse du hub donne son buzzer à chaque participant, puis l'écran de pilotage lit à son tour le quiz.
   const startFromTheLobby = async () => {
     await click('start-game');
     await hubAnswers('/api/v1/games/game-1/start', {

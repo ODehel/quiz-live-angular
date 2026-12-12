@@ -100,3 +100,12 @@
   justify-content: flex-end;
   gap: 12px;
 }
+
+.quiz-name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-secondary);
+  font-size: 14px;
+}

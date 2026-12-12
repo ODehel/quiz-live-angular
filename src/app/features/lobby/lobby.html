@@ -1,5 +1,8 @@
 <header class="page-header">
     <h1 class="page-title">Lobby</h1>
+    @if (quizName(); as name) {
+        <p class="quiz-name" data-testid="quiz-name">{{name}}</p>
+    }
     <span class="page-count" data-testid="participant-count">{{participantCount()}}</span>
 </header>
 <section class="readiness" data-testid="readiness" [attr.data-ready]="isReady()">

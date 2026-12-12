@@ -230,5 +230,13 @@ describe('GameResults', () => {
 
       expect(cellsOf(fixture)).toEqual([['success', '+100'], ['neutral', '0'], ['neutral', '0']]);
     });
+
+    it('shows a grey dash for every participant when nobody won the question', async () => {
+      const fixture = render(ranking.slice(0, 3), [questionOpen(), speedResultSummary({ winner: null })]);
+
+      await fixture.whenStable();
+
+      expect(cellsOf(fixture)).toEqual([['neutral', '–'], ['neutral', '–'], ['neutral', '–']]);
+    });
   });
 });

@@ -302,6 +302,7 @@ describe('GameStateService', () => {
             lastSummarySpeed: null,
             finalRanking: null,
             ranking: null,
+            questionDetails: [],
         });
     });
     it('should take the start time and the time limit of a full game_state_sync that carries them', () => {

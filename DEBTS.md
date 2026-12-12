@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-12 (`docs(specs): specify the per-question detail of the final results`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-12 (`chore(games): accumulate the per-question detail of the results`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -990,4 +990,5 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 ## Mesurées pendant `docs(specs): specify the per-question detail of the final results`
 
 - **Détail par question perdu au rechargement** 🟡 : le détail (US-ANG-008 CA-45) ne vit qu'en mémoire de `GameStateService` (décision #256, Q1) ; après un rechargement de `/pilot/results` ou une ouverture par `game_state_sync COMPLETED`, podium et classement s'affichent sans tableau, sans message. Un `game_completed` manqué perd aussi le détail avec le classement. Réouverture : US-013 du hub (`GET /games/:id/results`, lu avec CA-43), ou un détail demandé après un rechargement en jeu réel.
+- **Résumé sans question dans l'état : aucune entrée du détail, sans signal** 🟡 : si `questionIndex` ou `questionTitle` est `null` à la réception d'un `question_result_summary`, le résumé est appliqué (statut, `lastSummary*`, scores) mais le détail n'ajoute rien, sans trace (décision #257). Inatteignable avec le flux du hub (une question s'ouvre avant son résumé) ; testé en MCQ seulement (le garde est commun au SPEED). Réouverture : un cas réel observé, ou le tableau du `feat(games)` suivant.
 - **Noms de participants dupliqués confondent les colonnes du détail** 🟡 : le tableau rapproche les cellules par `participant_name` (#256, Q4), comme `withScoresOf` (premier trouvé) ; deux participants du même nom partagent une colonne ou une cellule. Réouverture : `participant_order` dans `game_completed.ranking` côté hub, ou des noms uniques imposés à la création de la partie (US-ANG-006).

@@ -46,7 +46,13 @@ export interface GameState {
     finalRanking: RankingEntry[] | null;
     // Le dernier `intermediate_ranking` du hub, tant que le maître ne l'a pas fermé : `null` sinon (US-ANG-008 CA-37 à CA-39).
     ranking: RankingEntry[] | null;
+    // Le détail de chaque question jouée, des `question_result_summary` reçus : en mémoire seulement, trié par `questionIndex` (US-ANG-008 CA-45, décision #256).
+    questionDetails: QuestionDetail[];
 }
+
+type QuestionDetail = { questionIndex: number; title: string } & DetailOfSummary;
+
+type DetailOfSummary = { type: 'MCQ'; results: McqResult[] } | { type: 'SPEED'; winner: SpeedWinner | null };
 
 // Le participant dont le buzzer tient la question SPEED.
 export interface Buzzer {
@@ -139,6 +145,7 @@ const INITIAL_STATE: GameState = {
     lastSummarySpeed: null,
     finalRanking: null,
     ranking: null,
+    questionDetails: [],
 };
 
 export class GameStateService {
@@ -309,15 +316,18 @@ export class GameStateService {
             status: 'QUESTION_CLOSED',
             lastSummaryMcq: { correct_answer: message.correct_answer, results: message.results },
             participants: withScoresOf(message.ranking, state.participants),
+            questionDetails: withDetail(state, { type: 'MCQ', results: message.results }),
         }));
     }
 
     private closeSpeedQuestion(message: SpeedSummary & { ranking: RankingEntry[] }): void {
+        const winner = message.winner && { participant_name: message.winner.participant_name, points_earned: message.winner.points_earned };
         this.state.update(state => ({
             ...state,
             status: 'QUESTION_CLOSED',
-            lastSummarySpeed: { winner: message.winner && { participant_name: message.winner.participant_name, points_earned: message.winner.points_earned } },
+            lastSummarySpeed: { winner },
             participants: withScoresOf(message.ranking, state.participants),
+            questionDetails: withDetail(state, { type: 'SPEED', winner }),
         }));
     }
 
@@ -368,6 +378,7 @@ export class GameStateService {
             timeLimit: null,
             finalRanking: null,
             ranking: null,
+            questionDetails: [],
         }));
     }
 
@@ -506,6 +517,15 @@ function withScoresOf(ranking: RankingEntry[], participants: ParticipantState[])
         ...participant,
         cumulative_score: ranking.find(entry => entry.participant_name === participant.name)?.cumulative_score ?? participant.cumulative_score,
     }));
+}
+
+// Le résumé n'a pas de `question_index` : la question est celle de l'état, sans elle (index ou titre `null`) rien n'est ajouté (décision #257).
+// Une entrée par question, la dernière reçue l'emporte, triées par index.
+function withDetail(state: GameState, detail: DetailOfSummary): QuestionDetail[] {
+    const { questionIndex, questionTitle } = state;
+    if (questionIndex === null || questionTitle === null) return state.questionDetails;
+    const entry: QuestionDetail = { questionIndex, title: questionTitle, ...detail };
+    return [...state.questionDetails.filter(({ questionIndex }) => questionIndex !== entry.questionIndex), entry].sort((a, b) => a.questionIndex - b.questionIndex);
 }
 
 function isQuestionOpen(message: unknown): message is QuestionOpening {

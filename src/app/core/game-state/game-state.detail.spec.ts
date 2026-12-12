@@ -78,4 +78,22 @@ describe('GameStateService, per-question detail of the results', () => {
             expect(service.state().questionDetails).toEqual([{ questionIndex: 0, title: 'Après', type: 'MCQ', results: [] }]);
         });
     });
+
+    describe('summary without a question in the state', () => {
+        it.each([
+            ['question index', 'questionIndex'],
+            ['title', 'questionTitle'],
+        ])('adds no entry when the %s of the state is null, the rest of the summary being applied as usual', (_, field) => {
+            service.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 2, name: 'Tom' }] });
+            receive(questionTitle());
+            service.state.update(state => ({ ...state, [field]: null }));
+
+            receive(questionResultSummary());
+
+            expect(service.state().questionDetails).toEqual([]);
+            expect(service.status()).toBe('QUESTION_CLOSED');
+            expect(service.state().lastSummaryMcq).not.toBeNull();
+            expect(service.state().participants).toEqual([{ order: 2, name: 'Tom', cumulative_score: 120 }]);
+        });
+    });
 });

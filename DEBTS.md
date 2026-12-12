@@ -978,4 +978,10 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `fix(ui): mark an invalid participant of the game creation`
 
-- **Aucun champ en erreur n'est relié à son message** 🟡 : le champ participant de « Nouvelle partie » (#246), comme ceux de `question-form` et `quiz-form`, porte `aria-invalid` mais pas d'`aria-describedby` vers son `.field-error` ; un lecteur d'écran annonce « invalide » sans dire pourquoi. Aucun CA ne le demande (hors périmètre de #246). Réouverture : une passe d'accessibilité des formulaires ; pas séparé : un identifiant par message et `[attr.aria-describedby]` sur chaque champ, testé en jsdom.
+- ~~Aucun champ en erreur n'est relié à son message~~ : soldée par `fix(ui): link each field error to its field` (décision #248) : `aria-describedby` sur le champ, vers l'`id` de son message, pour le nom du quiz, le thème, le titre, chaque choix, la réponse attendue et chaque participant.
+
+## Mesurées pendant `fix(ui): link each field error to its field`
+
+- **Le dialogue d'envoi de jingle n'a pas d'`aria-describedby`** 🟡 : le message `.field-error` (`data-testid="upload-error"`) de `sound-upload-dialog.html` n'est relié à aucun champ ; hors périmètre (#248). Réouverture : une passe d'accessibilité des dialogues ; pas séparé : un `id` sur le message et `[attr.aria-describedby]` sur le champ qu'il concerne, testé en jsdom.
+- **Le radio « Bonne réponse » d'un choix n'est pas relié au message du choix** 🟡 : `aria-describedby` est sur le champ texte du choix (#248), pas sur le radio voisin de la même ligne ; un lecteur d'écran sur le radio n'entend pas « Ce champ est obligatoire ». Aucun CA ne le demande. Réouverture : une passe d'accessibilité du formulaire de question ; pas séparé : le même `[attr.aria-describedby]` sur le radio.
+- **Messages de choix et de participant : ids construits dans le gabarit, sans test d'unicité sur la page** 🟡 : `question-choice-error-N`, `participant-error-N` (N = indice de la ligne) ; uniques par construction dans chaque écran, prouvés en jsdom par écran seulement (un écran à la fois dans l'application). Réouverture : deux de ces formulaires affichés ensemble ; pas séparé : un test par écran déjà en place suffit tant que ce n'est pas le cas.

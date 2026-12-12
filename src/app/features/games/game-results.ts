@@ -27,6 +27,13 @@ export class GameResults {
             return medal === undefined ? [] : [{ ...entry, ...medal }];
         }));
 
+    protected readonly detailRows = computed(() =>
+        this.gameState.state().questionDetails.map(detail => ({
+            number: `Q${detail.questionIndex + 1}`,
+            title: detail.title,
+            type: detail.type,
+        })));
+
     protected readonly canStartNewGame = computed(() => !this.gameState.isPiloting());
 
     protected onNewGameClick(): void {

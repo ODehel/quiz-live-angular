@@ -28,6 +28,23 @@
     </ol>
 </section>
 
+<section class="question-detail">
+    <h2 class="detail-title">Détail par question</h2>
+    <table>
+        <tbody>
+            @for (row of detailRows(); track row.number) {
+                <tr data-testid="detail-row">
+                    <th scope="row">
+                        <span data-testid="detail-row-number">{{row.number}}</span>
+                        <span data-testid="detail-row-title">{{row.title}}</span>
+                        <span data-testid="detail-row-type">{{row.type}}</span>
+                    </th>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
 @if (canStartNewGame()) {
     <div class="page-footer">
         <button type="button" class="btn-primary" data-testid="new-game" (click)="onNewGameClick()">Nouvelle partie</button>

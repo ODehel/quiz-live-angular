@@ -769,4 +769,55 @@ describe('QuestionForm', () => {
       expect(create.mock.calls[0][0]).toMatchObject({ level: 5, time_limit: 45, points: 25 });
     });
   });
+
+  describe('linking each field to its error (US-ANG-003 CA-40)', () => {
+    // L'id de l'attribut doit se résoudre, dans le document, vers le message affiché sous ce champ.
+    const messageOf = (fixture: ComponentFixture<QuestionForm>, field: HTMLElement | null) => {
+      const id = field?.getAttribute('aria-describedby');
+      return id ? element(fixture).querySelector(`[id="${id}"]`) : null;
+    };
+    const describedByOf = (fixture: ComponentFixture<QuestionForm>) => ({
+      theme: find(fixture, 'theme-select')?.getAttribute('aria-describedby') ?? null,
+      title: find(fixture, 'title-input')?.getAttribute('aria-describedby') ?? null,
+      choices: all(fixture, 'choice-input').map(input => input.getAttribute('aria-describedby')),
+    });
+
+    it('points the theme, the title and each choice at their own message, with six distinct ids', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'submit-question');
+
+      expect(messageOf(fixture, find(fixture, 'theme-select'))).toBe(find(fixture, 'theme-error'));
+      expect(messageOf(fixture, find(fixture, 'title-input'))).toBe(find(fixture, 'title-error'));
+      const errors = all(fixture, 'choice-error');
+      expect(errors).toHaveLength(4);
+      all(fixture, 'choice-input').forEach((input, index) => expect(messageOf(fixture, input)).toBe(errors[index]));
+      const { theme, title, choices } = describedByOf(fixture);
+      expect(new Set([theme, title, ...choices]).size).toBe(6);
+    });
+
+    it('links only the fields in error: the others carry no aria-describedby', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, 'Quelle est la capitale ?');
+      await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[1], 'a'.repeat(41));
+
+      expect(describedByOf(fixture).title).toBeNull();
+      expect(describedByOf(fixture).choices.map(id => id !== null)).toEqual([false, true, false, false]);
+    });
+
+    it('points the expected answer of a SPEED at its message, and drops the link once it is fixed', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await click(fixture, 'type-speed');
+      await click(fixture, 'submit-question');
+      const answer = find<HTMLInputElement>(fixture, 'answer-input') as HTMLInputElement;
+      expect(messageOf(fixture, answer)).toBe(find(fixture, 'answer-error'));
+
+      await type(fixture, answer, 'Canberra');
+
+      expect(answer.hasAttribute('aria-describedby')).toBe(false);
+    });
+  });
 });

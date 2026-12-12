@@ -974,7 +974,6 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `fix(ui): align the lobby count with the list counts`
 
-- **La règle globale `.page-count` ne suit pas la pastille du design system** 🟡 : `src/styles.scss` (#239, réutilisée par le lobby en #244 et par « Nouvelle partie » en #245) est en mono 12px, graisse 500, fond `accent-primary-soft`, texte `accent-primary`, sans bordure ni majuscules ; le design system (« Pills / badges ») dit fond surface, bordure 1px subtle, mono 10px majuscules, couleur muted (marge interne 4px 10px et rayon 999px concordent). Le réel des listes fait référence (choix d'Olivier, #244). Réouverture : une relecture du design system ou une pastille vue différente de la maquette ; pas séparé : un `fix(ui)` qui tranche entre la règle et le design system (aligner l'une sur l'autre), garde-fou dans `src/styles.spec.ts`, avec smoke.
 
 ## Mesurées pendant `fix(ui): mark an invalid participant of the game creation`
 

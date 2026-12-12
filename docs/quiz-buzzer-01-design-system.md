@@ -324,6 +324,12 @@ Variante "live" :
 - Color success
 - Pulsing dot avant le texte
 
+Variante "compteur" (`.page-count`, « N au total », pastille du lobby et de « Nouvelle partie », décision #249) :
+- Background accent-primary-soft, sans bordure
+- Font mono 12px, graisse 500, sans majuscules, color accent-primary
+- Padding 4px 10px, border-radius 999px
+- Une seule définition globale (`src/styles.scss`), la même dans les maquettes de liste (thèmes, questions, quiz, jingles)
+
 ---
 
 ## 7. Composants de base

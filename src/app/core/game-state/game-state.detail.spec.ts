@@ -1,6 +1,6 @@
 import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
-import { questionOpen, questionResultSummary, questionTitle, speedResultSummary } from './game-state.test-helpers';
+import { fullSync, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from './game-state.test-helpers';
 
 describe('GameStateService, per-question detail of the results', () => {
     let incoming: Subject<string>;
@@ -94,6 +94,37 @@ describe('GameStateService, per-question detail of the results', () => {
             expect(service.status()).toBe('QUESTION_CLOSED');
             expect(service.state().lastSummaryMcq).not.toBeNull();
             expect(service.state().participants).toEqual([{ order: 2, name: 'Tom', cumulative_score: 120 }]);
+        });
+    });
+
+    describe('life of the detail', () => {
+        beforeEach(() => {
+            receive(questionTitle());
+            receive(questionResultSummary());
+        });
+
+        it('forgets the detail when a new game is created (decision #256, j)', () => {
+            service.initFromGame({ id: 'game-2', quizId: 'quiz-1', participants: [{ order: 1, name: 'Zoé' }] });
+
+            expect(service.state().questionDetails).toEqual([]);
+        });
+
+        it('forgets the detail when the game state is reset', () => {
+            service.reset();
+
+            expect(service.state().questionDetails).toEqual([]);
+        });
+
+        it('keeps the detail when a game_state_sync arrives', () => {
+            receive(fullSync({ game_id: 'game-2' }));
+
+            expect(service.state().questionDetails).toHaveLength(1);
+        });
+
+        it('keeps the detail when the next question opens', () => {
+            receive(questionOpen({ question_index: 1 }));
+
+            expect(service.state().questionDetails).toHaveLength(1);
         });
     });
 });

@@ -814,5 +814,16 @@ describe('QuizForm', () => {
       expect(id).toBeTruthy();
       expect(element(fixture).querySelector(`[id="${id}"]`)).toBe(find(fixture, 'name-error'));
     });
+
+    it('carries no aria-describedby while there is no message, before and after the name is typed right', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      expect(find(fixture, 'name-input')?.hasAttribute('aria-describedby')).toBe(false);
+
+      await typeName(fixture, 'Ab');
+      await typeName(fixture, 'Soirée famille');
+
+      expect(find(fixture, 'name-input')?.hasAttribute('aria-describedby')).toBe(false);
+    });
   });
 });

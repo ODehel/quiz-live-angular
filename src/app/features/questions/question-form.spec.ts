@@ -819,5 +819,13 @@ describe('QuestionForm', () => {
 
       expect(answer.hasAttribute('aria-describedby')).toBe(false);
     });
+
+    it('carries no aria-describedby on a form nobody has touched', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(describedByOf(fixture)).toEqual({ theme: null, title: null, choices: [null, null, null, null] });
+    });
   });
 });

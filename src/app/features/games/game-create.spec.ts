@@ -782,5 +782,13 @@ describe('GameCreate', () => {
 
       expect(describedBy(fixture)).toEqual([null, null]);
     });
+
+    it('carries no aria-describedby on a participant nobody has typed in', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(describedBy(fixture)).toEqual([null]);
+    });
   });
 });

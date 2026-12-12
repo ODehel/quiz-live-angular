@@ -321,12 +321,13 @@ export class GameStateService {
     }
 
     private closeSpeedQuestion(message: SpeedSummary & { ranking: RankingEntry[] }): void {
+        const winner = message.winner && { participant_name: message.winner.participant_name, points_earned: message.winner.points_earned };
         this.state.update(state => ({
             ...state,
             status: 'QUESTION_CLOSED',
-            lastSummarySpeed: { winner: message.winner && { participant_name: message.winner.participant_name, points_earned: message.winner.points_earned } },
+            lastSummarySpeed: { winner },
             participants: withScoresOf(message.ranking, state.participants),
-            questionDetails: withDetail(state, { type: 'SPEED', winner: message.winner && { participant_name: message.winner.participant_name, points_earned: message.winner.points_earned } }),
+            questionDetails: withDetail(state, { type: 'SPEED', winner }),
         }));
     }
 

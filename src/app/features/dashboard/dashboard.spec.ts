@@ -845,6 +845,56 @@ describe('Dashboard', () => {
 
         expect(TestBed.inject(Router).url).toBe(url);
       });
+
+      it('is a real button, named by its label', async () => {
+        const fixture = render();
+
+        gameIsAt('OPEN');
+        await fixture.whenStable();
+
+        expect(resumeOf(fixture)?.querySelector('button')?.textContent?.trim()).toBe('Reprendre le pilotage');
+      });
+
+      const resumeButtonAnywhere = (fixture: ComponentFixture<Dashboard>) =>
+        element(fixture).querySelector('[data-testid="resume-piloting-button"]');
+
+      it('is absent before any game_state_sync', async () => {
+        const fixture = render();
+
+        await fixture.whenStable();
+
+        expect(resumeButtonAnywhere(fixture)).toBeNull();
+      });
+
+      it.each<GameStatus>(['COMPLETED', 'IN_ERROR'])('is absent when the game is %s', async status => {
+        const fixture = render();
+
+        gameIsAt(status);
+        await fixture.whenStable();
+
+        expect(resumeButtonAnywhere(fixture)).toBeNull();
+      });
+
+      it('is absent while the application is disconnected, and back afterwards', async () => {
+        const fixture = render();
+        gameIsAt('OPEN');
+        disconnected.set(true);
+        await fixture.whenStable();
+        expect(resumeButtonAnywhere(fixture)).toBeNull();
+
+        disconnected.set(false);
+        await fixture.whenStable();
+
+        expect(resumeButtonAnywhere(fixture)).not.toBeNull();
+      });
+
+      it('is absent while the list of buzzers has never been received', async () => {
+        const fixture = render();
+        TestBed.inject(GameStateService).state.update(state => ({ ...state, status: 'OPEN' }));
+        await fixture.whenStable();
+
+        expect(resumeButtonAnywhere(fixture)).toBeNull();
+      });
     });
 
     it('appears when a game starts and follows its status in real time', async () => {

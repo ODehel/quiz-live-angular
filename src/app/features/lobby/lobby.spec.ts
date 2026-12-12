@@ -2,13 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { Subject } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { fullSync } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
 import { GameService } from '../games/game.service';
+import { QuizService } from '../quizzes/quiz.service';
 import { Lobby } from './lobby';
 
 @Component({ template: '' })
@@ -19,19 +20,25 @@ describe('Lobby', () => {
   let start: ReturnType<typeof vi.fn<GameService['start']>>;
   let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
   let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
+  let getQuiz: ReturnType<typeof vi.fn<QuizService['getById']>>;
 
   // Une partie en attente de trois participants, comme celle que la création vient de poser.
-  const render = (names = ['Léa', 'Tom', 'Zoé']) => {
+  const render = (
+    names = ['Léa', 'Tom', 'Zoé'],
+    quiz: ReturnType<QuizService['getById']> = of({ name: 'Géographie', question_ids: ['question-1'] }),
+  ) => {
     incoming = new Subject<string>();
     start = vi.fn<GameService['start']>(() => new Promise<never>(() => {}));
     remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
+    getQuiz = vi.fn<QuizService['getById']>(() => quiz);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'pilot/play', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
         { provide: TIMER, useValue: { schedule: vi.fn() } },
         { provide: GameService, useValue: { start, delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
+        { provide: QuizService, useValue: { getById: getQuiz } },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
       ],
     });
@@ -126,6 +133,45 @@ describe('Lobby', () => {
       const count = element(fixture).querySelector('[data-testid="participant-count"]');
       expect(count?.tagName).toBe('SPAN');
       expect(count?.classList.contains('page-count')).toBe(true);
+    });
+  });
+
+  describe('the quiz name', () => {
+    it('shows the name of the quiz of the game', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'quiz-name')).toEqual(['Géographie']);
+    });
+
+    it('reads the quiz whose id the game state gives, once', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(getQuiz).toHaveBeenCalledExactlyOnceWith('quiz-1');
+    });
+
+    it('shows nothing, no toast and no placeholder, when the quiz cannot be read', async () => {
+      const fixture = render(undefined, throwError(() => new Error('down')));
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'quiz-name')).toEqual([]);
+      expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+    });
+
+    it('shows nothing as long as the quiz has not been read, then its name', async () => {
+      const reading = new Subject<{ name: string; question_ids: string[] }>();
+      const fixture = render(undefined, reading as Observable<{ name: string; question_ids: string[] }>);
+      await fixture.whenStable();
+      expect(textsOf(fixture, 'quiz-name')).toEqual([]);
+
+      reading.next({ name: 'Géographie', question_ids: [] });
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'quiz-name')).toEqual(['Géographie']);
     });
   });
 

@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
-import { gameAt, gameCompleted } from '../../core/game-state/game-state.test-helpers';
+import { gameAt, gameCompleted, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { GameResults } from './game-results';
 
 @Component({ template: '' })
@@ -26,7 +26,8 @@ const gameCompletedTie = [
 describe('GameResults', () => {
   let incoming: Subject<string>;
 
-  const render = (finalRanking: Record<string, unknown>[] = ranking) => {
+  // `played` : les messages reçus pendant la partie, avant `game_completed`.
+  const render = (finalRanking: Record<string, unknown>[] = ranking, played: Record<string, unknown>[] = []) => {
     incoming = new Subject<string>();
     TestBed.configureTestingModule({
       providers: [
@@ -35,6 +36,7 @@ describe('GameResults', () => {
       ],
     });
     TestBed.inject(GameStateService);
+    played.forEach(message => incoming.next(JSON.stringify(message)));
     incoming.next(JSON.stringify(gameCompleted({ ranking: finalRanking })));
     return TestBed.createComponent(GameResults);
   };
@@ -171,6 +173,21 @@ describe('GameResults', () => {
       await fixture.whenStable();
 
       expect(button(fixture)).toBeNull();
+    });
+  });
+
+  describe('the per-question detail: the rows (CA-45)', () => {
+    const mcq = (index: number, title: string) => [questionTitle({ question_index: index, title }), questionResultSummary()];
+    const speed = (index: number, title: string) => [questionOpen({ question_index: index, title }), speedResultSummary()];
+
+    it('shows a row per played question, in the order of the questions: number from 1, title and type pill', async () => {
+      const fixture = render(ranking, [...mcq(0, 'Capitale de la France ?'), ...speed(1, 'Plus grand océan ?')]);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'detail-row-number')).toEqual(['Q1', 'Q2']);
+      expect(textsOf(fixture, 'detail-row-title')).toEqual(['Capitale de la France ?', 'Plus grand océan ?']);
+      expect(textsOf(fixture, 'detail-row-type')).toEqual(['MCQ', 'SPEED']);
     });
   });
 });

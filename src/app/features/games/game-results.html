@@ -28,32 +28,34 @@
     </ol>
 </section>
 
-<section class="question-detail">
-    <h2 class="detail-title">Détail par question</h2>
-    <table>
-        <thead>
-            <tr>
-                @for (entry of fullRanking(); track entry.participant_name) {
-                    <th data-testid="detail-column">{{entry.participant_name}}</th>
-                }
-            </tr>
-        </thead>
-        <tbody>
-            @for (row of detailRows(); track row.number) {
-                <tr data-testid="detail-row">
-                    <th scope="row">
-                        <span data-testid="detail-row-number">{{row.number}}</span>
-                        <span data-testid="detail-row-title">{{row.title}}</span>
-                        <span data-testid="detail-row-type">{{row.type}}</span>
-                    </th>
-                    @for (cell of row.cells; track $index) {
-                        <td [attr.data-tone]="cell.tone" data-testid="detail-cell">{{cell.text}}</td>
+@if (detailRows().length > 0) {
+    <section class="question-detail" data-testid="detail-section">
+        <h2 class="detail-title" data-testid="detail-title">Détail par question</h2>
+        <table>
+            <thead>
+                <tr>
+                    @for (entry of fullRanking(); track entry.participant_name) {
+                        <th data-testid="detail-column">{{entry.participant_name}}</th>
                     }
                 </tr>
-            }
-        </tbody>
-    </table>
-</section>
+            </thead>
+            <tbody>
+                @for (row of detailRows(); track row.number) {
+                    <tr data-testid="detail-row">
+                        <th scope="row">
+                            <span data-testid="detail-row-number">{{row.number}}</span>
+                            <span data-testid="detail-row-title">{{row.title}}</span>
+                            <span data-testid="detail-row-type">{{row.type}}</span>
+                        </th>
+                        @for (cell of row.cells; track $index) {
+                            <td [attr.data-tone]="cell.tone" data-testid="detail-cell">{{cell.text}}</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+}
 
 @if (canStartNewGame()) {
     <div class="page-footer">

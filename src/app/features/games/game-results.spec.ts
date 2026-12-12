@@ -189,5 +189,13 @@ describe('GameResults', () => {
       expect(textsOf(fixture, 'detail-row-title')).toEqual(['Capitale de la France ?', 'Plus grand océan ?']);
       expect(textsOf(fixture, 'detail-row-type')).toEqual(['MCQ', 'SPEED']);
     });
+
+    it('shows a column per participant, in the order of the final ranking', async () => {
+      const fixture = render(ranking, mcq(0, 'Capitale de la France ?'));
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'detail-column')).toEqual(['Tom', 'Léa', 'Max', 'Zoé']);
+    });
   });
 });

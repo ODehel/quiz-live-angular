@@ -46,4 +46,36 @@ describe('GameStateService, per-question detail of the results', () => {
             ]);
         });
     });
+
+    describe('accumulation', () => {
+        it('keeps the entries of the questions played, a new question not erasing the previous ones (CA-45)', () => {
+            receive(questionTitle({ question_index: 0, title: 'Q zéro' }));
+            receive(questionResultSummary());
+            receive(questionOpen({ question_index: 1, title: 'Q un' }));
+            receive(speedResultSummary());
+
+            expect(service.state().questionDetails.map(({ questionIndex, title, type }) => ({ questionIndex, title, type }))).toEqual([
+                { questionIndex: 0, title: 'Q zéro', type: 'MCQ' },
+                { questionIndex: 1, title: 'Q un', type: 'SPEED' },
+            ]);
+        });
+
+        it('sorts the entries by question index, whatever the order of arrival (CA-45)', () => {
+            receive(questionTitle({ question_index: 2, title: 'Q deux' }));
+            receive(questionResultSummary());
+            receive(questionTitle({ question_index: 0, title: 'Q zéro' }));
+            receive(questionResultSummary());
+
+            expect(service.state().questionDetails.map(({ questionIndex }) => questionIndex)).toEqual([0, 2]);
+        });
+
+        it('replaces the entry of a question by the last summary received for it (decision #256, Q6)', () => {
+            receive(questionTitle({ question_index: 0, title: 'Avant' }));
+            receive(questionResultSummary());
+            receive(questionTitle({ question_index: 0, title: 'Après' }));
+            receive(questionResultSummary({ results: [] }));
+
+            expect(service.state().questionDetails).toEqual([{ questionIndex: 0, title: 'Après', type: 'MCQ', results: [] }]);
+        });
+    });
 });

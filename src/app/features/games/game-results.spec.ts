@@ -218,4 +218,17 @@ describe('GameResults', () => {
       expect(cellsOf(fixture)).toEqual([['success', '+100'], ['danger', '0'], ['neutral', '–']]);
     });
   });
+
+  describe('the per-question detail: the SPEED cells (CA-45, CA-46)', () => {
+    const cellsOf = (fixture: ComponentFixture<GameResults>) =>
+      Array.from(element(fixture).querySelectorAll('[data-testid="detail-cell"]')).map(cell => [cell.getAttribute('data-tone'), cell.textContent?.trim()]);
+
+    it('colors the winner green with the points won and every other participant grey with 0, whatever the buzzers say', async () => {
+      const fixture = render(ranking.slice(0, 3), [questionOpen(), speedResultSummary()]);
+
+      await fixture.whenStable();
+
+      expect(cellsOf(fixture)).toEqual([['success', '+100'], ['neutral', '0'], ['neutral', '0']]);
+    });
+  });
 });

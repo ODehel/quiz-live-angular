@@ -4,7 +4,9 @@ import { catchError, map, of, startWith, switchMap } from "rxjs";
 import { GameStateService, GameStatus } from "../../core/game-state/game-state.service";
 import { questionProgress } from "../../core/game-state/question-progress";
 import { WebSocketService } from "../../core/websocket/websocket.service";
+import { Router } from "@angular/router";
 import { Button } from "../../shared/ui/button/button";
+import { Icon } from "../../shared/ui/icon/icon";
 import { NewGameOpener } from "../games/new-game-opener";
 import { QuestionService } from "../questions/question.service";
 import { QuizService } from "../quizzes/quiz.service";
@@ -33,7 +35,7 @@ function bannerStatusLabel(status: GameStatus | null): string {
 @Component({
     selector: 'app-dashboard',
     templateUrl: './dashboard.html',
-    imports: [Button, LatestGames],
+    imports: [Button, Icon, LatestGames],
     styleUrl: './dashboard.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -41,6 +43,7 @@ export class Dashboard {
     private readonly gameState = inject(GameStateService);
     private readonly webSocket = inject(WebSocketService);
     private readonly newGame = inject(NewGameOpener);
+    private readonly router = inject(Router);
     private readonly quizzes = inject(QuizService);
     // Métrique REST « Questions » (CA-2 à CA-5) : indépendante de la socket, elle ne lit ni `isDisconnected()` ni `buzzersKnown()`.
     // `null` = pas de total (échec de l'appel) : le gabarit affiche `—`. « Quiz » et « Parties jouées » n'ont pas d'appel (décision #67).
@@ -86,6 +89,11 @@ export class Dashboard {
 
     protected onNewGameClick(): void {
         this.newGame.open();
+    }
+
+    // Même destination que `noActiveGameGuard` (CA-8, CA-22, décisions #89 et #262).
+    protected onResumeClick(): void {
+        void this.router.navigate([this.gameState.status() === 'PENDING' ? '/pilot/lobby' : '/pilot/play']);
     }
 
     constructor() {

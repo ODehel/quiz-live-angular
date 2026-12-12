@@ -8,6 +8,10 @@
         <!-- Nom : `—` tant qu'il est inconnu (CA-6, décision #93). Progression : `—` seul en PENDING et tant que le total est inconnu, sinon `Question N / total` (décisions #96 et #260). -->
         <div class="active-game-title" data-testid="active-game-name">{{bannerQuizName() ?? '—'}}</div>
         <div class="active-game-meta" data-testid="active-game-progress">{{bannerProgress()}}</div>
+        <app-button data-testid="resume-piloting-button" (click)="onResumeClick()">
+            <app-icon name="play" [size]="16" />
+            Reprendre le pilotage
+        </app-button>
     </section>
 }
 <div class="metrics">

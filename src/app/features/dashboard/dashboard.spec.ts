@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { importProvidersFrom, signal } from '@angular/core';
+import { LucideAngularModule, Play } from 'lucide-angular';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
@@ -50,6 +51,7 @@ describe('Dashboard', () => {
           { path: 'pilot/lobby', component: PilotPage },
           { path: 'pilot/play', component: PilotPage },
         ]),
+        importProvidersFrom(LucideAngularModule.pick({ Play })),
         { provide: TIMER, useValue: timer },
         { provide: GameStateService, useFactory: () => new GameStateService(hub) },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
@@ -522,6 +524,7 @@ describe('Dashboard', () => {
     it('are one GET of the questions (limit 1, no page), one GET of the latest 4 games, one GET of the quizzes and one GET of the quiz of the banner, nothing else', async () => {
       TestBed.configureTestingModule({
         providers: [
+          importProvidersFrom(LucideAngularModule.pick({ Play })),
           {
             provide: GameStateService,
             // Une partie est pilotée et la liste des buzzers est connue : la bannière est affichée, elle lit son quiz une seule fois.

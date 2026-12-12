@@ -52,6 +52,16 @@ describe('ConfirmationService', () => {
         const describedBy = expectedData.message ? { ariaDescribedBy: CONFIRM_DIALOG_MESSAGE_ID } : {};
         expect(fakeDialog.open).toHaveBeenCalledWith(ConfirmDialogComponent, { data: expectedData, ariaLabelledBy: CONFIRM_DIALOG_TITLE_ID, ...describedBy });
     });
+
+    it.each<{ label: string; message: string | undefined }>([
+        { label: "does not link a description when the message is absent", message: undefined },
+        { label: "does not link a description when the message is empty", message: '' }
+    ])('$label', async ({ message }) => {
+        fakeDialog.open.mockReturnValue({ closed: of(true) });
+        await confirmationService.ask({ ...confirmOptions, message });
+        const [, config] = fakeDialog.open.mock.calls[0];
+        expect(config).not.toHaveProperty('ariaDescribedBy');
+    });
 });
 
 describe('ConfirmationService with a real dialog', () => {
@@ -98,5 +108,26 @@ describe('ConfirmationService with a real dialog', () => {
         expect(matches).toHaveLength(1);
         expect(matches[0].textContent?.trim()).toBe('Le jingle « Fanfare » sera supprimé.');
         expect(matches[0]).toBe(dialog?.querySelector('[data-testid="message"]'));
+    });
+
+    it.each<{ label: string; message: string | undefined }>([
+        { label: 'absent', message: undefined },
+        { label: 'empty', message: '' }
+    ])('does not describe the dialog when the message is $label (US-ANG-005 CA-22)', ({ message }) => {
+        stubIconIn(ConfirmDialogComponent);
+        const confirmation = TestBed.inject(ConfirmationService);
+
+        void confirmation.ask({
+            title: 'Supprimer le jingle ?',
+            message,
+            confirmLabel: 'Supprimer',
+            cancelLabel: 'Annuler',
+            variant: 'destructive'
+        });
+        TestBed.tick();
+
+        const dialog = document.querySelector('[role="dialog"]');
+        expect(dialog).not.toBeNull();
+        expect(dialog?.hasAttribute('aria-describedby')).toBe(false);
     });
 });

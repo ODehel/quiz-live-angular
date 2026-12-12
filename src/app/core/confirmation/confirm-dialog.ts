@@ -5,6 +5,7 @@ import { filter, fromEvent } from "rxjs";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 
 export const CONFIRM_DIALOG_TITLE_ID = 'confirm-dialog-title';
+export const CONFIRM_DIALOG_MESSAGE_ID = 'confirm-dialog-message';
 
 export interface ContextRow {
     key: string;

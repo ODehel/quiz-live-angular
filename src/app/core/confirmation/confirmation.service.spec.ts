@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import { ConfirmationService } from './confirmation.service';
 import { Mock } from 'vitest';
 import { ConfirmDialogComponent, ConfirmOptions } from './confirm-dialog';
+import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 
 describe('ConfirmationService', () => {
     let fakeDialog: { open: Mock };
@@ -48,5 +49,29 @@ describe('ConfirmationService', () => {
         fakeDialog.open.mockReturnValue({ closed: of(true) });
         await confirmationService.ask({ ...confirmOptions, ...override });
         expect(fakeDialog.open).toHaveBeenCalledWith(ConfirmDialogComponent, { data: { ...confirmOptions, ...override } });
+    });
+});
+
+describe('ConfirmationService with a real dialog', () => {
+    afterEach(() => TestBed.inject(Dialog).closeAll());
+
+    it('names the dialog by its title (US-ANG-005 CA-21)', async () => {
+        stubIconIn(ConfirmDialogComponent);
+        const confirmation = TestBed.inject(ConfirmationService);
+
+        void confirmation.ask({
+            title: 'Supprimer le jingle ?',
+            confirmLabel: 'Supprimer',
+            cancelLabel: 'Annuler',
+            variant: 'destructive'
+        });
+        TestBed.tick();
+
+        const dialog = document.querySelector('[role="dialog"]');
+        expect(dialog).not.toBeNull();
+        const titleId = dialog?.getAttribute('aria-labelledby');
+        const title = titleId ? document.getElementById(titleId) : null;
+        expect(title?.textContent?.trim()).toBe('Supprimer le jingle ?');
+        expect(title).toBe(dialog?.querySelector('.dialog-title'));
     });
 });

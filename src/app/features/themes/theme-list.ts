@@ -2,7 +2,7 @@ import { Dialog } from '@angular/cdk/dialog';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ThemeNameDialog } from './theme-name-dialog';
+import { THEME_NAME_DIALOG_TITLE_ID, ThemeNameDialog } from './theme-name-dialog';
 import { Icon } from '../../shared/ui/icon/icon';
 import { ThemeList as ThemeListData, ThemeService } from './theme.service';
 
@@ -24,6 +24,6 @@ export class ThemeList {
     }
 
     protected openNewThemeDialog(): void {
-        this.dialog.open(ThemeNameDialog);
+        this.dialog.open(ThemeNameDialog, { ariaLabelledBy: THEME_NAME_DIALOG_TITLE_ID });
     }
 }

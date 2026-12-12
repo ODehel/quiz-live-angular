@@ -5,6 +5,7 @@ import { filter, fromEvent } from "rxjs";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 
 export const CONFIRM_DIALOG_TITLE_ID = 'confirm-dialog-title';
+export const CONFIRM_DIALOG_MESSAGE_ID = 'confirm-dialog-message';
 
 export interface ContextRow {
     key: string;
@@ -50,6 +51,7 @@ const ESCAPE_TIPS: Record<ConfirmOptions['variant'], string> = {
 })
 export class ConfirmDialogComponent {
     protected readonly titleId = CONFIRM_DIALOG_TITLE_ID;
+    protected readonly messageId = CONFIRM_DIALOG_MESSAGE_ID;
     readonly dialogData = inject<ConfirmOptions>(DIALOG_DATA);
     private readonly dialogRef: DialogRef<boolean> = inject(DialogRef);
 

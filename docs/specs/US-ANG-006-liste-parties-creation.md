@@ -99,6 +99,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-26 | En cas de `409 ACTIVE_GAME_EXISTS` : toast d'erreur "Une partie est déjà en cours" avec lien "Reprendre la partie" | Pas de navigation. **Implémenté (décision #200)**, tel que réécrit par #182 : le lien n'existe que si la dernière partie relue (`GET /games?page=1&limit=1`) est `PENDING` ; sans durée ; le clic hydrate l'état puis ouvre `/pilot/lobby`, sauf si une partie est déjà pilotée (rien n'est écrasé). Autre statut, lecture en échec ou absence de partie : toast sans lien, 4 s. Vu au smoke le 2026-12-05 sur `2da9d88` (voir le statut) |
 | CA-27 | En cas de `404 QUIZ_NOT_FOUND` : toast d'erreur "Le quiz sélectionné n'existe plus" | Rechargement de la liste des quiz |
 | CA-28 | En cas d'erreur réseau ou `5xx` : toast d'erreur générique | Pas de navigation |
+| CA-29 | Un champ de nom de participant en erreur est relié à son message d'erreur inline (CA-19, CA-20) | Le champ porte `aria-describedby`, dont la valeur est l'identifiant du message affiché sous lui ; l'attribut est posé exactement quand le message s'affiche (même condition que `aria-invalid`) et absent sinon ; chaque participant a un message d'identifiant distinct. **Ajouté le 2026-12-12** |
 
 ---
 

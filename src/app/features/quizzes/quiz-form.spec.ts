@@ -794,4 +794,36 @@ describe('QuizForm', () => {
       expect(update).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('linking the name to its error (US-ANG-011 CA-28)', () => {
+    const typeName = async (fixture: ComponentFixture<QuizForm>, text: string) => {
+      const input = find<HTMLInputElement>(fixture, 'name-input') as HTMLInputElement;
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    const describedBy = (fixture: ComponentFixture<QuizForm>) => find(fixture, 'name-input')?.getAttribute('aria-describedby') ?? null;
+
+    it('points the name at its own error message, which the id resolves to in the document', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await typeName(fixture, 'Ab');
+
+      const id = describedBy(fixture);
+      expect(id).toBeTruthy();
+      expect(element(fixture).querySelector(`[id="${id}"]`)).toBe(find(fixture, 'name-error'));
+    });
+
+    it('carries no aria-describedby while there is no message, before and after the name is typed right', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      expect(find(fixture, 'name-input')?.hasAttribute('aria-describedby')).toBe(false);
+
+      await typeName(fixture, 'Ab');
+      await typeName(fixture, 'Soirée famille');
+
+      expect(find(fixture, 'name-input')?.hasAttribute('aria-describedby')).toBe(false);
+    });
+  });
 });

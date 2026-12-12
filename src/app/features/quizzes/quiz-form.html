@@ -5,9 +5,9 @@
     <section class="form-section">
         <div class="field">
             <label class="field-label" for="quiz-name">Nom</label>
-            <input class="field-input" id="quiz-name" data-testid="name-input" [attr.aria-invalid]="nameMessage() !== null" [value]="name()" (input)="onNameInput($event)" />
+            <input class="field-input" id="quiz-name" data-testid="name-input" [attr.aria-invalid]="nameMessage() !== null" [attr.aria-describedby]="nameMessage() !== null ? 'quiz-name-error' : null" [value]="name()" (input)="onNameInput($event)" />
             @if (nameMessage(); as message) {
-                <p class="field-error" data-testid="name-error">{{message}}</p>
+                <p class="field-error" id="quiz-name-error" data-testid="name-error">{{message}}</p>
             }
         </div>
     </section>

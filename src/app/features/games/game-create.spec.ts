@@ -737,4 +737,58 @@ describe('GameCreate', () => {
       expect(create).toHaveBeenCalledWith('quiz-1', ['Léa', 'Tom']);
     });
   });
+
+  describe('linking each participant to its error (US-ANG-006 CA-29)', () => {
+    const inputs = (fixture: ComponentFixture<GameCreate>) =>
+      Array.from(element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="participant-input"]'));
+    const errors = (fixture: ComponentFixture<GameCreate>) =>
+      Array.from(element(fixture).querySelectorAll('[data-testid="participant-error"]'));
+    const typeIn = async (fixture: ComponentFixture<GameCreate>, index: number, text: string) => {
+      const input = inputs(fixture)[index];
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    const describedBy = (fixture: ComponentFixture<GameCreate>) => inputs(fixture).map(input => input.getAttribute('aria-describedby'));
+    const add = async (fixture: ComponentFixture<GameCreate>) => {
+      (element(fixture).querySelector('[data-testid="add-participant"]') as HTMLButtonElement).click();
+      await fixture.whenStable();
+    };
+
+    it('points each participant in error at its own message, with distinct ids', async () => {
+      const fixture = render();
+      await add(fixture);
+      await typeIn(fixture, 0, 'Léa');
+      await typeIn(fixture, 1, 'Zoé');
+      await typeIn(fixture, 0, '');
+      await typeIn(fixture, 1, 'a'.repeat(51));
+
+      const [first, second] = describedBy(fixture);
+      const [firstError, secondError] = errors(fixture);
+      expect(errors(fixture)).toHaveLength(2);
+      expect(element(fixture).querySelector(`[id="${first}"]`)).toBe(firstError);
+      expect(element(fixture).querySelector(`[id="${second}"]`)).toBe(secondError);
+      expect(first).not.toBe(second);
+    });
+
+    it('links only the participant whose message is shown, and drops the link once the name is fixed', async () => {
+      const fixture = render();
+      await add(fixture);
+      await typeIn(fixture, 0, 'Léa');
+      await typeIn(fixture, 1, 'léA');
+      expect(describedBy(fixture).map(id => id !== null)).toEqual([false, true]);
+
+      await typeIn(fixture, 1, 'Zoé');
+
+      expect(describedBy(fixture)).toEqual([null, null]);
+    });
+
+    it('carries no aria-describedby on a participant nobody has typed in', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(describedBy(fixture)).toEqual([null]);
+    });
+  });
 });

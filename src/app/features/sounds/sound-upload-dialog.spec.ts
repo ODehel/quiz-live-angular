@@ -211,6 +211,7 @@ describe('SoundUploadDialog', () => {
       await submit(fixture);
 
       expect(part(fixture, 'upload-error')?.textContent?.trim()).toBe(message);
+      expect(part(fixture, 'upload-error')?.classList.contains('field-error')).toBe(true);
       expect(upload).not.toHaveBeenCalled();
       expect(dialogRef.close).not.toHaveBeenCalled();
     });
@@ -244,6 +245,7 @@ describe('SoundUploadDialog', () => {
       await submit(fixture);
 
       expect(part(fixture, 'upload-error')?.textContent?.trim()).toBe(message);
+      expect(part(fixture, 'upload-error')?.classList.contains('field-error')).toBe(true);
       expect(dialogRef.close).not.toHaveBeenCalled();
     });
   });

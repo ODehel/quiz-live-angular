@@ -13,7 +13,7 @@
         <input #picker id="sound-file-picker" type="file" hidden data-testid="file-picker" (change)="onPick($event)" />
     </div>
     @if (error(); as message) {
-        <p class="upload-error" data-testid="upload-error">{{message}}</p>
+        <p class="field-error" data-testid="upload-error">{{message}}</p>
     }
 </div>
 <div class="dialog-footer">

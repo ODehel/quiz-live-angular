@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@a
 import { takeUntilDestroyed, toObservable, toSignal } from "@angular/core/rxjs-interop";
 import { catchError, map, of, startWith, switchMap } from "rxjs";
 import { GameStateService, GameStatus } from "../../core/game-state/game-state.service";
+import { questionProgress } from "../../core/game-state/question-progress";
 import { WebSocketService } from "../../core/websocket/websocket.service";
 import { Button } from "../../shared/ui/button/button";
 import { NewGameOpener } from "../games/new-game-opener";
@@ -79,9 +80,8 @@ export class Dashboard {
     // Progression (décisions #96 et #260) : `—` seul en `PENDING` et tant que le total est inconnu ; sinon `Question N / total`, N = `questionIndex + 1`.
     // En `OPEN` avant la première question le hub n'a pas encore envoyé d'indice : « Question 1 » (la prochaine à lancer).
     protected readonly bannerProgress = computed(() => {
-        const total = this.bannerQuiz()?.total;
-        if (this.gameState.status() === 'PENDING' || total === undefined) return '—';
-        return `Question ${(this.gameState.state().questionIndex ?? 0) + 1} / ${total}`;
+        if (this.gameState.status() === 'PENDING') return '—';
+        return questionProgress(this.gameState.state().questionIndex ?? 0, this.bannerQuiz()?.total ?? null);
     });
 
     protected onNewGameClick(): void {

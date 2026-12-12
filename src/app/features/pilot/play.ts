@@ -3,6 +3,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { Router } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { questionProgress } from '../../core/game-state/question-progress';
 import { ToastService } from '../../core/toast/toast.service';
 import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
 import { GameCancellation } from '../games/game-cancellation';
@@ -86,13 +87,8 @@ export class Play {
     const loaded = this.loadedAnswer();
     return loaded !== null && loaded.id === this.speedQuestionId() ? loaded.answer : null;
   });
-  // `question_index` part de 0 côté hub (#145, point 8) : le maître compte à partir de 1.
-  // Tant que le total est inconnu (chargement ou échec), `—` seul : l'index n'est jamais montré sans le total (#96).
   // `questionIndex` arrive avec `question_title` : le bloc n'est affiché qu'une fois le titre reçu.
-  protected readonly progress = computed(() => {
-    const total = this.total();
-    return total === null ? '—' : `Question ${this.gameState.state().questionIndex! + 1} / ${total}`;
-  });
+  protected readonly progress = computed(() => questionProgress(this.gameState.state().questionIndex!, this.total()));
   // Un clic attend la réponse du hub, qui change toujours le statut ; le statut qui change remet l'attente à faux (CA-10).
   protected readonly waiting = linkedSignal({ source: this.gameState.status, computation: () => false });
 

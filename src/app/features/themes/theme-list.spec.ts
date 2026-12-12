@@ -218,6 +218,16 @@ describe('ThemeList', () => {
       expect(textOf(fixture, 'new-theme')).toBe('Nouveau thème');
     });
 
+    it('sets the label of the header button in an element of its own, beside the icon', async () => {
+      const fixture = render(of({ themes, total: 3 }));
+
+      await fixture.whenStable();
+
+      const label = element(fixture).querySelector('[data-testid="new-theme"] > .btn-label');
+      expect(label?.textContent?.trim()).toBe('Nouveau thème');
+      expect(label?.querySelector('app-icon')).toBeNull();
+    });
+
     it('opens no dialog until the button is clicked', async () => {
       const fixture = render(of({ themes, total: 3 }));
 

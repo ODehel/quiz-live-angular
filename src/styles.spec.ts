@@ -426,6 +426,15 @@ describe('screen styles: the counts outside the lists are the page count of the 
   });
 });
 
+describe('screen styles: the label of the "Nouveau thème" header button (this fix)', () => {
+  const themeList = screenSheets.find(([path]) => path === 'features/themes/theme-list.scss')?.[1] ?? '';
+
+  it('rests the label on the baseline of the page title, the icon staying centered', () => {
+    expect(rulesFor(themeList, '.btn-label')).toEqual({ '.btn-label': { 'align-self': 'baseline' } });
+    expect(themeList.match(/align-self/g)).toHaveLength(1);
+  });
+});
+
 describe('global styles: the section card of the forms (design system, Section card)', () => {
   it('lays out every form section as a 16px-gap surface card, fieldset included (FS-1)', () => {
     expect(rulesFor(globalStyles, '.form-section')).toEqual({

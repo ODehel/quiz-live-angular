@@ -290,6 +290,72 @@ describe('GameCreate', () => {
       expect(errorsOf(fixture)).toEqual([null, 'Ce nom est déjà utilisé']);
     });
 
+    describe('marking a field in error (US-ANG-006 CA-19, decision #246)', () => {
+      const invalidOf = (fixture: ComponentFixture<GameCreate>) =>
+        inputsOf(fixture).map(input => input.getAttribute('aria-invalid') === 'true');
+
+      it('does not mark a field that nobody has typed in yet', async () => {
+        const fixture = render();
+
+        await fixture.whenStable();
+
+        expect(invalidOf(fixture)).toEqual([false]);
+      });
+
+      it('marks a field as invalid once its name has been cleared', async () => {
+        const fixture = render();
+        await fixture.whenStable();
+        await typeIn(fixture, 0, 'Léa');
+
+        await typeIn(fixture, 0, '');
+
+        expect(invalidOf(fixture)).toEqual([true]);
+      });
+
+      it('marks a field whose name is longer than 50 characters, and not one of exactly 50', async () => {
+        const fixture = render();
+        await fixture.whenStable();
+
+        await typeIn(fixture, 0, 'a'.repeat(51));
+        expect(invalidOf(fixture)).toEqual([true]);
+
+        await typeIn(fixture, 0, 'a'.repeat(50));
+        expect(invalidOf(fixture)).toEqual([false]);
+      });
+
+      it('marks only the later of two names that differ only by their case, the one carrying the message', async () => {
+        const fixture = render();
+        await click(fixture, 'add-participant');
+        await typeIn(fixture, 0, 'Léa');
+
+        await typeIn(fixture, 1, 'léA');
+
+        expect(invalidOf(fixture)).toEqual([false, true]);
+      });
+
+      it('takes the mark back once the name is corrected', async () => {
+        const fixture = render();
+        await fixture.whenStable();
+        await typeIn(fixture, 0, 'Léa');
+        await typeIn(fixture, 0, '');
+
+        await typeIn(fixture, 0, 'Tom');
+
+        expect(invalidOf(fixture)).toEqual([false]);
+      });
+
+      it('does not mark a field just added, even next to a field in error', async () => {
+        const fixture = render();
+        await fixture.whenStable();
+        await typeIn(fixture, 0, 'Léa');
+        await typeIn(fixture, 0, '');
+
+        await click(fixture, 'add-participant');
+
+        expect(invalidOf(fixture)).toEqual([true, false]);
+      });
+    });
+
     it('lets "+ Ajouter" add up to the tenth field, then disables it', async () => {
       const fixture = render();
       for (let added = 1; added < 9; added++) await click(fixture, 'add-participant');

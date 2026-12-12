@@ -15,6 +15,7 @@ import { Lobby } from './features/lobby/lobby';
 import { Play } from './features/pilot/play';
 import { GameResults } from './features/games/game-results';
 import { activeGameGuard } from './core/game-state/active-game.guard';
+import { startedGameGuard } from './core/game-state/started-game.guard';
 import { noActiveGameGuard } from './core/game-state/no-active-game.guard';
 import { completedGameGuard } from './core/game-state/completed-game.guard';
 import { errorPageGuard } from './core/error/error-page.guard';
@@ -33,8 +34,8 @@ export const routes: Routes = [
             { path: 'games', component: GameList },
             // Création d'une partie (US-ANG-006 CA-13 à CA-28) : sans `noActiveGameGuard`, le hub refuse une seconde partie active (`409`, CA-26 ; CA-14 repoussé, décision #148).
             { path: 'games/new', component: GameCreate },
-            // Lobby (US-ANG-007) puis pilotage (US-ANG-008) : tous deux ne s'ouvrent que pour une partie en cours (CA-1).
-            { path: 'pilot/lobby', component: Lobby, canActivate: [activeGameGuard] },
+            // Lobby (US-ANG-007) puis pilotage (US-ANG-008) : tous deux ne s'ouvrent que pour une partie en cours (CA-1) ; le lobby renvoie au pilotage une partie déjà démarrée (CA-2).
+            { path: 'pilot/lobby', component: Lobby, canActivate: [activeGameGuard, startedGameGuard] },
             { path: 'pilot/play', component: Play, canActivate: [activeGameGuard] },
             // Résultats finaux (US-ANG-008 CA-6, CA-22, CA-44, CA-47) : seulement pour une partie terminée par `game_completed` ; sinon retour au dashboard (décision #173).
             { path: 'pilot/results', component: GameResults, canActivate: [completedGameGuard] },

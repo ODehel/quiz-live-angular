@@ -971,6 +971,10 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 - **Une règle d'écran sans la classe changerait l'en-tête sans test rouge** 🟡 : le garde-fou de `src/styles.spec.ts` cherche `.page-header` ; `header { gap: 16px }` dans une feuille d'écran passerait (mutant survivant, #243). Même cause que « Une règle `h1` d'écran passerait devant `.page-title` sans test rouge » : un même test de rendu en navigateur les solderait. Réouverture : un en-tête vu différent d'un écran à l'autre ; pas séparé : un test de rendu en navigateur.
 
+## Mesurées pendant `fix(ui): align the "Nouveau thème" button`
+
+- **Le smoke des mesures d'en-tête ne relit pas toujours le résultat** 🟡 : au smoke de #171 (le 2026-12-12), le programme collé dans la console F12 a affiché « Copie impossible » (la copie se fait après une attente) et les six mesures du script sont restées illisibles. Conclu sans rejouer (choix d'Olivier) : écart texte du bouton / titre et pastille / titre mesurés à la main à 0 px, icône et bouton à droite vus à l'œil ; taille de l'icône (16 px), bord droit au pixel près et page Questions non mesurés. Réouverture : un prochain smoke de mesure en console ; pas séparé : un `chore` sur le mécanisme de copie des scripts de smoke (hors dépôt).
+
 ## Mesurées pendant `fix(ui): mark an invalid participant of the game creation`
 
 - ~~Aucun champ en erreur n'est relié à son message~~ : soldée par `fix(ui): link each field error to its field` (décision #248) : `aria-describedby` sur le champ, vers l'`id` de son message, pour le nom du quiz, le thème, le titre, chaque choix, la réponse attendue et chaque participant.

@@ -90,6 +90,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-25 | Le bouton « Annuler » navigue vers `/content/quizzes` | Aucune requête, aucune confirmation : les changements en cours sont perdus (pas de garde de sortie, YAGNI) |
 | CA-26 | Les routes `/content/quizzes/new` puis `/content/quizzes/:id` sont enfants de `content` | Sous `noActiveGameGuard` comme les autres pages de Contenu ; `new` est déclarée **avant** `:id` |
 | CA-27 | La liste des quiz propose l'entrée du formulaire | Bouton « Nouveau quiz » (US-ANG-004 CA-9, route `new`) avec la tranche 6 ; crayon de chaque card (US-ANG-004 CA-8, route `:id`) avec la tranche 7 |
+| CA-28 | Le champ « Nom » du formulaire de quiz en erreur est relié à son message d'erreur inline | Le champ porte `aria-describedby`, dont la valeur est l'identifiant du message affiché sous lui ; l'attribut est posé exactement quand le message s'affiche (même condition que `aria-invalid`) et absent sinon. **Ajouté le 2026-12-12** |
 
 ---
 

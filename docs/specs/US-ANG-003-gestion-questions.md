@@ -130,6 +130,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-37 | Si une image ou un audio est déjà présent, un bouton de suppression est disponible sur l'aperçu | Un clic ouvre `ConfirmDialogComponent` |
 | CA-38 | Après confirmation, `DELETE /api/v1/questions/:id/media/image` ou `DELETE /api/v1/questions/:id/media/audio` est appelé | En cas de `204` : l'aperçu disparaît, la zone de dépôt réapparaît |
 | CA-39 | Le chemin retourné par le serveur (`image_path` / `audio_path`) est préfixé par `environment.serverUrl` pour construire l'URL absolue de prévisualisation | `http://192.168.1.10:3000/uploads/questions/<uuid>-image.jpg` |
+| CA-40 | Un champ du formulaire de question en erreur (thème, titre, chaque choix, réponse attendue) est relié à son message d'erreur inline | Le champ porte `aria-describedby`, dont la valeur est l'identifiant du message affiché sous lui ; l'attribut est posé exactement quand le message s'affiche (même condition que `aria-invalid`) et absent sinon ; chaque message a un identifiant distinct. **Ajouté le 2026-12-12** |
 
 ---
 

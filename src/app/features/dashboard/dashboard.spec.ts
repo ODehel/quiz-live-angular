@@ -674,13 +674,123 @@ describe('Dashboard', () => {
       });
     });
 
-    it('shows a single dash for the whole progression, never the question index alone', async () => {
-      const fixture = render();
+    describe('the progression', () => {
+      const progressOf = (fixture: ComponentFixture<Dashboard>) => textOf(fixture, 'active-game-progress');
+      const withIndex = (questionIndex: number | null) =>
+        TestBed.inject(GameStateService).state.update(state => ({ ...state, questionIndex }));
+      const quizOf = (total: number) => ({ name: 'Cinéma', question_ids: Array.from({ length: total }, (_, i) => `question-${i}`) });
 
-      gameIsAt('QUESTION_OPEN');
-      await fixture.whenStable();
+      it('is a single dash while the game is PENDING, even when the total is known (decisions #96, #260)', async () => {
+        const fixture = render();
+        gameIsAt('PENDING');
+        await fixture.whenStable();
 
-      expect(textOf(fixture, 'active-game-progress')).toBe('—');
+        quizReads[0].response.next(quizOf(3));
+        await fixture.whenStable();
+
+        expect(progressOf(fixture)).toBe('—');
+      });
+
+      it('is "Question 1 / 3" in OPEN at index 0 of a 3-question quiz: the next question to launch (decision #260)', async () => {
+        const fixture = render();
+        gameIsAt('OPEN');
+        withIndex(0);
+        await fixture.whenStable();
+
+        quizReads[0].response.next(quizOf(3));
+        await fixture.whenStable();
+
+        expect(progressOf(fixture)).toBe('Question 1 / 3');
+      });
+
+      it('is "Question 1 / 3" in OPEN before the first question, when the hub has sent no index yet', async () => {
+        const fixture = render();
+        gameIsAt('OPEN');
+        await fixture.whenStable();
+
+        quizReads[0].response.next(quizOf(3));
+        await fixture.whenStable();
+
+        expect(progressOf(fixture)).toBe('Question 1 / 3');
+      });
+
+      it.each<GameStatus>(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
+        'is "Question 3 / 3" in %s at index 2 of a 3-question quiz (the hub counts from 0)', async status => {
+          const fixture = render();
+          gameIsAt(status);
+          withIndex(2);
+          await fixture.whenStable();
+
+          quizReads[0].response.next(quizOf(3));
+          await fixture.whenStable();
+
+          expect(progressOf(fixture)).toBe('Question 3 / 3');
+        });
+
+      it('is a single dash while the quiz is being read, never the index alone', async () => {
+        const fixture = render();
+        gameIsAt('QUESTION_OPEN');
+        withIndex(2);
+        await fixture.whenStable();
+
+        expect(progressOf(fixture)).toBe('—');
+      });
+
+      it('is a single dash when the read fails', async () => {
+        const fixture = render();
+        gameIsAt('QUESTION_OPEN');
+        withIndex(2);
+        await fixture.whenStable();
+
+        quizReads[0].response.error(new HttpErrorResponse({ status: 500 }));
+        await fixture.whenStable();
+
+        expect(progressOf(fixture)).toBe('—');
+      });
+
+      it('is a single dash, without any read, when the game has no quiz id', async () => {
+        const fixture = render();
+        TestBed.inject(GameStateService).state.update(state => ({ ...state, status: 'QUESTION_OPEN', quizId: null, questionIndex: 2 }));
+        sync(['quiz_buzzer_01']);
+        await fixture.whenStable();
+
+        expect(quizReads).toEqual([]);
+        expect(progressOf(fixture)).toBe('—');
+      });
+
+      it('reads the quiz once for the name and the total, and follows the index without reading again', async () => {
+        const fixture = render();
+        gameIsAt('QUESTION_TITLE');
+        withIndex(0);
+        await fixture.whenStable();
+        quizReads[0].response.next(quizOf(3));
+        await fixture.whenStable();
+
+        withIndex(1);
+        await fixture.whenStable();
+
+        expect(quizReads.map(read => read.id)).toEqual(['quiz-1']);
+        expect(progressOf(fixture)).toBe('Question 2 / 3');
+      });
+
+      it('follows the total of the new quiz: a dash while it is read, never the old total, and ignores the late answer of the old one', async () => {
+        const fixture = render();
+        gameIsAt('QUESTION_TITLE');
+        withIndex(0);
+        await fixture.whenStable();
+        quizReads[0].response.next(quizOf(3));
+        await fixture.whenStable();
+
+        TestBed.inject(GameStateService).state.update(state => ({ ...state, quizId: 'quiz-2' }));
+        await fixture.whenStable();
+        expect(progressOf(fixture)).toBe('—');
+
+        quizReads[1].response.next(quizOf(5));
+        quizReads[0].response.next(quizOf(9));
+        await fixture.whenStable();
+
+        expect(progressOf(fixture)).toBe('Question 1 / 5');
+      });
     });
 
     it('leaves no residual element in the DOM when absent', async () => {

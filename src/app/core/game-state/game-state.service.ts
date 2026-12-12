@@ -517,9 +517,12 @@ function withScoresOf(ranking: RankingEntry[], participants: ParticipantState[])
     }));
 }
 
-// Le résumé n'a pas de `question_index` : la question est celle de l'état. Une entrée par question, la dernière reçue l'emporte, triées par index.
+// Le résumé n'a pas de `question_index` : la question est celle de l'état, sans elle (index ou titre `null`) rien n'est ajouté (décision #257).
+// Une entrée par question, la dernière reçue l'emporte, triées par index.
 function withDetail(state: GameState, detail: DetailOfSummary): QuestionDetail[] {
-    const entry: QuestionDetail = { questionIndex: state.questionIndex!, title: state.questionTitle!, ...detail };
+    const { questionIndex, questionTitle } = state;
+    if (questionIndex === null || questionTitle === null) return state.questionDetails;
+    const entry: QuestionDetail = { questionIndex, title: questionTitle, ...detail };
     return [...state.questionDetails.filter(({ questionIndex }) => questionIndex !== entry.questionIndex), entry].sort((a, b) => a.questionIndex - b.questionIndex);
 }
 

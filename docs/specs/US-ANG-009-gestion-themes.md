@@ -43,6 +43,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-8 | En cas de `409 THEME_ALREADY_EXISTS` : message d'erreur inline "Un thème porte déjà ce nom" | La modale reste ouverte |
 | CA-9 | La touche `Échap` ferme la modale sans appel réseau | Comportement clavier natif |
 | CA-10 | La touche `Entrée` soumet le formulaire (équivalent au clic sur "Créer le thème" ou "Enregistrer") | Comportement clavier natif |
+| CA-20 | La modale ouverte par le bouton "Nouveau thème" a pour nom accessible le texte de son titre | Le conteneur `role="dialog"` porte `aria-labelledby` pointant l'`id` du titre ; le lien suit le titre, pas son texte (« Renommer le thème » au CA-11) |
 
 ---
 

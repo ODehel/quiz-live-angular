@@ -256,4 +256,26 @@ describe('GameResults', () => {
       expect(cellsOf(fixture)).toEqual([['neutral', '–'], ['neutral', '–'], ['neutral', '–']]);
     });
   });
+
+  describe('the per-question detail: the section (CA-45)', () => {
+    const section = (fixture: ComponentFixture<GameResults>) => element(fixture).querySelector('[data-testid="detail-section"]');
+
+    it('is titled "Détail par question" under the full ranking when a question was played', async () => {
+      const fixture = render(ranking, [questionTitle(), questionResultSummary()]);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'detail-title')).toEqual(['Détail par question']);
+      expect(section(fixture)).not.toBeNull();
+    });
+
+    it('is hidden, title and text included, when no question was recorded (page reloaded or opened by a COMPLETED sync)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(section(fixture)).toBeNull();
+      expect(element(fixture).textContent).not.toContain('Détail par question');
+    });
+  });
 });

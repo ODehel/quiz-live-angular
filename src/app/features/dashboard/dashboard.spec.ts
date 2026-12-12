@@ -19,6 +19,9 @@ import { Dashboard } from './dashboard';
 @Component({ template: '' })
 class NewGamePage {}
 
+@Component({ template: '' })
+class PilotPage {}
+
 describe('Dashboard', () => {
   let timer: Mocked<Timer>;
   let incoming: Subject<string>;
@@ -42,7 +45,11 @@ describe('Dashboard', () => {
     timer = { schedule: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'games/new', component: NewGamePage }]),
+        provideRouter([
+          { path: 'games/new', component: NewGamePage },
+          { path: 'pilot/lobby', component: PilotPage },
+          { path: 'pilot/play', component: PilotPage },
+        ]),
         { provide: TIMER, useValue: timer },
         { provide: GameStateService, useFactory: () => new GameStateService(hub) },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
@@ -802,13 +809,39 @@ describe('Dashboard', () => {
       expect(element(fixture).querySelector('[data-testid^="active-game"], .active-game-banner')).toBeNull();
     });
 
-    it('offers no button to resume the piloting while the pilot routes do not exist', async () => {
-      const fixture = render();
+    describe('the button to resume the piloting (CA-8, decision #262)', () => {
+      const resumeOf = (fixture: ComponentFixture<Dashboard>) =>
+        element(fixture).querySelector<HTMLElement>('[data-testid="active-game-banner"] [data-testid="resume-piloting-button"]');
+      const clickResume = async (fixture: ComponentFixture<Dashboard>) => {
+        resumeOf(fixture)?.querySelector('button')?.click();
+        await fixture.whenStable();
+      };
 
-      gameIsAt('OPEN');
-      await fixture.whenStable();
+      it('reads "Reprendre le pilotage" in the banner', async () => {
+        const fixture = render();
 
-      expect(element(fixture).querySelector('[data-testid="active-game-banner"] button, [data-testid="active-game-banner"] a')).toBeNull();
+        gameIsAt('OPEN');
+        await fixture.whenStable();
+
+        expect(resumeOf(fixture)?.textContent?.trim()).toBe('Reprendre le pilotage');
+      });
+
+      it.each<[GameStatus, string]>([
+        ['PENDING', '/pilot/lobby'],
+        ['OPEN', '/pilot/play'],
+        ['QUESTION_TITLE', '/pilot/play'],
+        ['QUESTION_OPEN', '/pilot/play'],
+        ['QUESTION_BUZZED', '/pilot/play'],
+        ['QUESTION_CLOSED', '/pilot/play'],
+      ])('leads from a %s game to %s', async (status, url) => {
+        const fixture = render();
+        gameIsAt(status);
+        await fixture.whenStable();
+
+        await clickResume(fixture);
+
+        expect(TestBed.inject(Router).url).toBe(url);
+      });
     });
 
     it('appears when a game starts and follows its status in real time', async () => {

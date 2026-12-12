@@ -78,6 +78,11 @@
   background: var(--accent-primary-hover);
 }
 
+// La ligne de base d'un conteneur flex vient de son premier enfant aligné sur la ligne de base : le libellé (et non l'icône) place le bouton sur la ligne de base du titre de l'en-tête.
+.btn-label {
+  align-self: baseline;
+}
+
 .empty-state {
   display: flex;
   flex-direction: column;

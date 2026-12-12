@@ -198,4 +198,24 @@ describe('GameResults', () => {
       expect(textsOf(fixture, 'detail-column')).toEqual(['Tom', 'Léa', 'Max', 'Zoé']);
     });
   });
+
+  describe('the per-question detail: the MCQ cells (CA-45)', () => {
+    const result = (name: string, changes: Record<string, unknown>) =>
+      ({ participant_order: 1, participant_name: name, answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 0, ...changes });
+    const cellsOf = (fixture: ComponentFixture<GameResults>) =>
+      Array.from(element(fixture).querySelectorAll('[data-testid="detail-cell"]')).map(cell => [cell.getAttribute('data-tone'), cell.textContent?.trim()]);
+
+    it('colors a correct answer green with its points, a wrong one red with 0, and no answer grey with a dash', async () => {
+      const results = [
+        result('Tom', { correct: true, points_earned: 100 }),
+        result('Léa', { correct: false, points_earned: 0 }),
+        result('Max', { answer: null }),
+      ];
+      const fixture = render(ranking.slice(0, 3), [questionTitle(), questionResultSummary({ results })]);
+
+      await fixture.whenStable();
+
+      expect(cellsOf(fixture)).toEqual([['success', '+100'], ['danger', '0'], ['neutral', '–']]);
+    });
+  });
 });

@@ -50,7 +50,9 @@ export interface GameState {
     questionDetails: QuestionDetail[];
 }
 
-type QuestionDetail = { questionIndex: number; title: string } & ({ type: 'MCQ'; results: McqResult[] } | { type: 'SPEED'; winner: SpeedWinner | null });
+type QuestionDetail = { questionIndex: number; title: string } & DetailOfSummary;
+
+type DetailOfSummary = { type: 'MCQ'; results: McqResult[] } | { type: 'SPEED'; winner: SpeedWinner | null };
 
 // Le participant dont le buzzer tient la question SPEED.
 export interface Buzzer {
@@ -314,7 +316,7 @@ export class GameStateService {
             status: 'QUESTION_CLOSED',
             lastSummaryMcq: { correct_answer: message.correct_answer, results: message.results },
             participants: withScoresOf(message.ranking, state.participants),
-            questionDetails: [{ questionIndex: state.questionIndex!, title: state.questionTitle!, type: 'MCQ', results: message.results }],
+            questionDetails: withDetail(state, { type: 'MCQ', results: message.results }),
         }));
     }
 
@@ -324,7 +326,7 @@ export class GameStateService {
             status: 'QUESTION_CLOSED',
             lastSummarySpeed: { winner: message.winner && { participant_name: message.winner.participant_name, points_earned: message.winner.points_earned } },
             participants: withScoresOf(message.ranking, state.participants),
-            questionDetails: [{ questionIndex: state.questionIndex!, title: state.questionTitle!, type: 'SPEED', winner: message.winner && { participant_name: message.winner.participant_name, points_earned: message.winner.points_earned } }],
+            questionDetails: withDetail(state, { type: 'SPEED', winner: message.winner && { participant_name: message.winner.participant_name, points_earned: message.winner.points_earned } }),
         }));
     }
 
@@ -513,6 +515,12 @@ function withScoresOf(ranking: RankingEntry[], participants: ParticipantState[])
         ...participant,
         cumulative_score: ranking.find(entry => entry.participant_name === participant.name)?.cumulative_score ?? participant.cumulative_score,
     }));
+}
+
+// Le résumé n'a pas de `question_index` : la question est celle de l'état. Une entrée par question, la dernière reçue l'emporte, triées par index.
+function withDetail(state: GameState, detail: DetailOfSummary): QuestionDetail[] {
+    const entry: QuestionDetail = { questionIndex: state.questionIndex!, title: state.questionTitle!, ...detail };
+    return [...state.questionDetails.filter(({ questionIndex }) => questionIndex !== entry.questionIndex), entry].sort((a, b) => a.questionIndex - b.questionIndex);
 }
 
 function isQuestionOpen(message: unknown): message is QuestionOpening {

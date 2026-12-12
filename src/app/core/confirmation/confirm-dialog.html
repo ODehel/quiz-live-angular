@@ -3,7 +3,7 @@
         <app-icon data-testid="variant-icon" [name]="variantIcon" [size]="20" />
     </div>
     <div class="dialog-header-text">
-        <div class="dialog-title">{{dialogData.title}}</div>
+        <div class="dialog-title" [id]="titleId">{{dialogData.title}}</div>
         @if (dialogData.message) {
         <div class="dialog-message" data-testid="message">{{dialogData.message}}</div>
         }

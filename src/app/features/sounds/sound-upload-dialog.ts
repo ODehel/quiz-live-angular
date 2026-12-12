@@ -6,6 +6,8 @@ import { cleanedName } from '../quizzes/quiz-fields';
 import { nameOf, UploadRefusal, uploadRefusal } from './sound-fields';
 import { Sound, SoundService } from './sound.service';
 
+export const SOUND_UPLOAD_DIALOG_TITLE_ID = 'sound-upload-dialog-title';
+
 // Le message inline de chaque refus, qu'il soit jugé avant l'envoi ou rendu par le hub (CA-5, CA-8 ; nom : constat reporté d'office).
 const REFUSAL_MESSAGES: Record<UploadRefusal | 'SOUND_ALREADY_EXISTS', string> = {
     VALIDATION_ERROR: 'Nom invalide',
@@ -30,6 +32,7 @@ function messageOf(code: unknown): string {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SoundUploadDialog {
+    protected readonly titleId = SOUND_UPLOAD_DIALOG_TITLE_ID;
     private readonly sounds = inject(SoundService);
     // Fermé avec le jingle créé ; sans résultat quand le maître renonce.
     private readonly dialogRef: DialogRef<Sound> = inject(DialogRef);

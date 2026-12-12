@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-12 (`fix(ui): name the new theme dialog by its title`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-12 (`fix(ui): name the confirmation and jingle upload dialogs by their title`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -297,7 +297,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **Pas de reset `box-sizing` global** 🟡 : la maquette pose `* { box-sizing: border-box }`, `styles.scss` non. Tout style recopié de la maquette avec `width: 100%` et du `padding` déborde (cause du défaut de la modale, corrigée dans `theme-name-dialog.scss` seulement). Un reset global changerait toutes les pages : à décider dans une session dédiée, avec relecture visuelle de chacune.
 - **Le focus automatique n'est prouvé qu'avec une géométrie simulée** 🟡 : jsdom n'a pas de mise en page, CDK y juge tous les éléments invisibles et retombe sur le conteneur. Le test simule `getClientRects` ; le mutant « `cdkFocusInitial` retiré » est tué, mais le vrai focus ne se constate qu'au navigateur.
 - **Deux mécanismes pour Échap** 🟡 : `ThemeNameDialog` s'appuie sur la fermeture native de CDK (CA-9, « comportement clavier natif »), `ConfirmDialogComponent` écoute `keydown` sur le document en plus. Pas de conflit observé ; incohérence à résorber à la prochaine modale.
-- **Les modales de confirmation et d'envoi de jingle ne sont pas reliées à leur titre pour les lecteurs d'écran** 🟠 : `ConfirmDialogComponent` et `SoundUploadDialog` sont ouvertes sans `ariaLabelledBy` et leur titre n'a pas d'`id` (même défaut que `ThemeNameDialog`, corrigé par `fix(ui): name the new theme dialog by its title`, décision #251). Réouverture : une session propre à chaque modale ; pas séparé : un `ariaLabelledBy` et un `id` par modale, avec le test de `theme-list.spec.ts` pour modèle.
+- **Le message de la modale de confirmation n'est pas relié à son conteneur par `aria-describedby`** 🟡 : le titre nomme la modale (décision #252), le texte `[data-testid="message"]` n'est pas sa description accessible. Réouverture : une session propre ; pas séparé : un `id` fixe sur le message, le passer en `ariaDescribedBy` dans `ConfirmationService.ask` (le message est facultatif : le lien ne doit exister que s'il est rendu).
 - **Indications de la maquette non reprises** 🟡 : placeholder « ex : Gastronomie, Technologie... », aide « 3 à 40 caractères, commence par une majuscule. », `autocomplete` et `spellcheck` du champ. À traiter avec CA-6.
 - **Assertions `not.toBeNull()` sur `?.querySelector` trop permissives** 🟡 : `undefined` n'est pas `null`, donc un élément introuvable passerait (déjà dans `app.config.spec.ts`, ex. `draws the icon of the session replaced error`). Le test ajouté ici utilise `toBeInstanceOf(SVGElement)` ; les existants restent à durcir.
 

@@ -9,7 +9,7 @@ import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { PagedResponse } from '../quizzes/quiz.service';
 import { Sound, SoundService } from './sound.service';
-import { SoundUploadDialog } from './sound-upload-dialog';
+import { SOUND_UPLOAD_DIALOG_TITLE_ID, SoundUploadDialog } from './sound-upload-dialog';
 
 const PAGE_SIZE = 20;
 const TOAST_DURATION = 4000;
@@ -45,7 +45,7 @@ export class SoundList {
 
     // Le dialogue se ferme avec le jingle créé (`201`) : la page affichée est relue, avec un toast (CA-6) ; sans résultat, rien.
     protected onUploadClick(): void {
-        this.dialog.open<Sound>(SoundUploadDialog).closed.subscribe(sound => {
+        this.dialog.open<Sound>(SoundUploadDialog, { ariaLabelledBy: SOUND_UPLOAD_DIALOG_TITLE_ID }).closed.subscribe(sound => {
             if (sound === undefined) return;
             this.toast.add({ message: 'Jingle ajouté', type: 'success', duration: TOAST_DURATION });
             this.pages.reload();

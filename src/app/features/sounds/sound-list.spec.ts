@@ -283,6 +283,19 @@ describe('SoundList', () => {
 
       expect(openDialog()?.querySelector('[data-testid="title"]')?.textContent?.trim()).toBe('Uploader un jingle');
     });
+    it('names the dialog by its title (CA-20)', async () => {
+      const fixture = render(of(pageOf([generique])));
+      await fixture.whenStable();
+
+      await clickUpload(fixture);
+
+      const dialog = document.querySelector('[role="dialog"]');
+      const titleId = dialog?.getAttribute('aria-labelledby');
+      const title = titleId ? document.getElementById(titleId) : null;
+      expect(title?.textContent?.trim()).toBe('Uploader un jingle');
+      expect(title).toBe(dialog?.querySelector('[data-testid="title"]'));
+    });
+
     describe('once the hub has created the jingle (US-ANG-005 CA-6)', () => {
       it('says "Jingle ajouté" in a toast of 4 seconds, reloads the list and closes the dialog', async () => {
         const fixture = render(of(pageOf([generique])));

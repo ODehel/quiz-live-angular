@@ -970,7 +970,6 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 ## Mesurées pendant `fix(ui): align the header of the forms and the lobby`
 
 - **Une règle d'écran sans la classe changerait l'en-tête sans test rouge** 🟡 : le garde-fou de `src/styles.spec.ts` cherche `.page-header` ; `header { gap: 16px }` dans une feuille d'écran passerait (mutant survivant, #243). Même cause que « Une règle `h1` d'écran passerait devant `.page-title` sans test rouge » : un même test de rendu en navigateur les solderait. Réouverture : un en-tête vu différent d'un écran à l'autre ; pas séparé : un test de rendu en navigateur.
-- **Le texte du bouton « Nouveau thème » est 3px hors de la ligne de base du titre** 🟡 : mesuré au smoke de #243 (le 2026-12-11, méthode des métriques de la police, donc approchée). Seul bouton d'en-tête de liste qui commence par une icône : le bouton est `inline-flex`, sa ligne de base est prise sur l'icône, pas sur son texte. Déjà le cas sur main : les règles de `theme-list.scss` sont identiques avant et après #243. Réouverture : un décalage vu à l'œil ; pas séparé : un `fix(ui)` qui aligne le bouton (ex. `align-self: center`), avec smoke.
 
 ## Mesurées pendant `fix(ui): mark an invalid participant of the game creation`
 

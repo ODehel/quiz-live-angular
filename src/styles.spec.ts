@@ -317,6 +317,16 @@ describe('screen styles: the form fields keep only their local layout', () => {
   );
 });
 
+describe('screen styles: the field error is the global one', () => {
+  it.each(screenSheets)(
+    '%s declares no local copy of the field error, under another name',
+    (path, sheet) => {
+      expect(rulesFor(sheet, '.upload-error')).toEqual({});
+      expect(mentionsOf(sheet, '.upload-error')).toBe(0);
+    },
+  );
+});
+
 describe('global styles: the page title (design system § 3)', () => {
   it('sets every page title in the 32px bold display font', () => {
     expect(rulesFor(globalStyles, '.page-title')).toEqual({

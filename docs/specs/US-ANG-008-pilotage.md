@@ -2,6 +2,7 @@
 
 > **Jalon « première partie réelle »** : les CA nécessaires, repoussés ou réécrits pour une première partie réelle sont dans [`JALON-premiere-partie-reelle.md`](JALON-premiere-partie-reelle.md). Aucun CA de cette US n'est modifié, retiré ni renuméroté.
 > **Jalon « ambiance de partie »** (2026-12-06) : CA-5, CA-35, CA-36 et CA-40 sont réécrits ou précisés (décisions #217 à #219), détail dans [`JALON-ambiance-de-partie.md`](JALON-ambiance-de-partie.md).
+> **Détail par question** (2026-12-12) : CA-41, CA-42, CA-45 et CA-46 sont réécrits ou précisés (décision #256, qui remplace #136 sur ce point) ; le tableau est construit en mémoire des seuls messages reçus pendant la partie.
 
 ## 📋 Contexte projet
 
@@ -119,12 +120,12 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-41 | Accessible depuis `/pilot/results` (fin de partie directe) et `/games/:id/results` (historique) | Même composant — source de données différente selon le contexte |
-| CA-42 | En fin de partie directe : données issues du classement de `game_completed`, conservé dans `GameStateService` | Pas d'appel REST si la session était active |
+| CA-41 | Accessible depuis `/pilot/results` (fin de partie directe) et `/games/:id/results` (historique) | Même composant — source de données différente selon le contexte. Part `/pilot/results` : classement et détail par question issus de la partie en direct (CA-42, CA-45). Part historique : hors périmètre, en dette (US-013 du hub) |
+| CA-42 | En fin de partie directe : classement issu de `game_completed`, conservé dans `GameStateService`, et détail par question issu des `question_result_summary` reçus pendant la partie, conservé dans `GameStateService` (décision #256) | Pas d'appel REST si la session était active. Le détail ne vit qu'en mémoire : après un rechargement de `/pilot/results` ou une ouverture par `game_state_sync COMPLETED`, podium et classement s'affichent sans détail (CA-45) |
 | CA-43 | En consultation historique (`/games/:id/results`) : `GET /api/v1/games/:id/results` est appelé | Données issues de la base de données serveur |
 | CA-44 | Le podium affiche les 3 premiers avec rang, nom, score final et temps cumulé | Médailles or / argent / bronze |
-| CA-45 | Le tableau de détail affiche une ligne par question et une colonne par participant | Cellule verte si correct/gagnant SPEED, rouge si incorrect, grise si absent |
-| CA-46 | Les questions SPEED sans gagnant affichent des tirets pour tous les participants | Conforme à l'asymétrie MCQ/SPEED — `answers: []` |
+| CA-45 | Sous le classement, une section « Détail par question » affiche un tableau : une ligne par question jouée, une colonne par participant | **Lignes** : numéro (« Q1 », « Q2 »…, d'après `question_index` + 1) + titre reçu en direct (`question_title` / `question_open`) + pastille de type « MCQ » ou « SPEED » ; ordre croissant de `question_index`. **Colonnes** : participants dans l'ordre du classement final (comme le podium) ; cellule rapprochée du participant par `participant_name`. **Une entrée par `question_index`** : le dernier `question_result_summary` reçu l'emporte ; une question dont le résumé manque n'a pas de ligne, sans avertissement. **Cellule MCQ** (`results[]`) : vert si `correct`, rouge si incorrect, gris si `answer` est `null` (pas de réponse). **Cellule SPEED** : vert pour le gagnant (`winner.participant_name`), gris pour tous les autres ; `buzzers` n'est pas lu. **Contenu** : couleur + points gagnés, lisible sans la couleur seule : « +10 » (points > 0), « 0 », « – » (aucune donnée : pas de réponse en MCQ, participant absent des `results`) ; le cumul reste dans le classement. **Aucune ligne à afficher** : la section est masquée (ni titre ni texte). Après rechargement ou ouverture par sync `COMPLETED` : pas de détail, donc section masquée, ni message d'erreur ni texte d'état |
+| CA-46 | Une question SPEED sans gagnant (`winner: null` dans `question_result_summary`) affiche des tirets (« – ») pour tous les participants | Conforme à l'asymétrie MCQ/SPEED. Reformulé pour les messages WebSocket : le CDC citait `answers: []`, forme REST de l'historique (hors périmètre). Un message SPEED dont `winner` n'est ni `null` ni un gagnant valide est ignoré sans changer l'état (#160, #172) : il n'ajoute aucune ligne |
 | CA-47 | Le bouton "Nouvelle partie" navigue vers `/games/new` si aucune partie active | |
 
 ---
@@ -233,8 +234,8 @@ stopTimer(): void {
 ngOnInit(): void {
   const id = this.route.snapshot.paramMap.get('id');
   if (!id) {
-    // Fin de partie directe : données depuis GameStateService
-    this.results.set(this.gs.buildResults());
+    // Fin de partie directe : classement et détail par question depuis GameStateService
+    // (le détail est absent après un rechargement : section masquée, CA-45)
   } else {
     // Consultation historique : données depuis le serveur REST
     this.gameService.getResults(id)
@@ -269,7 +270,7 @@ ngOnInit(): void {
 | `all_answered` | `allAnswered: true` |
 | `buzz_locked` | `status → QUESTION_BUZZED`, `currentBuzzer` |
 | `buzz_unlocked` | `status → QUESTION_OPEN`, `currentBuzzer: null`, `remainingSeconds` restauré |
-| `question_result_summary` | `status → QUESTION_CLOSED`, `lastSummaryMcq` ou `lastSummarySpeed`, scores mis à jour |
+| `question_result_summary` | `status → QUESTION_CLOSED`, `lastSummaryMcq` ou `lastSummarySpeed`, scores mis à jour ; en plus, une entrée du détail par question (CA-45) : `question_index` et titre pris dans l'état au moment de la réception (le message ne porte pas `question_index`), type selon la forme du message, `results[]` (MCQ) ou `winner` (SPEED) |
 | `intermediate_ranking` | `ranking` (signal) |
 | `game_state_sync { status: COMPLETED }` | `status → COMPLETED` → navigation via `effect()` |
 
@@ -311,7 +312,7 @@ Chaque bouton est désactivé immédiatement après le clic via un signal `isWai
 
 ### `GameResults` depuis `GameStateService` vs REST
 
-En fin de partie directe, `buildResults()` reconstruit le résultat depuis les `question_result_summary` accumulés. Si Angular s'est reconnecté en cours de partie et a manqué des messages, fallback sur `GET /api/v1/games/:id/results` — source de vérité absolue.
+En fin de partie directe, le détail par question est construit au fil de la partie à partir des `question_result_summary` reçus (décision #256, qui remplace #136 sur ce point) : une entrée par `question_index`, le dernier message l'emporte. Il n'y a pas de repli REST pour `/pilot/results` : si Angular a manqué des messages, les questions concernées n'ont pas de ligne ; si `game_completed` est manqué, le détail est perdu avec le classement (dette existante). Le détail ne survit pas à un rechargement ; l'historique `GET /api/v1/games/:id/results` (US-013 du hub) reste hors périmètre.
 
 ---
 
@@ -331,5 +332,5 @@ En fin de partie directe, `buildResults()` reconstruit le résultat depuis les `
 ---
 
 **Dernière mise à jour** : 2026-12-06 (`docs(specs): frame the game ambiance milestone on the Angular side`)
-**Statut** : Partiellement implémentée par `feat(pilot): play an MCQ question from its title to its correction`, `feat(pilot): abandon a game in progress`, `feat(pilot): play a SPEED question from the buzz to the decision`, `feat(pilot): show the final ranking when the game completes`, `feat(pilot): show the intermediate ranking` et `feat(pilot): launch the first question`. Livrés : CA-1, CA-2, CA-3, CA-4 (`PlayerList`, et `SoundPanel` depuis `feat(pilot): play the system sounds`, décision #226, complété des jingles par `feat(pilot): play a jingle on the buzzers`, décision #234), CA-5 (réécrit, décision #221 : « Lancer la première question » et résumé du quiz dans `Play`), CA-6 (réécrit), CA-8 à CA-10, CA-11 (réécrit), CA-12 à CA-20, CA-21 (réécrit), CA-22 (réécrit), CA-23 à CA-30, CA-32 à CA-40 (CA-35 et CA-36 réécrits, décision #218 ; `RankingComponent` dans `src/app/features/pilot/ranking.ts`, `GameStateService.state().ranking` et `dismissRanking()`, décision #220), CA-41 (part `/pilot/results`), CA-42 (réécrit), CA-44 (réécrit) et CA-47, selon le jalon ; l'abandon (#137, hors CA) vient de la deuxième. Le code est dans `src/app/features/pilot/` (`Play`, `McqControl`, `SpeedControl`, `PlayerList`, `Chrono`), `src/app/features/games/game-results.ts` (`GameResults`, `/pilot/results`), `GameStateService` (`dispatch()` des messages MCQ, SPEED et `game_completed`, `canCorrect()`, `hubErrors$`), `completedGameGuard`, `QuizService.getById()` et `QuestionService.getById()` ; les routes `/pilot/play` (`activeGameGuard`) et `/pilot/results` (`completedGameGuard`) sont sous `Shell`. `/pilot/results` ouvert sans partie terminée mène au dashboard : le CDC n'en dit rien, constat reporté d'office (décision #173). Non implémentés : CA-31 (le hub n'émet jamais `timer_end` en `QUESTION_BUZZED`), CA-41 (part historique), CA-43, CA-45, CA-46. Les textes et comportements que ce document ne fixe pas sont dans les décisions #156 à #176.
+**Statut** : Partiellement implémentée par `feat(pilot): play an MCQ question from its title to its correction`, `feat(pilot): abandon a game in progress`, `feat(pilot): play a SPEED question from the buzz to the decision`, `feat(pilot): show the final ranking when the game completes`, `feat(pilot): show the intermediate ranking` et `feat(pilot): launch the first question`. Livrés : CA-1, CA-2, CA-3, CA-4 (`PlayerList`, et `SoundPanel` depuis `feat(pilot): play the system sounds`, décision #226, complété des jingles par `feat(pilot): play a jingle on the buzzers`, décision #234), CA-5 (réécrit, décision #221 : « Lancer la première question » et résumé du quiz dans `Play`), CA-6 (réécrit), CA-8 à CA-10, CA-11 (réécrit), CA-12 à CA-20, CA-21 (réécrit), CA-22 (réécrit), CA-23 à CA-30, CA-32 à CA-40 (CA-35 et CA-36 réécrits, décision #218 ; `RankingComponent` dans `src/app/features/pilot/ranking.ts`, `GameStateService.state().ranking` et `dismissRanking()`, décision #220), CA-41 (part `/pilot/results`), CA-42 (réécrit), CA-44 (réécrit) et CA-47, selon le jalon ; l'abandon (#137, hors CA) vient de la deuxième. Le code est dans `src/app/features/pilot/` (`Play`, `McqControl`, `SpeedControl`, `PlayerList`, `Chrono`), `src/app/features/games/game-results.ts` (`GameResults`, `/pilot/results`), `GameStateService` (`dispatch()` des messages MCQ, SPEED et `game_completed`, `canCorrect()`, `hubErrors$`), `completedGameGuard`, `QuizService.getById()` et `QuestionService.getById()` ; les routes `/pilot/play` (`activeGameGuard`) et `/pilot/results` (`completedGameGuard`) sont sous `Shell`. `/pilot/results` ouvert sans partie terminée mène au dashboard : le CDC n'en dit rien, constat reporté d'office (décision #173). Non implémentés : CA-31 (le hub n'émet jamais `timer_end` en `QUESTION_BUZZED`), CA-41 (part historique), CA-43. CA-45 et CA-46 (réécrits par la décision #256, 2026-12-12) sont cadrés, pas encore livrés : deux PR `feat(games)` prévues, accumulation du détail dans `GameStateService` puis tableau sur l'écran des résultats ; CA-41 et CA-42 (part `/pilot/results`) sont précisés de même. Les textes et comportements que ce document ne fixe pas sont dans les décisions #156 à #176 et #256.
 **Sprint** : 6 (MCQ + classement + résultats), 7 (SPEED)

@@ -24,12 +24,26 @@ Le presse-papiers n'est donc pas un canal fiable pour un résultat produit aprè
    (autre tag : refus 409, mesure ignorée).
 4. Repli à trois niveaux, détecté par le script lui-même :
    - niveau 1 : le récepteur reçoit la mesure ;
-   - niveau 2 : sinon, le script la trouve dans le presse-papiers (le programme tente `copy()` en
-     dernier recours ; un JSON au mauvais tag est ignoré) ;
+   - niveau 2 : sinon, le script cherche la mesure dans le presse-papiers ; c'est un dernier recours,
+     pas un canal fiable : le programme n'appelle `copy()` qu'après l'envoi, donc après l'attente de
+     rendu, et il peut échouer pour la même raison que l'original (un JSON au mauvais tag est ignoré) ;
    - niveau 3 : sinon seulement, le script demande de coller la ligne que le programme a affichée
      en gros dans la console.
-   Les niveaux 1 et 2 sont surveillés en même temps, sans rien demander à l'utilisateur.
-   Si rien n'est reçu avant le délai maximal, le résultat est « non reçu » (jamais une valeur inventée).
+   Les niveaux 1 et 2 sont surveillés en même temps, sans rien demander à l'utilisateur ; le niveau 3
+   n'est demandé que si les deux ont échoué.
+   Si le niveau 3 ne donne pas non plus la bonne mesure, le résultat est « non reçu » (jamais une valeur inventée).
+5. Si l'envoi échoue côté page (réponse du récepteur illisible pour le navigateur, origine différente),
+   le récepteur a pu recevoir la mesure quand même : le programme affiche donc « Réponse du script
+   illisible : regarde la fenêtre PowerShell, elle te dit si la mesure est arrivée », jamais « envoi impossible »,
+   et affiche le JSON en gros comme avant.
+
+## Avertissement de collage de Chrome et d'Edge
+
+Au premier collage dans la console F12, Chrome et Edge peuvent refuser de coller et demander de taper
+`allow pasting`. La consigne par défaut de l'aide le dit toujours, sans condition : « tape allow pasting
+puis Entrée (sans danger même si rien ne s'affiche), colle (Ctrl+V) puis appuie sur Entrée ». Si le
+navigateur ne le demande pas, la chaîne est un texte non reconnu : la console répond par une erreur
+(`SyntaxError`) sans autre effet. Un script qui écrit sa propre consigne garde cette phrase.
 
 ## Règles pour un script de smoke qui mesure
 
@@ -49,7 +63,8 @@ Le presse-papiers n'est donc pas un canal fiable pour un résultat produit aprè
 
 ## Où vit l'aide
 
-`/mnt/project-files/smoke/lib-mesure-navigateur.ps1` (hors dépôt, UTF-8 avec BOM, PowerShell 7).
+Le fichier `lib-mesure-navigateur.ps1` (UTF-8 avec BOM, PowerShell 7) vit hors dépôt, dans le dossier
+`smoke` du projet partagé, à côté des scripts de smoke.
 Fonctions : `Start-MesureRecepteur`, `Stop-MesureRecepteur`, `New-MesureJs`, `Wait-Mesure`,
 `Get-MesureNavigateur` (les trois niveaux).
 

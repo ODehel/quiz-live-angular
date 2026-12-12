@@ -278,4 +278,35 @@ describe('GameResults', () => {
       expect(element(fixture).textContent).not.toContain('Détail par question');
     });
   });
+
+  describe('the per-question detail: the table (CA-45, accessibility)', () => {
+    it('is a table named by its title, with a header per column, a header per row and as many cells per row as there are columns', async () => {
+      const fixture = render(ranking, [questionTitle(), questionResultSummary(), questionOpen({ question_index: 1 }), speedResultSummary()]);
+
+      await fixture.whenStable();
+
+      const table = element(fixture).querySelector('table');
+      const title = element(fixture).querySelector('[data-testid="detail-title"]');
+      expect(title?.id).not.toBe('');
+      expect(table?.getAttribute('aria-labelledby')).toBe(title?.id);
+      const columns = Array.from(table?.querySelectorAll('thead th') ?? []);
+      expect(columns.map(column => column.getAttribute('scope'))).toEqual(['col', 'col', 'col', 'col', 'col']);
+      expect(columns.map(column => column.textContent?.trim())).toEqual(['Question', 'Tom', 'Léa', 'Max', 'Zoé']);
+      const rows = Array.from(table?.querySelectorAll('tbody tr') ?? []);
+      expect(rows.map(row => row.querySelectorAll('th[scope="row"]').length)).toEqual([1, 1]);
+      expect(rows.map(row => row.children.length)).toEqual([5, 5]);
+    });
+
+    it('can be scrolled sideways by keyboard when it is wider than the page (10 participants)', async () => {
+      const fixture = render(ranking, [questionTitle(), questionResultSummary()]);
+
+      await fixture.whenStable();
+
+      const scroller = element(fixture).querySelector('[data-testid="detail-scroll"]');
+      expect(scroller?.getAttribute('tabindex')).toBe('0');
+      expect(scroller?.getAttribute('role')).toBe('region');
+      expect(scroller?.getAttribute('aria-labelledby')).toBe(element(fixture).querySelector('[data-testid="detail-title"]')?.id);
+      expect(scroller?.querySelector('table')).not.toBeNull();
+    });
+  });
 });

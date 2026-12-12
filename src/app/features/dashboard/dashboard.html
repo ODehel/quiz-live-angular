@@ -5,8 +5,8 @@
 @if (showBanner()) {
     <section class="active-game-banner" data-testid="active-game-banner">
         <div class="active-game-label" data-testid="active-game-status">{{bannerStatus()}}</div>
-        <!-- Nom et progression : `—` tant que GET /api/v1/quizzes/:id n'existe pas (CA-6, décisions #93 et #96). -->
-        <div class="active-game-title" data-testid="active-game-name">—</div>
+        <!-- Nom : `—` tant qu'il est inconnu (CA-6, décision #93). Progression : `—` seul (décision #96). -->
+        <div class="active-game-title" data-testid="active-game-name">{{bannerQuizName() ?? '—'}}</div>
         <div class="active-game-meta" data-testid="active-game-progress">—</div>
     </section>
 }

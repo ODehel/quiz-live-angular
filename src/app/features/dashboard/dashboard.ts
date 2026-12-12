@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { takeUntilDestroyed, toObservable, toSignal } from "@angular/core/rxjs-interop";
+import { catchError, map, of, switchMap } from "rxjs";
 import { GameStateService, GameStatus } from "../../core/game-state/game-state.service";
 import { WebSocketService } from "../../core/websocket/websocket.service";
 import { Button } from "../../shared/ui/button/button";
 import { NewGameOpener } from "../games/new-game-opener";
 import { QuestionService } from "../questions/question.service";
+import { QuizService } from "../quizzes/quiz.service";
 import { LatestGames } from "./latest-games";
 
 const SUBTITLE_NAMES = 3;
@@ -38,6 +40,7 @@ export class Dashboard {
     private readonly gameState = inject(GameStateService);
     private readonly webSocket = inject(WebSocketService);
     private readonly newGame = inject(NewGameOpener);
+    private readonly quizzes = inject(QuizService);
     // Métrique REST « Questions » (CA-2 à CA-5) : indépendante de la socket, elle ne lit ni `isDisconnected()` ni `buzzersKnown()`.
     // `null` = pas de total (échec de l'appel) : le gabarit affiche `—`. « Quiz » et « Parties jouées » n'ont pas d'appel (décision #67).
     protected readonly questionsLoading = signal(true);
@@ -58,6 +61,16 @@ export class Dashboard {
     // Absente en « Déconnecté » (CA-28) et tant que la liste des buzzers est inconnue (CA-31) : `buzzers()` est `null` dans ces deux cas.
     protected readonly showBanner = computed(() => this.gameState.isPiloting() && this.buzzers() !== null);
     protected readonly bannerStatus = computed(() => bannerStatusLabel(this.gameState.status()));
+    // Nom du quiz de la bannière (CA-6, décisions #93 et #96) : lu au `quizId` de la partie, seulement quand la bannière est affichée.
+    // `computed` ne notifie que si l'identifiant change : un changement de statut ne relit pas le quiz. `switchMap` abandonne la lecture d'un ancien quiz.
+    // Nom inconnu (lecture en cours, en échec, pas de `quizId`) : `null`, le gabarit affiche `—`, sans toast ni message.
+    private readonly bannerQuizId = computed(() => (this.showBanner() ? this.gameState.state().quizId : null));
+    protected readonly bannerQuizName = toSignal(
+        toObservable(this.bannerQuizId).pipe(
+            switchMap(quizId => quizId === null
+                ? of(null)
+                : this.quizzes.getById(quizId).pipe(map(quiz => quiz.name), catchError(() => of(null))))),
+        { initialValue: null });
 
     protected onNewGameClick(): void {
         this.newGame.open();

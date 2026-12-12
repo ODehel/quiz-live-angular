@@ -510,13 +510,13 @@ describe('Dashboard', () => {
   });
 
   describe('the requests of the dashboard', () => {
-    it('are one GET of the questions (limit 1, no page), one GET of the latest 4 games and one GET of the quizzes, nothing else, banner shown included', async () => {
+    it('are one GET of the questions (limit 1, no page), one GET of the latest 4 games, one GET of the quizzes and one GET of the quiz of the banner, nothing else', async () => {
       TestBed.configureTestingModule({
         providers: [
           {
             provide: GameStateService,
-            // Une partie est pilotée et la liste des buzzers est connue : la bannière est affichée, elle ne doit appeler aucune route.
-            useValue: { buzzersKnown: signal(true), connectedBuzzers: signal<string[]>([]), isPiloting: signal(true), status: signal('OPEN') },
+            // Une partie est pilotée et la liste des buzzers est connue : la bannière est affichée, elle lit son quiz une seule fois.
+            useValue: { buzzersKnown: signal(true), connectedBuzzers: signal<string[]>([]), isPiloting: signal(true), status: signal('OPEN'), state: signal({ quizId: 'quiz-1' }) },
           },
           { provide: WebSocketService, useValue: { isDisconnected: signal(false) } },
           provideHttpClient(),
@@ -530,10 +530,12 @@ describe('Dashboard', () => {
       httpMock.expectOne('/api/v1/questions?limit=1').flush({ data: [], page: 1, limit: 1, total: 3, total_pages: 3 });
       httpMock.expectOne('/api/v1/games?page=1&limit=4').flush({ data: [], page: 1, limit: 4, total: 0, total_pages: 0 });
       httpMock.expectOne('/api/v1/quizzes?limit=100').flush({ data: [], page: 1, limit: 100, total: 0, total_pages: 0 });
+      httpMock.expectOne('/api/v1/quizzes/quiz-1').flush({ name: 'Cinéma des années 80', question_ids: [] });
       await fixture.whenStable();
 
       httpMock.verify();
       expect(textOf(fixture, 'questions-metric-value')).toBe('3');
+      expect(textOf(fixture, 'active-game-name')).toBe('Cinéma des années 80');
     });
   });
 

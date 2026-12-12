@@ -1,10 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { GameCancellation } from '../games/game-cancellation';
 import { GameService } from '../games/game.service';
+import { QuizService } from '../quizzes/quiz.service';
 
 // En français, 0 et 1 sont au singulier.
 const plural = (count: number): string => (count > 1 ? 's' : '');
@@ -24,6 +27,13 @@ export class Lobby {
     private readonly router = inject(Router);
     private readonly toast = inject(ToastService);
     private readonly confirmation = inject(ConfirmationService);
+    private readonly quizzes = inject(QuizService);
+    // `quizId` est posé par `initFromGame` : `activeGameGuard` n'ouvre la route qu'en partie.
+    // Le quiz est lu une fois à l'entrée (décision #217, comme l'écran de jeu) ; lecture en cours ou en échec : aucun nom, ni toast ni texte de remplacement.
+    protected readonly quizName = toSignal(
+        this.quizzes.getById(this.gameState.state().quizId!).pipe(map(quiz => quiz.name), catchError(() => of(null))),
+        { initialValue: null },
+    );
 
     private readonly starting = signal(false);
     private readonly deleting = signal(false);

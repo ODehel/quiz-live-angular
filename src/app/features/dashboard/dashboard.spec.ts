@@ -13,7 +13,7 @@ import { gameAt } from '../../core/game-state/game-state.test-helpers';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { GameListPage, GameService } from '../games/game.service';
 import { QuestionService } from '../questions/question.service';
-import { QuizService, QuizSummary } from '../quizzes/quiz.service';
+import { QuizDetail, QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { Dashboard } from './dashboard';
 
 @Component({ template: '' })
@@ -27,6 +27,8 @@ describe('Dashboard', () => {
   let questionCountCalls: number;
   let latestGames: Subject<GameListPage>;
   let quizList: Subject<QuizSummary[]>;
+  // Une entrée par lecture `getById` du dashboard : l'identifiant demandé et le flux que le test résout à la main.
+  let quizReads: { id: string; response: Subject<QuizDetail> }[];
 
   const render = () => {
     incoming = new Subject<string>();
@@ -36,6 +38,7 @@ describe('Dashboard', () => {
     questionCountCalls = 0;
     latestGames = new Subject<GameListPage>();
     quizList = new Subject<QuizSummary[]>();
+    quizReads = [];
     timer = { schedule: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
@@ -45,7 +48,17 @@ describe('Dashboard', () => {
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
         { provide: QuestionService, useValue: { count: () => { questionCountCalls++; return questionCount; } } },
         { provide: GameService, useValue: { getAll: () => latestGames, getById: () => new Promise(() => undefined) } },
-        { provide: QuizService, useValue: { list: () => quizList } },
+        {
+          provide: QuizService,
+          useValue: {
+            list: () => quizList,
+            getById: (id: string) => {
+              const response = new Subject<QuizDetail>();
+              quizReads.push({ id, response });
+              return response;
+            },
+          },
+        },
       ],
     });
     return TestBed.createComponent(Dashboard);
@@ -499,13 +512,13 @@ describe('Dashboard', () => {
   });
 
   describe('the requests of the dashboard', () => {
-    it('are one GET of the questions (limit 1, no page), one GET of the latest 4 games and one GET of the quizzes, nothing else, banner shown included', async () => {
+    it('are one GET of the questions (limit 1, no page), one GET of the latest 4 games, one GET of the quizzes and one GET of the quiz of the banner, nothing else', async () => {
       TestBed.configureTestingModule({
         providers: [
           {
             provide: GameStateService,
-            // Une partie est pilotée et la liste des buzzers est connue : la bannière est affichée, elle ne doit appeler aucune route.
-            useValue: { buzzersKnown: signal(true), connectedBuzzers: signal<string[]>([]), isPiloting: signal(true), status: signal('OPEN') },
+            // Une partie est pilotée et la liste des buzzers est connue : la bannière est affichée, elle lit son quiz une seule fois.
+            useValue: { buzzersKnown: signal(true), connectedBuzzers: signal<string[]>([]), isPiloting: signal(true), status: signal('OPEN'), state: signal({ quizId: 'quiz-1' }) },
           },
           { provide: WebSocketService, useValue: { isDisconnected: signal(false) } },
           provideHttpClient(),
@@ -519,10 +532,12 @@ describe('Dashboard', () => {
       httpMock.expectOne('/api/v1/questions?limit=1').flush({ data: [], page: 1, limit: 1, total: 3, total_pages: 3 });
       httpMock.expectOne('/api/v1/games?page=1&limit=4').flush({ data: [], page: 1, limit: 4, total: 0, total_pages: 0 });
       httpMock.expectOne('/api/v1/quizzes?limit=100').flush({ data: [], page: 1, limit: 100, total: 0, total_pages: 0 });
+      httpMock.expectOne('/api/v1/quizzes/quiz-1').flush({ name: 'Cinéma des années 80', question_ids: [] });
       await fixture.whenStable();
 
       httpMock.verify();
       expect(textOf(fixture, 'questions-metric-value')).toBe('3');
+      expect(textOf(fixture, 'active-game-name')).toBe('Cinéma des années 80');
     });
   });
 
@@ -572,13 +587,91 @@ describe('Dashboard', () => {
       expect(bannerOf(fixture)).toBeNull();
     });
 
-    it('shows a dash in place of the quiz name, since the hub has no route to read it', async () => {
-      const fixture = render();
+    describe('the quiz name', () => {
+      const nameOf = (fixture: ComponentFixture<Dashboard>) => textOf(fixture, 'active-game-name');
 
-      gameIsAt('OPEN');
-      await fixture.whenStable();
+      it('shows the name of the quiz of the game being piloted (CA-6)', async () => {
+        const fixture = render();
+        gameIsAt('OPEN');
+        await fixture.whenStable();
 
-      expect(textOf(fixture, 'active-game-name')).toBe('—');
+        quizReads[0].response.next({ name: 'Cinéma des années 80', question_ids: [] });
+        await fixture.whenStable();
+
+        expect(quizReads.map(read => read.id)).toEqual(['quiz-1']);
+        expect(nameOf(fixture)).toBe('Cinéma des années 80');
+      });
+
+      it('is a dash while the quiz is being read, the banner already shown (decision #93)', async () => {
+        const fixture = render();
+
+        gameIsAt('OPEN');
+        await fixture.whenStable();
+
+        expect(bannerOf(fixture)).not.toBeNull();
+        expect(nameOf(fixture)).toBe('—');
+      });
+
+      it('is a dash when the read fails, with neither toast nor other message (decision #93)', async () => {
+        const fixture = render();
+        gameIsAt('OPEN');
+        await fixture.whenStable();
+
+        quizReads[0].response.error(new HttpErrorResponse({ status: 500 }));
+        await fixture.whenStable();
+
+        expect(bannerOf(fixture)).not.toBeNull();
+        expect(nameOf(fixture)).toBe('—');
+        expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+      });
+
+      it('is a dash, without any read, when the game has no quiz id', async () => {
+        const fixture = render();
+        TestBed.inject(GameStateService).state.update(state => ({ ...state, status: 'OPEN', quizId: null }));
+        sync(['quiz_buzzer_01']);
+        await fixture.whenStable();
+
+        expect(bannerOf(fixture)).not.toBeNull();
+        expect(quizReads).toEqual([]);
+        expect(nameOf(fixture)).toBe('—');
+      });
+
+      it('is not read again when the status changes but the quiz id does not', async () => {
+        const fixture = render();
+        gameIsAt('OPEN');
+        await fixture.whenStable();
+
+        gameIsAt('QUESTION_TITLE');
+        await fixture.whenStable();
+
+        expect(quizReads.map(read => read.id)).toEqual(['quiz-1']);
+      });
+
+      it('is not read while the banner is absent', async () => {
+        const fixture = render();
+
+        gameIsAt('COMPLETED');
+        sync(['quiz_buzzer_01']);
+        await fixture.whenStable();
+
+        expect(bannerOf(fixture)).toBeNull();
+        expect(quizReads).toEqual([]);
+      });
+
+      it('follows the quiz id and ignores the late answer of the previous quiz', async () => {
+        const fixture = render();
+        gameIsAt('OPEN');
+        await fixture.whenStable();
+        TestBed.inject(GameStateService).state.update(state => ({ ...state, quizId: 'quiz-2' }));
+        await fixture.whenStable();
+
+        quizReads[1].response.next({ name: 'Nouveau quiz', question_ids: [] });
+        quizReads[0].response.next({ name: 'Ancien quiz', question_ids: [] });
+        await fixture.whenStable();
+
+        expect(quizReads.map(read => read.id)).toEqual(['quiz-1', 'quiz-2']);
+        expect(nameOf(fixture)).toBe('Nouveau quiz');
+      });
     });
 
     it('shows a single dash for the whole progression, never the question index alone', async () => {

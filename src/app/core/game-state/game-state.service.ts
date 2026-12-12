@@ -377,6 +377,7 @@ export class GameStateService {
             timeLimit: null,
             finalRanking: null,
             ranking: null,
+            questionDetails: [],
         }));
     }
 

@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-11 (`fix(ui): align the lobby count with the list counts`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-12 (`docs: name the duplicated aria conditions as a debt`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -985,3 +985,4 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Le dialogue d'envoi de jingle n'a pas d'`aria-describedby`** 🟡 : le message `.field-error` (`data-testid="upload-error"`) de `sound-upload-dialog.html` n'est relié à aucun champ ; hors périmètre (#248). Réouverture : une passe d'accessibilité des dialogues ; pas séparé : un `id` sur le message et `[attr.aria-describedby]` sur le champ qu'il concerne, testé en jsdom.
 - **Le radio « Bonne réponse » d'un choix n'est pas relié au message du choix** 🟡 : `aria-describedby` est sur le champ texte du choix (#248), pas sur le radio voisin de la même ligne ; un lecteur d'écran sur le radio n'entend pas « Ce champ est obligatoire ». Aucun CA ne le demande. Réouverture : une passe d'accessibilité du formulaire de question ; pas séparé : le même `[attr.aria-describedby]` sur le radio.
 - **Messages de choix et de participant : ids construits dans le gabarit, sans test d'unicité sur la page** 🟡 : `question-choice-error-N`, `participant-error-N` (N = indice de la ligne) ; uniques par construction dans chaque écran, prouvés en jsdom par écran seulement (un écran à la fois dans l'application). Réouverture : deux de ces formulaires affichés ensemble ; pas séparé : un test par écran déjà en place suffit tant que ce n'est pas le cas.
+- **La condition de `aria-invalid` est recopiée dans `aria-describedby`, et l'`id` du message écrit deux fois** 🟡 : sur les 6 champs de `quiz-form.html`, `question-form.html` et `game-create.html` (nom du quiz, thème, titre, choix, réponse, participant), le test `… !== null` figure dans `[attr.aria-invalid]` et dans `[attr.aria-describedby]`, et l'`id` du message est écrit sur le champ puis sur le message (#248) ; changer une condition ou un `id` d'un côté seulement desserre le lien sans test rouge hors jsdom. Réouverture : un quatrième formulaire à relier, ou un `id` renommé d'un seul côté ; pas séparé : un helper de gabarit (ou une directive partagée) qui pose `aria-invalid` et `aria-describedby` depuis le message et l'`id`, testé en jsdom.

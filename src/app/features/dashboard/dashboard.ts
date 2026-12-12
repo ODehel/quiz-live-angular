@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { takeUntilDestroyed, toObservable, toSignal } from "@angular/core/rxjs-interop";
 import { catchError, map, of, startWith, switchMap } from "rxjs";
+import { activeGameRoute } from "../../core/game-state/active-game-route";
 import { GameStateService, GameStatus } from "../../core/game-state/game-state.service";
 import { questionProgress } from "../../core/game-state/question-progress";
 import { WebSocketService } from "../../core/websocket/websocket.service";
@@ -91,9 +92,8 @@ export class Dashboard {
         this.newGame.open();
     }
 
-    // Même destination que `noActiveGameGuard` (CA-8, CA-22, décisions #89 et #262).
     protected onResumeClick(): void {
-        void this.router.navigate([this.gameState.status() === 'PENDING' ? '/pilot/lobby' : '/pilot/play']);
+        void this.router.navigate([activeGameRoute(this.gameState.status())]);
     }
 
     constructor() {

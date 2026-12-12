@@ -31,6 +31,13 @@
 <section class="question-detail">
     <h2 class="detail-title">Détail par question</h2>
     <table>
+        <thead>
+            <tr>
+                @for (entry of fullRanking(); track entry.participant_name) {
+                    <th data-testid="detail-column">{{entry.participant_name}}</th>
+                }
+            </tr>
+        </thead>
         <tbody>
             @for (row of detailRows(); track row.number) {
                 <tr data-testid="detail-row">

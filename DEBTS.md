@@ -984,7 +984,7 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `feat(lobby): show the quiz name in the lobby`
 
-- **Le quiz d'une partie est lu deux fois : au lobby, puis à l'écran de jeu** 🟡 : `GET /api/v1/quizzes/:id` part au montage de `Lobby` et de `Play` (décisions #217 et #255), sans cache ; un échec du lobby ne s'affiche pas et le nom n'est pas relu si le quiz change. Duplication fortuite assumée : deux écrans, un seul champ lu par le lobby. Réouverture : un troisième lecteur du quiz de la partie ou un nom périmé vu en smoke ; pas séparé : lire le quiz une fois dans `GameStateService`.
+- **Le quiz d'une partie est lu trois fois : dashboard, lobby, écran de jeu** 🟡 : `GET /api/v1/quizzes/:id` part depuis la bannière du dashboard (#259), `Lobby` (#217) et `Play` (#255), sans cache partagé ; la bannière relit le quiz à chaque réapparition (reconnexion, retour du buzzers-list) puisque la lecture suit l'affichage de la bannière. Un échec du lobby ne s'affiche pas et le nom n'est pas relu si le quiz change. Duplication fortuite assumée : trois écrans, un seul champ lu par chacun. Réouverture : un quatrième lecteur, un nom périmé ou une latence vus au smoke ; pas séparé : un `QuizService` qui garde le dernier quiz lu par identifiant, ou un signal `quizName` dans `GameStateService` (lire le quiz une fois).
 - **Mise en page du nom du quiz dans le lobby jamais vue dans un navigateur** 🟡 : jsdom ne calcule pas les styles ; le `<p>` partage la ligne de `.page-header` avec la pastille du nombre de participants (`flex: 1`). Réouverture : le smoke de la tranche ; pas séparé : ajuster `lobby.scss`.
 
 ## Mesurées pendant `docs(specs): specify the per-question detail of the final results`
@@ -1005,5 +1005,4 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `feat(dashboard): show the quiz name in the active game banner`
 
-- **Le quiz d'une partie est lu trois fois : dashboard, lobby, écran de jeu** 🟡 : `GET /api/v1/quizzes/:id` part depuis la bannière (#259), `Lobby` (#217) et `Play` (#255), sans cache partagé ; la bannière relit le quiz à chaque réapparition (reconnexion, retour du buzzers-list) puisque la lecture suit l'affichage de la bannière. Duplication fortuite assumée (voir « Le quiz d'une partie est lu deux fois »). Réouverture : un quatrième lecteur ou une latence vue au smoke ; pas séparé : un `QuizService` qui garde le dernier quiz lu par identifiant, ou un signal `quizName` dans `GameStateService`.
 - **Mise en page du nom du quiz dans la bannière jamais vue dans un navigateur** 🟡 : `.active-game-title` n'a pas été modifiée ; un nom long peut déborder ou passer à la ligne, non vu (jsdom ne calcule pas les styles). Réouverture : le smoke de la tranche ; pas séparé : ajuster `dashboard.scss`.

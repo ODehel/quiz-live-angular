@@ -23,7 +23,7 @@ Les six CA repoussés par lecture stricte du jalon (006 CA-14 et CA-16, 007 CA-2
 |---|---|---|---|---|
 | **006** création | 13, 15, 17 (réécrit), 18 à 25, 26 (réécrit), 27, 28 | 1 à 9 (liste), 10 à 12 (en-tête de la liste), 14, 16 | `GET /games` répond `405`. L'équivalent de 10 à 12 existe déjà sur le dashboard (décision #98). 14 : une création pendant une partie active est refusée par le hub (`409`, CA-26). 16 : l'aperçu n'est pas requis pour jouer. | Hub : `GET /games` livré. 14 et 16 (validés par Olivier) : à la demande d'Olivier. |
 | **007** lobby | 1, 3, 5 à 11, 13 à 15, 18 à 20, 22 ; 16, 17 et 21 réécrits ; 23 en partie | 2, 4, 12, 24 | 24 : le hub n'émet aucun `game_state_sync` à l'ouverture. 2 : la navigation vers `/pilot/play` est faite par la réponse de `/start` et par les guards. 4 et 12 : affichage seul. | 24 : hub émet un sync complet (US-019 CA-11). 2, 4, 12 (validés par Olivier) : à sa demande ; 4 se rouvre avec `QuizService` de la tranche 3. |
-| **008** pilotage | 1, 2, 4 (`PlayerList` seul), 5, 8 à 10, 11 (réécrit), 12 à 20, 21 (réécrit), 22 (réécrit), 6 (réécrit), 23 à 30, 32 à 34, 41 (part `/pilot/results`), 42 (réécrit), 44 (réécrit), 47 | 3, 4 (part `SoundPanel`), 7, 31, 35 à 40, 41 (part historique), 43, 45, 46, 48 à 50 | Classement à la demande, sons, `IN_ERROR`, résultats REST et reprise : hors jalon. 31 : le hub n'émet jamais `timer_end` en `QUESTION_BUZZED`. 45 et 46 : le détail par question est en dette (décision #136). | Voir `DEBTS.md`. |
+| **008** pilotage | 1, 2, 4 (`PlayerList` seul), 5, 8 à 10, 11 (réécrit), 12 à 20, 21 (réécrit), 22 (réécrit), 6 (réécrit), 23 à 30, 32 à 34, 41 (part `/pilot/results`), 42 (réécrit), 44 (réécrit), 47 | 3, 4 (part `SoundPanel`), 7, 31, 35 à 40, 41 (part historique), 43, 45, 46, 48 à 50 | Classement à la demande, sons, `IN_ERROR`, résultats REST et reprise : hors jalon. 31 : le hub n'émet jamais `timer_end` en `QUESTION_BUZZED`. 45 et 46 : le détail par question était en dette (décision #136) ; cadré ensuite par la décision #256 (2026-12-12), qui remplace #136 sur ce point. | Voir `DEBTS.md`. |
 | **001** init | 20 et 27 à 33 déjà livrés ; 30 attend le fix hub | 17 à 19 | `GET /games` répond `405` ; la reprise après rechargement est hors jalon. | Hub : `GET /games` livré. |
 | **010** robustesse | 27 (`activeGameGuard`) ; 28 déjà livré | 14 à 26, 29 (validé par Olivier), 31 à 33 | Sync complet inobservable ; `IN_ERROR` inatteignable ; recalcul du chrono inutile (décision #141). Les scénarios mockés 31 à 33 relèvent de la méthode TDD, pas d'une tranche. | Voir `DEBTS.md`. |
 
@@ -72,7 +72,7 @@ Détail, variantes écartées et contreparties : `docs/decisions/DECISIONS.md`. 
 | #133 | Le contenu est créé par un script PowerShell ; Angular liste et choisit un quiz, sans formulaire de question ni composeur |
 | #134 | Périmètre « strict » : création, lobby, pilotage MCQ et SPEED, classement final par `game_completed` |
 | #135 | Passage local à `OPEN` à l'envoi de `trigger_next_question` (hub sans accusé) |
-| #136 | Écran final : podium et classement de `game_completed` ; détail par question en dette |
+| #136 | Écran final : podium et classement de `game_completed` ; détail par question en dette (remplacée sur ce point par #256) |
 | #137 | « Abandonner la partie » dans `/pilot/play` (`ConfirmDialog`, `DELETE`, `reset()`, retour au dashboard), livré juste après le MCQ (#147) |
 | #138 | Réponse attendue d'une SPEED affichée au maître, chargée en arrière-plan |
 | #139 | Tout `error` du hub : toast adapté et bouton cliqué réactivé |

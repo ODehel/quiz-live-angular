@@ -846,6 +846,20 @@ describe('Dashboard', () => {
         expect(TestBed.inject(Router).url).toBe(url);
       });
 
+      // Test né vert (preuve du choix 5 de #262) : la destination est lue au clic, pas figée à l'affichage de la bannière.
+      it('reads the destination at the click, not when the banner appeared', async () => {
+        const fixture = render();
+        gameIsAt('PENDING');
+        await fixture.whenStable();
+        expect(resumeOf(fixture)).not.toBeNull();
+
+        TestBed.inject(GameStateService).applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }] });
+        await fixture.whenStable();
+        await clickResume(fixture);
+
+        expect(TestBed.inject(Router).url).toBe('/pilot/play');
+      });
+
       it('is a real button, named by its label', async () => {
         const fixture = render();
 

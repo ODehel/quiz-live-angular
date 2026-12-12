@@ -217,6 +217,14 @@ describe('GameResults', () => {
 
       expect(cellsOf(fixture)).toEqual([['success', '+100'], ['danger', '0'], ['neutral', '–']]);
     });
+
+    it('shows a grey dash for a participant missing from the results of the question', async () => {
+      const fixture = render(ranking.slice(0, 3), [questionTitle(), questionResultSummary({ results: [result('Tom', { correct: true, points_earned: 100 })] })]);
+
+      await fixture.whenStable();
+
+      expect(cellsOf(fixture)).toEqual([['success', '+100'], ['neutral', '–'], ['neutral', '–']]);
+    });
   });
 
   describe('the per-question detail: the SPEED cells (CA-45, CA-46)', () => {

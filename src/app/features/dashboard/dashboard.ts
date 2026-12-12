@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
 import { takeUntilDestroyed, toObservable, toSignal } from "@angular/core/rxjs-interop";
-import { catchError, map, of, switchMap } from "rxjs";
+import { catchError, map, of, startWith, switchMap } from "rxjs";
 import { GameStateService, GameStatus } from "../../core/game-state/game-state.service";
 import { WebSocketService } from "../../core/websocket/websocket.service";
 import { Button } from "../../shared/ui/button/button";
@@ -61,16 +61,28 @@ export class Dashboard {
     // Absente en « Déconnecté » (CA-28) et tant que la liste des buzzers est inconnue (CA-31) : `buzzers()` est `null` dans ces deux cas.
     protected readonly showBanner = computed(() => this.gameState.isPiloting() && this.buzzers() !== null);
     protected readonly bannerStatus = computed(() => bannerStatusLabel(this.gameState.status()));
-    // Nom du quiz de la bannière (CA-6, décisions #93 et #96) : lu au `quizId` de la partie, seulement quand la bannière est affichée.
-    // `computed` ne notifie que si l'identifiant change : un changement de statut ne relit pas le quiz. `switchMap` abandonne la lecture d'un ancien quiz.
-    // Nom inconnu (lecture en cours, en échec, pas de `quizId`) : `null`, le gabarit affiche `—`, sans toast ni message.
+    // Quiz de la bannière (CA-6, décisions #91, #92, #93, #96 et #259) : un seul appel, lu au `quizId` de la partie, seulement quand la bannière est affichée.
+    // `computed` ne notifie que si l'identifiant change : un changement de statut ou d'index ne relit pas le quiz. `switchMap` abandonne la lecture d'un ancien quiz,
+    // et `startWith(null)` efface l'ancien nom et l'ancien total dès le changement d'identifiant.
+    // Inconnu (lecture en cours, en échec, pas de `quizId`) : `null`, le gabarit affiche `—`, sans toast ni message.
     private readonly bannerQuizId = computed(() => (this.showBanner() ? this.gameState.state().quizId : null));
-    protected readonly bannerQuizName = toSignal(
+    private readonly bannerQuiz = toSignal(
         toObservable(this.bannerQuizId).pipe(
             switchMap(quizId => quizId === null
                 ? of(null)
-                : this.quizzes.getById(quizId).pipe(map(quiz => quiz.name), catchError(() => of(null))))),
+                : this.quizzes.getById(quizId).pipe(
+                    map(quiz => ({ name: quiz.name, total: quiz.question_ids.length })),
+                    catchError(() => of(null)),
+                    startWith(null)))),
         { initialValue: null });
+    protected readonly bannerQuizName = computed(() => this.bannerQuiz()?.name ?? null);
+    // Progression (décisions #96 et #260) : `—` seul en `PENDING` et tant que le total est inconnu ; sinon `Question N / total`, N = `questionIndex + 1`.
+    // En `OPEN` avant la première question le hub n'a pas encore envoyé d'indice : « Question 1 » (la prochaine à lancer).
+    protected readonly bannerProgress = computed(() => {
+        const total = this.bannerQuiz()?.total;
+        if (this.gameState.status() === 'PENDING' || total === undefined) return '—';
+        return `Question ${(this.gameState.state().questionIndex ?? 0) + 1} / ${total}`;
+    });
 
     protected onNewGameClick(): void {
         this.newGame.open();

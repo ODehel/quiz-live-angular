@@ -245,6 +245,19 @@ describe('ThemeList', () => {
       expect(openDialog()?.querySelector('[data-testid="title"]')?.textContent?.trim()).toBe('Nouveau thème');
     });
 
+    it('names the dialog by its title', async () => {
+      const fixture = render(of({ themes, total: 3 }));
+      await fixture.whenStable();
+
+      await clickNewTheme(fixture);
+
+      const dialog = document.querySelector('[role="dialog"]');
+      const titleId = dialog?.getAttribute('aria-labelledby');
+      const title = titleId ? document.getElementById(titleId) : null;
+      expect(title?.textContent?.trim()).toBe('Nouveau thème');
+      expect(title).toBe(dialog?.querySelector('[data-testid="title"]'));
+    });
+
     it('puts the focus on the name field when the dialog opens', async () => {
       // jsdom has no layout: without a geometry, CDK treats every element as hidden and cannot focus any.
       vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);

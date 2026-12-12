@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { GameStateService } from '../../core/game-state/game-state.service';
+import { GameStateService, QuestionDetail } from '../../core/game-state/game-state.service';
 import { timeOf } from '../../shared/format/seconds';
 
 // Le podium réunit les participants dont le rang a une médaille : des ex æquo en font plus de trois, et « argent » peut manquer (décision #144).
@@ -9,6 +9,18 @@ const MEDALS = new Map([
     [2, { medal: 'silver', label: 'Argent' }],
     [3, { medal: 'bronze', label: 'Bronze' }],
 ]);
+
+interface DetailCell {
+    tone: 'success' | 'danger' | 'neutral';
+    text: string;
+}
+
+function cellOf(detail: QuestionDetail, name: string): DetailCell {
+    if (detail.type !== 'MCQ') return { tone: 'neutral', text: '–' };
+    const result = detail.results.find(entry => entry.participant_name === name);
+    if (result?.answer === null) return { tone: 'neutral', text: '–' };
+    return { tone: result?.correct ? 'success' : 'danger', text: result?.points_earned ? `+${result.points_earned}` : '0' };
+}
 
 @Component({
     selector: 'app-game-results',
@@ -32,6 +44,7 @@ export class GameResults {
             number: `Q${detail.questionIndex + 1}`,
             title: detail.title,
             type: detail.type,
+            cells: this.fullRanking().map(entry => cellOf(detail, entry.participant_name)),
         })));
 
     protected readonly canStartNewGame = computed(() => !this.gameState.isPiloting());

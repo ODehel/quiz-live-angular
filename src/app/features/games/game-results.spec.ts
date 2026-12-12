@@ -239,6 +239,15 @@ describe('GameResults', () => {
       expect(cellsOf(fixture)).toEqual([['success', '+100'], ['neutral', '0'], ['neutral', '0']]);
     });
 
+    it('shows 0, not +0, for a winner who earned no point', async () => {
+      const winner = { participant_order: 2, participant_name: 'Tom', time_ms: 3200, points_earned: 0, cumulative_score: 220 };
+      const fixture = render(ranking.slice(0, 3), [questionOpen(), speedResultSummary({ winner })]);
+
+      await fixture.whenStable();
+
+      expect(cellsOf(fixture)[0]).toEqual(['success', '0']);
+    });
+
     it('shows a grey dash for every participant when nobody won the question', async () => {
       const fixture = render(ranking.slice(0, 3), [questionOpen(), speedResultSummary({ winner: null })]);
 

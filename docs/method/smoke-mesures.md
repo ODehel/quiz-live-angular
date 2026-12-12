@@ -86,5 +86,6 @@ try {
 finally { Stop-MesureRecepteur $recepteur }
 ```
 
-L'aide a été éprouvée sous PowerShell 7 sur Linux avec Node 22 pour le client ; elle n'a pas encore
-été rejouée dans un vrai navigateur sous Windows (voir `DEBTS.md`).
+L'aide a été éprouvée sous PowerShell 7 sur Linux avec Node 22 pour le client, puis dans un vrai
+navigateur : le 2026-12-12, le rejeu du smoke de #171 (PowerShell 7.7.1, Windows, Chrome ou Edge) a reçu
+ses deux mesures au niveau 1 (récepteur), sans repli sur le presse-papiers ni collage manuel.

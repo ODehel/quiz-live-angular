@@ -984,5 +984,5 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `docs: explain how smoke scripts read browser measurements reliably`
 
-- **L'aide de mesure du navigateur n'est pas éprouvée sous Windows, et ce que #171 n'a pas mesuré reste à mesurer** 🟡 : éprouvée sous PowerShell 7 sur Linux avec Node comme client, pas dans Chrome ou Edge ; les scripts de smoke existants ne sont pas migrés (ils gardent `copy()`) ; du smoke de #171 restent non mesurés la taille de l'icône (16 px), le bord droit au pixel près et la page Questions. Réouverture : le premier smoke de mesure en console ; pas séparé : ce smoke, avec l'aide appelée depuis le script (hors dépôt).
+- **Les scripts de smoke existants gardent `copy()`** 🟡 : seul le rejeu du smoke de #171 (hors dépôt) appelle l'aide de mesure ; les autres scripts de mesure en console ne sont pas migrés et échoueraient de la même façon après une attente. Réouverture : le prochain smoke qui mesure dans le navigateur ; pas séparé : ce smoke, avec l'aide appelée depuis le script (hors dépôt).
 - **Boucle d'attente écrite deux fois dans l'aide** 🟡 : `Wait-Mesure` et `Get-MesureNavigateur` (la seconde surveille aussi le presse-papiers), hors dépôt. Réouverture : un troisième besoin d'attente ; pas séparé : une boucle commune avec un rappel pour le presse-papiers.

@@ -19,8 +19,8 @@ function cellOf(detail: QuestionDetail, name: string): DetailCell {
     if (detail.type === 'SPEED' && detail.winner === null) return { tone: 'neutral', text: '–' };
     if (detail.type === 'SPEED') return detail.winner?.participant_name === name ? { tone: 'success', text: `+${detail.winner.points_earned}` } : { tone: 'neutral', text: '0' };
     const result = detail.results.find(entry => entry.participant_name === name);
-    if (result?.answer === null) return { tone: 'neutral', text: '–' };
-    return { tone: result?.correct ? 'success' : 'danger', text: result?.points_earned ? `+${result.points_earned}` : '0' };
+    if (result === undefined || result.answer === null) return { tone: 'neutral', text: '–' };
+    return { tone: result.correct ? 'success' : 'danger', text: result.points_earned ? `+${result.points_earned}` : '0' };
 }
 
 @Component({

@@ -49,7 +49,7 @@ const ESCAPE_TIPS: Record<ConfirmOptions['variant'], string> = {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ConfirmDialogComponent {
-    readonly titleId = CONFIRM_DIALOG_TITLE_ID;
+    protected readonly titleId = CONFIRM_DIALOG_TITLE_ID;
     readonly dialogData = inject<ConfirmOptions>(DIALOG_DATA);
     private readonly dialogRef: DialogRef<boolean> = inject(DialogRef);
 

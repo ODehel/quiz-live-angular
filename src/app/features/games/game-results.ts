@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { GameStateService, QuestionDetail } from '../../core/game-state/game-state.service';
+import { GameStateService, McqResult, QuestionDetail, SpeedSummary } from '../../core/game-state/game-state.service';
 import { timeOf } from '../../shared/format/seconds';
 
 // Le podium réunit les participants dont le rang a une médaille : des ex æquo en font plus de trois, et « argent » peut manquer (décision #144).
@@ -15,15 +15,23 @@ interface DetailCell {
     text: string;
 }
 
+const NO_DATA: DetailCell = { tone: 'neutral', text: '–' };
+
 const pointsText = (points: number): string => points > 0 ? `+${points}` : '0';
 
-function cellOf(detail: QuestionDetail, name: string): DetailCell {
-    if (detail.type === 'SPEED' && detail.winner === null) return { tone: 'neutral', text: '–' };
-    if (detail.type === 'SPEED') return detail.winner?.participant_name === name ? { tone: 'success', text: pointsText(detail.winner.points_earned) } : { tone: 'neutral', text: '0' };
-    const result = detail.results.find(entry => entry.participant_name === name);
-    if (result === undefined || result.answer === null) return { tone: 'neutral', text: '–' };
+function mcqCellOf(results: McqResult[], name: string): DetailCell {
+    const result = results.find(entry => entry.participant_name === name);
+    if (result === undefined || result.answer === null) return NO_DATA;
     return { tone: result.correct ? 'success' : 'danger', text: pointsText(result.points_earned) };
 }
+
+function speedCellOf(winner: SpeedSummary['winner'], name: string): DetailCell {
+    if (winner === null) return NO_DATA;
+    return winner.participant_name === name ? { tone: 'success', text: pointsText(winner.points_earned) } : { tone: 'neutral', text: '0' };
+}
+
+const cellOf = (detail: QuestionDetail, name: string): DetailCell =>
+    detail.type === 'MCQ' ? mcqCellOf(detail.results, name) : speedCellOf(detail.winner, name);
 
 @Component({
     selector: 'app-game-results',

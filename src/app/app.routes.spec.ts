@@ -340,6 +340,15 @@ describe('routes', () => {
 
       expect(TestBed.inject(Router).url).toBe('/dashboard');
     });
+
+    it.each<GameStatus>(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])('sends /pilot/lobby to the pilot screen when the game is already %s (CA-2)', async status => {
+      gameIsAt(status);
+
+      const harness = await RouterTestingHarness.create('/pilot/lobby');
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
+      expect((harness.fixture.nativeElement as HTMLElement).querySelector('app-lobby')).toBeNull();
+    });
   });
 
   describe('the pilot screen', () => {

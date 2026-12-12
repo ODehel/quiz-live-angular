@@ -3,7 +3,7 @@ import { Dialog } from '@angular/cdk/dialog';
 import { of } from 'rxjs';
 import { ConfirmationService } from './confirmation.service';
 import { Mock } from 'vitest';
-import { ConfirmDialogComponent, ConfirmOptions } from './confirm-dialog';
+import { CONFIRM_DIALOG_TITLE_ID, ConfirmDialogComponent, ConfirmOptions } from './confirm-dialog';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 
 describe('ConfirmationService', () => {
@@ -48,7 +48,7 @@ describe('ConfirmationService', () => {
     ])('$label', async ({ override }) => {
         fakeDialog.open.mockReturnValue({ closed: of(true) });
         await confirmationService.ask({ ...confirmOptions, ...override });
-        expect(fakeDialog.open).toHaveBeenCalledWith(ConfirmDialogComponent, { data: { ...confirmOptions, ...override } });
+        expect(fakeDialog.open).toHaveBeenCalledWith(ConfirmDialogComponent, { data: { ...confirmOptions, ...override }, ariaLabelledBy: CONFIRM_DIALOG_TITLE_ID });
     });
 });
 

@@ -4,6 +4,8 @@ import { Icon } from "../../shared/ui/icon/icon";
 import { filter, fromEvent } from "rxjs";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 
+export const CONFIRM_DIALOG_TITLE_ID = 'confirm-dialog-title';
+
 export interface ContextRow {
     key: string;
     value: string;
@@ -47,6 +49,7 @@ const ESCAPE_TIPS: Record<ConfirmOptions['variant'], string> = {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ConfirmDialogComponent {
+    readonly titleId = CONFIRM_DIALOG_TITLE_ID;
     readonly dialogData = inject<ConfirmOptions>(DIALOG_DATA);
     private readonly dialogRef: DialogRef<boolean> = inject(DialogRef);
 

@@ -48,15 +48,17 @@ describe('Dashboard', () => {
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
         { provide: QuestionService, useValue: { count: () => { questionCountCalls++; return questionCount; } } },
         { provide: GameService, useValue: { getAll: () => latestGames, getById: () => new Promise(() => undefined) } },
-        { provide: QuizService, useValue: {
-          list: () => quizList,
-          getById: (id: string) => {
-            const response = new Subject<QuizDetail>();
-            quizReads.push({ id, response });
-            return response;
+        {
+          provide: QuizService,
+          useValue: {
+            list: () => quizList,
+            getById: (id: string) => {
+              const response = new Subject<QuizDetail>();
+              quizReads.push({ id, response });
+              return response;
+            },
           },
         },
-      },
       ],
     });
     return TestBed.createComponent(Dashboard);

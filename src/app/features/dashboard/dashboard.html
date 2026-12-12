@@ -5,9 +5,9 @@
 @if (showBanner()) {
     <section class="active-game-banner" data-testid="active-game-banner">
         <div class="active-game-label" data-testid="active-game-status">{{bannerStatus()}}</div>
-        <!-- Nom : `—` tant qu'il est inconnu (CA-6, décision #93). Progression : `—` seul (décision #96). -->
+        <!-- Nom : `—` tant qu'il est inconnu (CA-6, décision #93). Progression : `—` seul en PENDING et tant que le total est inconnu, sinon `Question N / total` (décisions #96 et #260). -->
         <div class="active-game-title" data-testid="active-game-name">{{bannerQuizName() ?? '—'}}</div>
-        <div class="active-game-meta" data-testid="active-game-progress">—</div>
+        <div class="active-game-meta" data-testid="active-game-progress">{{bannerProgress()}}</div>
     </section>
 }
 <div class="metrics">

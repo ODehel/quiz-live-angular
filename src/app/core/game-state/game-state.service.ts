@@ -50,7 +50,7 @@ export interface GameState {
     questionDetails: QuestionDetail[];
 }
 
-type QuestionDetail = { questionIndex: number; title: string } & DetailOfSummary;
+export type QuestionDetail = { questionIndex: number; title: string } & DetailOfSummary;
 
 type DetailOfSummary = { type: 'MCQ'; results: McqResult[] } | { type: 'SPEED'; winner: SpeedWinner | null };
 

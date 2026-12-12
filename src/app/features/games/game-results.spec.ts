@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
-import { gameAt, gameCompleted } from '../../core/game-state/game-state.test-helpers';
+import { gameAt, gameCompleted, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { GameResults } from './game-results';
 
 @Component({ template: '' })
@@ -26,7 +26,8 @@ const gameCompletedTie = [
 describe('GameResults', () => {
   let incoming: Subject<string>;
 
-  const render = (finalRanking: Record<string, unknown>[] = ranking) => {
+  // `played` : les messages reçus pendant la partie, avant `game_completed`.
+  const render = (finalRanking: Record<string, unknown>[] = ranking, played: Record<string, unknown>[] = []) => {
     incoming = new Subject<string>();
     TestBed.configureTestingModule({
       providers: [
@@ -35,6 +36,7 @@ describe('GameResults', () => {
       ],
     });
     TestBed.inject(GameStateService);
+    played.forEach(message => incoming.next(JSON.stringify(message)));
     incoming.next(JSON.stringify(gameCompleted({ ranking: finalRanking })));
     return TestBed.createComponent(GameResults);
   };
@@ -171,6 +173,140 @@ describe('GameResults', () => {
       await fixture.whenStable();
 
       expect(button(fixture)).toBeNull();
+    });
+  });
+
+  describe('the per-question detail: the rows (CA-45)', () => {
+    const mcq = (index: number, title: string) => [questionTitle({ question_index: index, title }), questionResultSummary()];
+    const speed = (index: number, title: string) => [questionOpen({ question_index: index, title }), speedResultSummary()];
+
+    it('shows a row per played question, in the order of the questions: number from 1, title and type pill', async () => {
+      const fixture = render(ranking, [...mcq(0, 'Capitale de la France ?'), ...speed(1, 'Plus grand océan ?')]);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'detail-row-number')).toEqual(['Q1', 'Q2']);
+      expect(textsOf(fixture, 'detail-row-title')).toEqual(['Capitale de la France ?', 'Plus grand océan ?']);
+      expect(textsOf(fixture, 'detail-row-type')).toEqual(['MCQ', 'SPEED']);
+    });
+
+    it('shows a column per participant, in the order of the final ranking', async () => {
+      const fixture = render(ranking, mcq(0, 'Capitale de la France ?'));
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'detail-column')).toEqual(['Tom', 'Léa', 'Max', 'Zoé']);
+    });
+  });
+
+  describe('the per-question detail: the MCQ cells (CA-45)', () => {
+    const result = (name: string, changes: Record<string, unknown>) =>
+      ({ participant_order: 1, participant_name: name, answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 0, ...changes });
+    const cellsOf = (fixture: ComponentFixture<GameResults>) =>
+      Array.from(element(fixture).querySelectorAll('[data-testid="detail-cell"]')).map(cell => [cell.getAttribute('data-tone'), cell.textContent?.trim()]);
+
+    it('colors a correct answer green with its points, a wrong one red with 0, and no answer grey with a dash', async () => {
+      const results = [
+        result('Tom', { correct: true, points_earned: 100 }),
+        result('Léa', { correct: false, points_earned: 0 }),
+        result('Max', { answer: null }),
+      ];
+      const fixture = render(ranking.slice(0, 3), [questionTitle(), questionResultSummary({ results })]);
+
+      await fixture.whenStable();
+
+      expect(cellsOf(fixture)).toEqual([['success', '+100'], ['danger', '0'], ['neutral', '–']]);
+    });
+
+    it('shows a grey dash for a participant missing from the results of the question', async () => {
+      const fixture = render(ranking.slice(0, 3), [questionTitle(), questionResultSummary({ results: [result('Tom', { correct: true, points_earned: 100 })] })]);
+
+      await fixture.whenStable();
+
+      expect(cellsOf(fixture)).toEqual([['success', '+100'], ['neutral', '–'], ['neutral', '–']]);
+    });
+  });
+
+  describe('the per-question detail: the SPEED cells (CA-45, CA-46)', () => {
+    const cellsOf = (fixture: ComponentFixture<GameResults>) =>
+      Array.from(element(fixture).querySelectorAll('[data-testid="detail-cell"]')).map(cell => [cell.getAttribute('data-tone'), cell.textContent?.trim()]);
+
+    it('colors the winner green with the points won and every other participant grey with 0, whatever the buzzers say', async () => {
+      const fixture = render(ranking.slice(0, 3), [questionOpen(), speedResultSummary()]);
+
+      await fixture.whenStable();
+
+      expect(cellsOf(fixture)).toEqual([['success', '+100'], ['neutral', '0'], ['neutral', '0']]);
+    });
+
+    it('shows 0, not +0, for a winner who earned no point', async () => {
+      const winner = { participant_order: 2, participant_name: 'Tom', time_ms: 3200, points_earned: 0, cumulative_score: 220 };
+      const fixture = render(ranking.slice(0, 3), [questionOpen(), speedResultSummary({ winner })]);
+
+      await fixture.whenStable();
+
+      expect(cellsOf(fixture)[0]).toEqual(['success', '0']);
+    });
+
+    it('shows a grey dash for every participant when nobody won the question', async () => {
+      const fixture = render(ranking.slice(0, 3), [questionOpen(), speedResultSummary({ winner: null })]);
+
+      await fixture.whenStable();
+
+      expect(cellsOf(fixture)).toEqual([['neutral', '–'], ['neutral', '–'], ['neutral', '–']]);
+    });
+  });
+
+  describe('the per-question detail: the section (CA-45)', () => {
+    const section = (fixture: ComponentFixture<GameResults>) => element(fixture).querySelector('[data-testid="detail-section"]');
+
+    it('is titled "Détail par question" under the full ranking when a question was played', async () => {
+      const fixture = render(ranking, [questionTitle(), questionResultSummary()]);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'detail-title')).toEqual(['Détail par question']);
+      expect(section(fixture)).not.toBeNull();
+    });
+
+    it('is hidden, title and text included, when no question was recorded (page reloaded or opened by a COMPLETED sync)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(section(fixture)).toBeNull();
+      expect(element(fixture).textContent).not.toContain('Détail par question');
+    });
+  });
+
+  describe('the per-question detail: the table (CA-45, accessibility)', () => {
+    it('is a table named by its title, with a header per column, a header per row and as many cells per row as there are columns', async () => {
+      const fixture = render(ranking, [questionTitle(), questionResultSummary(), questionOpen({ question_index: 1 }), speedResultSummary()]);
+
+      await fixture.whenStable();
+
+      const table = element(fixture).querySelector('table');
+      const title = element(fixture).querySelector('[data-testid="detail-title"]');
+      expect(title?.id).not.toBe('');
+      expect(table?.getAttribute('aria-labelledby')).toBe(title?.id);
+      const columns = Array.from(table?.querySelectorAll('thead th') ?? []);
+      expect(columns.map(column => column.getAttribute('scope'))).toEqual(['col', 'col', 'col', 'col', 'col']);
+      expect(columns.map(column => column.textContent?.trim())).toEqual(['Question', 'Tom', 'Léa', 'Max', 'Zoé']);
+      const rows = Array.from(table?.querySelectorAll('tbody tr') ?? []);
+      expect(rows.map(row => row.querySelectorAll('th[scope="row"]').length)).toEqual([1, 1]);
+      expect(rows.map(row => row.children.length)).toEqual([5, 5]);
+    });
+
+    it('can be scrolled sideways by keyboard when it is wider than the page (10 participants)', async () => {
+      const fixture = render(ranking, [questionTitle(), questionResultSummary()]);
+
+      await fixture.whenStable();
+
+      const scroller = element(fixture).querySelector('[data-testid="detail-scroll"]');
+      expect(scroller?.getAttribute('tabindex')).toBe('0');
+      expect(scroller?.getAttribute('role')).toBe('region');
+      expect(scroller?.getAttribute('aria-labelledby')).toBe(element(fixture).querySelector('[data-testid="detail-title"]')?.id);
+      expect(scroller?.querySelector('table')).not.toBeNull();
     });
   });
 });

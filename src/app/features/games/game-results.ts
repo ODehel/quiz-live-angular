@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { GameStateService } from '../../core/game-state/game-state.service';
+import { GameStateService, McqResult, QuestionDetail, SpeedSummary } from '../../core/game-state/game-state.service';
 import { timeOf } from '../../shared/format/seconds';
 
 // Le podium réunit les participants dont le rang a une médaille : des ex æquo en font plus de trois, et « argent » peut manquer (décision #144).
@@ -9,6 +9,29 @@ const MEDALS = new Map([
     [2, { medal: 'silver', label: 'Argent' }],
     [3, { medal: 'bronze', label: 'Bronze' }],
 ]);
+
+interface DetailCell {
+    tone: 'success' | 'danger' | 'neutral';
+    text: string;
+}
+
+const NO_DATA: DetailCell = { tone: 'neutral', text: '–' };
+
+const pointsText = (points: number): string => points > 0 ? `+${points}` : '0';
+
+function mcqCellOf(results: McqResult[], name: string): DetailCell {
+    const result = results.find(entry => entry.participant_name === name);
+    if (result === undefined || result.answer === null) return NO_DATA;
+    return { tone: result.correct ? 'success' : 'danger', text: pointsText(result.points_earned) };
+}
+
+function speedCellOf(winner: SpeedSummary['winner'], name: string): DetailCell {
+    if (winner === null) return NO_DATA;
+    return winner.participant_name === name ? { tone: 'success', text: pointsText(winner.points_earned) } : { tone: 'neutral', text: '0' };
+}
+
+const cellOf = (detail: QuestionDetail, name: string): DetailCell =>
+    detail.type === 'MCQ' ? mcqCellOf(detail.results, name) : speedCellOf(detail.winner, name);
 
 @Component({
     selector: 'app-game-results',
@@ -26,6 +49,14 @@ export class GameResults {
             const medal = MEDALS.get(entry.rank);
             return medal === undefined ? [] : [{ ...entry, ...medal }];
         }));
+
+    protected readonly detailRows = computed(() =>
+        this.gameState.state().questionDetails.map(detail => ({
+            number: `Q${detail.questionIndex + 1}`,
+            title: detail.title,
+            type: detail.type,
+            cells: this.fullRanking().map(entry => cellOf(detail, entry.participant_name)),
+        })));
 
     protected readonly canStartNewGame = computed(() => !this.gameState.isPiloting());
 

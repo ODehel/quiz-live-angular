@@ -324,6 +324,7 @@ export class GameStateService {
             status: 'QUESTION_CLOSED',
             lastSummarySpeed: { winner: message.winner && { participant_name: message.winner.participant_name, points_earned: message.winner.points_earned } },
             participants: withScoresOf(message.ranking, state.participants),
+            questionDetails: [{ questionIndex: state.questionIndex!, title: state.questionTitle!, type: 'SPEED', winner: message.winner && { participant_name: message.winner.participant_name, points_earned: message.winner.points_earned } }],
         }));
     }
 

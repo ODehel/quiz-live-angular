@@ -838,5 +838,15 @@ describe('QuestionForm', () => {
       expect(find(fixture, 'theme-select')?.classList).toContain('field-input');
       expect(find(fixture, 'title-input')?.classList).toContain('field-input');
     });
+
+    it('draws each correct-answer radio as the square of the mockup, a native radio still (CA-43)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const radios = all<HTMLInputElement>(fixture, 'choice-correct');
+      expect(radios.map(radio => [radio.type, radio.name, radio.classList.contains('choice-checkbox'), radio.classList.contains('is-primary')]))
+        .toEqual(Array.from({ length: 4 }, () => ['radio', 'correct-choice', true, false]));
+    });
   });
 });

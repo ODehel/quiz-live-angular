@@ -69,8 +69,8 @@
 }
 <ol class="choices">
     @for (card of cards(); track card.letter) {
-        <li class="choice" data-testid="choice" [attr.data-state]="choiceState($index)" [attr.data-empty]="card.voters.length === 0 || null">
-            @if (choiceState($index) === 'correct') {
+        <li class="choice" data-testid="choice" [attr.data-state]="card.state" [attr.data-empty]="card.voters.length === 0 || null">
+            @if (card.state === 'correct') {
                 <span class="correct-banner" data-testid="correct-banner"><app-icon name="check" [size]="10" />Réponse correcte</span>
             }
             <div class="choice-header">
@@ -101,15 +101,15 @@
         </li>
     }
 </ol>
-@let nonVoters = correction()?.nonVoters ?? [];
-@if (nonVoters.length > 0) {
+@let corrected = correction();
+@if (corrected !== null && corrected.nonVoters.length > 0) {
     <div class="non-voters-section" data-testid="non-voters">
         <div class="non-voters-info">
             <span class="non-voters-label" data-testid="non-voters-label"><app-icon name="hourglass" [size]="12" />Non-votants</span>
-            <span class="non-voters-desc" data-testid="non-voters-count"><b>{{nonVoters.length}} {{nonVoters.length < 2 ? 'joueur' : 'joueurs'}}</b> n'ont pas voté à temps</span>
+            <span class="non-voters-desc" data-testid="non-voters-count"><b>{{corrected.nonVoters.length}} {{corrected.nonVotersUnit}}</b> n'ont pas voté à temps</span>
         </div>
         <div class="non-voters-pills">
-            @for (player of nonVoters; track player.order) {
+            @for (player of corrected.nonVoters; track player.order) {
                 <span class="non-voter-pill" data-testid="non-voter">
                     <span class="voter-mini-avatar" data-testid="voter-initial">{{player.initial}}</span>
                     <span class="voter-name" data-testid="voter-name">{{player.name}}</span>
@@ -125,7 +125,7 @@
             <p class="footer-summary" data-testid="footer-summary"><app-icon name="users" [size]="12" /><span><b>{{vote.answered}} / {{vote.expected}}</b> ont voté</span></p>
         }
         @if (correction(); as correction) {
-            <p class="footer-summary" data-testid="footer-summary" data-tone="success"><app-icon name="check-circle" [size]="12" /><span><b>{{correction.right}} {{correction.right < 2 ? 'gagnant' : 'gagnants'}}</b> · <b>+{{correction.points}} pts</b> distribués</span></p>
+            <p class="footer-summary" data-testid="footer-summary" data-tone="success"><app-icon name="check-circle" [size]="12" /><span><b>{{correction.right}} {{correction.winners}}</b> · <b>+{{correction.points}} pts</b> distribués</span></p>
         }
     </div>
     <div class="footer-actions">

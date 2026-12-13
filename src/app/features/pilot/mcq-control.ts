@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { GameStateService, McqResult, PlayerAnswer } from '../../core/game-state/game-state.service';
+import { GameStateService, McqResult, McqSummary, PlayerAnswer } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { timeOf } from '../../shared/format/seconds';
@@ -10,10 +10,22 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 
 type Vote = PlayerAnswer | McqResult;
 
+// Un joueur comme la scène le montre : son initiale et son nom (pastilles des votants, des joueurs attendus et des non-votants).
+const playerOf = (order: number, name: string) => ({ order, initial: initialOf(name), name });
+
+// « vote » ou « votes », « gagnant » ou « gagnants »… : le singulier jusqu'à 1 (CA-57).
+const unitOf = (count: number, noun: string): string => (count < 2 ? noun : `${noun}s`);
+
 // Une réponse reçue pendant le vote n'est ni gagnante ni perdante ; corrigée, `correct` désigne le gagnant et ses points (CA-58).
 function outcomeOf(vote: Vote): { kind: 'winner'; points: string } | { kind: 'loser' } | null {
   if (!('correct' in vote)) return null;
   return vote.correct ? { kind: 'winner', points: `+${vote.points_earned}` } : { kind: 'loser' };
+}
+
+// Avant la correction (pas de résumé) une proposition n'est ni juste ni fausse : `undefined` n'écrit pas l'attribut (CA-18).
+function stateOf(letter: string, summary: McqSummary | null): 'correct' | 'wrong' | undefined {
+  if (summary === null) return undefined;
+  return letter === summary.correct_answer ? 'correct' : 'wrong';
 }
 
 @Component({
@@ -37,7 +49,7 @@ export class McqControl {
       answered: answered.length,
       expected: expected === null ? '—' : String(expected.length),
       fill: expected === null || expected.length === 0 ? 0 : (answered.length / expected.length) * 100,
-      pending: (expected ?? []).filter(({ order }) => !answered.includes(order)).map(({ order, name }) => ({ order, initial: initialOf(name), name })),
+      pending: (expected ?? []).filter(({ order }) => !answered.includes(order)).map(({ order, name }) => playerOf(order, name)),
     };
   });
   // Les votes : pendant le vote, les réponses reçues dans leur ordre d'arrivée ; corrigée (le résumé n'existe qu'une fois la question corrigée),
@@ -50,16 +62,17 @@ export class McqControl {
   });
   // Une carte par proposition : sa lettre, son texte et les votes reçus (CA-57).
   protected readonly cards = computed(() => {
-    const { choices, participants } = this.gameState.state();
+    const { choices, participants, lastSummaryMcq } = this.gameState.state();
     const votes = this.votes();
     return choices.map((text, index) => {
+      const letter = LETTERS[index];
       const voters = votes
-        .filter(({ answer }) => answer === LETTERS[index])
-        .map(vote => ({ order: vote.participant_order, initial: initialOf(vote.participant_name), name: vote.participant_name, time: timeOf(vote.time_ms), outcome: outcomeOf(vote) }));
+        .filter(({ answer }) => answer === letter)
+        .map(vote => ({ ...playerOf(vote.participant_order, vote.participant_name), time: timeOf(vote.time_ms), outcome: outcomeOf(vote) }));
       const count = voters.length;
       // La barre se remplit sur les participants de la partie ; sans participant, elle reste vide.
       const fill = participants.length === 0 ? 0 : (count / participants.length) * 100;
-      return { letter: LETTERS[index], text, count, unit: count < 2 ? 'vote' : 'votes', fill, voters };
+      return { letter, text, count, unit: unitOf(count, 'vote'), fill, voters, state: stateOf(letter, lastSummaryMcq) };
     });
   });
   // Les statistiques de la correction (CA-60) : la bonne réponse, les points distribués, le taux de réussite ; rien avant la correction.
@@ -68,14 +81,17 @@ export class McqControl {
     if (lastSummaryMcq === null) return null;
     const { correct_answer, results } = lastSummaryMcq;
     const right = results.filter(({ correct }) => correct).length;
+    const nonVoters = results.filter(({ answer }) => answer === null).map(({ participant_order, participant_name }) => playerOf(participant_order, participant_name));
     return {
       answer: correct_answer === null ? null : { text: choices[LETTERS.indexOf(correct_answer)], letter: correct_answer },
       right,
       total: results.length,
       points: results.reduce((sum, { points_earned }) => sum + points_earned, 0),
       rate: results.length === 0 ? '—' : `${Math.round((right / results.length) * 100)} %`,
+      winners: unitOf(right, 'gagnant'),
       voted: results.filter(({ answer }) => answer !== null).length,
-      nonVoters: results.filter(({ answer }) => answer === null).map(({ participant_order, participant_name }) => ({ order: participant_order, initial: initialOf(participant_name), name: participant_name })),
+      nonVoters,
+      nonVotersUnit: unitOf(nonVoters.length, 'joueur'),
     };
   });
   readonly waiting = input(false);
@@ -84,10 +100,4 @@ export class McqControl {
   readonly triggerChoices = output();
   readonly triggerCorrection = output();
   readonly triggerNext = output();
-
-  // Avant la correction une proposition n'est ni juste ni fausse : `undefined` n'écrit pas l'attribut.
-  protected choiceState(index: number): 'correct' | 'wrong' | undefined {
-    if (this.gameState.status() !== 'QUESTION_CLOSED') return undefined;
-    return LETTERS[index] === this.gameState.state().lastSummaryMcq?.correct_answer ? 'correct' : 'wrong';
-  }
 }

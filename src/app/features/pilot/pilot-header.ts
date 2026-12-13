@@ -5,19 +5,24 @@ type DotState = 'completed' | 'current' | 'future';
 
 const TYPE_ICONS = { MCQ: 'list', SPEED: 'zap' } as const;
 
-// L'en-tête d'une question en jeu (US-ANG-008 CA-51, CA-52) : type, progression sur le quiz. Il ne lit rien : `Play` lui donne tout.
+// L'en-tête d'une question en jeu (US-ANG-008 CA-51, CA-52) : type, thème, correction, progression sur le quiz, points. Il ne lit rien : `Play` lui donne tout.
 @Component({
   selector: 'app-pilot-header',
   imports: [Icon],
   templateUrl: './pilot-header.html',
   styleUrl: './pilot-header.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.data-type]': 'questionType()' },
+  host: { '[attr.data-type]': 'questionType()', '[attr.data-corrected]': 'corrected() || null' },
 })
 export class PilotHeader {
   readonly questionType = input.required<'MCQ' | 'SPEED'>();
   readonly questionIndex = input.required<number>();
   readonly total = input.required<number | null>();
+  // Thème et points sont lus du hub par `Play` : `null` tant qu'ils sont inconnus (lecture en cours ou échec, CA-53), rien n'est alors affiché.
+  readonly theme = input<string | null>(null);
+  readonly points = input<number | null>(null);
+  // La question est corrigée (`QUESTION_CLOSED`) : liseré vert et tag « Corrigée » (CA-52).
+  readonly corrected = input(false);
   protected readonly typeIcon = computed(() => TYPE_ICONS[this.questionType()]);
   // Une pastille par question du quiz, quel que soit leur nombre (choix d'Olivier) : jouées, en cours, à venir.
   protected readonly dots = computed(() =>

@@ -27,6 +27,11 @@
   background: var(--accent-vivid);
 }
 
+// Question corrigée : liseré vert (`quiz-buzzer-pilotage-mcq-closed.html`).
+:host([data-corrected])::before {
+  background: var(--semantic-success);
+}
+
 .pilotage-header-left {
   display: flex;
   align-items: center;
@@ -56,6 +61,26 @@
 :host([data-type='SPEED']) .tag-pilotage.type {
   background: var(--accent-vivid);
   box-shadow: 0 0 12px var(--accent-vivid-glow);
+}
+
+// Corrigée, le tag du type perd son halo : le halo passe au tag « Corrigée » (`mcq-closed`).
+:host([data-corrected]) .tag-pilotage.type {
+  box-shadow: none;
+}
+
+.tag-pilotage.theme {
+  background: var(--bg-surface-2);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-default);
+}
+
+.tag-pilotage.corrected {
+  background: var(--semantic-success);
+  color: white;
+  box-shadow: 0 0 12px var(--semantic-success-glow);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .question-progress {
@@ -99,6 +124,32 @@
 :host([data-type='SPEED']) .question-progress-dot[data-state='current'] {
   background: var(--accent-vivid);
   box-shadow: 0 0 6px var(--accent-vivid-glow);
+}
+
+:host([data-corrected]) .question-progress-dot[data-state='current'] {
+  background: var(--semantic-success);
+  box-shadow: 0 0 6px var(--semantic-success-glow);
+}
+
+.pilotage-points {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-vivid));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.02em;
+}
+
+:host([data-type='SPEED']) .pilotage-points {
+  background: linear-gradient(135deg, var(--accent-vivid), var(--accent-primary));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+:host([data-corrected]) .pilotage-points {
+  font-size: 22px;
 }
 
 // Le `pulse-soft` des maquettes de pilotage (opacité seule), distinct de celui de `styles.scss` : Angular le limite à ce composant.

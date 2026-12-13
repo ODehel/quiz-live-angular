@@ -189,11 +189,11 @@ describe('Sidebar', () => {
 
       await fixture.whenStable();
 
-      const header = element(fixture).querySelector('.sidebar-header');
+      const textOf = (selector: string) => element(fixture).querySelector(`.sidebar-header ${selector}`)?.textContent?.trim();
       expect(iconsIn(fixture, '.sidebar-header .sidebar-logo')).toEqual([{ name: 'zap', size: 20 }]);
-      expect(header?.querySelector('.sidebar-brand-name')?.textContent?.trim()).toBe('Quiz Buzzer');
-      expect(header?.querySelector('.sidebar-brand-tag')?.textContent?.trim()).toBe('Hub de pilotage');
-      expect(header?.nextElementSibling?.getAttribute('data-testid')).toBe('sidebar');
+      expect(textOf('.sidebar-brand-name')).toBe('Quiz Buzzer');
+      expect(textOf('.sidebar-brand-tag')).toBe('Hub de pilotage');
+      expect(element(fixture).querySelector('.sidebar-header + [data-testid="sidebar"]')).not.toBeNull();
     });
   });
 

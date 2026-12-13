@@ -393,8 +393,8 @@ describe('a whole game on the wired application', () => {
     expect(text('chrono')).toBe(`${SPEED_TIME_LIMIT}s`);
     expect(texts('player-status')).toEqual(statusesWhileOpen([]));
     expect(find('current-buzzer')).toBeNull();
-    expect(control('validate').disabled).toBe(true);
-    expect(control('invalidate').disabled).toBe(true);
+    expect(find('validate')).toBeNull();
+    expect(find('invalidate')).toBeNull();
   };
 
   // Un buzzer tient la question : le chrono se fige, le maître peut décider.
@@ -414,7 +414,7 @@ describe('a whole game on the wired application', () => {
     expect(find('current-buzzer')).toBeNull();
     expect(texts('player-status')).toEqual(statusesWhileOpen([...invalidated, buzz]));
     expect(text('chrono')).toBe(`${remainingSeconds}s`);
-    expect(control('validate').disabled).toBe(true);
+    expect(find('validate')).toBeNull();
   };
 
   // Seul le gagnant marque et compte son temps ; un invalidé n'entre dans aucun cumul.

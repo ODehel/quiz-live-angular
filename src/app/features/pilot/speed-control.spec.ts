@@ -34,8 +34,10 @@ describe('SpeedControl', () => {
   };
   const isDisabled = (fixture: ComponentFixture<SpeedControl>, testId: string) =>
     element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.disabled;
+  const isAbsent = (fixture: ComponentFixture<SpeedControl>, testId: string) =>
+    element(fixture).querySelector(`[data-testid="${testId}"]`) === null;
 
-  describe('when the question opens (CA-23, CA-24)', () => {
+  describe('when the question opens (CA-23, CA-24, CA-66)', () => {
     it('shows the title at once, with no title step before, and leaves the time to the gauge of the play page (CA-54)', async () => {
       const fixture = render();
 
@@ -46,14 +48,14 @@ describe('SpeedControl', () => {
       expect(textOf(fixture, 'chrono')).toBeUndefined();
     });
 
-    it('disables "Valider" and "Invalider": there is nothing to judge before a buzz', async () => {
+    it('offers neither "Valider" nor "Invalider": there is nothing to judge before a buzz', async () => {
       const fixture = render();
 
       receive(questionOpen());
       await fixture.whenStable();
 
-      expect(isDisabled(fixture, 'validate')).toBe(true);
-      expect(isDisabled(fixture, 'invalidate')).toBe(true);
+      expect(isAbsent(fixture, 'validate')).toBe(true);
+      expect(isAbsent(fixture, 'invalidate')).toBe(true);
     });
   });
 
@@ -120,7 +122,7 @@ describe('SpeedControl', () => {
   });
 
   describe('when the hub opens the question again (CA-30)', () => {
-    it('takes the buzzer out of evidence and disables "Valider" and "Invalider" again', async () => {
+    it('takes the buzzer out of evidence and takes "Valider" and "Invalider" off again', async () => {
       const fixture = render();
       receive(questionOpen());
       receive(buzzLocked());
@@ -130,8 +132,8 @@ describe('SpeedControl', () => {
       await fixture.whenStable();
 
       expect(textOf(fixture, 'current-buzzer')).toBeUndefined();
-      expect(isDisabled(fixture, 'validate')).toBe(true);
-      expect(isDisabled(fixture, 'invalidate')).toBe(true);
+      expect(isAbsent(fixture, 'validate')).toBe(true);
+      expect(isAbsent(fixture, 'invalidate')).toBe(true);
     });
   });
 
@@ -144,8 +146,8 @@ describe('SpeedControl', () => {
       receive({ type: 'timer_end' });
       await fixture.whenStable();
 
-      expect(isDisabled(fixture, 'validate')).toBe(true);
-      expect(isDisabled(fixture, 'invalidate')).toBe(true);
+      expect(isAbsent(fixture, 'validate')).toBe(true);
+      expect(isAbsent(fixture, 'invalidate')).toBe(true);
     });
   });
 

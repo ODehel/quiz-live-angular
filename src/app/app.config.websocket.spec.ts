@@ -453,7 +453,7 @@ describe('appConfig WebSocket wiring', () => {
 
       expect(statuses).toEqual(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_OPEN', 'QUESTION_OPEN', 'QUESTION_CLOSED']);
       expect(gameState.state()).toMatchObject({ allAnswered: true, lastSummaryMcq: { correct_answer: 'C' } });
-      expect(gameState.answeredCount()).toBe(1);
+      expect(gameState.state().playerAnswers).toHaveLength(1);
     });
 
     it('lists a buzzer that connects once, in arrival order', async () => {

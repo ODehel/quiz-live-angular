@@ -165,12 +165,10 @@ export class GameStateService {
     readonly hubErrors$ = this.hubErrors.asObservable();
     private readonly buzzers = signal<string[]>([]);
     readonly connectedBuzzers = this.buzzers.asReadonly();
-    readonly answeredCount = computed(() => this.state().playerAnswers.length);
     // Les joueurs que le hub attend : un buzzer assigné au démarrage et connecté maintenant (décision #140).
     readonly connectedParticipants = computed(() =>
         this.state().participants.filter(({ buzzer_username }) => buzzer_username != null && this.buzzers().includes(buzzer_username)),
     );
-    readonly expectedAnswerCount = computed(() => this.connectedParticipants().length);
     private readonly firstSync = new AsyncSubject<void>();
     // Le premier `game_state_sync` reçu, quel qu'il soit : un fait de la connexion, pas de la partie, que `reset()` n'efface pas (décision #195).
     readonly firstSync$ = this.firstSync.asObservable();

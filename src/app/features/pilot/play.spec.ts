@@ -831,6 +831,25 @@ describe('Play', () => {
     });
   });
 
+  describe('the ambient background of the piloting (CA-62)', () => {
+    it.each([
+      { moment: 'before the first question', messages: [], ambient: null },
+      { moment: 'at the title of an MCQ question', messages: [questionTitle()], ambient: 'mcq' },
+      { moment: 'during the vote of an MCQ question', messages: [questionTitle(), questionChoices()], ambient: 'mcq' },
+      { moment: 'once an MCQ question is corrected', messages: [questionTitle(), questionChoices(), questionResultSummary()], ambient: 'corrected' },
+      { moment: 'while a SPEED question is open', messages: [questionOpen()], ambient: 'speed' },
+      { moment: 'once a buzzer holds a SPEED question', messages: [questionOpen(), buzzLocked()], ambient: 'buzzed' },
+      { moment: 'once a SPEED question is closed', messages: [questionOpen(), buzzLocked(), speedResultSummary()], ambient: 'corrected' },
+    ])('follows the question $moment: $ambient', async ({ messages, ambient }) => {
+      const fixture = render();
+
+      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      expect(element(fixture).getAttribute('data-ambient')).toBe(ambient);
+    });
+  });
+
   describe('the wait for the hub, after a click (CA-10)', () => {
     it('ends when the hub answers, which always changes the status: the button of the next state is not stuck', async () => {
       const fixture = render();

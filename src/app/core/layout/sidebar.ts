@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Signal, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, isActive } from '@angular/router';
-import { Observable, filter, map, switchMap } from 'rxjs';
+import { Observable, filter, map, startWith, switchMap } from 'rxjs';
 import { GameStateService } from '../game-state/game-state.service';
 import { WebSocketService } from '../websocket/websocket.service';
 import { ThemeService } from '../../features/themes/theme.service';
@@ -44,6 +44,6 @@ export class Sidebar {
     }
 
     private countOf(readTotal: () => Observable<number>): Signal<number | null> {
-        return toSignal(this.navigationEnds.pipe(switchMap(() => readTotal())), { initialValue: null });
+        return toSignal(this.navigationEnds.pipe(switchMap(() => readTotal().pipe(startWith(null)))), { initialValue: null });
     }
 }

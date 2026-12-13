@@ -9,7 +9,7 @@ import { NEVER, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { buzzLocked, buzzUnlocked, gameCompleted, intermediateRanking, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, gameCompleted, intermediateRanking, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
@@ -17,6 +17,7 @@ import { GameService } from '../games/game.service';
 import { QuestionService } from '../questions/question.service';
 import { QuizService } from '../quizzes/quiz.service';
 import { SoundService } from '../sounds/sound.service';
+import { ThemeService } from '../themes/theme.service';
 import { Play } from './play';
 
 @Component({ template: '' })
@@ -30,6 +31,7 @@ describe('Play', () => {
   let send: ReturnType<typeof vi.fn>;
   let getById: ReturnType<typeof vi.fn<QuizService['getById']>>;
   let getQuestion: ReturnType<typeof vi.fn<QuestionService['getById']>>;
+  let getTheme: ReturnType<typeof vi.fn<ThemeService['getById']>>;
   let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
   let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
   let schedule: ReturnType<typeof vi.fn<(callback: () => void, delay: number) => void>>;
@@ -39,6 +41,7 @@ describe('Play', () => {
   const configure = (
     quiz: ReturnType<QuizService['getById']> = of({ name: 'Géographie', question_ids: ['question-1', 'question-2', 'question-3'] }),
     question: ReturnType<QuestionService['getById']> = of(detail('Le Pacifique')),
+    theme: ReturnType<ThemeService['getById']> = of({ name: 'Géographie' }),
   ) => {
     incoming = new Subject<string>();
     send = vi.fn();
@@ -46,6 +49,7 @@ describe('Play', () => {
     nowMs = 0;
     getById = vi.fn<QuizService['getById']>(() => quiz);
     getQuestion = vi.fn<QuestionService['getById']>(() => question);
+    getTheme = vi.fn<ThemeService['getById']>(() => theme);
     remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
@@ -58,6 +62,7 @@ describe('Play', () => {
         { provide: WebSocketService, useValue: { send } },
         { provide: QuizService, useValue: { getById } },
         { provide: QuestionService, useValue: { getById: getQuestion } },
+        { provide: ThemeService, useValue: { getById: getTheme } },
         { provide: SoundService, useValue: { getAll: () => of({ data: [], page: 1, limit: 100, total: 0, total_pages: 0 }) } },
         { provide: MONOTONIC_CLOCK, useValue: { now: () => nowMs } },
         { provide: TIMER, useValue: { schedule } },
@@ -67,8 +72,8 @@ describe('Play', () => {
     gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
     gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
   };
-  const render = (quiz?: ReturnType<QuizService['getById']>, question?: ReturnType<QuestionService['getById']>) => {
-    configure(quiz, question);
+  const render = (quiz?: ReturnType<QuizService['getById']>, question?: ReturnType<QuestionService['getById']>, theme?: ReturnType<ThemeService['getById']>) => {
+    configure(quiz, question, theme);
     return TestBed.createComponent(Play);
   };
   const element = (fixture: ComponentFixture<Play>) => fixture.nativeElement as HTMLElement;
@@ -455,15 +460,6 @@ describe('Play', () => {
       expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : Le Pacifique']);
     });
 
-    it('reads nothing for an MCQ question', async () => {
-      const fixture = render();
-
-      incoming.next(JSON.stringify(questionTitle()));
-      await fixture.whenStable();
-
-      expect(getQuestion).not.toHaveBeenCalled();
-    });
-
     it.each([
       ['the question cannot be read', of({ name: 'Géographie', question_ids: ['question-1', 'question-2', 'question-3'] }), throwError(() => new Error('boom'))],
       ['the quiz cannot be read', throwError(() => new Error('boom')), of(detail('Le Pacifique'))],
@@ -673,6 +669,100 @@ describe('Play', () => {
 
       expect(textOf(fixture, 'corrected-tag')).toBe('Corrigée');
       expect([textOf(fixture, 'chrono-label'), textOf(fixture, 'chrono')]).toEqual(['Chrono QUESTION CLOSE', '16s']);
+    });
+  });
+
+  describe('the theme and the points of the question in the header (CA-53)', () => {
+    const receive = async (fixture: ComponentFixture<Play>, ...messages: Record<string, unknown>[]) => {
+      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+    };
+    const headerOf = (fixture: ComponentFixture<Play>) => [textsOf(fixture, 'theme-tag'), textsOf(fixture, 'points')];
+
+    it.each([
+      ['an MCQ question', questionTitle({ question_index: 1 })],
+      ['a SPEED question', questionOpen({ question_index: 1 })],
+    ])('reads %s at the index of the quiz, then its theme, and shows the theme and the points', async (_question, opening) => {
+      const fixture = render(undefined, of(detail('Paris', { points: 12, theme_id: 'theme-7' })));
+
+      await receive(fixture, opening);
+
+      expect(getQuestion).toHaveBeenCalledExactlyOnceWith('question-2');
+      expect(getTheme).toHaveBeenCalledExactlyOnceWith('theme-7');
+      expect(headerOf(fixture)).toEqual([['Géographie'], ['+12']]);
+    });
+
+    it('reads them once per question, not again when the choices come, a player answers, or the question is corrected', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionTitle(), questionChoices(), playerAnswered(), questionResultSummary());
+
+      expect(getQuestion).toHaveBeenCalledTimes(1);
+      expect(getTheme).toHaveBeenCalledTimes(1);
+      expect(headerOf(fixture)).toEqual([['Géographie'], ['+10']]);
+    });
+
+    it.each([
+      ['is being read', NEVER],
+      ['cannot be read', throwError(() => new Error('boom'))],
+    ])('shows neither the theme nor the points while the question %s, and the question stays playable', async (_situation, question) => {
+      const fixture = render(undefined, question);
+
+      await receive(fixture, questionTitle());
+
+      expect(getTheme).not.toHaveBeenCalled();
+      expect(headerOf(fixture)).toEqual([[], []]);
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="show-choices"]')?.disabled).toBe(false);
+    });
+
+    it.each([
+      ['is being read', NEVER],
+      ['cannot be read', throwError(() => new Error('boom'))],
+    ])('shows the points without the theme while the theme %s', async (_situation, theme) => {
+      const fixture = render(undefined, undefined, theme);
+
+      await receive(fixture, questionTitle());
+
+      expect(headerOf(fixture)).toEqual([[], ['+10']]);
+    });
+
+    it('shows neither theme nor points while the total of the quiz, and so the question, is unknown', async () => {
+      const fixture = render(NEVER);
+
+      await receive(fixture, questionTitle());
+
+      expect(getQuestion).not.toHaveBeenCalled();
+      expect(headerOf(fixture)).toEqual([[], []]);
+    });
+
+    it('never shows the theme or the points of the previous question while those of the new one are read', async () => {
+      const next = new Subject<ReturnType<typeof detail>>();
+      const fixture = render();
+      getQuestion.mockReturnValueOnce(of(detail('Paris', { points: 10 }))).mockReturnValueOnce(next);
+      await receive(fixture, questionTitle({ question_index: 0 }), questionChoices(), questionResultSummary());
+      await click(fixture, 'next-question');
+
+      await receive(fixture, questionTitle({ question_index: 1 }));
+
+      expect(headerOf(fixture)).toEqual([[], []]);
+      getTheme.mockReturnValueOnce(of({ name: 'Histoire' }));
+      next.next(detail('Rome', { points: 30, theme_id: 'theme-2' }));
+      await fixture.whenStable();
+      expect(headerOf(fixture)).toEqual([['Histoire'], ['+30']]);
+    });
+
+    it('keeps the theme and the points of the current question when those of an earlier one arrive late', async () => {
+      const late = new Subject<ReturnType<typeof detail>>();
+      const fixture = render();
+      getQuestion.mockReturnValueOnce(late).mockReturnValueOnce(of(detail('Rome', { points: 30 })));
+      await receive(fixture, questionOpen({ question_index: 0 }), speedResultSummary());
+      await click(fixture, 'next-question');
+      await receive(fixture, questionOpen({ question_index: 1 }));
+
+      late.next(detail('Paris', { points: 10 }));
+      await fixture.whenStable();
+
+      expect(headerOf(fixture)).toEqual([['Géographie'], ['+30']]);
     });
   });
 

@@ -30,6 +30,9 @@ const MCQ_TIME_LIMIT = 20;
 const MCQ_POINTS = 10;
 const SPEED_TIME_LIMIT = 15;
 const SPEED_POINTS = 15;
+// Toutes les questions du quiz sont du même thème.
+const THEME_ID = 'theme-1';
+const THEME_NAME = 'Culture générale';
 
 type Letter = 'A' | 'B' | 'C' | 'D';
 
@@ -333,11 +336,19 @@ describe('a whole game on the wired application', () => {
     });
   };
 
+  // Le pilotage lit la question en jeu, puis son thème, pour l'en-tête (CA-53).
+  const hubAnswersTheQuestionAndItsTheme = async (index: number, question: { type: 'MCQ' | 'SPEED'; correct_answer: string; points: number }) => {
+    await hubAnswers(`/api/v1/questions/${QUESTION_IDS[index]}`, { id: QUESTION_IDS[index], theme_id: THEME_ID, ...question });
+    await hubAnswers(`/api/v1/themes/${THEME_ID}`, { id: THEME_ID, name: THEME_NAME, created_at: '2026-10-14T12:00:00.000Z', last_updated_at: null });
+  };
+
   const playMcq = async (index: number, question: McqQuestion) => {
     await pressing('trigger-title', 'trigger_title');
     await hubSends(questionTitle({ question_index: index, title: question.title, time_limit: MCQ_TIME_LIMIT }));
+    await hubAnswersTheQuestionAndItsTheme(index, { type: 'MCQ', correct_answer: question.correct, points: MCQ_POINTS });
     expect(text('question-title')).toBe(question.title);
     expect(text('question-progress')).toBe(`Question ${index + 1} / ${QUESTION_IDS.length}`);
+    expect([text('type-tag'), text('theme-tag'), text('points')]).toEqual(['MCQ', THEME_NAME, `+${MCQ_POINTS}`]);
     expect(texts('choice')).toEqual([]);
 
     await pressing('show-choices', 'trigger_choices');
@@ -373,9 +384,10 @@ describe('a whole game on the wired application', () => {
   const openSpeed = async (index: number, question: SpeedQuestion) => {
     await pressing('trigger-title', 'trigger_title');
     await hubSends(questionOpen({ question_index: index, title: question.title, time_limit: SPEED_TIME_LIMIT }));
-    await hubAnswers(`/api/v1/questions/${QUESTION_IDS[index]}`, { id: QUESTION_IDS[index], type: 'SPEED', correct_answer: question.answer });
+    await hubAnswersTheQuestionAndItsTheme(index, { type: 'SPEED', correct_answer: question.answer, points: SPEED_POINTS });
     expect(text('question-title')).toBe(question.title);
     expect(text('question-progress')).toBe(`Question ${index + 1} / ${QUESTION_IDS.length}`);
+    expect([text('type-tag'), text('theme-tag'), text('points')]).toEqual(['SPEED', THEME_NAME, `+${SPEED_POINTS}`]);
     expect(text('expected-answer')).toBe(`Réponse attendue : ${question.answer}`);
     expect(text('chrono')).toBe(`${SPEED_TIME_LIMIT}s`);
     expect(texts('player-status')).toEqual(statusesWhileOpen([]));

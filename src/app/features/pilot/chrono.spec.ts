@@ -1,11 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
-import { GameStatus } from '../../core/game-state/game-state.service';
 import { TIMER } from '../../core/timer/timer';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { Chrono } from './chrono';
+import { QuestionStatus } from './question-status';
 
 describe('Chrono', () => {
   let nowMs: number;
@@ -13,7 +13,7 @@ describe('Chrono', () => {
 
   // Le temps ne passe que par l'horloge posée ici ; chaque `schedule` du `Timer` attend d'être déclenché par le test.
   // Une question MCQ ouverte par défaut : le décompte tourne.
-  const render = (seconds: number, limit = seconds, { status = 'QUESTION_OPEN', questionType = 'MCQ' }: { status?: GameStatus; questionType?: 'MCQ' | 'SPEED' } = {}) => {
+  const render = (seconds: number, limit = seconds, { status = 'QUESTION_OPEN', questionType = 'MCQ' }: { status?: QuestionStatus; questionType?: 'MCQ' | 'SPEED' } = {}) => {
     nowMs = 5000;
     scheduled = [];
     stubIconIn(Chrono);
@@ -37,7 +37,7 @@ describe('Chrono', () => {
   const iconsIn = (fixture: ComponentFixture<Chrono>, selector: string) =>
     fixture.debugElement.query(By.css(selector))?.queryAll(By.directive(IconStub))
       .map(icon => ({ name: (icon.componentInstance as IconStub).name(), size: (icon.componentInstance as IconStub).size() }));
-  const setStatus = (fixture: ReturnType<typeof render>, status: GameStatus) => {
+  const setStatus = (fixture: ReturnType<typeof render>, status: QuestionStatus) => {
     fixture.componentRef.setInput('status', status);
     fixture.detectChanges();
   };

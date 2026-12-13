@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
-import { GameStatus } from '../../core/game-state/game-state.service';
 import { TIMER } from '../../core/timer/timer';
 import { Icon } from '../../shared/ui/icon/icon';
+import { QuestionStatus } from './question-status';
 
 const TICK_MS = 1000;
 
@@ -12,7 +12,7 @@ type Mode = 'ready' | 'running' | 'frozen';
 const RUNNING_LABELS = { MCQ: 'Temps restant pour voter', SPEED: 'Temps restant avant fin de question' } as const;
 const CLOSED_BADGES = { MCQ: 'VOTE CLÔTURÉ', SPEED: 'QUESTION CLOSE' } as const;
 
-function modeOf(status: GameStatus): Mode {
+function modeOf(status: QuestionStatus): Mode {
   if (status === 'QUESTION_TITLE') return 'ready';
   return status === 'QUESTION_OPEN' ? 'running' : 'frozen';
 }
@@ -36,7 +36,7 @@ export class Chrono {
   readonly limit = input.required<number>();
   readonly questionType = input.required<'MCQ' | 'SPEED'>();
   // Le statut de la question dit ce que fait la jauge. À la reprise d'un buzz, le décompte repart de `seconds`.
-  readonly status = input.required<GameStatus>();
+  readonly status = input.required<QuestionStatus>();
   // Le hub dit seul quand le temps est écoulé (`timer_end`) : le chrono local ne fait que l'afficher.
   readonly ended = input(false);
   protected readonly mode = computed(() => modeOf(this.status()));

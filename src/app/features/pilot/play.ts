@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSig
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
-import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
+import { GameStateService } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
 import { GameCancellation } from '../games/game-cancellation';
@@ -13,14 +13,12 @@ import { Chrono } from './chrono';
 import { McqControl } from './mcq-control';
 import { PilotHeader } from './pilot-header';
 import { PlayerList } from './player-list';
+import { isQuestionStatus } from './question-status';
 import { Ranking } from './ranking';
 import { SoundPanel } from './sound-panel';
 import { SpeedControl } from './speed-control';
 
 const TOAST_DURATION = 4000;
-
-// Les statuts d'une question en jeu : l'en-tête et la jauge y sont affichés (CA-51).
-const QUESTION_STATUSES: readonly GameStatus[] = ['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'];
 
 // Les refus qui répondent à un son du panneau, jamais à une commande de partie (US-ANG-005 CA-14, CA-19).
 const SOUND_REFUSALS = new Map([
@@ -108,7 +106,7 @@ export class Play {
   // Rien en `OPEN` (avant ou entre deux questions) : l'écran est inchangé.
   protected readonly question = computed(() => {
     const { status, questionType, questionIndex, timeLimit, remainingSeconds } = this.gameState.state();
-    if (status === null || !QUESTION_STATUSES.includes(status) || questionType === null || questionIndex === null || timeLimit === null) return null;
+    if (!isQuestionStatus(status) || questionType === null || questionIndex === null || timeLimit === null) return null;
     // `remaining_seconds`, de `buzz_unlocked`, remplace le temps de départ (#141).
     return { status, questionType, questionIndex, timeLimit, seconds: remainingSeconds ?? timeLimit };
   });

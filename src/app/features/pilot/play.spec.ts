@@ -861,6 +861,16 @@ describe('Play', () => {
 
       expect(element(fixture).getAttribute('data-ambient')).toBe(ambient);
     });
+
+    it('goes back to no ambient background in OPEN after a question, waiting for the next one', async () => {
+      const fixture = render();
+      [questionTitle(), questionChoices(), questionResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      await click(fixture, 'next-question');
+
+      expect(element(fixture).getAttribute('data-ambient')).toBeNull();
+    });
   });
 
   describe('the wait for the hub, after a click (CA-10)', () => {

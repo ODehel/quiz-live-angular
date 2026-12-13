@@ -4,7 +4,7 @@
 @if (status === 'QUESTION_OPEN') {
     <!-- `time_limit` arrive avec `question_title` : renseigné dès que le statut est QUESTION_OPEN. -->
     <app-chrono [seconds]="gameState.state().timeLimit!" [ended]="gameState.state().timerEnded" />
-    <p class="answer-count" data-testid="answer-count">{{gameState.answeredCount()}} / {{gameState.expectedAnswerCount()}}</p>
+    <p class="answer-count" data-testid="answer-count">{{gameState.answeredCount()}} / {{expectedAnswers()}}</p>
 }
 <ol class="choices">
     @for (choice of gameState.state().choices; track $index) {

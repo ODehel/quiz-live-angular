@@ -1,20 +1,26 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { playerAnswered, questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
+import { WebSocketService } from '../../core/websocket/websocket.service';
 import { McqControl } from './mcq-control';
 
 describe('McqControl', () => {
   let incoming: Subject<string>;
+  let connected: ReturnType<typeof signal<boolean>>;
 
   // Le chrono de la question ouverte ne passe que par ces doublures : aucun vrai délai dans ces tests.
   const render = (waiting = false) => {
     incoming = new Subject<string>();
+    connected = signal(true);
     TestBed.configureTestingModule({
       providers: [
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
+        // Socket authentifiée par défaut ; `connected.set(false)` rend la coupure d'un hub qui s'arrête (reconnexion en cours).
+        { provide: WebSocketService, useValue: { isConnected: connected.asReadonly() } },
         { provide: MONOTONIC_CLOCK, useValue: { now: () => 0 } },
         { provide: TIMER, useValue: { schedule: () => {} } },
       ],
@@ -116,6 +122,7 @@ describe('McqControl', () => {
         const gameState = TestBed.inject(GameStateService);
         gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
         gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
+        receive({ type: 'game_state_sync', connected_buzzers: [] });
         receive({ type: 'buzzer_connected', username: 'quiz_buzzer_01' });
         receive({ type: 'buzzer_connected', username: 'quiz_buzzer_02' });
       };
@@ -143,6 +150,51 @@ describe('McqControl', () => {
         expect(textOf(fixture, 'answer-count')).toBe('0 / 1');
 
         receive({ type: 'buzzer_connected', username: 'quiz_buzzer_02' });
+        await fixture.whenStable();
+        expect(textOf(fixture, 'answer-count')).toBe('0 / 2');
+      });
+
+      it('shows the expected answers as unknown before the first sync of the buzzers (CA-13b)', async () => {
+        const fixture = render();
+        TestBed.inject(GameStateService).initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
+        TestBed.inject(GameStateService).applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
+        openQuestion();
+        receive(playerAnswered({ participant_order: 1 }));
+
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'answer-count')).toBe('1 / —');
+      });
+
+      it('shows the expected answers as unknown while the socket is not connected, even over a known list (CA-13b)', async () => {
+        const fixture = render();
+        startGameWithBuzzers();
+        openQuestion();
+        receive(playerAnswered({ participant_order: 1 }));
+        await fixture.whenStable();
+        expect(textOf(fixture, 'answer-count')).toBe('1 / 2');
+
+        connected.set(false);
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'answer-count')).toBe('1 / —');
+      });
+
+      it('shows the expected answers again once the socket is back, then once the first sync arrives (CA-13b)', async () => {
+        const fixture = render();
+        connected.set(false);
+        const gameState = TestBed.inject(GameStateService);
+        gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
+        gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
+        openQuestion();
+        await fixture.whenStable();
+        expect(textOf(fixture, 'answer-count')).toBe('0 / —');
+
+        connected.set(true);
+        await fixture.whenStable();
+        expect(textOf(fixture, 'answer-count')).toBe('0 / —');
+
+        receive({ type: 'game_state_sync', connected_buzzers: ['quiz_buzzer_01', 'quiz_buzzer_02'] });
         await fixture.whenStable();
         expect(textOf(fixture, 'answer-count')).toBe('0 / 2');
       });

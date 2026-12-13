@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { WebSocketService } from '../../core/websocket/websocket.service';
 import { Chrono } from './chrono';
 
 // Le hub envoie les propositions dans l'ordre A, B, C, D (`choices` de la question).
@@ -14,7 +15,10 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 })
 export class McqControl {
   protected readonly gameState = inject(GameStateService);
+  private readonly webSocket = inject(WebSocketService);
   protected readonly letters = LETTERS;
+  // Liste des buzzers « inconnue » (CA-13b) : `expectedAnswerCount()` vaudrait `0` à tort. Même règle que le lobby (décision #264) : `isConnected` et non `isDisconnected`, qui ne couvre que les causes permanentes.
+  protected readonly expectedAnswers = computed(() => (this.gameState.buzzersKnown() && this.webSocket.isConnected() ? String(this.gameState.expectedAnswerCount()) : '—'));
   readonly waiting = input(false);
   readonly triggerChoices = output();
   readonly triggerCorrection = output();

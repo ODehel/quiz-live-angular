@@ -1,7 +1,8 @@
 <header class="top-bar" data-testid="top-bar">
     <div class="topbar-breadcrumb">
-        <span class="topbar-breadcrumb-item" data-testid="breadcrumb-item">Accueil</span>
-        <span class="topbar-breadcrumb-item" data-testid="breadcrumb-item">Tableau de bord</span>
+        @for (item of breadcrumb(); track $index) {
+            <span class="topbar-breadcrumb-item" data-testid="breadcrumb-item">{{item}}</span>
+        }
     </div>
     <div class="connection-status" data-testid="connection-status" [attr.data-state]="state()">
         <span class="dot"></span>

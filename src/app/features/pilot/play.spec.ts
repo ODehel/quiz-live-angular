@@ -22,6 +22,9 @@ import { Play } from './play';
 @Component({ template: '' })
 class AnotherPage {}
 
+// Une question lue du hub (`GET /api/v1/questions/:id`), telle que `QuestionService.getById` la donne : sa réponse, ses points, son thème.
+const detail = (correct_answer: string, changes: { points?: number; theme_id?: string } = {}) => ({ correct_answer, points: 10, theme_id: 'theme-1', ...changes });
+
 describe('Play', () => {
   let incoming: Subject<string>;
   let send: ReturnType<typeof vi.fn>;
@@ -34,7 +37,7 @@ describe('Play', () => {
   // Une partie démarrée de deux participants, comme le lobby la laisse : `OPEN`, aucune question encore posée.
   const configure = (
     quiz: ReturnType<QuizService['getById']> = of({ name: 'Géographie', question_ids: ['question-1', 'question-2', 'question-3'] }),
-    question: ReturnType<QuestionService['getById']> = of({ correct_answer: 'Le Pacifique' }),
+    question: ReturnType<QuestionService['getById']> = of(detail('Le Pacifique')),
   ) => {
     incoming = new Subject<string>();
     send = vi.fn();
@@ -461,7 +464,7 @@ describe('Play', () => {
 
     it.each([
       ['the question cannot be read', of({ name: 'Géographie', question_ids: ['question-1', 'question-2', 'question-3'] }), throwError(() => new Error('boom'))],
-      ['the quiz cannot be read', throwError(() => new Error('boom')), of({ correct_answer: 'Le Pacifique' })],
+      ['the quiz cannot be read', throwError(() => new Error('boom')), of(detail('Le Pacifique'))],
     ])('shows no answer, and the question all the same, when %s', async (_situation, quiz, question) => {
       const fixture = render(quiz, question);
 
@@ -473,22 +476,22 @@ describe('Play', () => {
     });
 
     it('keeps the answer of the current question when the answer of an earlier one arrives late', async () => {
-      const late = new Subject<{ correct_answer: string }>();
+      const late = new Subject<ReturnType<typeof detail>>();
       const fixture = render();
-      getQuestion.mockReturnValueOnce(late).mockReturnValueOnce(of({ correct_answer: 'L\'Everest' }));
+      getQuestion.mockReturnValueOnce(late).mockReturnValueOnce(of(detail('L\'Everest')));
       await open(fixture, { question_index: 0 });
       await open(fixture, { question_index: 1, title: 'Plus haut sommet ?' });
 
-      late.next({ correct_answer: 'Le Pacifique' });
+      late.next(detail('Le Pacifique'));
       await fixture.whenStable();
 
       expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : L\'Everest']);
     });
 
     it('does not show the answer of the previous question while the answer of the new one is on its way', async () => {
-      const next = new Subject<{ correct_answer: string }>();
+      const next = new Subject<ReturnType<typeof detail>>();
       const fixture = render();
-      getQuestion.mockReturnValueOnce(of({ correct_answer: 'Le Pacifique' })).mockReturnValueOnce(next);
+      getQuestion.mockReturnValueOnce(of(detail('Le Pacifique'))).mockReturnValueOnce(next);
       await open(fixture, { question_index: 0 });
       expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : Le Pacifique']);
       [buzzLocked(), speedResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
@@ -499,7 +502,7 @@ describe('Play', () => {
 
       expect(textsOf(fixture, 'question-title')).toEqual(['Plus haut sommet ?']);
       expect(textsOf(fixture, 'expected-answer')).toEqual([]);
-      next.next({ correct_answer: 'L\'Everest' });
+      next.next(detail('L\'Everest'));
       await fixture.whenStable();
       expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : L\'Everest']);
     });

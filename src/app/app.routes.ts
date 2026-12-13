@@ -24,23 +24,37 @@ import { ErrorPage } from './shared/ui/error-page/error-page';
 export const routes: Routes = [
     { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     // Les pages protégées par `authGuard` sont les enfants de cette route : elles portent la topbar (CA-35).
+    // `data.breadcrumb` : la section puis la page que la topbar affiche après « Accueil » (US-ANG-002 CA-39).
     {
         path: '',
         component: Shell,
         canActivate: [authGuard],
         children: [
-            { path: 'dashboard', component: Dashboard },
+            { path: 'dashboard', component: Dashboard, data: { breadcrumb: ['Tableau de bord'] } },
             // Liste des parties (US-ANG-006 CA-1 à CA-3) : ouverte pendant une partie, sans garde (décision #186).
-            { path: 'games', component: GameList },
+            { path: 'games', component: GameList, data: { breadcrumb: ['Parties'] } },
             // Création d'une partie (US-ANG-006 CA-13 à CA-28) : sans `noActiveGameGuard`, le hub refuse une seconde partie active (`409`, CA-26 ; CA-14 repoussé, décision #148).
-            { path: 'games/new', component: GameCreate },
+            { path: 'games/new', component: GameCreate, data: { breadcrumb: ['Parties', 'Nouvelle partie'] } },
             // Lobby (US-ANG-007) puis pilotage (US-ANG-008) : tous deux ne s'ouvrent que pour une partie en cours (CA-1) ; le lobby renvoie au pilotage une partie déjà démarrée (CA-2).
-            { path: 'pilot/lobby', component: Lobby, canActivate: [activeGameGuard, startedGameGuard] },
-            { path: 'pilot/play', component: Play, canActivate: [activeGameGuard] },
+            { path: 'pilot/lobby', component: Lobby, canActivate: [activeGameGuard, startedGameGuard], data: { breadcrumb: ['Parties', 'Lobby'] } },
+            { path: 'pilot/play', component: Play, canActivate: [activeGameGuard], data: { breadcrumb: ['Parties', 'Pilotage'] } },
             // Résultats finaux (US-ANG-008 CA-6, CA-22, CA-44, CA-47) : seulement pour une partie terminée par `game_completed` ; sinon retour au dashboard (décision #173).
-            { path: 'pilot/results', component: GameResults, canActivate: [completedGameGuard] },
+            { path: 'pilot/results', component: GameResults, canActivate: [completedGameGuard], data: { breadcrumb: ['Parties', 'Résultats finaux'] } },
             // Groupe Contenu (décision #101) : `noActiveGameGuard` est joué à chaque navigation vers un enfant de `content`, d'une page de contenu à une autre aussi (CA-22, décisions #117 et #118) ; `authGuard` reste sur `Shell`.
-            { path: 'content', canActivateChild: [noActiveGameGuard], children: [{ path: 'themes', component: ThemeList }, { path: 'questions', component: QuestionList }, { path: 'questions/new', component: QuestionForm }, { path: 'questions/:id', component: QuestionForm }, { path: 'quizzes', component: QuizList }, { path: 'quizzes/new', component: QuizForm }, { path: 'quizzes/:id', component: QuizForm }, { path: 'sounds', component: SoundList }] }
+            {
+                path: 'content',
+                canActivateChild: [noActiveGameGuard],
+                children: [
+                    { path: 'themes', component: ThemeList, data: { breadcrumb: ['Thèmes'] } },
+                    { path: 'questions', component: QuestionList, data: { breadcrumb: ['Questions'] } },
+                    { path: 'questions/new', component: QuestionForm, data: { breadcrumb: ['Questions', 'Nouvelle question'] } },
+                    { path: 'questions/:id', component: QuestionForm, data: { breadcrumb: ['Questions', 'Modifier la question'] } },
+                    { path: 'quizzes', component: QuizList, data: { breadcrumb: ['Quiz'] } },
+                    { path: 'quizzes/new', component: QuizForm, data: { breadcrumb: ['Quiz', 'Nouveau quiz'] } },
+                    { path: 'quizzes/:id', component: QuizForm, data: { breadcrumb: ['Quiz', 'Modifier le quiz'] } },
+                    { path: 'sounds', component: SoundList, data: { breadcrumb: ['Jingles'] } }
+                ]
+            }
         ]
     },
     { path: 'playground', component: Playground },

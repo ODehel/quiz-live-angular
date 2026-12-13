@@ -1,8 +1,16 @@
 <header class="top-bar" data-testid="top-bar">
+    <div class="topbar-breadcrumb" data-testid="breadcrumb">
+        @for (item of breadcrumb(); track $index) {
+            @if (!$first) {
+                <span class="topbar-breadcrumb-sep" data-testid="breadcrumb-separator">/</span>
+            }
+            <span class="topbar-breadcrumb-item" [class.current]="$last" data-testid="breadcrumb-item">{{item}}</span>
+        }
+    </div>
     <div class="connection-status" data-testid="connection-status" [attr.data-state]="state()">
         <span class="dot"></span>
         <span data-testid="connection-label">{{label()}}</span>
-        <span class="server" data-testid="server-address">{{address}}</span>
+        <span class="server">· <span data-testid="server-address">{{address}}</span></span>
         @if (hubVersion(); as version) {
             <span data-testid="hub-version">· v{{version}}</span>
         }

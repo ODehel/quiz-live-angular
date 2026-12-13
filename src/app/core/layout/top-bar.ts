@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { WebSocketService } from '../websocket/websocket.service';
 import { SERVER_ADDRESS } from '../websocket/websocket.providers';
 import { HealthService } from '../health/health.service';
@@ -30,6 +33,12 @@ export class TopBar {
         return this.webSocket.isConnected() ? 'connected' : 'reconnecting';
     });
     protected readonly label = computed(() => LABELS[this.state()]);
+    private readonly router = inject(Router);
+    // Le fil d'Ariane : « Accueil », puis le fil porté par la route la plus profonde (`data.breadcrumb`), relu à chaque fin de navigation.
+    protected readonly breadcrumb = toSignal(
+        this.router.events.pipe(filter(event => event instanceof NavigationEnd), map(() => ['Accueil', ...this.trailOfCurrentPage()])),
+        { initialValue: [] }
+    );
 
     constructor() {
         this.health.refresh();
@@ -44,5 +53,13 @@ export class TopBar {
             connectionLost = !connected && previouslyConnected;
             previouslyConnected = connected;
         });
+    }
+
+    private trailOfCurrentPage(): string[] {
+        let route = this.router.routerState.snapshot.root;
+        while (route.firstChild) {
+            route = route.firstChild;
+        }
+        return route.data['breadcrumb'] ?? [];
     }
 }

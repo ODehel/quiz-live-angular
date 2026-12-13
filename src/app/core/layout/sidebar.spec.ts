@@ -127,6 +127,20 @@ describe('Sidebar', () => {
       expect(countOf(fixture, testId)).toBe('13');
     });
 
+    it.each(counters)('shows on %s the new total of the hub after a second navigation', async (testId, list) => {
+      const fixture = render();
+      const router = TestBed.inject(Router);
+      totals[list] = () => of(12);
+      await router.navigateByUrl('/dashboard');
+      await fixture.whenStable();
+      totals[list] = () => of(13);
+
+      await router.navigateByUrl('/games');
+      await fixture.whenStable();
+
+      expect(countOf(fixture, testId)).toBe('13');
+    });
+
     it.each(counters)('shows "—" on %s when the hub fails, and the other counters still show their totals', async (testId, list) => {
       const fixture = render();
       totals = { themes: () => of(12), questions: () => of(147), quizzes: () => of(8), sounds: () => of(23) };

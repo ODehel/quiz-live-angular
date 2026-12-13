@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { importProvidersFrom } from '@angular/core';
+import { Lock, LucideAngularModule, Pause, Timer, TimerOff } from 'lucide-angular';
 import { Subject } from 'rxjs';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
@@ -18,6 +20,7 @@ describe('SpeedControl', () => {
     scheduled = [];
     TestBed.configureTestingModule({
       providers: [
+        importProvidersFrom(LucideAngularModule.pick({ Lock, Pause, Timer, TimerOff })),
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
         { provide: MONOTONIC_CLOCK, useValue: { now: () => nowMs } },
         { provide: TIMER, useValue: { schedule: (callback: () => void, delay: number) => scheduled.push({ callback, delay }) } },

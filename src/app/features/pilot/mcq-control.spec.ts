@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { importProvidersFrom } from '@angular/core';
+import { Lock, LucideAngularModule, Pause, Timer, TimerOff } from 'lucide-angular';
 import { signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
@@ -18,6 +20,7 @@ describe('McqControl', () => {
     connected = signal(true);
     TestBed.configureTestingModule({
       providers: [
+        importProvidersFrom(LucideAngularModule.pick({ Lock, Pause, Timer, TimerOff })),
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
         // Socket authentifiée par défaut ; `connected.set(false)` rend la coupure d'un hub qui s'arrête (reconnexion en cours).
         { provide: WebSocketService, useValue: { isConnected: connected.asReadonly() } },

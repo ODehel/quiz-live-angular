@@ -43,6 +43,6 @@
     </div>
     <ng-content />
     @if (status === 'QUESTION_CLOSED') {
-        <button type="button" class="btn-primary" data-testid="next-question" (click)="triggerNext.emit()">Question suivante<app-icon name="arrow-right" [size]="14" /></button>
+        <button type="button" class="btn-primary" data-testid="next-question" [disabled]="waiting()" (click)="triggerNext.emit()">Question suivante<app-icon name="arrow-right" [size]="14" /></button>
     }
 </app-pilot-footer>

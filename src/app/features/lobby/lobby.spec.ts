@@ -200,6 +200,20 @@ describe('Lobby', () => {
       expect(seatlessMarks(fixture)).toEqual([null, null, 'Sans place', 'Sans place']);
     });
 
+    it('flags nothing while there are no more buzzers than participants, whatever the readiness (CA-25)', async () => {
+      const fixture = render(['Léa', 'Tom', 'Zoé']);
+      await fixture.whenStable();
+      expect(seatlessMarks(fixture)).toEqual([]);
+
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+      await fixture.whenStable();
+      expect(seatlessMarks(fixture)).toEqual([null, null]);
+
+      connect('quiz_buzzer_03');
+      await fixture.whenStable();
+      expect(seatlessMarks(fixture)).toEqual([null, null, null]);
+    });
+
     it('stops flagging a buzzer as soon as the surplus disappears, without reload (CA-25, CA-13)', async () => {
       const fixture = render(['Léa', 'Tom']);
       connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');

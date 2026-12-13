@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { buzzLocked, buzzUnlocked, questionChoices, questionOpen, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
+import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { PlayerList } from './player-list';
 
 describe('PlayerList', () => {
@@ -13,6 +14,7 @@ describe('PlayerList', () => {
     TestBed.configureTestingModule({
       providers: [{ provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) }],
     });
+    stubIconIn(PlayerList);
     TestBed.inject(GameStateService).initFromGame({
       id: 'game-1',
       quizId: 'quiz-1',

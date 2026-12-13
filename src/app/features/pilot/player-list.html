@@ -1,21 +1,23 @@
 @let strip = header();
 <div class="players-header">
-    <span class="players-title" data-testid="players-title">{{strip.title}}</span>
+    <span class="players-title" data-testid="players-title"><app-icon [name]="strip.variant === 'locked' ? 'lock' : 'users'" [size]="13" />{{strip.title}}</span>
     @if (strip.counter; as counter) {
         <span class="players-counter" data-testid="players-counter"><b>{{counter.count}}</b> {{counter.unit}}</span>
     }
 </div>
-<ul class="list" data-testid="players">
+<ul class="players-grid" data-testid="players" [style.--columns]="players().length">
     @for (player of players(); track player.order) {
-        <li class="row" data-testid="player-row">
-            <span class="avatar" data-testid="player-initial">{{player.initial}}</span>
-            <span class="name" data-testid="player-name">{{player.name}}</span>
+        <li class="player-card" data-testid="player-row" [attr.data-status]="player.status">
+            <span class="player-card-avatar" data-testid="player-initial">{{player.initial}}</span>
+            <span class="player-card-name" data-testid="player-name">{{player.name}}</span>
+            <span class="player-card-meta">
+                <span class="player-card-score" data-testid="player-score"><app-icon name="trophy" [size]="11" /><b>{{player.cumulative_score}}</b> pts</span>
+                @if (player.rank; as rank) {
+                    <span class="player-card-rank" data-testid="player-rank" [class.leader]="player.leader">{{rank}}</span>
+                }
+            </span>
             @if (player.status; as status) {
-                <span class="status" data-testid="player-status">{{status}}</span>
-            }
-            <span class="score" data-testid="player-score">{{player.cumulative_score}} pts</span>
-            @if (player.rank; as rank) {
-                <span class="rank" data-testid="player-rank">{{rank}}</span>
+                <span class="player-status" data-testid="player-status">@if (status === 'Bloqué') {<app-icon name="lock" [size]="10" />}{{status}}</span>
             }
         </li>
     }

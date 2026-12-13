@@ -1,48 +1,291 @@
-.list {
+// Bandeau des joueurs (CA-63 à CA-65), repris de `.players-stage` (`speed-open`) et `.locked-stage` (`speed-buzzed`).
+// Couleurs neutres : `--player-color` des buzzers est la tranche 4 ; la maquette retombe alors sur `--border-default`.
+:host {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+}
+
+:host([data-variant='locked']),
+:host([data-variant='compact']) {
+  gap: 8px;
+}
+
+.players-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.players-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-secondary);
+}
+
+.players-title app-icon {
+  color: var(--accent-primary);
+}
+
+:host([data-variant='locked']) .players-title {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+:host([data-variant='locked']) .players-title app-icon {
+  color: inherit;
+}
+
+.players-counter {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.players-counter b {
+  font-weight: 600;
+  color: var(--accent-vivid);
+}
+
+:host([data-variant='locked']) .players-counter b {
+  color: var(--text-secondary);
+}
+
+.players-grid {
+  display: grid;
+  grid-template-columns: repeat(min(var(--columns), 10), minmax(0, 1fr));
   gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.row {
+:host([data-variant='ready']) .players-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+// Carte compacte (`.locked-card`) : avatar, nom et « X pts · #N », statut à droite.
+.player-card {
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr auto auto auto auto auto;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  grid-template-areas: 'avatar name status' 'avatar meta status';
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
+  column-gap: 8px;
+  row-gap: 1px;
+  padding: 8px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+
+.player-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--player-color, var(--border-default));
+  opacity: 0.5;
+}
+
+:host([data-variant='locked']) .player-card {
+  opacity: 0.7;
+  transition: opacity 0.15s ease;
+}
+
+:host([data-variant='locked']) .player-card:hover {
+  opacity: 1;
+}
+
+.player-card-avatar {
+  grid-area: avatar;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: var(--bg-surface-3);
   border-radius: 8px;
-  color: var(--text-primary);
+  font-family: var(--font-display);
   font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: white;
 }
 
-.name {
-  min-width: 0;
-  overflow-wrap: anywhere;
+:host([data-variant='locked']) .player-card-avatar {
+  filter: grayscale(0.4);
 }
 
-.status,
-.answer,
-.time,
-.points,
-.score {
-  font-family: var(--font-mono);
+.player-card-name {
+  grid-area: name;
+  overflow: hidden;
+  font-family: var(--font-display);
   font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--text-secondary);
 }
 
-.answer {
-  min-width: 1.5em;
-  text-align: center;
-  color: var(--accent-secondary);
+.player-card-meta {
+  grid-area: meta;
+  display: flex;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-muted);
 }
 
-.score {
-  min-width: 3em;
-  text-align: right;
+.player-card-score app-icon {
+  display: none;
+}
+
+.player-card-score b {
+  font-weight: 400;
+}
+
+.player-card-rank::before {
+  content: '· ';
+}
+
+.player-status {
+  grid-area: status;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+// Grande carte (`.player-card.ready` de `speed-open`) : pastille de statut en haut à droite, avatar, nom, score, rang en bas à gauche.
+:host([data-variant='ready']) .player-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  transition: all 0.2s ease;
+}
+
+:host([data-variant='ready']) .player-card::before {
+  height: 3px;
+  opacity: 1;
+}
+
+:host([data-variant='ready']) .player-card[data-status='Prêt'] {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), var(--bg-surface));
+  border-color: var(--player-color, var(--border-default));
+  animation: ready-breath 2.5s ease-in-out infinite;
+}
+
+:host([data-variant='ready']) .player-card-avatar {
+  width: 48px;
+  height: 48px;
+  margin-top: 18px;
+  border-radius: 12px;
+  font-size: 20px;
+}
+
+:host([data-variant='ready']) .player-card-name {
+  font-size: 14px;
+  white-space: normal;
+  text-align: center;
   color: var(--text-primary);
+}
+
+:host([data-variant='ready']) .player-card-meta {
+  display: contents;
+}
+
+:host([data-variant='ready']) .player-card-score {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+:host([data-variant='ready']) .player-card-score app-icon {
+  display: inline-flex;
+  color: var(--text-muted);
+}
+
+:host([data-variant='ready']) .player-card-score b {
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+:host([data-variant='ready']) .player-card-rank {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  padding: 2px 6px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+:host([data-variant='ready']) .player-card-rank::before {
+  content: none;
+}
+
+:host([data-variant='ready']) .player-card-rank.leader {
+  background: var(--accent-vivid-soft);
+  border-color: var(--accent-vivid);
+  color: var(--accent-vivid);
+}
+
+:host([data-variant='ready']) .player-status {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  gap: 4px;
+  padding: 2px 7px;
+  background: var(--player-color, var(--border-default));
+  border-radius: 4px;
+  font-weight: 600;
+  color: white;
+}
+
+:host([data-variant='ready']) .player-card[data-status='Prêt'] .player-status::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 0 4px white;
+}
+
+:host([data-variant='ready']) .player-card:not([data-status='Prêt']) .player-status {
+  background: var(--bg-surface-2);
+  color: var(--text-muted);
+}
+
+@keyframes ready-breath {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
+  50% { transform: scale(1.02); box-shadow: 0 0 16px var(--player-glow, transparent); }
 }

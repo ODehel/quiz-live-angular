@@ -104,6 +104,17 @@ describe('TopBar', () => {
       expect(items.map(item => item.classList.contains('current'))).toEqual([false, false, true]);
     });
 
+    it('is text only: no link, no href, no button, nothing to click or to focus', async () => {
+      const fixture = render();
+
+      await TestBed.inject(Router).navigateByUrl('/content/questions/new');
+      await fixture.whenStable();
+
+      const trail = element(fixture).querySelector('[data-testid="breadcrumb"]') as HTMLElement;
+      expect(trail.querySelectorAll('[data-testid="breadcrumb-item"]').length).toBe(3);
+      expect(trail.querySelector('a, [href], button, [role="link"], [role="button"], [tabindex], [title]')).toBeNull();
+    });
+
     it('follows each navigation, from one page to another and back', async () => {
       const fixture = render();
       const router = TestBed.inject(Router);

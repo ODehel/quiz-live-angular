@@ -17,7 +17,7 @@
                 }
             </span>
             @if (player.status; as status) {
-                <span class="player-status" data-testid="player-status">@if (status === 'Bloqué') {<app-icon name="lock" [size]="10" />}{{status}}</span>
+                <span class="player-status" data-testid="player-status" [attr.title]="status">@if (status === 'Bloqué') {<app-icon name="lock" [size]="12" />}<span class="status-text">{{status}}</span></span>
             }
         </li>
     }

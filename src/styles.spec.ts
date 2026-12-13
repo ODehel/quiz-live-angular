@@ -331,6 +331,16 @@ describe('screen styles: the form fields keep only their local layout', () => {
   );
 });
 
+describe('screen styles: the jingle select is the global select field (decision #271)', () => {
+  const soundPanel = screenSheets.find(([path]) => path === 'features/pilot/sound-panel.scss')?.[1] ?? '';
+
+  it('keeps on the jingle select only its place in the row, its look coming from the field input', () => {
+    expect(rulesFor(soundPanel, '.jingle-select')).toEqual({
+      '.jingle-select': { flex: '1', 'min-width': '0' },
+    });
+  });
+});
+
 describe('screen styles: the field error is the global one', () => {
   it.each(screenSheets)(
     '%s declares no local copy of the field error, under another name',

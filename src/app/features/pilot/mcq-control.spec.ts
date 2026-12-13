@@ -54,6 +54,12 @@ describe('McqControl', () => {
   const iconsIn = (fixture: ComponentFixture<McqControl>, testId: string) =>
     fixture.debugElement.query(By.css(`[data-testid="${testId}"]`))?.queryAll(By.directive(IconStub)).map(icon => (icon.componentInstance as IconStub).name());
 
+  // L'infobulle de chaque pastille de votant, carte par carte.
+  const tooltipsOf = (fixture: ComponentFixture<McqControl>) =>
+    Array.from(element(fixture).querySelectorAll('[data-testid="choice"]')).map(card =>
+      Array.from(card.querySelectorAll('[data-testid="voter"]')).map(voter => voter.getAttribute('title')),
+    );
+
   const countsOf = (fixture: ComponentFixture<McqControl>) =>
     Array.from(element(fixture).querySelectorAll('[data-testid="choice-count"]')).map(node => node.textContent?.replace(/\s+/g, ' ').trim());
   // Les pastilles de chaque carte : initiale, nom et temps de réponse de chaque votant, dans l'ordre affiché.
@@ -175,6 +181,16 @@ describe('McqControl', () => {
         await fixture.whenStable();
 
         expect(votersOf(fixture)).toEqual([[['T', 'Tom', '6,8 s'], ['L', 'Léa', '4,2 s']], [], [['Z', 'Zoé', '5,1 s']], []]);
+      });
+
+      it('names each voter and the time of the answer in the tooltip of the pill', async () => {
+        const fixture = render();
+        openQuestion();
+
+        receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'A', time_ms: 4200 }));
+        await fixture.whenStable();
+
+        expect(tooltipsOf(fixture)).toEqual([['Léa · 4,2 s'], [], [], []]);
       });
 
       it('dims a choice nobody voted for, and says so', async () => {
@@ -559,6 +575,7 @@ describe('McqControl', () => {
         expect(textOf(fixture, 'non-voters-label')).toBe('Non-votants');
         expect(textOf(fixture, 'non-voters-count')).toBe('2 joueurs n\'ont pas voté à temps');
         expect(nonVotersOf(fixture)).toEqual([['T', 'Tom', '0 pt'], ['Z', 'Zoé', '0 pt']]);
+        expect(Array.from(element(fixture).querySelectorAll('[data-testid="non-voter"]')).map(pill => pill.getAttribute('title'))).toEqual([null, null]);
         expect(iconsIn(fixture, 'non-voters-label')).toEqual(['hourglass']);
         const choices = element(fixture).querySelector('.choices');
         expect(choices!.compareDocumentPosition(element(fixture).querySelector('[data-testid="non-voters"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -618,6 +635,15 @@ describe('McqControl', () => {
         await fixture.whenStable();
 
         expect(outcomesOf(fixture)).toEqual([[], [['loser', undefined, ['x']]], [['winner', '+30', []]], []]);
+      });
+
+      it('adds the points earned to the tooltip of each voter: "+P pts" for a winner, "0 pt" for a loser', async () => {
+        const fixture = render();
+
+        closeQuestion(questionResultSummary({ correct_answer: 'C', results }));
+        await fixture.whenStable();
+
+        expect(tooltipsOf(fixture)).toEqual([[], ['Léa · 4,2 s · 0 pt'], ['Zoé · 5,1 s · +30 pts'], []]);
       });
 
       it('crowns no card and makes every voter a loser when the hub gives no correct answer', async () => {

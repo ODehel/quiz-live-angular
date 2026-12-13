@@ -651,6 +651,65 @@ describe('McqControl', () => {
     });
   });
 
+  describe('the footer of the actions (CA-61)', () => {
+    const footer = (fixture: ComponentFixture<McqControl>) => element(fixture).querySelector('[data-testid="pilot-footer"]');
+    const result = (participant_order: number, answer: string | null, correct: boolean, points_earned: number) => ({
+      participant_order, participant_name: `Joueur ${participant_order}`, answer, time_ms: 4000, correct, points_earned, cumulative_score: points_earned,
+    });
+
+    it.each([
+      { state: 'the title is shown', messages: [questionTitle()], button: 'show-choices', icons: [] },
+      { state: 'the vote is running', messages: [questionTitle(), questionChoices()], button: 'correct', icons: ['lock'] },
+      { state: 'the question is corrected', messages: [questionTitle(), questionChoices(), questionResultSummary()], button: 'next-question', icons: ['arrow-right'] },
+    ])('holds the command of the state when $state, drawn with the icons $icons', async ({ messages, button, icons }) => {
+      const fixture = render();
+
+      messages.forEach(receive);
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector(`[data-testid="pilot-footer"] [data-testid="${button}"]`)).not.toBeNull();
+      expect(iconsIn(fixture, button)).toEqual(icons);
+    });
+
+    it('says nothing on its left while the title is shown', async () => {
+      const fixture = render();
+
+      receive(questionTitle());
+      await fixture.whenStable();
+
+      expect(footer(fixture)).not.toBeNull();
+      expect(element(fixture).querySelector('[data-testid="footer-summary"]')).toBeNull();
+    });
+
+    it('says how many players voted while the vote runs', async () => {
+      const fixture = render();
+      receive(questionTitle());
+      receive(questionChoices());
+
+      receive(playerAnswered({ participant_order: 1 }));
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'footer-summary')).toBe('1 / — ont voté');
+      expect(iconsIn(fixture, 'footer-summary')).toEqual(['users']);
+    });
+
+    it.each([
+      { results: [result(1, 'C', true, 30), result(2, 'C', true, 30), result(3, 'B', false, 0)], summary: '2 gagnants · +60 pts distribués' },
+      { results: [result(1, 'C', true, 30), result(3, 'B', false, 0)], summary: '1 gagnant · +30 pts distribués' },
+      { results: [result(3, 'B', false, 0), result(4, null, false, 0)], summary: '0 gagnant · +0 pts distribués' },
+    ])('says "$summary" once the question is corrected', async ({ results, summary }) => {
+      const fixture = render();
+      receive(questionTitle());
+      receive(questionChoices());
+
+      receive(questionResultSummary({ correct_answer: 'C', results }));
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'footer-summary')).toBe(summary);
+      expect(iconsIn(fixture, 'footer-summary')).toEqual(['check-circle']);
+    });
+  });
+
   describe('the controls of each state', () => {
     const present = (fixture: ComponentFixture<McqControl>) =>
       ['show-choices', 'chrono', 'answer-count', 'correct', 'next-question'].filter(

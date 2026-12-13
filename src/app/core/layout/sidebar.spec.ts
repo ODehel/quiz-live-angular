@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Component, signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
 import { NEVER, Observable, Subject, map, of, throwError } from 'rxjs';
@@ -8,6 +9,8 @@ import { ThemeService } from '../../features/themes/theme.service';
 import { QuestionService } from '../../features/questions/question.service';
 import { QuizService } from '../../features/quizzes/quiz.service';
 import { SoundService } from '../../features/sounds/sound.service';
+import { IconStub } from '../../shared/ui/icon/icon.stub';
+import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { Sidebar } from './sidebar';
 
 type CountedList = 'themes' | 'questions' | 'quizzes' | 'sounds';
@@ -31,6 +34,7 @@ describe('Sidebar', () => {
     disconnected = signal(false);
     totals = { themes: () => NEVER, questions: () => NEVER, quizzes: () => NEVER, sounds: () => NEVER };
     reads = { themes: 0, questions: 0, quizzes: 0, sounds: 0 };
+    stubIconIn(Sidebar);
     TestBed.configureTestingModule({
       providers: [
         { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly() } },
@@ -62,6 +66,11 @@ describe('Sidebar', () => {
     link(fixture, testId)?.querySelector('.nav-item-label')?.textContent?.trim();
   const countOf = (fixture: ComponentFixture<Sidebar>, testId: string) =>
     element(fixture).querySelector(`[data-testid="${testId}-count"]`)?.textContent?.trim();
+
+  // Les icônes dessinées dans un élément, dans l'ordre, par leur nom Lucide.
+  const iconsIn = (fixture: ComponentFixture<Sidebar>, selector: string) =>
+    fixture.debugElement.query(By.css(selector))?.queryAll(By.directive(IconStub))
+      .map(icon => ({ name: (icon.componentInstance as IconStub).name(), size: (icon.componentInstance as IconStub).size() }));
 
   // Le tooltip est porté par l'élément englobant : pointer-events: none supprime celui du lien.
   const tooltipOf = (fixture: ComponentFixture<Sidebar>, testId: string) =>
@@ -140,6 +149,24 @@ describe('Sidebar', () => {
       await fixture.whenStable();
 
       expect(countOf(fixture, 'nav-themes')).toBe('12');
+    });
+  });
+
+  describe('the icons of the links', () => {
+    it.each([
+      ['nav-dashboard', 'layout-dashboard'],
+      ['nav-themes', 'folder-tree'],
+      ['nav-questions', 'circle-help'],
+      ['nav-quizzes', 'book-open'],
+      ['nav-sounds', 'music-2'],
+      ['nav-games', 'trophy'],
+    ])('draws on %s the icon %s, before its label', async (testId, icon) => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(iconsIn(fixture, `[data-testid="${testId}"]`)).toEqual([{ name: icon, size: 18 }]);
+      expect(link(fixture, testId)?.firstElementChild?.tagName).toBe('APP-ICON');
     });
   });
 

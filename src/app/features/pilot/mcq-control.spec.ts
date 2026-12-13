@@ -490,6 +490,15 @@ describe('McqControl', () => {
         expect(iconsIn(fixture, 'correction-stats')).toEqual(['check-circle', 'trending-up', 'users']);
       });
 
+      it('says "1 joueur sur T a trouvé" when a single player found the correct answer', async () => {
+        const fixture = render();
+
+        closeQuestion(questionResultSummary({ correct_answer: 'C', results: results.filter(({ participant_order }) => participant_order !== 2) }));
+        await fixture.whenStable();
+
+        expect(statsOf(fixture)[0][3]).toBe('1 joueur sur 3 a trouvé la bonne réponse');
+      });
+
       it('rounds the rate of success to the unit', async () => {
         const fixture = render();
 
@@ -506,7 +515,7 @@ describe('McqControl', () => {
         await fixture.whenStable();
 
         expect(statsOf(fixture)).toEqual([
-          ['Réponse correcte', '—', undefined, '0 joueurs sur 4 ont trouvé la bonne réponse'],
+          ['Réponse correcte', '—', undefined, '0 joueur sur 4 a trouvé la bonne réponse'],
           ['Points distribués', '+0', 'pts', undefined],
           ['Taux de réussite', '0 %', 'de bonnes réponses', '3 ont voté · 0 ont eu juste'],
         ]);
@@ -555,13 +564,13 @@ describe('McqControl', () => {
         expect(choices!.compareDocumentPosition(element(fixture).querySelector('[data-testid="non-voters"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       });
 
-      it('says "joueur" for a single player without an answer', async () => {
+      it('says "1 joueur n\'a pas voté à temps" for a single player without an answer', async () => {
         const fixture = render();
 
         closeQuestion(questionResultSummary({ results: [result(1, 'Léa', 'C'), result(2, 'Tom', null)] }));
         await fixture.whenStable();
 
-        expect(textOf(fixture, 'non-voters-count')).toBe('1 joueur n\'ont pas voté à temps');
+        expect(textOf(fixture, 'non-voters-count')).toBe('1 joueur n\'a pas voté à temps');
       });
 
       it('leaves the section out when every player answered', async () => {

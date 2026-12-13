@@ -6,6 +6,7 @@ import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { ThemeList, ThemeService } from '../themes/theme.service';
 import { levelDots } from './level-dots';
+import { rangeFill } from './range-fill';
 import { ANSWER_MAX_LENGTH, AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, cleanedTitle, TITLE_MAX_LENGTH, TITLE_MIN_LENGTH, TitleProblem, titleProblem } from './question-fields';
 import { CreateQuestionDto, QuestionContent, QuestionService, QuestionType } from './question.service';
 
@@ -65,6 +66,10 @@ export class QuestionForm {
     private readonly titleTaken = signal(false);
 
     protected readonly levelDots = computed(() => levelDots(this.level()));
+    // Remplissage de la piste de chaque curseur jusqu'à sa valeur (CA-42).
+    protected readonly levelFill = computed(() => rangeFill(this.level(), { min: 1, max: 5 }));
+    protected readonly timeLimitFill = computed(() => rangeFill(this.timeLimit(), { min: 5, max: 60 }));
+    protected readonly pointsFill = computed(() => rangeFill(this.points(), { min: 1, max: 50 }));
 
     protected readonly messages = computed(() => {
         const shown = (field: string) => this.submitted() || this.touched().has(field);

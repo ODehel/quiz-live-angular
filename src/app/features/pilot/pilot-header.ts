@@ -26,6 +26,8 @@ export class PilotHeader {
   readonly status = input.required<QuestionStatus>();
   // La question est corrigée (`QUESTION_CLOSED`) : liseré vert et tag « Corrigée » (CA-52).
   protected readonly corrected = computed(() => this.status() === 'QUESTION_CLOSED');
+  // La pastille de la question en cours pulse pendant le titre et le décompte, et se fige avec la question, au buzz comme à la clôture (CA-51).
+  protected readonly pulsing = computed(() => this.status() === 'QUESTION_TITLE' || this.status() === 'QUESTION_OPEN');
   protected readonly typeIcon = computed(() => TYPE_ICONS[this.questionType()]);
   // Même règle que la bannière du dashboard (`questionProgress`) : `null`, donc `—` seul, tant que le total est inconnu.
   protected readonly position = computed(() => questionPosition(this.questionIndex(), this.total()));

@@ -118,6 +118,10 @@
 .question-progress-dot[data-state='current'] {
   background: var(--accent-primary);
   box-shadow: 0 0 6px var(--accent-primary-glow);
+}
+
+// La question en cours pulse tant qu'elle se joue, et se fige avec elle (maquettes `speed-buzzed`, `mcq-closed`).
+.question-progress-dot[data-pulsing] {
   animation: pulse-soft 1.5s ease-in-out infinite;
 }
 

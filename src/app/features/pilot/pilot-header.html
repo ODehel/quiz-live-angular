@@ -1,0 +1,11 @@
+<div class="pilotage-header-left">
+    <span class="tag-pilotage type" data-testid="type-tag"><app-icon [name]="typeIcon()" [size]="11" />{{questionType()}}</span>
+    <span class="question-progress" data-testid="question-progress">
+        Question <b>{{questionIndex() + 1}}</b> / {{total()}}
+        <span class="question-progress-dots">
+            @for (dot of dots(); track $index) {
+                <span class="question-progress-dot" data-testid="progress-dot" [attr.data-state]="dot"></span>
+            }
+        </span>
+    </span>
+</div>

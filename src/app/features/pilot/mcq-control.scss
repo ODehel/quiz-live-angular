@@ -171,59 +171,6 @@ app-mcq-choice {
   flex: 1;
 }
 
-// Pied d'actions fixé en bas de l'écran, à droite de la sidebar (`.composer-footer` des maquettes MCQ, CA-61).
-.pilot-footer {
-  position: fixed;
-  bottom: 0;
-  left: var(--sidebar-width);
-  right: 0;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 28px;
-  background: var(--bg-surface);
-  border-top: 1px solid var(--border-default);
-  box-shadow: 0 -4px 20px -4px rgba(0, 0, 0, 0.5);
-}
-
-.footer-summary {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.footer-summary app-icon {
-  color: var(--accent-primary);
-}
-
-.footer-summary[data-tone='success'] app-icon {
-  color: var(--semantic-success);
-}
-
-.footer-summary b {
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.footer-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-// L'icône d'un bouton de commande, à côté de son libellé (`.btn` des maquettes : `gap: 6px`).
-.footer-actions button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 // Le `pulse-soft` des maquettes de pilotage (opacité seule), distinct de celui de `styles.scss` : Angular le limite à ce composant.
 @keyframes pulse-soft {
   0%, 100% { opacity: 0.7; }

@@ -1,0 +1,59 @@
+// Le pied d'actions du pilotage, partagé par les scènes MCQ et SPEED (CA-61, CA-69). Sans encapsulation : son résumé et ses boutons
+// sont écrits par la scène qui l'utilise (contenu projeté) ; toutes les règles sont préfixées par `app-pilot-footer`.
+// Pied d'actions fixé en bas de l'écran, à droite de la sidebar (`.composer-footer` des maquettes MCQ, CA-61).
+app-pilot-footer .pilot-footer {
+  position: fixed;
+  bottom: 0;
+  left: var(--sidebar-width);
+  right: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 28px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-default);
+  box-shadow: 0 -4px 20px -4px rgba(0, 0, 0, 0.5);
+}
+
+app-pilot-footer .footer-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+app-pilot-footer .footer-summary app-icon {
+  color: var(--accent-primary);
+}
+
+app-pilot-footer .footer-summary[data-tone='success'] app-icon {
+  color: var(--semantic-success);
+}
+
+app-pilot-footer .footer-summary b {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+app-pilot-footer .footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// L'icône d'un bouton de commande, à côté de son libellé (`.btn` des maquettes : `gap: 6px`).
+app-pilot-footer .footer-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+// « Abandonner la partie » en tête, loin de la commande de la question (#273) : `Play` le projette avec « Afficher le classement ».
+app-pilot-footer .abandon {
+  order: -1;
+}

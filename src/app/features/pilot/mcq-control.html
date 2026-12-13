@@ -45,8 +45,8 @@
 @if (corrected !== null && corrected.nonVoters.length > 0) {
     <app-mcq-non-voters [players]="corrected.nonVoters" [unit]="corrected.nonVotersUnit" [verb]="corrected.nonVotersVerb" />
 }
-<footer class="pilot-footer" data-testid="pilot-footer">
-    <div class="footer-left">
+<app-pilot-footer>
+    <div footerLeft>
         @if (status === 'QUESTION_OPEN') {
             <p class="footer-summary" data-testid="footer-summary"><app-icon name="users" [size]="12" /><span><b>{{vote.answered}} / {{vote.expected}}</b> ont voté</span></p>
         }
@@ -54,18 +54,16 @@
             <p class="footer-summary" data-testid="footer-summary" data-tone="success"><app-icon name="check-circle" [size]="12" /><span><b>{{correction.right}} {{correction.winners}}</b> · <b>+{{correction.points}} pts</b> distribués@if (next() !== null) { · Prêt à enchaîner sur la question {{next()}}}</span></p>
         }
     </div>
-    <div class="footer-actions">
-        <ng-content />
-        @switch (status) {
-            @case ('QUESTION_TITLE') {
-                <button type="button" class="btn-primary" data-testid="show-choices" [disabled]="waiting()" (click)="triggerChoices.emit()">Afficher les choix</button>
-            }
-            @case ('QUESTION_OPEN') {
-                <button type="button" class="btn-primary" data-testid="correct" [disabled]="waiting() || !gameState.canCorrect()" (click)="triggerCorrection.emit()"><app-icon name="lock" [size]="14" />Corriger</button>
-            }
-            @case ('QUESTION_CLOSED') {
-                <button type="button" class="btn-primary" data-testid="next-question" [disabled]="waiting()" (click)="triggerNext.emit()">Question suivante<app-icon name="arrow-right" [size]="14" /></button>
-            }
+    <ng-content />
+    @switch (status) {
+        @case ('QUESTION_TITLE') {
+            <button type="button" class="btn-primary" data-testid="show-choices" [disabled]="waiting()" (click)="triggerChoices.emit()">Afficher les choix</button>
         }
-    </div>
-</footer>
+        @case ('QUESTION_OPEN') {
+            <button type="button" class="btn-primary" data-testid="correct" [disabled]="waiting() || !gameState.canCorrect()" (click)="triggerCorrection.emit()"><app-icon name="lock" [size]="14" />Corriger</button>
+        }
+        @case ('QUESTION_CLOSED') {
+            <button type="button" class="btn-primary" data-testid="next-question" [disabled]="waiting()" (click)="triggerNext.emit()">Question suivante<app-icon name="arrow-right" [size]="14" /></button>
+        }
+    }
+</app-pilot-footer>

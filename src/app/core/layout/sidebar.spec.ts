@@ -152,6 +152,20 @@ describe('Sidebar', () => {
     });
   });
 
+  describe('the header', () => {
+    it('shows the logo with its lightning icon, the name "Quiz Buzzer" and the tagline "Hub de pilotage", above the links', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const header = element(fixture).querySelector('.sidebar-header');
+      expect(iconsIn(fixture, '.sidebar-header .sidebar-logo')).toEqual([{ name: 'zap', size: 20 }]);
+      expect(header?.querySelector('.sidebar-brand-name')?.textContent?.trim()).toBe('Quiz Buzzer');
+      expect(header?.querySelector('.sidebar-brand-tag')?.textContent?.trim()).toBe('Hub de pilotage');
+      expect(header?.nextElementSibling?.getAttribute('data-testid')).toBe('sidebar');
+    });
+  });
+
   describe('the groups of links', () => {
     const groupsOf = (fixture: ComponentFixture<Sidebar>) =>
       Array.from(element(fixture).querySelectorAll('[data-testid="sidebar"] > .nav-section')).map(section => ({

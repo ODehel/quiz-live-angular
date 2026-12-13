@@ -63,9 +63,49 @@ describe('PilotHeader', () => {
       expect(dotsOf(render({ questionIndex, total }))).toEqual(dots);
     });
 
+    it('shows a single dash, without dots, while the total of the quiz is not known (decision #260)', () => {
+      const fixture = render({ questionIndex: 2, total: null });
+
+      expect(textOf(fixture, 'question-progress')).toBe('—');
+      expect(dotsOf(fixture)).toEqual([]);
+    });
+
     it('keeps one dot per question however long the quiz, the dots going to the line when needed (decision of Olivier, 2)', () => {
       expect(dotsOf(render({ questionIndex: 0, total: 40 }))).toHaveLength(40);
     });
   });
-});
 
+  describe('the theme and the points of the question (CA-51, CA-53)', () => {
+    it('tags the theme of the question after its type, and shows its points as "+P"', () => {
+      const fixture = render({ theme: 'Géographie', points: 12 });
+
+      expect(textOf(fixture, 'theme-tag')).toBe('Géographie');
+      expect(textOf(fixture, 'points')).toBe('+12');
+    });
+
+    it('shows neither the theme nor the points while they are not known: nothing is made up', () => {
+      const fixture = render({ theme: null, points: null });
+
+      expect(textOf(fixture, 'theme-tag')).toBeUndefined();
+      expect(textOf(fixture, 'points')).toBeUndefined();
+    });
+  });
+
+  describe('a corrected question (CA-52)', () => {
+    it('adds the tag "Corrigée", with the icon check, after the theme, and turns its top edge green', () => {
+      const fixture = render({ theme: 'Géographie', corrected: true });
+
+      const tags = Array.from(element(fixture).querySelectorAll('.tag-pilotage')).map(tag => tag.textContent?.trim());
+      expect(tags).toEqual(['MCQ', 'Géographie', 'Corrigée']);
+      expect(iconsIn(fixture, '[data-testid="corrected-tag"]')).toEqual([{ name: 'check', size: 11 }]);
+      expect(element(fixture).getAttribute('data-corrected')).toBe('true');
+    });
+
+    it('has no tag "Corrigée" while the question is played', () => {
+      const fixture = render({ corrected: false });
+
+      expect(textOf(fixture, 'corrected-tag')).toBeUndefined();
+      expect(element(fixture).hasAttribute('data-corrected')).toBe(false);
+    });
+  });
+});

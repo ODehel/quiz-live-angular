@@ -181,7 +181,7 @@ describe('Sidebar', () => {
       expect(groupsOf(fixture)).toEqual([
         { label: 'Général', links: ['nav-dashboard'] },
         { label: 'Contenu', links: ['nav-themes', 'nav-questions', 'nav-quizzes', 'nav-sounds'] },
-        { label: 'Parties', links: ['nav-games'] },
+        { label: 'Parties', links: ['nav-games', 'nav-new-game'] },
       ]);
     });
   });
@@ -194,6 +194,7 @@ describe('Sidebar', () => {
       ['nav-quizzes', 'book-open'],
       ['nav-sounds', 'music-2'],
       ['nav-games', 'trophy'],
+      ['nav-new-game', 'plus-circle'],
     ])('draws on %s the icon %s, before its label', async (testId, icon) => {
       const fixture = render();
 
@@ -422,7 +423,7 @@ describe('Sidebar', () => {
       expect(link(fixture, 'nav-quizzes')?.parentElement?.nextElementSibling).toBe(sounds?.parentElement);
     });
 
-    it('completes the sidebar: its six links, and nothing else', async () => {
+    it('completes the sidebar: its seven links out of a game, and nothing else', async () => {
       const fixture = render();
 
       await fixture.whenStable();
@@ -435,6 +436,7 @@ describe('Sidebar', () => {
         'Quiz',
         'Jingles',
         'Toutes les parties',
+        'Nouvelle partie',
       ]);
     });
 
@@ -535,6 +537,39 @@ describe('Sidebar', () => {
       expect(games.hasAttribute('aria-disabled')).toBe(false);
       expect(games.parentElement?.hasAttribute('title')).toBe(false);
       expect(getComputedStyle(games).pointerEvents).not.toBe('none');
+    });
+  });
+
+  describe('the "Nouvelle partie" link', () => {
+    it('shows "Nouvelle partie" after "Toutes les parties", which leads to /games/new', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(labelOf(fixture, 'nav-new-game')).toBe('Nouvelle partie');
+      expect(link(fixture, 'nav-new-game')?.getAttribute('href')).toBe('/games/new');
+      expect(link(fixture, 'nav-games')?.nextElementSibling).toBe(link(fixture, 'nav-new-game'));
+    });
+
+    it('is highlighted on /games/new, and "Toutes les parties" is not', async () => {
+      const fixture = render();
+      await TestBed.inject(Router).navigateByUrl('/games/new');
+
+      await fixture.whenStable();
+
+      expect(link(fixture, 'nav-new-game')?.classList.contains('active')).toBe(true);
+      expect(link(fixture, 'nav-new-game')?.getAttribute('aria-current')).toBe('page');
+      expect(link(fixture, 'nav-games')?.classList.contains('active')).toBe(false);
+    });
+
+    it('is not highlighted on /games', async () => {
+      const fixture = render();
+      await TestBed.inject(Router).navigateByUrl('/games');
+
+      await fixture.whenStable();
+
+      expect(link(fixture, 'nav-new-game')?.classList.contains('active')).toBe(false);
+      expect(link(fixture, 'nav-new-game')?.hasAttribute('aria-current')).toBe(false);
     });
   });
 

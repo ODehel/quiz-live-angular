@@ -181,6 +181,14 @@ describe('Sidebar', () => {
       expect([item.fontSize, item.display, item.alignItems, item.gap]).toEqual(['14px', 'flex', 'center', '12px']);
       expect(styleOf(fixture, '[data-testid="nav-themes-count"]').fontSize).toBe('10px');
     });
+
+    it.each(['nav-dashboard', 'nav-themes', 'nav-games', 'nav-new-game'])('never shrinks the icon of %s, like .nav-item-icon', async (testId) => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(styleOf(fixture, `[data-testid="${testId}"] > app-icon`).flexShrink).toBe('0');
+    });
   });
 
   describe('the header', () => {

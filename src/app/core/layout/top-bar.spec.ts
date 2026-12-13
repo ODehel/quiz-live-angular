@@ -161,6 +161,19 @@ describe('TopBar', () => {
     });
   });
 
+  describe('the pill', () => {
+    it('puts a dot before the server address, as before the version', async () => {
+      const fixture = render('localhost:3000');
+      connected.set(true);
+
+      await fixture.whenStable();
+
+      const pill = part(fixture, 'connection-status') as HTMLElement;
+      expect(Array.from(pill.children).map(child => child.textContent?.trim())).toEqual(['', 'Connecté', '· localhost:3000']);
+      expect(textOf(fixture, 'server-address')).toBe('localhost:3000');
+    });
+  });
+
   describe('while the socket is being opened or reopened', () => {
     it('shows the orange "Reconnexion…" indicator', async () => {
       const fixture = render();

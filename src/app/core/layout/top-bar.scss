@@ -3,7 +3,7 @@
 }
 
 .top-bar {
-  height: var(--topbar-height);
+  min-height: var(--topbar-height);
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;

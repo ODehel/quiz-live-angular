@@ -8,7 +8,7 @@ import { SpeedControl } from './speed-control';
 describe('SpeedControl', () => {
   let incoming: Subject<string>;
 
-  const render = (inputs: { waiting?: boolean; expectedAnswer?: string | null } = {}) => {
+  const render = (inputs: { waiting?: boolean; expectedAnswer?: string | null; points?: number | null } = {}) => {
     incoming = new Subject<string>();
     TestBed.configureTestingModule({
       providers: [
@@ -275,6 +275,108 @@ describe('SpeedControl', () => {
       await fixture.whenStable();
 
       expect(question(fixture)).toEqual({ card, line: !card, banner });
+    });
+  });
+
+  describe('the spotlight on the buzzer (CA-67)', () => {
+    // Léa et Tom ont chacun un buzzer, connecté ; Tom (2) buzze.
+    const start = (inputs: { points?: number | null } = {}) => {
+      const fixture = render(inputs);
+      const gameState = TestBed.inject(GameStateService);
+      gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
+      gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
+      return fixture;
+    };
+    const spotlight = (fixture: ComponentFixture<SpeedControl>) => textOf(fixture, 'spotlight')?.replace(/\s+/g, ' ');
+
+    it('says that Tom buzzed first, with his initial, his name and his score, and no rank before the first correction', async () => {
+      const fixture = start();
+      receive(questionOpen());
+
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'spotlight-eyebrow')).toBe('A buzzé en premier');
+      expect(textOf(fixture, 'spotlight-initial')).toBe('T');
+      expect(textOf(fixture, 'current-buzzer')).toBe('Tom');
+      expect(textOf(fixture, 'spotlight-score')?.replace(/\s+/g, ' ')).toBe('Score actuel : 0 pts');
+      expect(textOf(fixture, 'spotlight-rank')).toBeUndefined();
+    });
+
+    it('says "A buzzé", without "en premier", once someone was invalidated on the question (choice 9)', async () => {
+      const fixture = start();
+      receive(questionOpen());
+      receive(buzzLocked({ buzzer_username: 'quiz_buzzer_01', participant_order: 1, participant_name: 'Léa' }));
+      receive(buzzUnlocked());
+
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'spotlight-eyebrow')).toBe('A buzzé');
+    });
+
+    it('shows the rank of the last ranking received and the cumulative score of the buzzer (CA-64)', async () => {
+      const fixture = start();
+      receive(questionOpen());
+      receive(speedResultSummary());
+      receive(questionOpen({ question_index: 1 }));
+
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'spotlight-rank')).toBe('#1');
+      expect(textOf(fixture, 'spotlight-score')?.replace(/\s+/g, ' ')).toBe('Score actuel : 220 pts');
+    });
+
+    it.each([
+      { points: 12, gain: 'Score actuel : 0 pts · Gain potentiel : +12 pts' },
+      { points: null, gain: 'Score actuel : 0 pts' },
+    ])('adds the points of the question as the potential gain, when they are known ($points) (CA-53)', async ({ points, gain }) => {
+      const fixture = start({ points });
+      receive(questionOpen());
+
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'spotlight-score')?.replace(/\s+/g, ' ')).toBe(gain);
+    });
+
+    it.each([
+      { moment: 'once the time is over while Tom holds the question', messages: [{ type: 'timer_end' }], hint: 'Temps écoulé — décidez maintenant' },
+      { moment: 'while there is time left', messages: [], hint: undefined },
+    ])('says "$hint" $moment (CA-31)', async ({ messages, hint }) => {
+      const fixture = start();
+      receive(questionOpen());
+      receive(buzzLocked());
+
+      messages.forEach(receive);
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'spotlight-hint')).toBe(hint);
+    });
+
+    it('is not there while nobody holds the question', async () => {
+      const fixture = start();
+
+      receive(questionOpen());
+      await fixture.whenStable();
+
+      expect(spotlight(fixture)).toBeUndefined();
+    });
+
+    it.each([
+      { moment: 'Tom has won', summary: speedResultSummary(), eyebrow: 'A gagné' },
+      { moment: 'nobody has won', summary: speedResultSummary({ winner: null }), eyebrow: undefined },
+    ])('says "$eyebrow" once the question is closed and $moment (CA-68)', async ({ summary, eyebrow }) => {
+      const fixture = start();
+      receive(questionOpen());
+      receive(buzzLocked());
+
+      receive(summary);
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'spotlight-eyebrow')).toBe(eyebrow);
+      expect(textOf(fixture, 'spotlight-score')).toBeUndefined();
     });
   });
 });

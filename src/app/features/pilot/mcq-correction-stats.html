@@ -8,7 +8,7 @@
             <span class="correction-stat-big" data-testid="stat-value">—</span>
         }
     </div>
-    <span class="correction-stat-detail" data-testid="stat-detail">{{correction().right}} joueurs sur {{correction().total}} ont trouvé la bonne réponse</span>
+    <span class="correction-stat-detail" data-testid="stat-detail">{{correction().right}} {{correction().rightUnit}} sur {{correction().total}} {{correction().rightVerb}} trouvé la bonne réponse</span>
 </div>
 <div class="correction-stat-card" data-testid="correction-stat">
     <span class="correction-stat-label" data-testid="stat-label"><app-icon name="trending-up" [size]="12" />Points distribués</span>

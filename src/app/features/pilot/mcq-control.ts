@@ -17,8 +17,9 @@ type Vote = PlayerAnswer | McqResult;
 // Un joueur comme la scène le montre : son initiale et son nom (pastilles des votants, des joueurs attendus et des non-votants).
 const playerOf = (order: number, name: string): PlayerBadge => ({ order, initial: initialOf(name), name });
 
-// « vote » ou « votes », « gagnant » ou « gagnants »… : le singulier jusqu'à 1 (CA-57).
-const unitOf = (count: number, noun: string): string => (count < 2 ? noun : `${noun}s`);
+// « vote » ou « votes », « a » ou « ont »… : le singulier jusqu'à 1 (CA-57, CA-60).
+const byCount = (count: number, one: string, many: string): string => (count < 2 ? one : many);
+const unitOf = (count: number, noun: string): string => byCount(count, noun, `${noun}s`);
 
 // Une réponse reçue pendant le vote n'est ni gagnante ni perdante ; corrigée, `correct` désigne le gagnant et ses points (CA-58).
 function outcomeOf(vote: Vote): PillPlayer['outcome'] {
@@ -80,7 +81,7 @@ export class McqControl {
     });
   });
   // Les statistiques de la correction (CA-60) : la bonne réponse, les points distribués, le taux de réussite ; rien avant la correction.
-  protected readonly correction = computed((): (CorrectionStats & { winners: string; nonVoters: PillPlayer[]; nonVotersUnit: string }) | null => {
+  protected readonly correction = computed((): (CorrectionStats & { winners: string; nonVoters: PillPlayer[]; nonVotersUnit: string; nonVotersVerb: string }) | null => {
     const { lastSummaryMcq, choices } = this.gameState.state();
     if (lastSummaryMcq === null) return null;
     const { correct_answer, results } = lastSummaryMcq;
@@ -91,6 +92,8 @@ export class McqControl {
     return {
       answer: correct_answer === null ? null : { text: choices[LETTERS.indexOf(correct_answer)], letter: correct_answer },
       right,
+      rightUnit: unitOf(right, 'joueur'),
+      rightVerb: byCount(right, 'a', 'ont'),
       total: results.length,
       points: results.reduce((sum, { points_earned }) => sum + points_earned, 0),
       rate: results.length === 0 ? '—' : `${Math.round((right / results.length) * 100)} %`,
@@ -98,6 +101,7 @@ export class McqControl {
       voted: results.filter(({ answer }) => answer !== null).length,
       nonVoters,
       nonVotersUnit: unitOf(nonVoters.length, 'joueur'),
+      nonVotersVerb: byCount(nonVoters.length, 'n\'a', 'n\'ont'),
     };
   });
   readonly waiting = input(false);

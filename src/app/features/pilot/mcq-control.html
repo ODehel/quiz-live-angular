@@ -43,7 +43,7 @@
 </ol>
 @let corrected = correction();
 @if (corrected !== null && corrected.nonVoters.length > 0) {
-    <app-mcq-non-voters [players]="corrected.nonVoters" [unit]="corrected.nonVotersUnit" />
+    <app-mcq-non-voters [players]="corrected.nonVoters" [unit]="corrected.nonVotersUnit" [verb]="corrected.nonVotersVerb" />
 }
 <footer class="pilot-footer" data-testid="pilot-footer">
     <div class="footer-left">

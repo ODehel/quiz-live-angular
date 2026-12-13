@@ -5,6 +5,9 @@ import { Icon } from '../../shared/ui/icon/icon';
 export interface CorrectionStats {
   answer: { text: string; letter: string } | null;
   right: number;
+  // « joueur » et « a », ou « joueurs » et « ont », selon `right` (CA-60).
+  rightUnit: string;
+  rightVerb: string;
   total: number;
   points: number;
   rate: string;

@@ -13,6 +13,7 @@ import { McqPlayerPill, PillPlayer } from './mcq-player-pill';
 })
 export class McqNonVoters {
   readonly players = input.required<PillPlayer[]>();
-  // « joueur » ou « joueurs », selon leur nombre.
+  // « joueur » et « n'a », ou « joueurs » et « n'ont », selon leur nombre (CA-60).
   readonly unit = input.required<string>();
+  readonly verb = input.required<string>();
 }

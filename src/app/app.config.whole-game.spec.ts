@@ -362,7 +362,7 @@ describe('a whole game on the wired application', () => {
     await hubSends(hubCorrection(question));
     const states = Array.from(page().querySelectorAll('[data-testid="choice"]')).map(choice => choice.getAttribute('data-state'));
     expect(states).toEqual(['A', 'B', 'C', 'D'].map(letter => (letter === question.correct ? 'correct' : 'wrong')));
-    expect(texts('player-score')).toEqual(question.scores.map(String));
+    expect(texts('player-score')).toEqual(question.scores.map(score => `${score} pts`));
   };
 
   // --- une question SPEED, du buzz à la décision
@@ -451,7 +451,7 @@ describe('a whole game on the wired application', () => {
       }
     }
     if (question.buzzes.length === 0) await expire();
-    expect(texts('player-score')).toEqual(question.scores.map(String));
+    expect(texts('player-score')).toEqual(question.scores.map(score => `${score} pts`));
   };
 
   const playQuestion = (index: number, question: Question) =>

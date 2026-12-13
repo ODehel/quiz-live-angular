@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Buzzer, GameState, GameStateService, GameStatus, McqResult, PlayerAnswer } from '../../core/game-state/game-state.service';
+import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { timeOf } from '../../shared/format/seconds';
 
 const NOTHING = '—';
@@ -64,6 +65,9 @@ export class PlayerList {
     const connected = this.gameState.connectedParticipants();
     return participants.map(participant => ({
       ...participant,
+      initial: initialOf(participant.name),
+      // Le rang du dernier classement reçu : aucun avant la première correction (CA-64).
+      rank: participant.rank === undefined ? null : `#${participant.rank}`,
       ...detailOf(status, participant.order, playerAnswers, lastSummaryMcq?.results ?? []),
       status: statusOf(questionType, connected.includes(participant), () => speedStatusOf(status, participant.order, currentBuzzer, invalidatedOrders)),
     }));

@@ -97,7 +97,7 @@ describe('PlayerList', () => {
       expect(textsOf(fixture, 'player-answer')).toEqual(['B', 'C']);
       expect(textsOf(fixture, 'player-time')).toEqual(['4,2 s', '5,0 s']);
       expect(textsOf(fixture, 'player-points')).toEqual(['+0', '+100']);
-      expect(textsOf(fixture, 'player-score')).toEqual(['10', '120']);
+      expect(textsOf(fixture, 'player-score')).toEqual(['10 pts', '120 pts']);
     });
 
     it('shows dashes, and no time, for a player who did not answer: the time of the hub is then the whole time limit', async () => {
@@ -133,7 +133,7 @@ describe('PlayerList', () => {
       expect(textsOf(fixture, 'player-answer')).toEqual(['—', '—']);
       expect(textsOf(fixture, 'player-time')).toEqual(['—', '—']);
       expect(textsOf(fixture, 'player-points')).toEqual(['—', '—']);
-      expect(textsOf(fixture, 'player-score')).toEqual(['10', '120']);
+      expect(textsOf(fixture, 'player-score')).toEqual(['10 pts', '120 pts']);
     });
   });
 

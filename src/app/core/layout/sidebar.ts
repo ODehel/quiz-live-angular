@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Signal, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, isActive } from '@angular/router';
-import { Observable, filter, map, startWith, switchMap } from 'rxjs';
+import { Observable, catchError, filter, map, of, startWith, switchMap } from 'rxjs';
 import { GameStateService } from '../game-state/game-state.service';
 import { WebSocketService } from '../websocket/websocket.service';
 import { ThemeService } from '../../features/themes/theme.service';
@@ -31,7 +31,7 @@ export class Sidebar {
     // Un lien de contenu désactivé n'a plus de routerLink (pas d'href, inactivable au clavier) : routerLinkActive ne le marque plus.
     // La mise en évidence se dérive donc de l'URL courante, verrouillé ou non (mêmes options de correspondance que routerLinkActive).
     // Liens du groupe Contenu dont la route existe, dans l'ordre de la maquette ; chacun suit les mêmes règles (CA-20, CA-21, CA-29).
-    // Chacun porte le total de sa liste, relu à chaque fin de navigation.
+    // Chacun porte le total de sa liste, relu à chaque fin de navigation ; `null` (lecture en cours ou en échec) : le gabarit affiche `—`.
     protected readonly contentLinks = [
         this.contentLink('nav-themes', 'Thèmes', '/content/themes', () => this.themes.count()),
         this.contentLink('nav-questions', 'Questions', '/content/questions', () => this.questions.count()),
@@ -44,6 +44,6 @@ export class Sidebar {
     }
 
     private countOf(readTotal: () => Observable<number>): Signal<number | null> {
-        return toSignal(this.navigationEnds.pipe(switchMap(() => readTotal().pipe(startWith(null)))), { initialValue: null });
+        return toSignal(this.navigationEnds.pipe(switchMap(() => readTotal().pipe(catchError(() => of(null)), startWith(null)))), { initialValue: null });
     }
 }

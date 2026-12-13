@@ -20,12 +20,20 @@ export class McqControl {
   private readonly webSocket = inject(WebSocketService);
   // Liste des buzzers « inconnue » (CA-13b) : `expectedAnswerCount()` vaudrait `0` à tort. Même règle que le lobby (décision #264) : `isConnected` et non `isDisconnected`, qui ne couvre que les causes permanentes.
   protected readonly expectedAnswers = computed(() => (this.gameState.buzzersKnown() && this.webSocket.isConnected() ? String(this.gameState.expectedAnswerCount()) : '—'));
+  // Les votes : pendant le vote, les réponses reçues dans leur ordre d'arrivée ; corrigée (le résumé n'existe qu'une fois la question corrigée),
+  // les résultats, du plus rapide au plus lent (CA-57).
+  private readonly votes = computed(() => {
+    const { playerAnswers, lastSummaryMcq } = this.gameState.state();
+    if (lastSummaryMcq === null) return playerAnswers;
+    // Un joueur sans réponse (`answer` à `null`) ne tombe sur aucune lettre.
+    return [...lastSummaryMcq.results].sort((first, second) => first.time_ms - second.time_ms);
+  });
   // Une carte par proposition : sa lettre, son texte et les votes reçus (CA-57).
   protected readonly cards = computed(() => {
-    const { choices, playerAnswers, participants } = this.gameState.state();
+    const { choices, participants } = this.gameState.state();
+    const votes = this.votes();
     return choices.map((text, index) => {
-      // Les votants dans l'ordre d'arrivée de leur réponse.
-      const voters = playerAnswers
+      const voters = votes
         .filter(({ answer }) => answer === LETTERS[index])
         .map(({ participant_order, participant_name, time_ms }) => ({ order: participant_order, initial: initialOf(participant_name), name: participant_name, time: timeOf(time_ms) }));
       const count = voters.length;

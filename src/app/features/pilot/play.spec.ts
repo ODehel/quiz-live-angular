@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { importProvidersFrom } from '@angular/core';
-import { ArrowRight, BarChart3, Check, CheckCircle, Hourglass, List, Lock, LucideAngularModule, Pause, Timer, TimerOff, TrendingUp, Trophy, Users, X, Zap } from 'lucide-angular';
+import { ArrowRight, BarChart3, Check, CheckCircle, Hourglass, List, Lock, LucideAngularModule, Pause, Target, Timer, TimerOff, TrendingUp, Trophy, Users, X, Zap } from 'lucide-angular';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, Subject, throwError } from 'rxjs';
@@ -54,7 +54,7 @@ describe('Play', () => {
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ ArrowRight, BarChart3, Check, CheckCircle, Hourglass, List, Lock, Pause, Timer, TimerOff, TrendingUp, Trophy, Users, X, Zap })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowRight, BarChart3, Check, CheckCircle, Hourglass, List, Lock, Pause, Target, Timer, TimerOff, TrendingUp, Trophy, Users, X, Zap })),
         provideRouter([{ path: 'pilot/play', component: Play }, { path: 'pilot/results', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
         { provide: GameService, useValue: { delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
@@ -479,7 +479,7 @@ describe('Play', () => {
       await open(fixture, { question_index: 1 });
 
       expect(getQuestion).toHaveBeenCalledExactlyOnceWith('question-2');
-      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : Le Pacifique']);
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Le Pacifique']);
     });
 
     it('reads it once per question, not again when a buzzer locks the question, is invalidated or the question closes', async () => {
@@ -490,7 +490,7 @@ describe('Play', () => {
       await fixture.whenStable();
 
       expect(getQuestion).toHaveBeenCalledTimes(1);
-      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : Le Pacifique']);
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Le Pacifique']);
     });
 
     it.each([
@@ -516,7 +516,7 @@ describe('Play', () => {
       late.next(detail('Le Pacifique'));
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : L\'Everest']);
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['L\'Everest']);
     });
 
     it('does not show the answer of the previous question while the answer of the new one is on its way', async () => {
@@ -524,7 +524,7 @@ describe('Play', () => {
       const fixture = render();
       getQuestion.mockReturnValueOnce(of(detail('Le Pacifique'))).mockReturnValueOnce(next);
       await open(fixture, { question_index: 0 });
-      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : Le Pacifique']);
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Le Pacifique']);
       [buzzLocked(), speedResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
       await fixture.whenStable();
       await click(fixture, 'next-question');
@@ -535,7 +535,7 @@ describe('Play', () => {
       expect(textsOf(fixture, 'expected-answer')).toEqual([]);
       next.next(detail('L\'Everest'));
       await fixture.whenStable();
-      expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : L\'Everest']);
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['L\'Everest']);
     });
   });
 

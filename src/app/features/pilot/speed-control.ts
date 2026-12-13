@@ -1,14 +1,22 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { GameStateService } from '../../core/game-state/game-state.service';
+import { GameStateService, SpeedSummary } from '../../core/game-state/game-state.service';
 import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { Icon } from '../../shared/ui/icon/icon';
 import { armedCount } from './armed-count';
 import { PilotFooter } from './pilot-footer';
+import { rankLabel } from './rank-label';
+import { SpeedAnswerPanel } from './speed-answer-panel';
 import { SpeedSpotlight, Spotlight } from './speed-spotlight';
+
+// Une fois la question close : le gagnant et ses points, ou personne (CA-68).
+function winnerSpotlight(summary: SpeedSummary | null): Spotlight {
+  const winner = summary?.winner;
+  return winner ? { kind: 'winner', initial: initialOf(winner.participant_name), name: winner.participant_name, points: winner.points_earned } : { kind: 'nobody' };
+}
 
 @Component({
   selector: 'app-speed-control',
-  imports: [Icon, PilotFooter, SpeedSpotlight],
+  imports: [Icon, PilotFooter, SpeedAnswerPanel, SpeedSpotlight],
   templateUrl: './speed-control.html',
   styleUrl: './speed-control.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,10 +33,7 @@ export class SpeedControl {
   protected readonly spotlight = computed((): Spotlight | null => {
     const { participants, currentBuzzer, lastSummarySpeed, timerEnded } = this.gameState.state();
     const status = this.gameState.status();
-    if (status === 'QUESTION_CLOSED') {
-      const winner = lastSummarySpeed?.winner;
-      return winner ? { kind: 'winner', initial: initialOf(winner.participant_name), name: winner.participant_name, points: winner.points_earned } : { kind: 'nobody' };
-    }
+    if (status === 'QUESTION_CLOSED') return winnerSpotlight(lastSummarySpeed);
     if (status !== 'QUESTION_BUZZED' || currentBuzzer === null) return null;
     const participant = participants.find(({ order }) => order === currentBuzzer.order);
     return {
@@ -36,7 +41,7 @@ export class SpeedControl {
       eyebrow: this.firstBuzz() ? 'A buzzé en premier' : 'A buzzé',
       initial: initialOf(currentBuzzer.name),
       name: currentBuzzer.name,
-      rank: participant?.rank === undefined ? null : `#${participant.rank}`,
+      rank: rankLabel(participant?.rank),
       score: participant?.cumulative_score ?? 0,
       gain: this.points(),
       // `timer_end` pendant la décision : le hub attend le maître (CA-31).

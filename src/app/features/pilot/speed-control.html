@@ -12,18 +12,14 @@
         <span class="question-line-banner" data-testid="question-banner" [attr.data-state]="status === 'QUESTION_CLOSED' ? 'closed' : null">{{status === 'QUESTION_CLOSED' ? 'Question close' : 'Buzz reçu'}}</span>
     </div>
 }
-@if (expectedAnswer(); as answer) {
-    <p class="expected-answer" data-testid="expected-answer">Réponse attendue : {{answer}}</p>
-}
-@if (spotlight(); as shown) {
-    <app-speed-spotlight [spotlight]="shown" />
-}
-@if (status !== 'QUESTION_CLOSED') {
-    <div class="decision">
-        <button type="button" class="btn-primary" data-testid="validate" [disabled]="status !== 'QUESTION_BUZZED' || waiting()" (click)="validateAnswer.emit()">Valider</button>
-        <button type="button" class="btn-primary" data-testid="invalidate" [disabled]="status !== 'QUESTION_BUZZED' || waiting()" (click)="invalidateAnswer.emit()">Invalider</button>
-    </div>
-}
+<!-- Au buzz et une fois close : le spotlight à gauche, le panneau des formulations à droite (CA-67, CA-68). Tant qu'on peut buzzer, le panneau seul
+     sous la carte, boutons désactivés (CA-24, décision #138) : écart à la maquette remonté à Olivier. -->
+<div class="buzz-stage" [attr.data-spotlight]="spotlight() === null ? null : ''">
+    @if (spotlight(); as shown) {
+        <app-speed-spotlight [spotlight]="shown" />
+    }
+    <app-speed-answer-panel [answer]="expectedAnswer()" [decides]="status !== 'QUESTION_CLOSED'" [canDecide]="status === 'QUESTION_BUZZED' && !waiting()" (validateAnswer)="validateAnswer.emit()" (invalidateAnswer)="invalidateAnswer.emit()" />
+</div>
 <!-- Le pied d'actions fixe, comme en MCQ (CA-69) : `Play` y projette « Afficher le classement » et « Abandonner la partie ». -->
 <app-pilot-footer>
     <div footerLeft>

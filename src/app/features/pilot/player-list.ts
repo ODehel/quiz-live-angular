@@ -3,6 +3,7 @@ import { GameState, GameStateService, GameStatus } from '../../core/game-state/g
 import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { Icon } from '../../shared/ui/icon/icon';
 import { armedCount } from './armed-count';
+import { rankLabel } from './rank-label';
 
 const NOTHING = '—';
 
@@ -66,8 +67,7 @@ export class PlayerList {
     return participants.filter(({ order }) => order !== holder).map(participant => ({
       ...participant,
       initial: initialOf(participant.name),
-      // Le rang du dernier classement reçu : aucun avant la première correction (CA-64).
-      rank: participant.rank === undefined ? null : `#${participant.rank}`,
+      rank: rankLabel(participant.rank),
       // Le premier du classement, mis en avant comme dans la maquette (`.player-card-rank.leader`).
       leader: participant.rank === 1,
       status: statusOf(questionType, connected.includes(participant), () => speedStatusOf(status, participant.order, invalidatedOrders)),

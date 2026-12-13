@@ -4,6 +4,7 @@ import { GameStateService } from '../../core/game-state/game-state.service';
 import { buzzLocked, buzzUnlocked, questionOpen, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { SpeedControl } from './speed-control';
+import { SpeedAnswerPanel } from './speed-answer-panel';
 import { SpeedSpotlight } from './speed-spotlight';
 
 describe('SpeedControl', () => {
@@ -18,6 +19,7 @@ describe('SpeedControl', () => {
     });
     stubIconIn(SpeedControl);
     stubIconIn(SpeedSpotlight);
+    stubIconIn(SpeedAnswerPanel);
     const fixture = TestBed.createComponent(SpeedControl);
     Object.entries(inputs).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
     return fixture;

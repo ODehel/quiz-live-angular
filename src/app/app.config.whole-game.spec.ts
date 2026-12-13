@@ -389,7 +389,7 @@ describe('a whole game on the wired application', () => {
     expect(text('question-title')).toBe(question.title);
     expect(text('question-progress')).toBe(`Question ${index + 1} / ${QUESTION_IDS.length}`);
     expect([text('type-tag'), text('theme-tag'), text('points')]).toEqual(['SPEED', THEME_NAME, `+${SPEED_POINTS}`]);
-    expect(text('expected-answer')).toBe(`Réponse attendue : ${question.answer}`);
+    expect(text('expected-answer')).toBe(question.answer);
     expect(text('chrono')).toBe(`${SPEED_TIME_LIMIT}s`);
     expect(texts('player-status')).toEqual(statusesWhileOpen([]));
     expect(find('current-buzzer')).toBeNull();

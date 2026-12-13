@@ -375,6 +375,66 @@ describe('McqControl', () => {
       });
     });
 
+    describe('the winners and the losers (CA-58)', () => {
+      // Léa a répondu B (faux), Zoé C (juste, 30 points).
+      const results = [
+        { participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 0 },
+        { participant_order: 3, participant_name: 'Zoé', answer: 'C', time_ms: 5100, correct: true, points_earned: 30, cumulative_score: 30 },
+      ];
+      // Chaque votant de chaque carte : son issue, ses points et les icônes de sa pastille.
+      const outcomesOf = (fixture: ComponentFixture<McqControl>) =>
+        fixture.debugElement.queryAll(By.css('[data-testid="choice"]')).map(card =>
+          card.queryAll(By.css('[data-testid="voter"]')).map(voter => [
+            voter.attributes['data-outcome'],
+            voter.query(By.css('[data-testid="voter-points"]'))?.nativeElement.textContent.trim(),
+            voter.queryAll(By.directive(IconStub)).map(icon => (icon.componentInstance as IconStub).name()),
+          ]),
+        );
+      const bannersOf = (fixture: ComponentFixture<McqControl>) =>
+        Array.from(element(fixture).querySelectorAll('[data-testid="choice"]')).map(card => card.querySelector('[data-testid="correct-banner"]')?.textContent?.trim());
+
+      it('crowns the card of the correct answer with "Réponse correcte"', async () => {
+        const fixture = render();
+
+        closeQuestion(questionResultSummary({ correct_answer: 'C', results }));
+        await fixture.whenStable();
+
+        expect(bannersOf(fixture)).toEqual([undefined, undefined, 'Réponse correcte', undefined]);
+        expect(iconsIn(fixture, 'correct-banner')).toEqual(['check']);
+      });
+
+      it('gives each winner the points earned, and each loser a cross', async () => {
+        const fixture = render();
+
+        closeQuestion(questionResultSummary({ correct_answer: 'C', results }));
+        await fixture.whenStable();
+
+        expect(outcomesOf(fixture)).toEqual([[], [['loser', undefined, ['x']]], [['winner', '+30', []]], []]);
+      });
+
+      it('crowns no card and makes every voter a loser when the hub gives no correct answer', async () => {
+        const fixture = render();
+
+        closeQuestion(questionResultSummary({ correct_answer: null, results: results.map(result => ({ ...result, correct: false, points_earned: 0 })) }));
+        await fixture.whenStable();
+
+        expect(bannersOf(fixture)).toEqual([undefined, undefined, undefined, undefined]);
+        expect(outcomesOf(fixture)).toEqual([[], [['loser', undefined, ['x']]], [['loser', undefined, ['x']]], []]);
+      });
+
+      it('marks no voter while the vote runs: nobody has won or lost yet', async () => {
+        const fixture = render();
+        receive(questionTitle());
+        receive(questionChoices());
+
+        receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'C' }));
+        await fixture.whenStable();
+
+        expect(outcomesOf(fixture)).toEqual([[], [], [[undefined, undefined, []]], []]);
+        expect(bannersOf(fixture)).toEqual([undefined, undefined, undefined, undefined]);
+      });
+    });
+
     it.each([
       [false, false],
       [true, true],

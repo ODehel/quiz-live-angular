@@ -203,6 +203,8 @@
 
 textarea.field-input {
   resize: vertical;
+  min-height: 80px;
+  line-height: 1.5;
 }
 
 /* Liste déroulante : `.field-select` de la maquette `quiz-buzzer-question-form.html` (décision #271). */
@@ -224,6 +226,10 @@ select.field-input {
 
 .field-input[aria-invalid='true'] {
   border-color: var(--semantic-danger);
+}
+
+.field-input::placeholder {
+  color: var(--text-muted);
 }
 
 .field-error {

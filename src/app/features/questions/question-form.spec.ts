@@ -756,6 +756,60 @@ describe('QuestionForm', () => {
       expect(textOf(fixture, 'points-value')).toBe('25 pts');
     });
 
+    const fillOf = (fixture: ComponentFixture<QuestionForm>, testId: string) =>
+      parseFloat(find(fixture, testId)?.style.getPropertyValue('--range-fill') ?? '');
+
+    it('fills each track with the gradient up to the default value: level 3, 30 s, 10 pts (CA-42)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(fillOf(fixture, 'level-input')).toBeCloseTo(0.5);
+      expect(fillOf(fixture, 'duration-input')).toBeCloseTo(25 / 55);
+      expect(fillOf(fixture, 'points-input')).toBeCloseTo(9 / 49);
+    });
+
+    it('moves the fill of each track with its slider, empty at the minimum and full at the maximum (CA-42)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await slide(fixture, 'level-input', 1);
+      await slide(fixture, 'duration-input', 60);
+      await slide(fixture, 'points-input', 25);
+
+      expect(fillOf(fixture, 'level-input')).toBe(0);
+      expect(fillOf(fixture, 'duration-input')).toBe(1);
+      expect(fillOf(fixture, 'points-input')).toBeCloseTo(24 / 49);
+    });
+
+    it('marks the bounds of the hub under each slider, in the units of its value (CA-42)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const marksOf = (testId: string) => Array.from(find(fixture, testId)?.children ?? []).map(mark => mark.textContent?.trim());
+      expect(marksOf('level-marks')).toEqual(['1', '5']);
+      expect(marksOf('duration-marks')).toEqual(['5 s', '60 s']);
+      expect(marksOf('points-marks')).toEqual(['1 pts', '50 pts']);
+    });
+
+    it('lays out each slider as the design system: its label and value on one line, the track, then the marks (CA-42)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const layoutOf = (name: string) => {
+        const head = find(fixture, `${name}-value`)?.closest('.slider-head');
+        return [
+          head?.contains(element(fixture).querySelector(`label[for="question-${name}"]`)),
+          head?.nextElementSibling === find(fixture, `${name}-input`),
+          find(fixture, `${name}-input`)?.nextElementSibling === find(fixture, `${name}-marks`),
+        ];
+      };
+      expect([layoutOf('level'), layoutOf('duration'), layoutOf('points')]).toEqual(Array.from({ length: 3 }, () => [true, true, true]));
+      expect(find(fixture, 'level-value')?.closest('.slider-head')?.querySelectorAll('[data-testid="level-dot"]')).toHaveLength(5);
+    });
+
     it('posts the values the sliders were left on', async () => {
       const fixture = render();
       await fixture.whenStable();

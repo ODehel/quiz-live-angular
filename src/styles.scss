@@ -205,6 +205,17 @@ textarea.field-input {
   resize: vertical;
 }
 
+/* Liste déroulante : `.field-select` de la maquette `quiz-buzzer-question-form.html` (décision #271). */
+select.field-input {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6680' stroke-width='2'%3e%3cpolyline points='6 9 12 15 18 9'/%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px;
+  padding-right: 36px;
+  cursor: pointer;
+}
+
 /* L'ordre compte : un champ invalide garde sa bordure rouge quand il a le focus. */
 .field-input:focus {
   border-color: var(--accent-primary);

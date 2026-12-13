@@ -58,8 +58,11 @@ export class Chrono {
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.alive = false));
     effect(() => {
-      if (this.mode() === 'running') this.start();
-      else this.run++;
+      const mode = this.mode();
+      if (mode === 'running') return this.start();
+      this.run++;
+      // Avant les choix, la jauge est pleine, même quand elle a montré la question précédente sans être démontée (CA-55).
+      if (mode === 'ready') this.elapsedMs.set(0);
     });
   }
 

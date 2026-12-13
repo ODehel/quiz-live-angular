@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { questionPosition } from '../../core/game-state/question-progress';
 import { Icon } from '../../shared/ui/icon/icon';
 
 type DotState = 'completed' | 'current' | 'future';
@@ -24,6 +25,8 @@ export class PilotHeader {
   // La question est corrigée (`QUESTION_CLOSED`) : liseré vert et tag « Corrigée » (CA-52).
   readonly corrected = input(false);
   protected readonly typeIcon = computed(() => TYPE_ICONS[this.questionType()]);
+  // Même règle que la bannière du dashboard (`questionProgress`) : `null`, donc `—` seul, tant que le total est inconnu.
+  protected readonly position = computed(() => questionPosition(this.questionIndex(), this.total()));
   // Une pastille par question du quiz, quel que soit leur nombre (choix d'Olivier) : jouées, en cours, à venir.
   protected readonly dots = computed(() =>
     Array.from({ length: this.total() ?? 0 }, (_, index): DotState => {

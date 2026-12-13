@@ -7,15 +7,15 @@
         <span class="tag-pilotage corrected" data-testid="corrected-tag"><app-icon name="check" [size]="11" />Corrigée</span>
     }
     <span class="question-progress" data-testid="question-progress">
-        @if (total() === null) {
-            —
-        } @else {
-            Question <b>{{questionIndex() + 1}}</b> / {{total()}}
+        @if (position(); as position) {
+            Question <b>{{position.number}}</b> / {{position.total}}
             <span class="question-progress-dots">
                 @for (dot of dots(); track $index) {
                     <span class="question-progress-dot" data-testid="progress-dot" [attr.data-state]="dot"></span>
                 }
             </span>
+        } @else {
+            —
         }
     </span>
 </div>

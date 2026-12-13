@@ -16,8 +16,10 @@ Puis branche de session. Script : `scripts/session-open.ps1` (lecture seule).
 
 ## Les deux temps de validation
 - **Porte 1 (cadrage)** : proposée par Claude, ≤ 10 lignes. Rien d'écrit avant l'accord.
+  Écran touché : la maquette est la cible visuelle ; les écarts sont listés et tranchés par Olivier.
 - **Revue de PR** : Claude ouvre la PR (résumé par fichier, vérifications, points à challenger,
-  « ce que j'aurais pu faire autrement et pourquoi j'ai tranché ainsi »). Puis il s'arrête :
+  « ce que j'aurais pu faire autrement et pourquoi j'ai tranché ainsi », et, pour un écran,
+  la capture côte à côte application / maquette). Puis il s'arrête :
   la fusion est faite par Olivier uniquement.
 
 ## Règles git

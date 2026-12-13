@@ -148,6 +148,43 @@ describe('McqControl', () => {
         expect(fillsOf(fixture)).toEqual(['25%', '0%', '50%', '0%']);
       });
 
+      // Les pastilles de chaque carte : initiale, nom et temps de réponse de chaque votant, dans l'ordre affiché.
+      const votersOf = (fixture: ComponentFixture<McqControl>) =>
+        Array.from(element(fixture).querySelectorAll('[data-testid="choice"]')).map(card =>
+          Array.from(card.querySelectorAll('[data-testid="voter"]')).map(voter =>
+            ['voter-initial', 'voter-name', 'voter-time'].map(testId => voter.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim()),
+          ),
+        );
+
+      it('shows the voters of each choice in the order of their answers: initial, name, time of answer', async () => {
+        const fixture = render();
+        openQuestion();
+
+        receive(playerAnswered({ participant_order: 2, participant_name: 'Tom', answer: 'A', time_ms: 6800 }));
+        receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'A', time_ms: 4200 }));
+        receive(playerAnswered({ participant_order: 3, participant_name: 'Zoé', answer: 'C', time_ms: 5100 }));
+        await fixture.whenStable();
+
+        expect(votersOf(fixture)).toEqual([[['T', 'Tom', '6,8 s'], ['L', 'Léa', '4,2 s']], [], [['Z', 'Zoé', '5,1 s']], []]);
+      });
+
+      it('dims a choice nobody voted for, and says so', async () => {
+        const fixture = render();
+        openQuestion();
+
+        receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'B' }));
+        await fixture.whenStable();
+
+        const cards = Array.from(element(fixture).querySelectorAll('[data-testid="choice"]'));
+        expect(cards.map(card => card.hasAttribute('data-empty'))).toEqual([true, false, true, true]);
+        expect(cards.map(card => card.querySelector('[data-testid="voters-empty"]')?.textContent?.trim())).toEqual([
+          'Aucun joueur n\'a choisi cette réponse',
+          undefined,
+          'Aucun joueur n\'a choisi cette réponse',
+          'Aucun joueur n\'a choisi cette réponse',
+        ]);
+      });
+
       it('leaves every bar empty when the game has no participant', async () => {
         const fixture = render();
         openQuestion();

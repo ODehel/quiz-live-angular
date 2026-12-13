@@ -13,12 +13,12 @@
     </div>
 }
 <!-- Au buzz et une fois close : le spotlight à gauche, le panneau des formulations à droite (CA-67, CA-68). Tant qu'on peut buzzer, le panneau seul
-     sous la carte, boutons désactivés (CA-24, décision #138) : écart à la maquette remonté à Olivier. -->
+     sous la carte, réponse visible (décision #138) mais sans Valider ni Invalider (CA-24, CA-66, choix 10 d'Olivier). -->
 <div class="buzz-stage" [attr.data-spotlight]="spotlight() === null ? null : ''">
     @if (spotlight(); as shown) {
         <app-speed-spotlight [spotlight]="shown" />
     }
-    <app-speed-answer-panel [answer]="expectedAnswer()" [decides]="status !== 'QUESTION_CLOSED'" [canDecide]="status === 'QUESTION_BUZZED' && !waiting()" (validateAnswer)="validateAnswer.emit()" (invalidateAnswer)="invalidateAnswer.emit()" />
+    <app-speed-answer-panel [answer]="expectedAnswer()" [decides]="status === 'QUESTION_BUZZED'" [canDecide]="!waiting()" (validateAnswer)="validateAnswer.emit()" (invalidateAnswer)="invalidateAnswer.emit()" />
 </div>
 <!-- Le pied d'actions fixe, comme en MCQ (CA-69) : `Play` y projette « Afficher le classement » et « Abandonner la partie ». -->
 <app-pilot-footer>

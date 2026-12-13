@@ -217,7 +217,9 @@ describe('SpeedControl', () => {
       play();
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'expected-answer')).toBe('Réponse attendue : Le Pacifique');
+      expect(textOf(fixture, 'answer-panel-title')).toBe('Formulations à accepter');
+      expect(textOf(fixture, 'expected-answer-label')).toBe('Réponse principale');
+      expect(textOf(fixture, 'expected-answer')).toBe('Le Pacifique');
     });
 
     it('is not shown when it is not known: the screen stays whole', async () => {
@@ -227,6 +229,7 @@ describe('SpeedControl', () => {
       await fixture.whenStable();
 
       expect(textOf(fixture, 'expected-answer')).toBeUndefined();
+      expect(textOf(fixture, 'expected-answer-label')).toBeUndefined();
       expect(textOf(fixture, 'question-title')).toBe('Quel est le plus grand océan ?');
     });
   });
@@ -379,6 +382,18 @@ describe('SpeedControl', () => {
 
       expect(textOf(fixture, 'spotlight-eyebrow')).toBe(eyebrow);
       expect(textOf(fixture, 'spotlight-score')).toBeUndefined();
+    });
+  });
+
+  describe('the decision buttons (CA-67, CA-68)', () => {
+    it('puts "Invalider" before "Valider", as the mockup does', async () => {
+      const fixture = render();
+      receive(questionOpen());
+
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      expect(Array.from(element(fixture).querySelectorAll('[data-testid="answer-panel"] button')).map(button => button.getAttribute('data-testid'))).toEqual(['invalidate', 'validate']);
     });
   });
 });

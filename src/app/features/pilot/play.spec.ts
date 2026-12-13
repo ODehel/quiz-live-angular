@@ -791,6 +791,36 @@ describe('Play', () => {
       expect(pointsCard(fixture)?.querySelector('[data-testid="stat-detail"]')?.textContent?.trim()).toBe('1 × 12 pts = +12');
     });
 
+    const inFooter = (fixture: ComponentFixture<Play>, testId: string) => element(fixture).querySelector(`[data-testid="pilot-footer"] [data-testid="${testId}"]`) !== null;
+
+    it('puts "Abandonner la partie" in the footer of the actions from the title of an MCQ question (CA-61)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionTitle());
+
+      expect(inFooter(fixture, 'abandon-game')).toBe(true);
+      expect(element(fixture).querySelectorAll('[data-testid="abandon-game"]')).toHaveLength(1);
+    });
+
+    it('puts "Afficher le classement", with its icon, in the footer of the actions once the MCQ question is corrected (CA-35, CA-61)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionTitle(), questionChoices(), correction);
+
+      expect(inFooter(fixture, 'show-ranking')).toBe(true);
+      expect(inFooter(fixture, 'abandon-game')).toBe(true);
+      expect(element(fixture).querySelector('[data-testid="show-ranking"] svg')).not.toBeNull();
+    });
+
+    it('leaves the buttons of a SPEED question where they were: no footer (CA-61)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionOpen());
+
+      expect(element(fixture).querySelector('[data-testid="pilot-footer"]')).toBeNull();
+      expect(element(fixture).querySelector('.stage > [data-testid="abandon-game"]')).not.toBeNull();
+    });
+
     it('gives no detail of the points given when the points of the question are unknown (CA-60)', async () => {
       const fixture = render(undefined, throwError(() => new HttpErrorResponse({ status: 500 })));
 

@@ -165,6 +165,20 @@ describe('McqControl', () => {
 
         expect(textOf(fixture, 'answer-count')).toBe('1 / —');
       });
+
+      it('shows the expected answers as unknown while the socket is not connected, even over a known list (CA-13b)', async () => {
+        const fixture = render();
+        startGameWithBuzzers();
+        openQuestion();
+        receive(playerAnswered({ participant_order: 1 }));
+        await fixture.whenStable();
+        expect(textOf(fixture, 'answer-count')).toBe('1 / 2');
+
+        connected.set(false);
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'answer-count')).toBe('1 / —');
+      });
     });
 
     it.each([

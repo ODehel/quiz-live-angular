@@ -14,6 +14,11 @@ type Choices = NonNullable<CreateQuestionDto['choices']>;
 
 const TOAST_DURATION = 4000;
 
+// Bornes du hub (CA-23 à CA-25) : celles de chaque curseur, de ses repères et de son remplissage (CA-42).
+const LEVEL_BOUNDS = { min: 1, max: 5, step: 1 };
+const TIME_LIMIT_BOUNDS = { min: 5, max: 60, step: 5 };
+const POINTS_BOUNDS = { min: 1, max: 50, step: 1 };
+
 const THEME_MESSAGE = 'Le thème est obligatoire';
 const TITLE_TAKEN_MESSAGE = 'Ce titre existe déjà';
 
@@ -66,10 +71,13 @@ export class QuestionForm {
     private readonly titleTaken = signal(false);
 
     protected readonly levelDots = computed(() => levelDots(this.level()));
+    protected readonly levelBounds = LEVEL_BOUNDS;
+    protected readonly timeLimitBounds = TIME_LIMIT_BOUNDS;
+    protected readonly pointsBounds = POINTS_BOUNDS;
     // Remplissage de la piste de chaque curseur jusqu'à sa valeur (CA-42).
-    protected readonly levelFill = computed(() => rangeFill(this.level(), { min: 1, max: 5 }));
-    protected readonly timeLimitFill = computed(() => rangeFill(this.timeLimit(), { min: 5, max: 60 }));
-    protected readonly pointsFill = computed(() => rangeFill(this.points(), { min: 1, max: 50 }));
+    protected readonly levelFill = computed(() => rangeFill(this.level(), LEVEL_BOUNDS));
+    protected readonly timeLimitFill = computed(() => rangeFill(this.timeLimit(), TIME_LIMIT_BOUNDS));
+    protected readonly pointsFill = computed(() => rangeFill(this.points(), POINTS_BOUNDS));
 
     protected readonly messages = computed(() => {
         const shown = (field: string) => this.submitted() || this.touched().has(field);

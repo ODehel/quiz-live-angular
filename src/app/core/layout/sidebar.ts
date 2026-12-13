@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, isActive } from '@angular/router';
 import { Observable, catchError, filter, map, of, startWith, switchMap } from 'rxjs';
 import { GameStateService } from '../game-state/game-state.service';
+import { activeGameRoute } from '../game-state/active-game-route';
 import { WebSocketService } from '../websocket/websocket.service';
 import { ThemeService } from '../../features/themes/theme.service';
 import { QuestionService } from '../../features/questions/question.service';
@@ -29,6 +30,10 @@ export class Sidebar {
     protected readonly lockedTooltip = 'Indisponible pendant une partie';
     // Liens du groupe Contenu : coupés pendant une partie, sauf en état « Déconnecté » (aucune partie connue).
     protected readonly contentLocked = computed(() => this.gameState.isPiloting() && !this.webSocket.isDisconnected());
+    // Pendant une partie (même condition), « Pilotage » remplace « Nouvelle partie » : il mène où mène la bannière (CA-8, décision #262)
+    // et reste mis en évidence sur toute page `/pilot/*`, celle de sa cible ou non.
+    protected readonly pilotRoute = computed(() => activeGameRoute(this.gameState.status()));
+    protected readonly pilotActive = isActive('/pilot', this.router);
     // Un lien de contenu désactivé n'a plus de routerLink (pas d'href, inactivable au clavier) : routerLinkActive ne le marque plus.
     // La mise en évidence se dérive donc de l'URL courante, verrouillé ou non (mêmes options de correspondance que routerLinkActive).
     // Liens du groupe Contenu dont la route existe, dans l'ordre de la maquette ; chacun suit les mêmes règles (CA-20, CA-21, CA-29).

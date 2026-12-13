@@ -42,10 +42,18 @@
                 <app-icon name="trophy" [size]="18" />
                 <span class="nav-item-label">Toutes les parties</span>
             </a>
-            <a data-testid="nav-new-game" routerLink="/games/new" routerLinkActive="active" ariaCurrentWhenActive="page">
-                <app-icon name="plus-circle" [size]="18" />
-                <span class="nav-item-label">Nouvelle partie</span>
-            </a>
+            @if (contentLocked()) {
+                <a data-testid="nav-pilot" [routerLink]="pilotRoute()" [class.active]="pilotActive()" [attr.aria-current]="pilotActive() ? 'page' : null">
+                    <app-icon name="gamepad-2" [size]="18" />
+                    <span class="nav-item-label">Pilotage</span>
+                    <span class="nav-item-badge nav-item-live" data-testid="nav-pilot-live">LIVE</span>
+                </a>
+            } @else {
+                <a data-testid="nav-new-game" routerLink="/games/new" routerLinkActive="active" ariaCurrentWhenActive="page">
+                    <app-icon name="plus-circle" [size]="18" />
+                    <span class="nav-item-label">Nouvelle partie</span>
+                </a>
+            }
         </div>
     </div>
 </nav>

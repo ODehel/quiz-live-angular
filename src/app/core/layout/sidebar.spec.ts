@@ -605,8 +605,8 @@ describe('Sidebar', () => {
       expect(iconsIn(fixture, '[data-testid="nav-pilot"]')).toEqual([{ name: 'gamepad-2', size: 18 }]);
       const live = link(fixture, 'nav-pilot')?.querySelector('[data-testid="nav-pilot-live"]') as HTMLElement;
       expect(live.textContent?.trim()).toBe('LIVE');
-      expect(getComputedStyle(live).backgroundColor).toBe('var(--accent-vivid)');
-      expect(getComputedStyle(live).color).toBe('white');
+      // jsdom ne résout pas `var()` : le fond `--accent-vivid` ne se lit qu'au navigateur.
+      expect(getComputedStyle(live).color).toBe('rgb(255, 255, 255)');
     });
 
     it.each<[GameStatus, string]>([

@@ -26,8 +26,20 @@ function outcomeOf(vote: Vote): { kind: 'winner'; points: string } | { kind: 'lo
 export class McqControl {
   protected readonly gameState = inject(GameStateService);
   private readonly webSocket = inject(WebSocketService);
-  // Liste des buzzers « inconnue » (CA-13b) : `expectedAnswerCount()` vaudrait `0` à tort. Même règle que le lobby (décision #264) : `isConnected` et non `isDisconnected`, qui ne couvre que les causes permanentes.
-  protected readonly expectedAnswers = computed(() => (this.gameState.buzzersKnown() && this.webSocket.isConnected() ? String(this.gameState.expectedAnswerCount()) : '—'));
+  // Les joueurs attendus (CA-13), `null` quand la liste des buzzers est « inconnue » (CA-13b) : `connectedParticipants()` serait vide à tort.
+  // Même règle que le lobby (décision #264) : `isConnected` et non `isDisconnected`, qui ne couvre que les causes permanentes.
+  private readonly expectedPlayers = computed(() => (this.gameState.buzzersKnown() && this.webSocket.isConnected() ? this.gameState.connectedParticipants() : null));
+  // La progression du vote (CA-59) : « N / M ont voté », la barre à N / M (vide sans M), et les joueurs attendus qui n'ont pas encore répondu.
+  protected readonly progress = computed(() => {
+    const expected = this.expectedPlayers();
+    const answered = this.gameState.state().playerAnswers.map(({ participant_order }) => participant_order);
+    return {
+      answered: answered.length,
+      expected: expected === null ? '—' : String(expected.length),
+      fill: expected === null || expected.length === 0 ? 0 : (answered.length / expected.length) * 100,
+      pending: (expected ?? []).filter(({ order }) => !answered.includes(order)).map(({ order, name }) => ({ order, initial: initialOf(name), name })),
+    };
+  });
   // Les votes : pendant le vote, les réponses reçues dans leur ordre d'arrivée ; corrigée (le résumé n'existe qu'une fois la question corrigée),
   // les résultats, du plus rapide au plus lent (CA-57).
   private readonly votes = computed(() => {

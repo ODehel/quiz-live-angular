@@ -257,7 +257,7 @@ describe('McqControl', () => {
         receive(playerAnswered({ participant_order: 1 }));
         await fixture.whenStable();
 
-        expect(textOf(fixture, 'pending-players')).toBe('En attente : T');
+        expect(textOf(fixture, 'pending-label')).toBe('En attente :');
         expect(pendingOf(fixture)).toEqual([['T', 'Tom']]);
       });
 

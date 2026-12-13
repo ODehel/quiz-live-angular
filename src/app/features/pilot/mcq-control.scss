@@ -64,11 +64,92 @@
   color: var(--semantic-success);
 }
 
-.answer-count {
-  margin: 0;
+// Bandeau de la progression du vote (`.vote-stats-bar` de `mcq-open`, CA-59).
+.vote-stats-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 12px 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+
+.vote-progress-block {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 4px;
+}
+
+.vote-progress-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 11px;
   color: var(--text-secondary);
+}
+
+.ratio {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+.ratio b {
+  color: var(--accent-vivid);
+}
+
+.vote-progress-bar {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  background: var(--bg-base);
+  border-radius: 3px;
+}
+
+.vote-progress-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-vivid));
+  border-radius: 3px;
+}
+
+.pending-players-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.pending-avatars {
+  display: flex;
+  gap: 4px;
+}
+
+// Initiale sur fond neutre : les couleurs des buzzers sont une tranche à venir.
+.pending-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  background: var(--bg-surface-3);
+  border: 2px solid var(--bg-surface);
+  border-radius: 6px;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: white;
+  filter: grayscale(0.5);
+  opacity: 0.7;
+  animation: pending-pulse 2s ease-in-out infinite;
 }
 
 .choices {
@@ -398,4 +479,9 @@
 @keyframes correct-glow {
   0%, 100% { box-shadow: 0 0 0 1px var(--semantic-success), 0 0 30px -8px var(--semantic-success-glow); }
   50% { box-shadow: 0 0 0 1px var(--semantic-success), 0 0 50px -8px var(--semantic-success-glow); }
+}
+
+@keyframes pending-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(168, 163, 189, 0.3); }
+  50% { box-shadow: 0 0 0 4px rgba(168, 163, 189, 0); }
 }

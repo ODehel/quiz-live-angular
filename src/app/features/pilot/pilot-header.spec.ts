@@ -64,6 +64,18 @@ describe('PilotHeader', () => {
       expect(dotsOf(render({ questionIndex, total }))).toEqual(dots);
     });
 
+    it.each([
+      ['QUESTION_TITLE' as const, true],
+      ['QUESTION_OPEN' as const, true],
+      ['QUESTION_BUZZED' as const, false],
+      ['QUESTION_CLOSED' as const, false],
+    ])('makes the dot of the current question pulse while the question is played, and stand still once it is frozen: %s, pulsing %s (decision of Olivier, 5)', (status, pulsing) => {
+      const fixture = render({ questionIndex: 1, total: 3, status });
+
+      const pulsingDots = Array.from(element(fixture).querySelectorAll('[data-testid="progress-dot"]')).map(dot => dot.hasAttribute('data-pulsing'));
+      expect(pulsingDots).toEqual([false, pulsing, false]);
+    });
+
     it('shows a single dash, without dots, while the total of the quiz is not known (decision #260)', () => {
       const fixture = render({ questionIndex: 2, total: null });
 

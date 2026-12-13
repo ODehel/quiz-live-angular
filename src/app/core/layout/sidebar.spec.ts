@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
-import { NEVER, Observable, map, of } from 'rxjs';
+import { NEVER, Observable, Subject, map, of } from 'rxjs';
 import { GameStateService } from '../game-state/game-state.service';
 import { WebSocketService } from '../websocket/websocket.service';
 import { ThemeService } from '../../features/themes/theme.service';
@@ -93,6 +93,25 @@ describe('Sidebar', () => {
       await fixture.whenStable();
 
       expect(countOf(fixture, testId)).toBe('—');
+    });
+
+    it.each(counters)('reads %s again at the next navigation end, showing "—" until the hub answers again', async (testId, list) => {
+      const fixture = render();
+      const router = TestBed.inject(Router);
+      totals[list] = () => of(12);
+      await router.navigateByUrl('/dashboard');
+      await fixture.whenStable();
+      const answer = new Subject<number>();
+      totals[list] = () => answer;
+
+      await router.navigateByUrl('/games');
+      await fixture.whenStable();
+
+      expect(reads[list]).toBe(2);
+      expect(countOf(fixture, testId)).toBe('—');
+      answer.next(13);
+      await fixture.whenStable();
+      expect(countOf(fixture, testId)).toBe('13');
     });
   });
 

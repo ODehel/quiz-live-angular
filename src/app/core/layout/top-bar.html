@@ -1,6 +1,9 @@
 <header class="top-bar" data-testid="top-bar">
-    <div class="topbar-breadcrumb">
+    <div class="topbar-breadcrumb" data-testid="breadcrumb">
         @for (item of breadcrumb(); track $index) {
+            @if (!$first) {
+                <span class="topbar-breadcrumb-sep" data-testid="breadcrumb-separator">/</span>
+            }
             <span class="topbar-breadcrumb-item" data-testid="breadcrumb-item">{{item}}</span>
         }
     </div>

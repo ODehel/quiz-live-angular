@@ -238,6 +238,38 @@ select.field-input {
   font-size: 12px;
 }
 
+/* Curseur : « Range sliders » du design system § 9 et `.range-track` de `quiz-buzzer-questions-list.html`, un seul thumb.
+   Le dégradé remplit la piste jusqu'au centre de la poignée : `--range-fill` (0 à 1) est posé par l'écran (décision #271). */
+.field-range {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  margin: 12px 0 8px;
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-vivid)) 0 / calc(7px + (100% - 14px) * var(--range-fill, 0)) 100% no-repeat, var(--bg-base);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.field-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), 0 0 0 2px var(--accent-primary);
+  cursor: pointer;
+}
+
+.field-range::-moz-range-thumb {
+  border: 0;
+  width: 14px;
+  height: 14px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), 0 0 0 2px var(--accent-primary);
+  cursor: pointer;
+}
+
 /* Case de choix : `.choice-checkbox` de la maquette `quiz-buzzer-question-form.html`, posée sur un radio ou une case à cocher
    natifs (sémantique, clavier et groupe gardés) ; la coche est un fond plutôt qu'un `::after` (décision #271).
    Cochée : verte (bonne réponse), violette avec `is-primary` (banque du composer). */

@@ -34,90 +34,16 @@
     </div>
 }
 @if (correction(); as correction) {
-    <div class="correction-stats" data-testid="correction-stats">
-        <div class="correction-stat-card" data-testid="correction-stat" data-tone="success">
-            <span class="correction-stat-label" data-testid="stat-label"><app-icon name="check-circle" [size]="12" />Réponse correcte</span>
-            <div class="correction-stat-value-row">
-                @if (correction.answer; as answer) {
-                    <span class="correction-stat-big" data-testid="stat-value">{{answer.text}}</span>
-                    <span class="correction-stat-suffix" data-testid="stat-suffix">(Choix {{answer.letter}})</span>
-                } @else {
-                    <span class="correction-stat-big" data-testid="stat-value">—</span>
-                }
-            </div>
-            <span class="correction-stat-detail" data-testid="stat-detail">{{correction.right}} joueurs sur {{correction.total}} ont trouvé la bonne réponse</span>
-        </div>
-        <div class="correction-stat-card" data-testid="correction-stat">
-            <span class="correction-stat-label" data-testid="stat-label"><app-icon name="trending-up" [size]="12" />Points distribués</span>
-            <div class="correction-stat-value-row">
-                <span class="correction-stat-big" data-testid="stat-value">+{{correction.points}}</span>
-                <span class="correction-stat-suffix" data-testid="stat-suffix">pts</span>
-            </div>
-            @if (points() !== null) {
-                <span class="correction-stat-detail" data-testid="stat-detail">{{correction.right}} × {{points()}} pts = +{{correction.points}}</span>
-            }
-        </div>
-        <div class="correction-stat-card" data-testid="correction-stat">
-            <span class="correction-stat-label" data-testid="stat-label"><app-icon name="users" [size]="12" />Taux de réussite</span>
-            <div class="correction-stat-value-row">
-                <span class="correction-stat-big" data-testid="stat-value">{{correction.rate}}</span>
-                <span class="correction-stat-suffix" data-testid="stat-suffix">de bonnes réponses</span>
-            </div>
-            <span class="correction-stat-detail" data-testid="stat-detail">{{correction.voted}} ont voté · {{correction.right}} ont eu juste</span>
-        </div>
-    </div>
+    <app-mcq-correction-stats [correction]="correction" [points]="points()" />
 }
 <ol class="choices">
     @for (card of cards(); track card.letter) {
-        <li class="choice" data-testid="choice" [attr.data-state]="card.state" [attr.data-empty]="card.voters.length === 0 || null">
-            @if (card.state === 'correct') {
-                <span class="correct-banner" data-testid="correct-banner"><app-icon name="check" [size]="10" />Réponse correcte</span>
-            }
-            <div class="choice-header">
-                <span class="letter" data-testid="choice-letter">{{card.letter}}</span>
-                <span class="text" data-testid="choice-text">{{card.text}}</span>
-                <span class="choice-count" data-testid="choice-count">{{card.count}} <span class="choice-count-label">{{card.unit}}</span></span>
-            </div>
-            <span class="choice-vote-bar"><span class="choice-vote-fill" data-testid="choice-fill" [style.width.%]="card.fill"></span></span>
-            <div class="choice-voters">
-                @for (voter of card.voters; track voter.order) {
-                    <span class="voter-pill" data-testid="voter" [attr.data-outcome]="voter.outcome?.kind">
-                        <span class="voter-mini-avatar" data-testid="voter-initial">{{voter.initial}}</span>
-                        <span class="voter-name" data-testid="voter-name">{{voter.name}}</span>
-                        <span class="voter-time" data-testid="voter-time">{{voter.time}}</span>
-                        @switch (voter.outcome?.kind) {
-                            @case ('winner') {
-                                <span class="voter-points" data-testid="voter-points">{{voter.outcome.points}}</span>
-                            }
-                            @case ('loser') {
-                                <span class="voter-cross"><app-icon name="x" [size]="9" /></span>
-                            }
-                        }
-                    </span>
-                } @empty {
-                    <span class="voters-empty" data-testid="voters-empty">Aucun joueur n'a choisi cette réponse</span>
-                }
-            </div>
-        </li>
+        <li class="choice-slot"><app-mcq-choice [card]="card" /></li>
     }
 </ol>
 @let corrected = correction();
 @if (corrected !== null && corrected.nonVoters.length > 0) {
-    <div class="non-voters-section" data-testid="non-voters">
-        <div class="non-voters-info">
-            <span class="non-voters-label" data-testid="non-voters-label"><app-icon name="hourglass" [size]="12" />Non-votants</span>
-            <span class="non-voters-desc" data-testid="non-voters-count"><b>{{corrected.nonVoters.length}} {{corrected.nonVotersUnit}}</b> n'ont pas voté à temps</span>
-        </div>
-        <div class="non-voters-pills">
-            @for (player of corrected.nonVoters; track player.order) {
-                <span class="non-voter-pill" data-testid="non-voter">
-                    <span class="voter-mini-avatar" data-testid="voter-initial">{{player.initial}}</span>
-                    <span class="voter-name" data-testid="voter-name">{{player.name}}</span>
-                    <span class="non-voter-zero" data-testid="non-voter-points">0 pt</span>
-                </span>
-            }
-        </div>
-    </div>
+    <app-mcq-non-voters [players]="corrected.nonVoters" [unit]="corrected.nonVotersUnit" />
 }
 <footer class="pilot-footer" data-testid="pilot-footer">
     <div class="footer-left">

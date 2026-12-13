@@ -7,7 +7,11 @@ import { playerAnswered, questionChoices, questionResultSummary, questionTitle }
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
+import { McqChoice } from './mcq-choice';
 import { McqControl } from './mcq-control';
+import { McqCorrectionStats } from './mcq-correction-stats';
+import { McqNonVoters } from './mcq-non-voters';
+import { McqPlayerPill } from './mcq-player-pill';
 
 describe('McqControl', () => {
   let incoming: Subject<string>;
@@ -17,6 +21,10 @@ describe('McqControl', () => {
     incoming = new Subject<string>();
     connected = signal(true);
     stubIconIn(McqControl);
+    stubIconIn(McqChoice);
+    stubIconIn(McqCorrectionStats);
+    stubIconIn(McqNonVoters);
+    stubIconIn(McqPlayerPill);
     TestBed.configureTestingModule({
       providers: [
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },

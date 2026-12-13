@@ -4,6 +4,10 @@ import { WebSocketService } from '../../core/websocket/websocket.service';
 import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { timeOf } from '../../shared/format/seconds';
 import { Icon } from '../../shared/ui/icon/icon';
+import { ChoiceCard, McqChoice } from './mcq-choice';
+import { CorrectionStats, McqCorrectionStats } from './mcq-correction-stats';
+import { McqNonVoters } from './mcq-non-voters';
+import { PillPlayer, PlayerBadge } from './mcq-player-pill';
 
 // Le hub envoie les propositions dans l'ordre A, B, C, D (`choices` de la question).
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -11,26 +15,26 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 type Vote = PlayerAnswer | McqResult;
 
 // Un joueur comme la scène le montre : son initiale et son nom (pastilles des votants, des joueurs attendus et des non-votants).
-const playerOf = (order: number, name: string) => ({ order, initial: initialOf(name), name });
+const playerOf = (order: number, name: string): PlayerBadge => ({ order, initial: initialOf(name), name });
 
 // « vote » ou « votes », « gagnant » ou « gagnants »… : le singulier jusqu'à 1 (CA-57).
 const unitOf = (count: number, noun: string): string => (count < 2 ? noun : `${noun}s`);
 
 // Une réponse reçue pendant le vote n'est ni gagnante ni perdante ; corrigée, `correct` désigne le gagnant et ses points (CA-58).
-function outcomeOf(vote: Vote): { kind: 'winner'; points: string } | { kind: 'loser' } | null {
+function outcomeOf(vote: Vote): PillPlayer['outcome'] {
   if (!('correct' in vote)) return null;
   return vote.correct ? { kind: 'winner', points: `+${vote.points_earned}` } : { kind: 'loser' };
 }
 
 // Avant la correction (pas de résumé) une proposition n'est ni juste ni fausse : `undefined` n'écrit pas l'attribut (CA-18).
-function stateOf(letter: string, summary: McqSummary | null): 'correct' | 'wrong' | undefined {
+function stateOf(letter: string, summary: McqSummary | null): ChoiceCard['state'] {
   if (summary === null) return undefined;
   return letter === summary.correct_answer ? 'correct' : 'wrong';
 }
 
 @Component({
   selector: 'app-mcq-control',
-  imports: [Icon],
+  imports: [Icon, McqChoice, McqCorrectionStats, McqNonVoters],
   templateUrl: './mcq-control.html',
   styleUrl: './mcq-control.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,7 +65,7 @@ export class McqControl {
     return [...lastSummaryMcq.results].sort((first, second) => first.time_ms - second.time_ms);
   });
   // Une carte par proposition : sa lettre, son texte et les votes reçus (CA-57).
-  protected readonly cards = computed(() => {
+  protected readonly cards = computed((): ChoiceCard[] => {
     const { choices, participants, lastSummaryMcq } = this.gameState.state();
     const votes = this.votes();
     return choices.map((text, index) => {
@@ -76,12 +80,14 @@ export class McqControl {
     });
   });
   // Les statistiques de la correction (CA-60) : la bonne réponse, les points distribués, le taux de réussite ; rien avant la correction.
-  protected readonly correction = computed(() => {
+  protected readonly correction = computed((): (CorrectionStats & { winners: string; nonVoters: PillPlayer[]; nonVotersUnit: string }) | null => {
     const { lastSummaryMcq, choices } = this.gameState.state();
     if (lastSummaryMcq === null) return null;
     const { correct_answer, results } = lastSummaryMcq;
     const right = results.filter(({ correct }) => correct).length;
-    const nonVoters = results.filter(({ answer }) => answer === null).map(({ participant_order, participant_name }) => playerOf(participant_order, participant_name));
+    const nonVoters = results
+      .filter(({ answer }) => answer === null)
+      .map(({ participant_order, participant_name }): PillPlayer => ({ ...playerOf(participant_order, participant_name), time: null, outcome: { kind: 'absent' } }));
     return {
       answer: correct_answer === null ? null : { text: choices[LETTERS.indexOf(correct_answer)], letter: correct_answer },
       right,

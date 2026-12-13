@@ -314,7 +314,7 @@ describe('a whole game on the wired application', () => {
     await hubSends(everyoneAnswered ? { type: 'all_answered' } : { type: 'timer_end' });
     expect(control('correct').disabled).toBe(false);
     // Seul `timer_end` fige le chrono à 0 (CA-15) ; après `all_answered` le CDC ne dit rien du chrono (CA-14).
-    if (!everyoneAnswered) expect(text('chrono')).toBe('0 s');
+    if (!everyoneAnswered) expect(text('chrono')).toBe('0s');
   };
 
   // Le hub corrige : il crédite d'abord chaque joueur (points et temps), puis envoie la correction et le classement qui en découle.
@@ -377,7 +377,7 @@ describe('a whole game on the wired application', () => {
     expect(text('question-title')).toBe(question.title);
     expect(text('progress')).toBe(`Question ${index + 1} / ${QUESTION_IDS.length}`);
     expect(text('expected-answer')).toBe(`Réponse attendue : ${question.answer}`);
-    expect(text('chrono')).toBe(`${SPEED_TIME_LIMIT} s`);
+    expect(text('chrono')).toBe(`${SPEED_TIME_LIMIT}s`);
     expect(texts('player-status')).toEqual(statusesWhileOpen([]));
     expect(find('current-buzzer')).toBeNull();
     expect(control('validate').disabled).toBe(true);
@@ -400,7 +400,7 @@ describe('a whole game on the wired application', () => {
     await hubSends(buzzUnlocked({ remaining_seconds: remainingSeconds }));
     expect(find('current-buzzer')).toBeNull();
     expect(texts('player-status')).toEqual(statusesWhileOpen([...invalidated, buzz]));
-    expect(text('chrono')).toBe(`${remainingSeconds} s`);
+    expect(text('chrono')).toBe(`${remainingSeconds}s`);
     expect(control('validate').disabled).toBe(true);
   };
 
@@ -420,7 +420,7 @@ describe('a whole game on the wired application', () => {
   // Personne n'a buzzé : le chrono du hub s'arrête, puis les résultats arrivent sans gagnant.
   const expire = async () => {
     await hubSends({ type: 'timer_end' });
-    expect(text('chrono')).toBe('0 s');
+    expect(text('chrono')).toBe('0s');
     await hubSends(speedResultSummary({ winner: null, buzzers: [], ranking: scoreboard.ranking() }));
     expect(text('winner')).toBe('Aucun gagnant');
     expect(find('winner-points')).toBeNull();
@@ -517,7 +517,7 @@ describe('a whole game on the wired application', () => {
     await hubSends(questionTitle({ question_index: 0, title: first.title, time_limit: MCQ_TIME_LIMIT }));
     await pressing('show-choices', 'trigger_choices');
     await hubSends(questionChoices({ question_index: 0, choices: first.choices, time_limit: MCQ_TIME_LIMIT }));
-    expect(text('chrono')).toBe('20 s');
+    expect(text('chrono')).toBe('20s');
 
     await click('abandon-game');
 

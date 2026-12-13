@@ -46,7 +46,7 @@ describe('SpeedControl', () => {
       await fixture.whenStable();
 
       expect(textOf(fixture, 'question-title')).toBe('Plus grand océan ?');
-      expect(textOf(fixture, 'chrono')).toBe('20 s');
+      expect(textOf(fixture, 'chrono')).toBe('20s');
     });
 
     it('disables "Valider" and "Invalider": there is nothing to judge before a buzz', async () => {
@@ -97,7 +97,7 @@ describe('SpeedControl', () => {
       nowMs += 1000;
       scheduled.pop()?.callback();
       await fixture.whenStable();
-      expect(textOf(fixture, 'chrono')).toBe('19 s');
+      expect(textOf(fixture, 'chrono')).toBe('19s');
 
       receive(buzzLocked());
       await fixture.whenStable();
@@ -105,7 +105,7 @@ describe('SpeedControl', () => {
       scheduled.pop()?.callback();
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'chrono')).toBe('19 s');
+      expect(textOf(fixture, 'chrono')).toBe('19s');
     });
   });
 
@@ -171,12 +171,12 @@ describe('SpeedControl', () => {
 
       receive(buzzUnlocked({ remaining_seconds: 14 }));
       await fixture.whenStable();
-      expect(textOf(fixture, 'chrono')).toBe('14 s');
+      expect(textOf(fixture, 'chrono')).toBe('14s');
       nowMs += 1000;
       scheduled.pop()?.callback();
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'chrono')).toBe('13 s');
+      expect(textOf(fixture, 'chrono')).toBe('13s');
     });
   });
 
@@ -189,7 +189,7 @@ describe('SpeedControl', () => {
       receive({ type: 'timer_end' });
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'chrono')).toBe('0 s');
+      expect(textOf(fixture, 'chrono')).toBe('0s');
       expect(isDisabled(fixture, 'validate')).toBe(true);
       expect(isDisabled(fixture, 'invalidate')).toBe(true);
     });

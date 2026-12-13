@@ -341,7 +341,7 @@ describe('Play', () => {
       await fixture.whenStable();
 
       expect(textsOf(fixture, 'question-title')).toEqual(['Plus grand océan ?']);
-      expect(textsOf(fixture, 'chrono')).toEqual(['20 s']);
+      expect(textsOf(fixture, 'chrono')).toEqual(['20s']);
       expect(element(fixture).querySelector('[data-testid="trigger-title"]')).toBeNull();
       expect(element(fixture).querySelector('[data-testid="show-choices"]')).toBeNull();
     });
@@ -472,7 +472,7 @@ describe('Play', () => {
 
       expect(textsOf(fixture, 'expected-answer')).toEqual([]);
       expect(textsOf(fixture, 'question-title')).toEqual(['Quel est le plus grand océan ?']);
-      expect(textsOf(fixture, 'chrono')).toEqual(['20 s']);
+      expect(textsOf(fixture, 'chrono')).toEqual(['20s']);
     });
 
     it('keeps the answer of the current question when the answer of an earlier one arrives late', async () => {

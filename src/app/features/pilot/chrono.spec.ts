@@ -8,7 +8,7 @@ describe('Chrono', () => {
   let scheduled: { callback: () => void; delay: number }[];
 
   // Le temps ne passe que par l'horloge posée ici ; chaque `schedule` du `Timer` attend d'être déclenché par le test.
-  const render = (seconds: number) => {
+  const render = (seconds: number, limit = seconds) => {
     nowMs = 5000;
     scheduled = [];
     TestBed.configureTestingModule({
@@ -19,11 +19,15 @@ describe('Chrono', () => {
     });
     const fixture = TestBed.createComponent(Chrono);
     fixture.componentRef.setInput('seconds', seconds);
+    fixture.componentRef.setInput('limit', limit);
     fixture.detectChanges();
     return fixture;
   };
-  const textOf = (fixture: ReturnType<typeof render>) =>
-    (fixture.nativeElement as HTMLElement).querySelector('[data-testid="chrono"]')?.textContent?.trim();
+  const textOf = (fixture: ReturnType<typeof render>, testId = 'chrono') =>
+    (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+  // La largeur de la barre, en pourcentage du temps total (CA-54).
+  const fillOf = (fixture: ReturnType<typeof render>) =>
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('[data-testid="chrono-fill"]')?.style.width;
   // Le temps passe de `ms`, puis le dernier rendez-vous du `Timer` est tenu.
   const elapse = (fixture: ReturnType<typeof render>, ms: number) => {
     nowMs += ms;
@@ -32,7 +36,38 @@ describe('Chrono', () => {
   };
 
   it('shows the whole time limit when the question opens', () => {
-    expect(textOf(render(30))).toBe('30 s');
+    expect(textOf(render(30))).toBe('30s');
+  });
+
+  describe('the gauge (CA-54)', () => {
+    it('shows the time limit next to the time left, as "/ Ls"', () => {
+      expect(textOf(render(14, 30), 'chrono-limit')).toBe('/ 30s');
+    });
+
+    it.each([
+      [0, '100%'],
+      [15_000, '50%'],
+      [24_000, '20%'],
+    ])('fills the bar with the time left over the time limit: %i ms after the start, %s', (ms, width) => {
+      const fixture = render(30);
+
+      elapse(fixture, ms);
+
+      expect(fillOf(fixture)).toBe(width);
+    });
+
+    it('fills the bar from the time it is given, over the time limit, when it starts again after a buzz (CA-30)', () => {
+      expect(fillOf(render(15, 30))).toBe('50%');
+    });
+
+    it('empties the bar once the hub says that the time is over (CA-15, CA-25)', () => {
+      const fixture = render(30);
+
+      fixture.componentRef.setInput('ended', true);
+      fixture.detectChanges();
+
+      expect(fillOf(fixture)).toBe('0%');
+    });
   });
 
   it('counts down by the seconds that passed on the clock', () => {
@@ -40,7 +75,7 @@ describe('Chrono', () => {
 
     elapse(fixture, 1000);
 
-    expect(textOf(fixture)).toBe('29 s');
+    expect(textOf(fixture)).toBe('29s');
   });
 
   it('keeps counting down: a tick is booked after each tick, a second later', () => {
@@ -50,14 +85,14 @@ describe('Chrono', () => {
     elapse(fixture, 1000);
     elapse(fixture, 1000);
 
-    expect(textOf(fixture)).toBe('27 s');
+    expect(textOf(fixture)).toBe('27s');
     expect(scheduled.map(({ delay }) => delay)).toEqual([1000]);
   });
 
   it.each([
-    [1, '30 s'],
-    [1500, '29 s'],
-    [29_999, '1 s'],
+    [1, '30s'],
+    [1500, '29s'],
+    [29_999, '1s'],
   ])('shows whole seconds, rounded up: %i ms after the start, %s', (ms, shown) => {
     const fixture = render(30);
 
@@ -73,7 +108,7 @@ describe('Chrono', () => {
     expect(scheduled).toHaveLength(1);
     elapse(fixture, 11_000);
 
-    expect(textOf(fixture)).toBe('0 s');
+    expect(textOf(fixture)).toBe('0s');
     expect(scheduled).toHaveLength(0);
   });
 
@@ -84,7 +119,7 @@ describe('Chrono', () => {
     fixture.componentRef.setInput('ended', true);
     fixture.detectChanges();
 
-    expect(textOf(fixture)).toBe('0 s');
+    expect(textOf(fixture)).toBe('0s');
   });
 
   it('stops booking ticks once it is gone, as when the question is corrected before the time is over', () => {
@@ -102,7 +137,7 @@ describe('Chrono', () => {
 
     elapse(fixture, 7000);
 
-    expect(textOf(fixture)).toBe('23 s');
+    expect(textOf(fixture)).toBe('23s');
   });
 
   describe('suspended while a buzzer holds the question (CA-26)', () => {
@@ -120,7 +155,7 @@ describe('Chrono', () => {
       scheduled.pop()?.callback();
       fixture.detectChanges();
 
-      expect(textOf(fixture)).toBe('29 s');
+      expect(textOf(fixture)).toBe('29s');
       expect(scheduled).toHaveLength(0);
     });
 
@@ -131,10 +166,10 @@ describe('Chrono', () => {
 
       fixture.componentRef.setInput('seconds', 14);
       setPaused(fixture, false);
-      expect(textOf(fixture)).toBe('14 s');
+      expect(textOf(fixture)).toBe('14s');
       elapse(fixture, 1000);
 
-      expect(textOf(fixture)).toBe('13 s');
+      expect(textOf(fixture)).toBe('13s');
     });
 
     it('counts once, not twice, when it is released before the tick booked before the suspension is due', () => {
@@ -147,7 +182,7 @@ describe('Chrono', () => {
       stale.callback();
       fixture.detectChanges();
 
-      expect(textOf(fixture)).toBe('30 s');
+      expect(textOf(fixture)).toBe('30s');
       expect(scheduled).toHaveLength(2);
     });
   });

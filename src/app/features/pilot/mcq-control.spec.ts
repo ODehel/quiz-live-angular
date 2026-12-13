@@ -104,7 +104,7 @@ describe('McqControl', () => {
       receive(questionChoices({ time_limit: 25 }));
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'chrono')).toBe('25 s');
+      expect(textOf(fixture, 'chrono')).toBe('25s');
     });
 
     it('freezes the chrono at zero when the hub says that the time is over (CA-15)', async () => {
@@ -114,7 +114,7 @@ describe('McqControl', () => {
       receive({ type: 'timer_end' });
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'chrono')).toBe('0 s');
+      expect(textOf(fixture, 'chrono')).toBe('0s');
     });
 
     describe('the answers received over the answers expected (CA-13, decision #140)', () => {

@@ -1,3 +1,10 @@
+@let strip = header();
+<div class="players-header">
+    <span class="players-title" data-testid="players-title">{{strip.title}}</span>
+    @if (strip.counter; as counter) {
+        <span class="players-counter" data-testid="players-counter"><b>{{counter.count}}</b> {{counter.unit}}</span>
+    }
+</div>
 <ul class="list" data-testid="players">
     @for (player of players(); track player.order) {
         <li class="row" data-testid="player-row">

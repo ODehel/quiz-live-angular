@@ -53,14 +53,39 @@ const statusOf = (questionType: GameState['questionType'], connected: boolean, s
   }
 };
 
+// Le bandeau selon l'état (CA-65) : grandes cartes « prêtes » tant qu'on peut buzzer, cartes compactes atténuées au buzz, compactes sinon.
+interface Header {
+  variant: 'ready' | 'locked' | 'compact';
+  title: string;
+  counter: { count: string; unit: string } | null;
+}
+
+// N / M : M joueurs connectés (hors buzzeur au buzz), N d'entre eux non invalidés sur la question.
+const countOf = (connected: number[], invalidated: number[]): string =>
+  `${connected.filter(order => !invalidated.includes(order)).length} / ${connected.length}`;
+
 @Component({
   selector: 'app-player-list',
   templateUrl: './player-list.html',
   styleUrl: './player-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[attr.data-variant]': 'header().variant' },
 })
 export class PlayerList {
   private readonly gameState = inject(GameStateService);
+  protected readonly header = computed((): Header => {
+    const { questionType, currentBuzzer, invalidatedOrders } = this.gameState.state();
+    const status = this.gameState.status();
+    const connected = this.gameState.connectedParticipants().map(({ order }) => order);
+    if (questionType === 'SPEED' && status === 'QUESTION_OPEN') {
+      return { variant: 'ready', title: 'Joueurs prêts à buzzer', counter: { count: countOf(connected, invalidatedOrders), unit: 'armés' } };
+    }
+    if (questionType === 'SPEED' && status === 'QUESTION_BUZZED') {
+      const waiting = connected.filter(order => order !== currentBuzzer?.order);
+      return { variant: 'locked', title: 'Joueurs verrouillés', counter: { count: countOf(waiting, invalidatedOrders), unit: 'dans l\'attente' } };
+    }
+    return { variant: 'compact', title: 'Joueurs', counter: null };
+  });
   protected readonly players = computed(() => {
     const { participants, playerAnswers, lastSummaryMcq, questionType, currentBuzzer, invalidatedOrders } = this.gameState.state();
     const status = this.gameState.status();

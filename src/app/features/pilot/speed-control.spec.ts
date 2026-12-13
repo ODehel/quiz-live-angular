@@ -226,4 +226,31 @@ describe('SpeedControl', () => {
       expect(textOf(fixture, 'question-title')).toBe('Quel est le plus grand océan ?');
     });
   });
+
+  describe('the summary on the left of the footer (CA-69)', () => {
+    // Léa et Tom ont chacun un buzzer, connecté.
+    const start = () => {
+      const gameState = TestBed.inject(GameStateService);
+      gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
+      gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
+      ['quiz_buzzer_01', 'quiz_buzzer_02'].forEach(username => receive({ type: 'buzzer_connected', username }));
+    };
+    const summary = (fixture: ComponentFixture<SpeedControl>) => textOf(fixture, 'footer-summary')?.replace(/\s+/g, ' ');
+
+    it.each([
+      { moment: 'the question is open to every buzzer', messages: [questionOpen()], text: '2 / 2 armés' },
+      { moment: 'the question is open again after Tom is invalidated', messages: [questionOpen(), buzzLocked(), buzzUnlocked()], text: '1 / 2 armés' },
+      { moment: 'Tom holds the question', messages: [questionOpen(), buzzLocked()], text: 'Tom a buzzé · En attente de validation orale par le maître de jeu' },
+      { moment: 'Tom has won', messages: [questionOpen(), buzzLocked(), speedResultSummary()], text: 'Gagnant : Tom · +100 pts' },
+      { moment: 'nobody has won', messages: [questionOpen(), speedResultSummary({ winner: null })], text: 'Aucun gagnant' },
+    ])('says "$text" when $moment', async ({ messages, text }) => {
+      const fixture = render();
+      start();
+
+      messages.forEach(receive);
+      await fixture.whenStable();
+
+      expect(summary(fixture)).toBe(text);
+    });
+  });
 });

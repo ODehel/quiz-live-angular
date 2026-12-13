@@ -845,10 +845,33 @@ describe('Play', () => {
       expect(element(fixture).querySelector('[data-testid="show-ranking"] svg')).not.toBeNull();
     });
 
-    it('leaves the buttons of a SPEED question where they were: no footer (CA-61)', async () => {
+    it.each([
+      { moment: 'while a SPEED question is open', messages: [questionOpen()], ranking: false },
+      { moment: 'once a buzzer holds a SPEED question', messages: [questionOpen(), buzzLocked()], ranking: false },
+      { moment: 'once a SPEED question is closed', messages: [questionOpen(), buzzLocked(), speedResultSummary()], ranking: true },
+    ])('puts "Abandonner la partie", and "Afficher le classement" once allowed, in the footer of the actions $moment (CA-35, CA-69)', async ({ messages, ranking }) => {
       const fixture = render();
 
-      await receive(fixture, questionOpen());
+      await receive(fixture, ...messages);
+
+      expect(inFooter(fixture, 'abandon-game')).toBe(true);
+      expect(element(fixture).querySelectorAll('[data-testid="abandon-game"]')).toHaveLength(1);
+      expect(inFooter(fixture, 'show-ranking')).toBe(ranking);
+    });
+
+    it('puts "Question suivante" in the footer of the actions once a SPEED question is closed (CA-34, CA-69)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionOpen(), buzzLocked(), speedResultSummary());
+
+      expect(inFooter(fixture, 'next-question')).toBe(true);
+    });
+
+    it('leaves the buttons where they were between two questions: no footer (CA-69)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionOpen(), buzzLocked(), speedResultSummary());
+      await click(fixture, 'next-question');
 
       expect(element(fixture).querySelector('[data-testid="pilot-footer"]')).toBeNull();
       expect(element(fixture).querySelector('.stage > [data-testid="abandon-game"]')).not.toBeNull();

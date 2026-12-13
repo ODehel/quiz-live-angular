@@ -1,14 +1,27 @@
+// Rangée pleine largeur sous le bandeau des joueurs (sous la scène en MCQ) : les sons système, puis le jingle (CA-63). Sans maquette : la carte de la scène.
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
 .sounds {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 16px;
 }
 
 .jingle {
   display: flex;
+  flex: 1;
   gap: 8px;
-  margin-top: 8px;
+  min-width: 280px;
+  max-width: 480px;
 }
 
 .jingle-select {

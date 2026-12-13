@@ -2,33 +2,32 @@
     <app-pilot-header [questionType]="question.questionType" [questionIndex]="question.questionIndex" [total]="total()" [theme]="theme()" [points]="points()" [status]="question.status" />
     <app-chrono [questionType]="question.questionType" [status]="question.status" [seconds]="question.seconds" [limit]="question.timeLimit" [ended]="gameState.state().timerEnded" />
 }
-<div class="layout">
-    <aside class="players" aria-label="Participants">
-        <app-player-list />
-        <app-sound-panel />
-    </aside>
-    <section class="stage" [attr.data-scene]="mcqScene() ? 'mcq' : null">
-        @if (gameState.status() === 'OPEN') {
-            @if (beforeFirstQuestion() && quizSummary(); as summary) {
-                <div class="quiz-summary" data-testid="quiz-summary">
-                    <p class="quiz-name" data-testid="quiz-name">{{summary.name}}</p>
-                    <p class="quiz-question-count" data-testid="quiz-question-count">{{summary.count}}</p>
-                </div>
-            }
-            <button type="button" class="btn-primary" data-testid="trigger-title" [disabled]="waiting()" (click)="triggerTitle()">{{beforeFirstQuestion() ? 'Lancer la première question' : 'Déclencher la question'}}</button>
+<section class="stage" [attr.data-scene]="mcqScene() ? 'mcq' : null">
+    @if (gameState.status() === 'OPEN') {
+        @if (beforeFirstQuestion() && quizSummary(); as summary) {
+            <div class="quiz-summary" data-testid="quiz-summary">
+                <p class="quiz-name" data-testid="quiz-name">{{summary.name}}</p>
+                <p class="quiz-question-count" data-testid="quiz-question-count">{{summary.count}}</p>
+            </div>
         }
-        @if (mcqScene()) {
-            <app-mcq-control [waiting]="waiting()" [points]="points()" [next]="nextQuestion()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()">
-                <ng-container *ngTemplateOutlet="gameActions; context: { $implicit: true }" />
-            </app-mcq-control>
-        } @else {
-            @if (gameState.state().questionType === 'SPEED' && gameState.status() !== 'OPEN') {
-                <app-speed-control [waiting]="waiting()" [expectedAnswer]="expectedAnswer()" (validateAnswer)="validateAnswer()" (invalidateAnswer)="invalidateAnswer()" (triggerNext)="triggerNext()" />
-            }
-            <ng-container *ngTemplateOutlet="gameActions; context: { $implicit: false }" />
+        <button type="button" class="btn-primary" data-testid="trigger-title" [disabled]="waiting()" (click)="triggerTitle()">{{beforeFirstQuestion() ? 'Lancer la première question' : 'Déclencher la question'}}</button>
+    }
+    @if (mcqScene()) {
+        <app-mcq-control [waiting]="waiting()" [points]="points()" [next]="nextQuestion()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()">
+            <ng-container *ngTemplateOutlet="gameActions; context: { $implicit: true }" />
+        </app-mcq-control>
+    } @else {
+        @if (gameState.state().questionType === 'SPEED' && gameState.status() !== 'OPEN') {
+            <app-speed-control [waiting]="waiting()" [expectedAnswer]="expectedAnswer()" (validateAnswer)="validateAnswer()" (invalidateAnswer)="invalidateAnswer()" (triggerNext)="triggerNext()" />
         }
-    </section>
-</div>
+        <ng-container *ngTemplateOutlet="gameActions; context: { $implicit: false }" />
+    }
+</section>
+<!-- Sous la scène pleine largeur : le bandeau des joueurs (absent en MCQ, les pastilles des votants le remplacent), puis les sons (CA-63). -->
+@if (!mcqScene()) {
+    <app-player-list />
+}
+<app-sound-panel />
 @if (gameState.state().ranking !== null) {
     <app-ranking />
 }

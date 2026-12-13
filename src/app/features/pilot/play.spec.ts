@@ -599,18 +599,18 @@ describe('Play', () => {
       expect(element(fixture).querySelector('app-chrono')).toBeNull();
     });
 
-    it('stand above the players and the stage, over the whole width, header first (CA-51, CA-54)', async () => {
+    it('stand above the stage, over the whole width, header first (CA-51, CA-54, CA-63)', async () => {
       const fixture = render();
 
       await receive(fixture, questionTitle());
 
       const header = element(fixture).querySelector('app-pilot-header');
       const gauge = element(fixture).querySelector('app-chrono');
-      const layout = element(fixture).querySelector('.layout');
-      expect(header?.parentElement).toBe(layout?.parentElement);
-      expect(gauge?.parentElement).toBe(layout?.parentElement);
+      const stage = element(fixture).querySelector('.stage');
+      expect(header?.parentElement).toBe(stage?.parentElement);
+      expect(gauge?.parentElement).toBe(stage?.parentElement);
       expect(header!.compareDocumentPosition(gauge!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(gauge!.compareDocumentPosition(layout!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(gauge!.compareDocumentPosition(stage!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('show an MCQ title with its type and its place in the quiz, and a full gauge that waits for the choices (CA-51, CA-55)', async () => {

@@ -35,28 +35,14 @@
     radial-gradient(ellipse 50% 30% at 80% 100%, var(--accent-primary-soft), transparent 60%);
 }
 
-// En-tête et jauge de la question, pleine largeur au-dessus des deux colonnes (CA-51, CA-54) ; 14 px entre les blocs, comme `.content` des maquettes.
+// Les blocs de la page, empilés pleine largeur à 14 px comme `.content` des maquettes : en-tête, jauge, scène, bandeau des joueurs, sons (CA-51, CA-54, CA-63).
 app-pilot-header,
-app-chrono {
+app-chrono,
+.stage,
+app-player-list,
+app-sound-panel {
   max-width: 1400px;
   margin: 0 auto 14px;
-}
-
-.layout {
-  display: grid;
-  grid-template-columns: minmax(280px, 360px) 1fr;
-  gap: 24px;
-  max-width: 1400px;
-  margin: 0 auto;
-}
-
-.players,
-.stage {
-  min-width: 0;
-  padding: 22px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
 }
 
 .stage {
@@ -64,10 +50,15 @@ app-chrono {
   flex-direction: column;
   align-items: flex-start;
   gap: 16px;
+  min-width: 0;
+  padding: 22px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
 }
 
-// La scène MCQ porte ses propres cartes (question, statistiques, choix), posées sur le fond comme dans les maquettes : pas de carte autour.
-.stage[data-scene='mcq'] {
+// Les scènes MCQ et SPEED portent leurs propres cartes, posées sur le fond comme dans les maquettes : pas de carte autour.
+.stage[data-scene] {
   padding: 0;
   background: none;
   border: 0;

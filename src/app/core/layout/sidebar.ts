@@ -28,9 +28,9 @@ export class Sidebar {
     private readonly sounds = inject(SoundService);
     private readonly navigationEnds = this.router.events.pipe(filter(event => event instanceof NavigationEnd));
     protected readonly lockedTooltip = 'Indisponible pendant une partie';
-    // Liens du groupe Contenu : coupés pendant une partie, sauf en état « Déconnecté » (aucune partie connue).
-    protected readonly contentLocked = computed(() => this.gameState.isPiloting() && !this.webSocket.isDisconnected());
-    // Pendant une partie (même condition), « Pilotage » remplace « Nouvelle partie » : il mène où mène la bannière (CA-8, décision #262)
+    // Une partie est en cours, sauf en état « Déconnecté » (aucune partie connue, CA-29) : les liens du groupe Contenu sont coupés (CA-21).
+    protected readonly gameInProgress = computed(() => this.gameState.isPiloting() && !this.webSocket.isDisconnected());
+    // Pendant une partie, « Pilotage » remplace « Nouvelle partie » : il mène où mène la bannière (CA-8, décision #262)
     // et reste mis en évidence sur toute page `/pilot/*`, celle de sa cible ou non.
     protected readonly pilotRoute = computed(() => activeGameRoute(this.gameState.status()));
     protected readonly pilotActive = isActive('/pilot', this.router);

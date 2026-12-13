@@ -166,7 +166,7 @@ describe('TopBar', () => {
     const styleOf = (fixture: ComponentFixture<TopBar>, selector: string) =>
       getComputedStyle(element(fixture).querySelector(selector) as HTMLElement);
 
-    // Hauteur `var(--topbar-height)` (52 px) : illisible ici (jsdom rend `auto`), mesurée à la capture.
+    // Hauteur : voir le test de la hauteur minimale ci-dessous ; 52 px mesurés à la capture.
     it('lays the bar out on one line: 24 px on each side, 16 px between the breadcrumb and the pill', async () => {
       const fixture = render();
 
@@ -174,6 +174,18 @@ describe('TopBar', () => {
 
       const bar = styleOf(fixture, '.top-bar');
       expect([bar.display, bar.alignItems, bar.padding, bar.gap, bar.flexShrink]).toEqual(['flex', 'center', '0px 24px', '16px', '0']);
+    });
+
+    // Choix d'Olivier (#270) : 52 px au minimum ; une adresse brute longue passe à la ligne et la barre grandit (#83).
+    it('has a minimum height, never a fixed one, so that a long address can wrap inside the bar', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      // getComputedStyle rend `auto` pour toute valeur en `var()` : on lit la règle écrite, telle quelle.
+      const rules = Array.from(document.styleSheets).flatMap(sheet => Array.from(sheet.cssRules));
+      const bar = rules.find(rule => rule instanceof CSSStyleRule && /^\.top-bar(\[|$)/.test(rule.selectorText)) as CSSStyleRule;
+      expect([bar.style.getPropertyValue('height'), bar.style.getPropertyValue('min-height')]).toEqual(['', 'var(--topbar-height)']);
     });
 
     it('gives the breadcrumb the free width, in 13 px, 8 px between its parts', async () => {

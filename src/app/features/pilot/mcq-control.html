@@ -16,6 +16,9 @@
 <ol class="choices">
     @for (card of cards(); track card.letter) {
         <li class="choice" data-testid="choice" [attr.data-state]="choiceState($index)" [attr.data-empty]="card.voters.length === 0 || null">
+            @if (choiceState($index) === 'correct') {
+                <span class="correct-banner" data-testid="correct-banner"><app-icon name="check" [size]="10" />Réponse correcte</span>
+            }
             <div class="choice-header">
                 <span class="letter" data-testid="choice-letter">{{card.letter}}</span>
                 <span class="text" data-testid="choice-text">{{card.text}}</span>
@@ -24,10 +27,18 @@
             <span class="choice-vote-bar"><span class="choice-vote-fill" data-testid="choice-fill" [style.width.%]="card.fill"></span></span>
             <div class="choice-voters">
                 @for (voter of card.voters; track voter.order) {
-                    <span class="voter-pill" data-testid="voter">
+                    <span class="voter-pill" data-testid="voter" [attr.data-outcome]="voter.outcome?.kind">
                         <span class="voter-mini-avatar" data-testid="voter-initial">{{voter.initial}}</span>
                         <span class="voter-name" data-testid="voter-name">{{voter.name}}</span>
                         <span class="voter-time" data-testid="voter-time">{{voter.time}}</span>
+                        @switch (voter.outcome?.kind) {
+                            @case ('winner') {
+                                <span class="voter-points" data-testid="voter-points">{{voter.outcome.points}}</span>
+                            }
+                            @case ('loser') {
+                                <span class="voter-cross"><app-icon name="x" [size]="9" /></span>
+                            }
+                        }
                     </span>
                 } @empty {
                     <span class="voters-empty" data-testid="voters-empty">Aucun joueur n'a choisi cette réponse</span>

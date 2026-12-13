@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { GameStateService } from '../../core/game-state/game-state.service';
+import { GameStateService, McqResult, PlayerAnswer } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { timeOf } from '../../shared/format/seconds';
@@ -7,6 +7,14 @@ import { Icon } from '../../shared/ui/icon/icon';
 
 // Le hub envoie les propositions dans l'ordre A, B, C, D (`choices` de la question).
 const LETTERS = ['A', 'B', 'C', 'D'];
+
+type Vote = PlayerAnswer | McqResult;
+
+// Une réponse reçue pendant le vote n'est ni gagnante ni perdante ; corrigée, `correct` désigne le gagnant et ses points (CA-58).
+function outcomeOf(vote: Vote): { kind: 'winner'; points: string } | { kind: 'loser' } | null {
+  if (!('correct' in vote)) return null;
+  return vote.correct ? { kind: 'winner', points: `+${vote.points_earned}` } : { kind: 'loser' };
+}
 
 @Component({
   selector: 'app-mcq-control',
@@ -35,7 +43,7 @@ export class McqControl {
     return choices.map((text, index) => {
       const voters = votes
         .filter(({ answer }) => answer === LETTERS[index])
-        .map(({ participant_order, participant_name, time_ms }) => ({ order: participant_order, initial: initialOf(participant_name), name: participant_name, time: timeOf(time_ms) }));
+        .map(vote => ({ order: vote.participant_order, initial: initialOf(vote.participant_name), name: vote.participant_name, time: timeOf(vote.time_ms), outcome: outcomeOf(vote) }));
       const count = voters.length;
       // La barre se remplit sur les participants de la partie ; sans participant, elle reste vide.
       const fill = participants.length === 0 ? 0 : (count / participants.length) * 100;

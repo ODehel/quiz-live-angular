@@ -171,14 +171,14 @@ describe('Sidebar', () => {
       expect([styleOf(fixture, '.sidebar-brand-tag').fontSize, styleOf(fixture, '.sidebar-brand-tag').textTransform]).toEqual(['10px', 'uppercase']);
     });
 
-    it('writes the headings in 10 px capitals and the links in 13 px, icon and label side by side', async () => {
+    it('writes the headings in 10 px capitals and the links in 14 px, icon and label side by side', async () => {
       const fixture = render();
 
       await fixture.whenStable();
 
       expect([styleOf(fixture, '.nav-group-label').fontSize, styleOf(fixture, '.nav-group-label').textTransform]).toEqual(['10px', 'uppercase']);
       const item = styleOf(fixture, '[data-testid="nav-themes"]');
-      expect([item.fontSize, item.display, item.alignItems, item.gap]).toEqual(['13px', 'flex', 'center', '12px']);
+      expect([item.fontSize, item.display, item.alignItems, item.gap]).toEqual(['14px', 'flex', 'center', '12px']);
       expect(styleOf(fixture, '[data-testid="nav-themes-count"]').fontSize).toBe('10px');
     });
   });

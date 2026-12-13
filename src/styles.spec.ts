@@ -208,6 +208,10 @@ describe('screen styles: the secondary button keeps only its local layout', () =
   );
 });
 
+// Le chevron de `.field-select` de la maquette (`quiz-buzzer-question-form.html`), sans `;charset=UTF-8` (sans effet sur une URL encodée).
+const SELECT_CHEVRON =
+  "data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6680' stroke-width='2'%3e%3cpolyline points='6 9 12 15 18 9'/%3e%3c/svg%3e";
+
 describe('global styles: the form fields (design system § 9)', () => {
   it('gives every field label the mono uppercase look, without the padding of a legend', () => {
     expect(rulesFor(globalStyles, '.field-label')).toEqual({
@@ -236,12 +240,22 @@ describe('global styles: the form fields (design system § 9)', () => {
         outline: 'none',
         transition: 'all 0.15s ease',
       },
-      'textarea.field-input': { resize: 'vertical' },
+      'textarea.field-input': { resize: 'vertical', 'min-height': '80px', 'line-height': '1.5' },
+      'select.field-input': {
+        appearance: 'none',
+        'background-image': `url("${SELECT_CHEVRON}")`,
+        'background-repeat': 'no-repeat',
+        'background-position': 'right 12px center',
+        'background-size': '14px',
+        'padding-right': '36px',
+        cursor: 'pointer',
+      },
       '.field-input:focus': {
         'border-color': 'var(--accent-primary)',
         'box-shadow': '0 0 0 3px var(--accent-primary-soft)',
       },
       ".field-input[aria-invalid='true']": { 'border-color': 'var(--semantic-danger)' },
+      '.field-input::placeholder': { color: 'var(--text-muted)' },
     });
   });
 
@@ -260,6 +274,96 @@ describe('global styles: the form fields (design system § 9)', () => {
         'font-size': '12px',
       },
     });
+  });
+});
+
+// La coche de `.choice-checkbox.checked::after` de la maquette, sans `;utf8` (sans effet sur une URL encodée).
+const CHECK_MARK =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E";
+
+describe('global styles: the choice box (mockup .choice-checkbox, decision #271)', () => {
+  const box = rulesFor(globalStyles, '.choice-checkbox');
+
+  it('draws a native radio or checkbox as the empty 22px rounded square of the mockup', () => {
+    expect(box['.choice-checkbox']).toEqual({
+      appearance: 'none',
+      width: '22px',
+      height: '22px',
+      border: '2px solid var(--border-default)',
+      'border-radius': '6px',
+      cursor: 'pointer',
+      'flex-shrink': '0',
+      background: 'transparent',
+      transition: 'all 0.15s ease',
+    });
+  });
+
+  it('brightens its border on hover', () => {
+    expect(box['.choice-checkbox:hover']).toEqual({ 'border-color': 'var(--text-secondary)' });
+  });
+
+  it('fills a checked box in green with a white 12px check mark', () => {
+    expect(box['.choice-checkbox:checked']).toEqual({
+      background: `var(--semantic-success) url("${CHECK_MARK}") no-repeat center / 12px`,
+      'border-color': 'var(--semantic-success)',
+    });
+  });
+
+  it('fills a checked primary box in violet instead, keeping the check mark', () => {
+    expect(box['.choice-checkbox.is-primary:checked']).toEqual({
+      'background-color': 'var(--accent-primary)',
+      'border-color': 'var(--accent-primary)',
+    });
+  });
+
+  it('declares no other rule for the box', () => {
+    expect(Object.keys(box)).toHaveLength(4);
+  });
+});
+
+describe('screen styles: the choice box is never redefined by a screen', () => {
+  it.each(screenSheets)('%s names the choice box nowhere, nested rules included', (_path, sheet) => {
+    expect(mentionsOf(sheet, '.choice-checkbox')).toBe(0);
+  });
+});
+
+describe('global styles: the slider (design system § 9, Range sliders, decision #271)', () => {
+  const slider = rulesFor(globalStyles, '.field-range');
+  const thumb = {
+    width: '14px',
+    height: '14px',
+    background: 'white',
+    'border-radius': '50%',
+    'box-shadow': '0 2px 6px rgba(0, 0, 0, 0.4), 0 0 0 2px var(--accent-primary)',
+    cursor: 'pointer',
+  };
+
+  it('draws a 6px track filled with the violet to magenta gradient up to the value, the thumb centre included', () => {
+    expect(slider['.field-range']).toEqual({
+      appearance: 'none',
+      width: '100%',
+      height: '6px',
+      margin: '12px 0 8px',
+      background:
+        'linear-gradient(90deg, var(--accent-primary), var(--accent-vivid)) 0 / calc(7px + (100% - 14px) * var(--range-fill, 0)) 100% no-repeat, var(--bg-base)',
+      'border-radius': '3px',
+      cursor: 'pointer',
+    });
+  });
+
+  it('draws a single white thumb with a violet halo, in Chromium and in Firefox', () => {
+    expect(slider['.field-range::-webkit-slider-thumb']).toEqual({ appearance: 'none', ...thumb });
+    expect(slider['.field-range::-moz-range-thumb']).toEqual({ border: '0', ...thumb });
+  });
+
+  it('declares no other rule for the slider', () => {
+    expect(Object.keys(slider)).toHaveLength(3);
+  });
+});
+
+describe('screen styles: the slider is never redefined by a screen', () => {
+  it.each(screenSheets)('%s names the slider nowhere, nested rules included', (_path, sheet) => {
+    expect(mentionsOf(sheet, '.field-range')).toBe(0);
   });
 });
 
@@ -315,6 +419,16 @@ describe('screen styles: the form fields keep only their local layout', () => {
       expect(fieldMentionsOf(sheet)).toBe(Object.keys(localLayouts[path] ?? {}).length);
     },
   );
+});
+
+describe('screen styles: the jingle select is the global select field (decision #271)', () => {
+  const soundPanel = screenSheets.find(([path]) => path === 'features/pilot/sound-panel.scss')?.[1] ?? '';
+
+  it('keeps on the jingle select only its place in the row, its look coming from the field input', () => {
+    expect(rulesFor(soundPanel, '.jingle-select')).toEqual({
+      '.jingle-select': { flex: '1', 'min-width': '0' },
+    });
+  });
 });
 
 describe('screen styles: the field error is the global one', () => {

@@ -24,7 +24,7 @@
                 @for (question of bank()?.questions; track question.id) {
                     <li class="question-row" data-testid="bank-question">
                         <label class="question-label">
-                            <input type="checkbox" data-testid="bank-checkbox" [checked]="isSelected(question.id)" (change)="onToggle(question.id)" />
+                            <input class="choice-checkbox is-primary" type="checkbox" data-testid="bank-checkbox" [checked]="isSelected(question.id)" (change)="onToggle(question.id)" />
                             <span class="question-title" data-testid="bank-title">{{question.title}}</span>
                         </label>
                         <span class="question-type" data-testid="bank-type">{{question.type}}</span>

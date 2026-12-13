@@ -826,4 +826,16 @@ describe('QuizForm', () => {
       expect(find(fixture, 'name-input')?.hasAttribute('aria-describedby')).toBe(false);
     });
   });
+
+  describe('the look of the mockup (US-ANG-011 CA-29)', () => {
+    it('draws each box of the bank as the square of the mockup, checked in violet', async () => {
+      const fixture = render(of(bankOf(3)));
+
+      await fixture.whenStable();
+
+      const boxes = Array.from(element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="bank-checkbox"]'));
+      expect(boxes.map(box => [box.type, box.classList.contains('choice-checkbox'), box.classList.contains('is-primary')]))
+        .toEqual([['checkbox', true, true], ['checkbox', true, true], ['checkbox', true, true]]);
+    });
+  });
 });

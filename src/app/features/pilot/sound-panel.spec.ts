@@ -72,6 +72,14 @@ describe('SoundPanel', () => {
       ]);
     });
 
+    it('dresses the jingle select like every select field of the mockup (CA-23)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(jingleSelect(fixture).classList).toContain('field-input');
+    });
+
     it('sends the chosen jingle to every buzzer at the click on "Envoyer", without targets (CA-17)', async () => {
       const fixture = render();
       await fixture.whenStable();

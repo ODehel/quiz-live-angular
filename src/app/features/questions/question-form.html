@@ -42,7 +42,7 @@
                 @for (choice of choices(); track $index) {
                     <div class="field">
                         <div class="choice-line">
-                            <input type="radio" name="correct-choice" data-testid="choice-correct" [attr.aria-label]="'Bonne réponse : choix ' + ($index + 1)"
+                            <input class="choice-checkbox" type="radio" name="correct-choice" data-testid="choice-correct" [attr.aria-label]="'Bonne réponse : choix ' + ($index + 1)"
                                 [checked]="correctIndex() === $index" (change)="onCorrectChange($index)" />
                             <input class="field-input" data-testid="choice-input" [attr.aria-label]="'Choix ' + ($index + 1)" [value]="choice"
                                 [attr.aria-invalid]="messages().choices[$index] !== null"
@@ -67,34 +67,42 @@
         }
     </section>
     <section class="form-section">
-        <div class="field">
-            <label class="field-label" for="question-level">Niveau</label>
-            <div class="slider-line">
-                <input class="field-range" id="question-level" data-testid="level-input" type="range" min="1" max="5" step="1" [value]="level()"
-                    (input)="onLevelInput($event)" />
-                <span class="level-dots">
-                    @for (filled of levelDots(); track $index) {
-                        <span class="level-dot" [class.filled]="filled" data-testid="level-dot"></span>
-                    }
+        <div class="slider">
+            <div class="slider-head">
+                <label class="field-label" for="question-level">Niveau</label>
+                <span class="slider-reading">
+                    <span class="level-dots">
+                        @for (filled of levelDots(); track $index) {
+                            <span class="level-dot" [class.filled]="filled" data-testid="level-dot"></span>
+                        }
+                    </span>
+                    <span class="slider-value" data-testid="level-value">Niveau {{level()}}</span>
                 </span>
-                <span class="slider-value" data-testid="level-value">Niveau {{level()}}</span>
             </div>
+            <input class="field-range" id="question-level" data-testid="level-input" type="range" [min]="levelBounds.min" [max]="levelBounds.max"
+                [step]="levelBounds.step" [value]="level()"
+                [style.--range-fill]="levelFill()" (input)="onLevelInput($event)" />
+            <div class="slider-marks" data-testid="level-marks"><span>{{levelBounds.min}}</span><span>{{levelBounds.max}}</span></div>
         </div>
-        <div class="field">
-            <label class="field-label" for="question-duration">Durée</label>
-            <div class="slider-line">
-                <input class="field-range" id="question-duration" data-testid="duration-input" type="range" min="5" max="60" step="5" [value]="timeLimit()"
-                    (input)="onTimeLimitInput($event)" />
+        <div class="slider">
+            <div class="slider-head">
+                <label class="field-label" for="question-duration">Durée</label>
                 <span class="slider-value" data-testid="duration-value">{{timeLimit()}} s</span>
             </div>
+            <input class="field-range" id="question-duration" data-testid="duration-input" type="range" [min]="timeLimitBounds.min" [max]="timeLimitBounds.max"
+                [step]="timeLimitBounds.step" [value]="timeLimit()"
+                [style.--range-fill]="timeLimitFill()" (input)="onTimeLimitInput($event)" />
+            <div class="slider-marks" data-testid="duration-marks"><span>{{timeLimitBounds.min}} s</span><span>{{timeLimitBounds.max}} s</span></div>
         </div>
-        <div class="field">
-            <label class="field-label" for="question-points">Points</label>
-            <div class="slider-line">
-                <input class="field-range" id="question-points" data-testid="points-input" type="range" min="1" max="50" step="1" [value]="points()"
-                    (input)="onPointsInput($event)" />
+        <div class="slider">
+            <div class="slider-head">
+                <label class="field-label" for="question-points">Points</label>
                 <span class="slider-value" data-testid="points-value">{{points()}} pts</span>
             </div>
+            <input class="field-range" id="question-points" data-testid="points-input" type="range" [min]="pointsBounds.min" [max]="pointsBounds.max"
+                [step]="pointsBounds.step" [value]="points()"
+                [style.--range-fill]="pointsFill()" (input)="onPointsInput($event)" />
+            <div class="slider-marks" data-testid="points-marks"><span>{{pointsBounds.min}} pts</span><span>{{pointsBounds.max}} pts</span></div>
         </div>
     </section>
     <footer class="page-footer">

@@ -11,6 +11,9 @@ import { QuizService } from '../../features/quizzes/quiz.service';
 import { SoundService } from '../../features/sounds/sound.service';
 import { Icon } from '../../shared/ui/icon/icon';
 
+// Le total d'une réponse paginée du hub (Quiz et Jingles, lus à `limit=1`).
+const totalOfPage = map((page: { total: number }) => page.total);
+
 @Component({
     selector: 'app-sidebar',
     templateUrl: './sidebar.html',
@@ -41,8 +44,8 @@ export class Sidebar {
     protected readonly contentLinks = [
         this.contentLink('nav-themes', 'Thèmes', '/content/themes', 'folder-tree', () => this.themes.count()),
         this.contentLink('nav-questions', 'Questions', '/content/questions', 'circle-help', () => this.questions.count()),
-        this.contentLink('nav-quizzes', 'Quiz', '/content/quizzes', 'book-open', () => this.quizzes.getAll({ page: 1, limit: 1 }).pipe(map(page => page.total))),
-        this.contentLink('nav-sounds', 'Jingles', '/content/sounds', 'music-2', () => this.sounds.getAll({ limit: 1 }).pipe(map(page => page.total)))
+        this.contentLink('nav-quizzes', 'Quiz', '/content/quizzes', 'book-open', () => this.quizzes.getAll({ page: 1, limit: 1 }).pipe(totalOfPage)),
+        this.contentLink('nav-sounds', 'Jingles', '/content/sounds', 'music-2', () => this.sounds.getAll({ limit: 1 }).pipe(totalOfPage))
     ];
 
     private contentLink(testId: string, label: string, url: string, icon: string, readTotal: () => Observable<number>) {

@@ -219,4 +219,42 @@ describe('PlayerList', () => {
       expect(textsOf(fixture, 'player-status')).toEqual(['Prêt', 'Bloqué']);
     });
   });
+
+  describe('the header of the strip (CA-65)', () => {
+    // Léa et Tom ont chacun un buzzer, connecté.
+    const start = () => {
+      TestBed.inject(GameStateService).applyStart({
+        participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }],
+      });
+      ['quiz_buzzer_01', 'quiz_buzzer_02'].forEach(username => receive({ type: 'buzzer_connected', username }));
+    };
+    const header = (fixture: ComponentFixture<PlayerList>) => ({
+      title: textsOf(fixture, 'players-title')[0],
+      counter: textsOf(fixture, 'players-counter')[0]?.replace(/\s+/g, ' '),
+      variant: (fixture.nativeElement as HTMLElement).getAttribute('data-variant'),
+    });
+
+    it.each([
+      { moment: 'a SPEED question open to every buzzer', play: () => receive(questionOpen()), title: 'Joueurs prêts à buzzer', counter: '2 / 2 armés', variant: 'ready' },
+      { moment: 'a SPEED question open again after Tom is invalidated', play: () => { receive(questionOpen()); receive(buzzLocked()); receive(buzzUnlocked()); }, title: 'Joueurs prêts à buzzer', counter: '1 / 2 armés', variant: 'ready' },
+      { moment: 'a buzz of Tom', play: () => { receive(questionOpen()); receive(buzzLocked()); }, title: 'Joueurs verrouillés', counter: '1 / 1 dans l\'attente', variant: 'locked' },
+      {
+        moment: 'a buzz of Léa once Tom is invalidated',
+        play: () => { receive(questionOpen()); receive(buzzLocked()); receive(buzzUnlocked()); receive(buzzLocked({ buzzer_username: 'quiz_buzzer_01', participant_order: 1, participant_name: 'Léa' })); },
+        title: 'Joueurs verrouillés',
+        counter: '0 / 1 dans l\'attente',
+        variant: 'locked',
+      },
+      { moment: 'a closed SPEED question', play: () => { receive(questionOpen()); receive(speedResultSummary()); }, title: 'Joueurs', counter: undefined, variant: 'compact' },
+      { moment: 'the time before the first question', play: () => {}, title: 'Joueurs', counter: undefined, variant: 'compact' },
+    ])('says "$title", with "$counter", in $variant cards, during $moment', async ({ play, title, counter, variant }) => {
+      const fixture = render();
+      start();
+
+      play();
+      await fixture.whenStable();
+
+      expect(header(fixture)).toEqual({ title, counter, variant });
+    });
+  });
 });

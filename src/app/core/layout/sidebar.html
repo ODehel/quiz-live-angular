@@ -1,17 +1,38 @@
 <nav data-testid="sidebar">
-    <a data-testid="nav-dashboard" routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page"><app-icon name="layout-dashboard" [size]="18" /><span class="nav-item-label">Tableau de bord</span></a>
-    @for (link of contentLinks; track link.testId) {
-        <span class="nav-item" [attr.title]="contentLocked() ? lockedTooltip : null">
-            <a [attr.data-testid]="link.testId" [routerLink]="contentLocked() ? null : link.url" [class.active]="link.active()" [attr.aria-current]="link.active() ? 'page' : null" [class.locked]="contentLocked()" [attr.aria-disabled]="contentLocked() ? 'true' : null">
-                <app-icon [name]="link.icon" [size]="18" />
-                <span class="nav-item-label">{{link.label}}</span>
-                @if (contentLocked()) {
-                    <app-icon class="nav-item-lock" [attr.data-testid]="link.testId + '-lock'" name="lock" [size]="12" />
-                } @else {
-                    <span class="nav-item-badge" [attr.data-testid]="link.testId + '-count'">{{link.count() ?? '—'}}</span>
-                }
+    <div class="nav-section">
+        <div class="nav-group-label">Général</div>
+        <div class="nav-group">
+            <a data-testid="nav-dashboard" routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">
+                <app-icon name="layout-dashboard" [size]="18" />
+                <span class="nav-item-label">Tableau de bord</span>
             </a>
-        </span>
-    }
-    <a data-testid="nav-games" routerLink="/games" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"><app-icon name="trophy" [size]="18" /><span class="nav-item-label">Toutes les parties</span></a>
+        </div>
+    </div>
+    <div class="nav-section">
+        <div class="nav-group-label">Contenu</div>
+        <div class="nav-group">
+            @for (link of contentLinks; track link.testId) {
+                <span class="nav-item" [attr.title]="contentLocked() ? lockedTooltip : null">
+                    <a [attr.data-testid]="link.testId" [routerLink]="contentLocked() ? null : link.url" [class.active]="link.active()" [attr.aria-current]="link.active() ? 'page' : null" [class.locked]="contentLocked()" [attr.aria-disabled]="contentLocked() ? 'true' : null">
+                        <app-icon [name]="link.icon" [size]="18" />
+                        <span class="nav-item-label">{{link.label}}</span>
+                        @if (contentLocked()) {
+                            <app-icon class="nav-item-lock" [attr.data-testid]="link.testId + '-lock'" name="lock" [size]="12" />
+                        } @else {
+                            <span class="nav-item-badge" [attr.data-testid]="link.testId + '-count'">{{link.count() ?? '—'}}</span>
+                        }
+                    </a>
+                </span>
+            }
+        </div>
+    </div>
+    <div class="nav-section">
+        <div class="nav-group-label">Parties</div>
+        <div class="nav-group">
+            <a data-testid="nav-games" routerLink="/games" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
+                <app-icon name="trophy" [size]="18" />
+                <span class="nav-item-label">Toutes les parties</span>
+            </a>
+        </div>
+    </div>
 </nav>

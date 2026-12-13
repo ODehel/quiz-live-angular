@@ -23,6 +23,13 @@ interface ThemeListResponse {
 export class ThemeService {
     private readonly http = inject(HttpClient);
 
+    // Le total des thèmes, lu d'une page d'un seul thème (compteur de la sidebar).
+    count(): Observable<number> {
+        return this.http
+            .get<ThemeListResponse>('/api/v1/themes', { params: { limit: 1 } })
+            .pipe(map(response => response.total));
+    }
+
     list(): Observable<ThemeList> {
         return this.http
             .get<ThemeListResponse>('/api/v1/themes', { params: { page: 1, limit: 100 } })

@@ -751,6 +751,18 @@ describe('McqControl', () => {
       expect(textOf(fixture, 'footer-summary')).toBe(summary);
       expect(iconsIn(fixture, 'footer-summary')).toEqual(['check-circle']);
     });
+
+    it('adds "Prêt à enchaîner sur la question N" once the question is corrected, when Play gives the next question', async () => {
+      const fixture = render();
+      fixture.componentRef.setInput('next', 9);
+      receive(questionTitle());
+      receive(questionChoices());
+
+      receive(questionResultSummary({ correct_answer: 'C', results: [result(1, 'C', true, 30)] }));
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'footer-summary')).toBe('1 gagnant · +30 pts distribués · Prêt à enchaîner sur la question 9');
+    });
   });
 
   describe('the controls of each state', () => {

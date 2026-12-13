@@ -821,6 +821,19 @@ describe('Play', () => {
       expect(element(fixture).querySelector('.stage > [data-testid="abandon-game"]')).not.toBeNull();
     });
 
+    // La question 1 de 3 (indice 0), la question 3 de 3 (indice 2, la dernière) ; « — » : le total du quiz est inconnu.
+    it.each([
+      { moment: 'the first question of three', quiz: undefined, index: 0, summary: '1 gagnant · +12 pts distribués · Prêt à enchaîner sur la question 2' },
+      { moment: 'the last question of the quiz', quiz: undefined, index: 2, summary: '1 gagnant · +12 pts distribués' },
+      { moment: 'a question of a quiz whose total is unknown', quiz: throwError(() => new HttpErrorResponse({ status: 500 })), index: 0, summary: '1 gagnant · +12 pts distribués' },
+    ])('once $moment is corrected, says "$summary" on the left of the footer (CA-61, decision #260)', async ({ quiz, index, summary }) => {
+      const fixture = render(quiz);
+
+      await receive(fixture, questionTitle({ question_index: index }), questionChoices({ question_index: index }), correction);
+
+      expect(textOf(fixture, 'footer-summary')).toBe(summary);
+    });
+
     it('gives no detail of the points given when the points of the question are unknown (CA-60)', async () => {
       const fixture = render(undefined, throwError(() => new HttpErrorResponse({ status: 500 })));
 

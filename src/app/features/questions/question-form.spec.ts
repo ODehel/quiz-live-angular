@@ -828,4 +828,15 @@ describe('QuestionForm', () => {
       expect(describedByOf(fixture)).toEqual({ theme: null, title: null, choices: [null, null, null, null] });
     });
   });
+
+  describe('the look of the mockup (CA-41 to CA-43)', () => {
+    it('dresses the theme select and the title area as the select and text fields of the mockup (CA-41)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(find(fixture, 'theme-select')?.classList).toContain('field-input');
+      expect(find(fixture, 'title-input')?.classList).toContain('field-input');
+    });
+  });
 });

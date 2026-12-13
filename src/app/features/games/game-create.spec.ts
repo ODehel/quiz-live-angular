@@ -119,6 +119,14 @@ describe('GameCreate', () => {
       expect(textOf(fixture, 'no-quiz')).toBe('Aucun quiz disponible — créez d\'abord un quiz');
     });
 
+    it('dresses the quiz select as the select field of the mockup (CA-30)', async () => {
+      const fixture = render(of([]));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="quiz-select"]')?.classList).toContain('field-input');
+    });
+
     it('groups the label "Quiz", its select and the hint under it in the same field', async () => {
       const fixture = render(of([]));
 

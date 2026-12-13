@@ -1,9 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { playerAnswered, questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
 import { WebSocketService } from '../../core/websocket/websocket.service';
+import { IconStub } from '../../shared/ui/icon/icon.stub';
+import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { McqControl } from './mcq-control';
 
 describe('McqControl', () => {
@@ -13,6 +16,7 @@ describe('McqControl', () => {
   const render = (waiting = false) => {
     incoming = new Subject<string>();
     connected = signal(true);
+    stubIconIn(McqControl);
     TestBed.configureTestingModule({
       providers: [
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
@@ -37,7 +41,27 @@ describe('McqControl', () => {
   const statesOf = (fixture: ComponentFixture<McqControl>) =>
     Array.from(element(fixture).querySelectorAll('[data-testid="choice"]')).map(node => node.getAttribute('data-state'));
   const textOf = (fixture: ComponentFixture<McqControl>, testId: string) =>
-    element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+    element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.replace(/\s+/g, ' ').trim();
+  // Les icônes dessinées dans un élément, dans l'ordre, par leur nom Lucide.
+  const iconsIn = (fixture: ComponentFixture<McqControl>, testId: string) =>
+    fixture.debugElement.query(By.css(`[data-testid="${testId}"]`))?.queryAll(By.directive(IconStub)).map(icon => (icon.componentInstance as IconStub).name());
+
+  describe('the compact line of the question (CA-61)', () => {
+    it.each([
+      { state: 'the title is shown', messages: [questionTitle()], banner: undefined, icons: undefined },
+      { state: 'the vote is running', messages: [questionTitle(), questionChoices()], banner: 'Vote en cours', icons: [] },
+      { state: 'the question is corrected', messages: [questionTitle(), questionChoices(), questionResultSummary()], banner: 'Correction', icons: ['check-circle'] },
+    ])('when $state, follows the title with the banner $banner, drawn with the icons $icons', async ({ messages, banner, icons }) => {
+      const fixture = render();
+
+      messages.forEach(receive);
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'question-title')).toBe('Quelle est la capitale de la France ?');
+      expect(textOf(fixture, 'question-banner')).toBe(banner);
+      expect(iconsIn(fixture, 'question-banner')).toEqual(icons);
+    });
+  });
 
   describe('when the title is shown', () => {
     it('shows the title of the question, and leaves its time limit to the gauge of the play page (CA-8, CA-54)', async () => {

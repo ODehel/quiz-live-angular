@@ -84,7 +84,7 @@ describe('Play', () => {
   const textsOf = (fixture: ComponentFixture<Play>, testId: string) =>
     Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
 
-  it('always shows the players (CA-4), even before the first question', async () => {
+  it('shows the players before the first question (CA-4, CA-63)', async () => {
     const fixture = render();
 
     await fixture.whenStable();
@@ -92,10 +92,43 @@ describe('Play', () => {
     expect(textsOf(fixture, 'player-name')).toEqual(['Léa', 'Tom']);
   });
 
+  describe('the layout of the page (CA-63)', () => {
+    // Les blocs posés directement sur la page, dans l'ordre : ni colonne latérale ni grille autour de la scène.
+    const blocks = (fixture: ComponentFixture<Play>) =>
+      Array.from(element(fixture).children).map(child => (child.classList.contains('stage') ? 'stage' : child.tagName.toLowerCase()));
+
+    it.each([
+      { moment: 'before the first question', messages: [] as Record<string, unknown>[], next: false },
+      { moment: 'while a SPEED question is open', messages: [questionOpen()], next: false },
+      { moment: 'once a buzzer holds a SPEED question', messages: [questionOpen(), buzzLocked()], next: false },
+      { moment: 'once a SPEED question is closed', messages: [questionOpen(), buzzLocked(), speedResultSummary()], next: false },
+      { moment: 'between two questions', messages: [questionTitle(), questionChoices(), questionResultSummary()], next: true },
+    ])('puts the player strip under the whole-width stage, then the sound panel, $moment', async ({ messages, next }) => {
+      const fixture = render();
+      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+      if (next) await click(fixture, 'next-question');
+
+      expect(blocks(fixture).filter(block => !block.startsWith('app-pilot-header') && block !== 'app-chrono')).toEqual(['stage', 'app-player-list', 'app-sound-panel']);
+    });
+
+    it.each([
+      { moment: 'at the title of an MCQ question', messages: [questionTitle()] },
+      { moment: 'during the vote', messages: [questionTitle(), questionChoices()] },
+      { moment: 'once the MCQ question is corrected', messages: [questionTitle(), questionChoices(), questionResultSummary()] },
+    ])('shows no player strip $moment, the voters carry the answers, and puts the sound panel under the stage', async ({ messages }) => {
+      const fixture = render();
+      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      expect(blocks(fixture)).toEqual(['app-pilot-header', 'app-chrono', 'stage', 'app-sound-panel']);
+    });
+  });
+
   describe('the sound panel (US-ANG-008 CA-4, US-ANG-005 CA-11 to CA-19)', () => {
     const soundButtons = (fixture: ComponentFixture<Play>) => textsOf(fixture, 'sound-waiting').concat(textsOf(fixture, 'sound-suspense'));
 
-    it('shows the two sound buttons next to the players, before the first question', async () => {
+    it('shows the two sound buttons before the first question', async () => {
       const fixture = render();
 
       await fixture.whenStable();

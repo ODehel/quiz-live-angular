@@ -69,6 +69,13 @@
   --topbar-height: 52px;
 }
 
+/* Reset global des maquettes (docs/quiz-buzzer-*.html), repris tel quel (décision #266). */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
 /* Bouton principal : une seule définition pour tous les écrans (DEBTS.md, décision #176). */
 .btn-primary {
   padding: 10px 22px;

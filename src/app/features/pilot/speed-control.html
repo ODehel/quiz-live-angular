@@ -10,7 +10,6 @@
     } @else {
         <p class="winner" data-testid="winner">Aucun gagnant</p>
     }
-    <button type="button" class="btn-primary" data-testid="next-question" (click)="triggerNext.emit()">Question suivante</button>
 } @else {
     @if (gameState.state().currentBuzzer; as buzzer) {
         <p class="current-buzzer" data-testid="current-buzzer">{{buzzer.name}}</p>
@@ -20,3 +19,29 @@
         <button type="button" class="btn-primary" data-testid="invalidate" [disabled]="status !== 'QUESTION_BUZZED' || waiting()" (click)="invalidateAnswer.emit()">Invalider</button>
     </div>
 }
+<!-- Le pied d'actions fixe, comme en MCQ (CA-69) : `Play` y projette « Afficher le classement » et « Abandonner la partie ». -->
+<app-pilot-footer>
+    <div footerLeft>
+        @switch (status) {
+            @case ('QUESTION_OPEN') {
+                <p class="footer-summary" data-testid="footer-summary"><app-icon name="zap" [size]="12" /><span><b>{{armed()}}</b> armés</span></p>
+            }
+            @case ('QUESTION_BUZZED') {
+                @if (gameState.state().currentBuzzer; as buzzer) {
+                    <p class="footer-summary" data-testid="footer-summary"><app-icon name="zap" [size]="12" /><span><b>{{buzzer.name}}</b> a buzzé · En attente de validation orale par le maître de jeu</span></p>
+                }
+            }
+            @case ('QUESTION_CLOSED') {
+                @if (gameState.state().lastSummarySpeed?.winner; as winner) {
+                    <p class="footer-summary" data-testid="footer-summary" data-tone="success"><app-icon name="trophy" [size]="12" /><span>Gagnant : <b>{{winner.participant_name}}</b> · <b>+{{winner.points_earned}} pts</b></span></p>
+                } @else {
+                    <p class="footer-summary" data-testid="footer-summary"><app-icon name="trophy" [size]="12" /><span>Aucun gagnant</span></p>
+                }
+            }
+        }
+    </div>
+    <ng-content />
+    @if (status === 'QUESTION_CLOSED') {
+        <button type="button" class="btn-primary" data-testid="next-question" (click)="triggerNext.emit()">Question suivante<app-icon name="arrow-right" [size]="14" /></button>
+    }
+</app-pilot-footer>

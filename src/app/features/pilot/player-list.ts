@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { GameState, GameStateService, GameStatus } from '../../core/game-state/game-state.service';
 import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { Icon } from '../../shared/ui/icon/icon';
+import { armedCount } from './armed-count';
 
 const NOTHING = '—';
 
@@ -32,10 +33,6 @@ interface Header {
   counter: { count: string; unit: string } | null;
 }
 
-// N / M : M joueurs connectés (hors buzzeur au buzz), N d'entre eux non invalidés sur la question.
-const countOf = (connected: number[], invalidated: number[]): string =>
-  `${connected.filter(order => !invalidated.includes(order)).length} / ${connected.length}`;
-
 @Component({
   selector: 'app-player-list',
   imports: [Icon],
@@ -51,11 +48,11 @@ export class PlayerList {
     const status = this.gameState.status();
     const connected = this.gameState.connectedParticipants().map(({ order }) => order);
     if (questionType === 'SPEED' && status === 'QUESTION_OPEN') {
-      return { variant: 'ready', title: 'Joueurs prêts à buzzer', counter: { count: countOf(connected, invalidatedOrders), unit: 'armés' } };
+      return { variant: 'ready', title: 'Joueurs prêts à buzzer', counter: { count: armedCount(connected, invalidatedOrders), unit: 'armés' } };
     }
     if (questionType === 'SPEED' && status === 'QUESTION_BUZZED') {
       const waiting = connected.filter(order => order !== currentBuzzer?.order);
-      return { variant: 'locked', title: 'Joueurs verrouillés', counter: { count: countOf(waiting, invalidatedOrders), unit: 'dans l\'attente' } };
+      return { variant: 'locked', title: 'Joueurs verrouillés', counter: { count: armedCount(waiting, invalidatedOrders), unit: 'dans l\'attente' } };
     }
     return { variant: 'compact', title: 'Joueurs', counter: null };
   });

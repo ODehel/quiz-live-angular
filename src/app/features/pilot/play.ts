@@ -129,8 +129,8 @@ export class Play {
     if (question.status === 'QUESTION_BUZZED') return 'buzzed';
     return question.questionType === 'MCQ' ? 'mcq' : 'speed';
   });
-  // La scène MCQ des maquettes (CA-57 à CA-61) : pendant une question MCQ, jusqu'au retour en `OPEN`.
-  protected readonly mcqScene = computed(() => this.gameState.state().questionType === 'MCQ' && this.gameState.status() !== 'OPEN');
+  // La scène des maquettes pendant une question, jusqu'au retour en `OPEN` : MCQ (CA-57 à CA-61) ou SPEED (CA-66 à CA-69) ; aucune entre deux questions.
+  protected readonly scene = computed(() => (this.gameState.status() === 'OPEN' ? null : this.gameState.state().questionType));
   // Un clic attend la réponse du hub, qui change toujours le statut ; le statut qui change remet l'attente à faux (CA-10).
   protected readonly waiting = linkedSignal({ source: this.gameState.status, computation: () => false });
 

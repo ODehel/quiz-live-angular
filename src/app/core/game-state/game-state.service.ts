@@ -57,7 +57,7 @@ export type QuestionDetail = { questionIndex: number; title: string } & DetailOf
 type DetailOfSummary = { type: 'MCQ'; results: McqResult[] } | { type: 'SPEED'; winner: SpeedWinner | null };
 
 // Le participant dont le buzzer tient la question SPEED.
-export interface Buzzer {
+interface Buzzer {
     order: number;
     name: string;
 }

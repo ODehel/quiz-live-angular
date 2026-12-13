@@ -160,6 +160,19 @@ describe('PlayerList', () => {
       expect(textsOf(fixture, 'player-status')).toEqual(['', '']);
     });
 
+    it.each([
+      ['a SPEED question that is over', () => { receive(questionOpen()); receive(speedResultSummary()); }],
+      ['the time between two questions', () => { receive(questionOpen()); receive(speedResultSummary()); TestBed.inject(GameStateService).beginNextQuestion(); }],
+    ])('shows no status, not even a dash for a buzzer that is not connected, during %s (CA-64)', async (_when, play) => {
+      const fixture = render();
+      start('quiz_buzzer_01');
+
+      play();
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'player-status')).toEqual([]);
+    });
+
     it('shows "Prêt" for each player whose buzzer is connected, and a dash for the others, while nobody has buzzed', async () => {
       const fixture = render();
       start('quiz_buzzer_01');

@@ -18,7 +18,7 @@ class AnotherPage {}
 
 describe('Lobby', () => {
   let incoming: Subject<string>;
-  let disconnected: ReturnType<typeof signal<boolean>>;
+  let connected: ReturnType<typeof signal<boolean>>;
   let start: ReturnType<typeof vi.fn<GameService['start']>>;
   let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
   let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
@@ -32,7 +32,7 @@ describe('Lobby', () => {
     buzzersKnown = true,
   ) => {
     incoming = new Subject<string>();
-    disconnected = signal(false);
+    connected = signal(true);
     start = vi.fn<GameService['start']>(() => new Promise<never>(() => {}));
     remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
@@ -44,7 +44,8 @@ describe('Lobby', () => {
         { provide: GameService, useValue: { start, delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
         { provide: QuizService, useValue: { getById: getQuiz } },
-        { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
+        // Coupure réelle d'un hub qui s'arrête : `isConnected` faux, mais `isDisconnected` (cause permanente seulement) reste faux.
+        { provide: WebSocketService, useValue: { isConnected: connected.asReadonly(), isDisconnected: signal(false).asReadonly() } },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
       ],
     });
@@ -292,10 +293,10 @@ describe('Lobby', () => {
     const sync = (...usernames: string[]) =>
       incoming.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: usernames }));
 
-    // Les deux causes de « inconnue » : aucun sync encore reçu, ou socket coupée (même règle que le dashboard, décision #72).
+    // Les deux causes de « inconnue » : aucun sync encore reçu, ou socket coupée (socket non authentifiée, reconnexion comprise).
     const unknownCauses: [string, (fixture: ComponentFixture<Lobby>) => void, boolean][] = [
       ['before the first sync', () => {}, false],
-      ['while the socket is cut', () => disconnected.set(true), true],
+      ['while the socket is cut', () => connected.set(false), true],
     ];
 
     it.each(unknownCauses)('says the list is unknown and how many participants are expected, %s', async (_cause, cut, known) => {
@@ -367,10 +368,11 @@ describe('Lobby', () => {
     it('comes back to the normal display, without reload, once the socket is back (CA-26)', async () => {
       const fixture = render(['Léa', 'Tom']);
       connect('quiz_buzzer_01', 'quiz_buzzer_02');
-      disconnected.set(true);
+      connected.set(false);
       await fixture.whenStable();
+      expect(readinessOf(fixture)).toBe('unknown');
 
-      disconnected.set(false);
+      connected.set(true);
       await fixture.whenStable();
 
       expect(textsOf(fixture, 'readiness-subtitle')).toEqual(['2 buzzers connectés sur 2 attendus']);

@@ -60,6 +60,6 @@ export class TopBar {
         while (route.firstChild) {
             route = route.firstChild;
         }
-        return route.data['breadcrumb'];
+        return route.data['breadcrumb'] ?? [];
     }
 }

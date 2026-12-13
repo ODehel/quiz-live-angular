@@ -3,6 +3,7 @@ import { GameState, GameStateService, GameStatus } from '../../core/game-state/g
 import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { Icon } from '../../shared/ui/icon/icon';
 import { armedCount } from './armed-count';
+import { injectBuzzersKnown } from './buzzers-known';
 import { rankLabel } from './rank-label';
 
 const NOTHING = '—';
@@ -44,16 +45,17 @@ interface Header {
 })
 export class PlayerList {
   private readonly gameState = inject(GameStateService);
+  private readonly buzzersKnown = injectBuzzersKnown();
   protected readonly header = computed((): Header => {
     const { questionType, currentBuzzer, invalidatedOrders } = this.gameState.state();
     const status = this.gameState.status();
     const connected = this.gameState.connectedParticipants().map(({ order }) => order);
     if (questionType === 'SPEED' && status === 'QUESTION_OPEN') {
-      return { variant: 'ready', title: 'Joueurs prêts à buzzer', counter: { count: armedCount(connected, invalidatedOrders), unit: 'armés' } };
+      return { variant: 'ready', title: 'Joueurs prêts à buzzer', counter: { count: armedCount(connected, invalidatedOrders, this.buzzersKnown()), unit: 'armés' } };
     }
     if (questionType === 'SPEED' && status === 'QUESTION_BUZZED') {
       const waiting = connected.filter(order => order !== currentBuzzer?.order);
-      return { variant: 'locked', title: 'Joueurs verrouillés', counter: { count: armedCount(waiting, invalidatedOrders), unit: 'dans l\'attente' } };
+      return { variant: 'locked', title: 'Joueurs verrouillés', counter: { count: armedCount(waiting, invalidatedOrders, this.buzzersKnown()), unit: 'dans l\'attente' } };
     }
     return { variant: 'compact', title: 'Joueurs', counter: null };
   });

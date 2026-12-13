@@ -3,6 +3,7 @@ import { GameStateService, SpeedSummary } from '../../core/game-state/game-state
 import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { Icon } from '../../shared/ui/icon/icon';
 import { armedCount } from './armed-count';
+import { injectBuzzersKnown } from './buzzers-known';
 import { PilotFooter } from './pilot-footer';
 import { rankLabel } from './rank-label';
 import { SpeedAnswerPanel } from './speed-answer-panel';
@@ -23,9 +24,10 @@ function winnerSpotlight(summary: SpeedSummary | null): Spotlight {
 })
 export class SpeedControl {
   protected readonly gameState = inject(GameStateService);
+  private readonly buzzersKnown = injectBuzzersKnown();
   // « N / M armés » du pied, comptés comme le bandeau des joueurs (CA-65, CA-69).
   protected readonly armed = computed(() =>
-    armedCount(this.gameState.connectedParticipants().map(({ order }) => order), this.gameState.state().invalidatedOrders),
+    armedCount(this.gameState.connectedParticipants().map(({ order }) => order), this.gameState.state().invalidatedOrders, this.buzzersKnown()),
   );
   // « premier » tant que personne n'est invalidé sur la question (choix 9 d'Olivier, CA-66, CA-67).
   protected readonly firstBuzz = computed(() => this.gameState.state().invalidatedOrders.length === 0);

@@ -156,6 +156,33 @@ describe('Sidebar', () => {
     });
   });
 
+  // jsdom ne fait aucune mise en page et ne résout pas `var()` : seules les valeurs écrites en clair se lisent ici, le reste se juge à la capture.
+  describe('the style of the mockup (docs/quiz-buzzer-shell.html)', () => {
+    const styleOf = (fixture: ComponentFixture<Sidebar>, selector: string) =>
+      getComputedStyle(element(fixture).querySelector(selector) as HTMLElement);
+
+    it('draws a 36 px square logo and the name in 18 px bold', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect([styleOf(fixture, '.sidebar-logo').width, styleOf(fixture, '.sidebar-logo').height]).toEqual(['36px', '36px']);
+      expect([styleOf(fixture, '.sidebar-brand-name').fontSize, styleOf(fixture, '.sidebar-brand-name').fontWeight]).toEqual(['18px', '700']);
+      expect([styleOf(fixture, '.sidebar-brand-tag').fontSize, styleOf(fixture, '.sidebar-brand-tag').textTransform]).toEqual(['10px', 'uppercase']);
+    });
+
+    it('writes the headings in 10 px capitals and the links in 13 px, icon and label side by side', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect([styleOf(fixture, '.nav-group-label').fontSize, styleOf(fixture, '.nav-group-label').textTransform]).toEqual(['10px', 'uppercase']);
+      const item = styleOf(fixture, '[data-testid="nav-themes"]');
+      expect([item.fontSize, item.display, item.alignItems, item.gap]).toEqual(['13px', 'flex', 'center', '12px']);
+      expect(styleOf(fixture, '[data-testid="nav-themes-count"]').fontSize).toBe('10px');
+    });
+  });
+
   describe('the header', () => {
     it('shows the logo with its lightning icon, the name "Quiz Buzzer" and the tagline "Hub de pilotage", above the links', async () => {
       const fixture = render();

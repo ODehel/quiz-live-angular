@@ -77,6 +77,23 @@ describe('TopBar', () => {
       expect(itemsOf(fixture)).toEqual(['Accueil', 'Questions', 'Nouvelle question']);
     });
 
+    it('separates the items by "/", with no separator before the first or after the last', async () => {
+      const fixture = render();
+
+      await TestBed.inject(Router).navigateByUrl('/content/questions/new');
+      await fixture.whenStable();
+
+      // L'espace autour de « / » est l'écart de la mise en page (gap), pas du texte.
+      const trail = element(fixture).querySelector('[data-testid="breadcrumb"]');
+      expect(Array.from(trail?.children ?? []).map(child => [child.getAttribute('data-testid'), child.textContent?.trim()])).toEqual([
+        ['breadcrumb-item', 'Accueil'],
+        ['breadcrumb-separator', '/'],
+        ['breadcrumb-item', 'Questions'],
+        ['breadcrumb-separator', '/'],
+        ['breadcrumb-item', 'Nouvelle question'],
+      ]);
+    });
+
     it('follows each navigation, from one page to another and back', async () => {
       const fixture = render();
       const router = TestBed.inject(Router);

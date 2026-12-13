@@ -10,7 +10,7 @@
     <div class="connection-status" data-testid="connection-status" [attr.data-state]="state()">
         <span class="dot"></span>
         <span data-testid="connection-label">{{label()}}</span>
-        <span class="server" data-testid="server-address">{{address}}</span>
+        <span class="server">· <span data-testid="server-address">{{address}}</span></span>
         @if (hubVersion(); as version) {
             <span data-testid="hub-version">· v{{version}}</span>
         }

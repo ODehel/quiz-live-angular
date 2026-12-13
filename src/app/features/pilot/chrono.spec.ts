@@ -1,6 +1,10 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
+import { GameStatus } from '../../core/game-state/game-state.service';
 import { TIMER } from '../../core/timer/timer';
+import { IconStub } from '../../shared/ui/icon/icon.stub';
+import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { Chrono } from './chrono';
 
 describe('Chrono', () => {
@@ -8,9 +12,11 @@ describe('Chrono', () => {
   let scheduled: { callback: () => void; delay: number }[];
 
   // Le temps ne passe que par l'horloge posée ici ; chaque `schedule` du `Timer` attend d'être déclenché par le test.
-  const render = (seconds: number, limit = seconds) => {
+  // Une question MCQ ouverte par défaut : le décompte tourne.
+  const render = (seconds: number, limit = seconds, { status = 'QUESTION_OPEN', questionType = 'MCQ' }: { status?: GameStatus; questionType?: 'MCQ' | 'SPEED' } = {}) => {
     nowMs = 5000;
     scheduled = [];
+    stubIconIn(Chrono);
     TestBed.configureTestingModule({
       providers: [
         { provide: MONOTONIC_CLOCK, useValue: { now: () => nowMs } },
@@ -20,11 +26,21 @@ describe('Chrono', () => {
     const fixture = TestBed.createComponent(Chrono);
     fixture.componentRef.setInput('seconds', seconds);
     fixture.componentRef.setInput('limit', limit);
+    fixture.componentRef.setInput('status', status);
+    fixture.componentRef.setInput('questionType', questionType);
     fixture.detectChanges();
     return fixture;
   };
   const textOf = (fixture: ReturnType<typeof render>, testId = 'chrono') =>
-    (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+    (fixture.nativeElement as HTMLElement).querySelector(`[data-testid="${testId}"]`)?.textContent?.replace(/\s+/g, ' ').trim();
+  // Les icônes dessinées dans un élément, dans l'ordre, par leur nom Lucide.
+  const iconsIn = (fixture: ComponentFixture<Chrono>, selector: string) =>
+    fixture.debugElement.query(By.css(selector))?.queryAll(By.directive(IconStub))
+      .map(icon => ({ name: (icon.componentInstance as IconStub).name(), size: (icon.componentInstance as IconStub).size() }));
+  const setStatus = (fixture: ReturnType<typeof render>, status: GameStatus) => {
+    fixture.componentRef.setInput('status', status);
+    fixture.detectChanges();
+  };
   // La largeur de la barre, en pourcentage du temps total (CA-54).
   const fillOf = (fixture: ReturnType<typeof render>) =>
     (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('[data-testid="chrono-fill"]')?.style.width;
@@ -141,10 +157,7 @@ describe('Chrono', () => {
   });
 
   describe('suspended while a buzzer holds the question (CA-26)', () => {
-    const setPaused = (fixture: ReturnType<typeof render>, paused: boolean) => {
-      fixture.componentRef.setInput('paused', paused);
-      fixture.detectChanges();
-    };
+    const setPaused = (fixture: ReturnType<typeof render>, paused: boolean) => setStatus(fixture, paused ? 'QUESTION_BUZZED' : 'QUESTION_OPEN');
 
     it('keeps the time it shows, and books no more ticks, however long it stays suspended', () => {
       const fixture = render(30);
@@ -184,6 +197,106 @@ describe('Chrono', () => {
 
       expect(textOf(fixture)).toBe('30s');
       expect(scheduled).toHaveLength(2);
+    });
+  });
+
+  describe('while the time runs (CA-54)', () => {
+    it.each([
+      ['MCQ' as const, 'Temps restant pour voter'],
+      ['SPEED' as const, 'Temps restant avant fin de question'],
+    ])('says what the time of a %s question is for, "%s", with the icon timer, and no badge', (questionType, label) => {
+      const fixture = render(30, 30, { questionType });
+
+      expect(textOf(fixture, 'chrono-label')).toBe(label);
+      expect(iconsIn(fixture, '[data-testid="chrono-label"]')).toEqual([{ name: 'timer', size: 13 }]);
+      expect(textOf(fixture, 'chrono-badge')).toBeUndefined();
+      expect(fixture.nativeElement.hasAttribute('data-frozen')).toBe(false);
+    });
+
+    it.each([['MCQ' as const], ['SPEED' as const]])('takes the colours of the type of the question: %s', questionType => {
+      expect(render(30, 30, { questionType }).nativeElement.getAttribute('data-type')).toBe(questionType);
+    });
+  });
+
+  describe('before the choices of an MCQ question (CA-55)', () => {
+    it('is full, "Ls / Ls", under the label of the vote, and does not count down', () => {
+      const fixture = render(30, 30, { status: 'QUESTION_TITLE' });
+
+      nowMs += 4000;
+      scheduled.pop()?.callback();
+      fixture.detectChanges();
+
+      expect([textOf(fixture), textOf(fixture, 'chrono-limit'), fillOf(fixture)]).toEqual(['30s', '/ 30s', '100%']);
+      expect(textOf(fixture, 'chrono-label')).toBe('Temps restant pour voter');
+      expect(scheduled).toHaveLength(0);
+    });
+
+    it('starts counting down from the time limit once the choices are shown (CA-11)', () => {
+      const fixture = render(30, 30, { status: 'QUESTION_TITLE' });
+
+      setStatus(fixture, 'QUESTION_OPEN');
+      elapse(fixture, 1000);
+
+      expect(textOf(fixture)).toBe('29s');
+    });
+  });
+
+  describe('frozen (CA-56)', () => {
+    it('freezes on the time left at the buzz, with the icon timer-off, the label "Chrono" and the badge "GELÉ AU BUZZ"', () => {
+      const fixture = render(20, 20, { questionType: 'SPEED' });
+      elapse(fixture, 4000);
+
+      setStatus(fixture, 'QUESTION_BUZZED');
+
+      expect(textOf(fixture)).toBe('16s');
+      expect(textOf(fixture, 'chrono-label')).toBe('Chrono GELÉ AU BUZZ');
+      expect(iconsIn(fixture, '[data-testid="chrono-label"]')).toEqual([{ name: 'timer-off', size: 13 }, { name: 'pause', size: 10 }]);
+      expect(textOf(fixture, 'chrono-badge')).toBe('GELÉ AU BUZZ');
+      expect(fixture.nativeElement.getAttribute('data-frozen')).toBe('true');
+    });
+
+    it.each([
+      ['MCQ' as const, 'VOTE CLÔTURÉ'],
+      ['SPEED' as const, 'QUESTION CLOSE'],
+    ])('freezes on the last time shown when a %s question closes, with the badge "%s" and the icon lock', (questionType, badge) => {
+      const fixture = render(30, 30, { questionType });
+      elapse(fixture, 12_000);
+
+      setStatus(fixture, 'QUESTION_CLOSED');
+      nowMs += 5000;
+      scheduled.pop()?.callback();
+      fixture.detectChanges();
+
+      expect([textOf(fixture), fillOf(fixture)]).toEqual(['18s', '60%']);
+      expect(textOf(fixture, 'chrono-label')).toBe(`Chrono ${badge}`);
+      expect(iconsIn(fixture, '[data-testid="chrono-label"]')).toEqual([{ name: 'timer-off', size: 13 }, { name: 'lock', size: 10 }]);
+      expect(scheduled).toHaveLength(0);
+    });
+
+    it('keeps the time left at the buzz when the question closes on the decision of the master', () => {
+      const fixture = render(20, 20, { questionType: 'SPEED' });
+      elapse(fixture, 4000);
+      setStatus(fixture, 'QUESTION_BUZZED');
+
+      setStatus(fixture, 'QUESTION_CLOSED');
+
+      expect(textOf(fixture)).toBe('16s');
+    });
+
+    it('stays at zero when the question closes after the end of the time', () => {
+      const fixture = render(30);
+      fixture.componentRef.setInput('ended', true);
+      fixture.detectChanges();
+
+      setStatus(fixture, 'QUESTION_CLOSED');
+
+      expect([textOf(fixture), fillOf(fixture)]).toEqual(['0s', '0%']);
+    });
+
+    it.each([['QUESTION_BUZZED' as const], ['QUESTION_CLOSED' as const]])('shows "—" and an empty bar when it never showed a time for the question: shown first in %s', status => {
+      const fixture = render(30, 30, { status });
+
+      expect([textOf(fixture), textOf(fixture, 'chrono-limit'), fillOf(fixture)]).toEqual(['—', '/ 30s', '0%']);
     });
   });
 });

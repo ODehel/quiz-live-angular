@@ -5,7 +5,11 @@
             <a [attr.data-testid]="link.testId" [routerLink]="contentLocked() ? null : link.url" [class.active]="link.active()" [attr.aria-current]="link.active() ? 'page' : null" [class.locked]="contentLocked()" [attr.aria-disabled]="contentLocked() ? 'true' : null">
                 <app-icon [name]="link.icon" [size]="18" />
                 <span class="nav-item-label">{{link.label}}</span>
-                <span class="nav-item-badge" [attr.data-testid]="link.testId + '-count'">{{link.count() ?? '—'}}</span>
+                @if (contentLocked()) {
+                    <app-icon class="nav-item-lock" [attr.data-testid]="link.testId + '-lock'" name="lock" [size]="12" />
+                } @else {
+                    <span class="nav-item-badge" [attr.data-testid]="link.testId + '-count'">{{link.count() ?? '—'}}</span>
+                }
             </a>
         </span>
     }

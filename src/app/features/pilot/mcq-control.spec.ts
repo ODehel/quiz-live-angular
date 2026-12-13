@@ -131,6 +131,32 @@ describe('McqControl', () => {
 
         expect(countsOf(fixture)).toEqual(['2 votes', '1 vote', '0 vote', '0 vote']);
       });
+
+      const fillsOf = (fixture: ComponentFixture<McqControl>) =>
+        Array.from(element(fixture).querySelectorAll<HTMLElement>('[data-testid="choice-fill"]')).map(node => node.style.width);
+
+      it('fills the bar of each choice with its votes over the participants of the game', async () => {
+        const fixture = render();
+        TestBed.inject(GameStateService).initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }, { order: 3, name: 'Zoé' }, { order: 4, name: 'Ali' }] });
+        openQuestion();
+
+        receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'C' }));
+        receive(playerAnswered({ participant_order: 2, participant_name: 'Tom', answer: 'C' }));
+        receive(playerAnswered({ participant_order: 3, participant_name: 'Zoé', answer: 'A' }));
+        await fixture.whenStable();
+
+        expect(fillsOf(fixture)).toEqual(['25%', '0%', '50%', '0%']);
+      });
+
+      it('leaves every bar empty when the game has no participant', async () => {
+        const fixture = render();
+        openQuestion();
+
+        receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'C' }));
+        await fixture.whenStable();
+
+        expect(fillsOf(fixture)).toEqual(['0%', '0%', '0%', '0%']);
+      });
     });
 
     describe('the answers received over the answers expected (CA-13, decision #140)', () => {

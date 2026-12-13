@@ -205,6 +205,17 @@ describe('SpeedControl', () => {
       expect(asked).toHaveBeenCalledTimes(1);
     });
 
+    it.each([
+      [false, false],
+      [true, true],
+    ])('has "Question suivante" disabled = %s while waiting for the hub = %s (CA-21, CA-34)', async (waiting, disabled) => {
+      const fixture = render({ waiting });
+
+      await close(fixture);
+
+      expect(isDisabled(fixture, 'next-question')).toBe(disabled);
+    });
+
     it('offers no "Question suivante" while the question is still being played', async () => {
       const fixture = render();
       receive(questionOpen());

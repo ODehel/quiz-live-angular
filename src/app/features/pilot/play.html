@@ -7,7 +7,7 @@
         <app-player-list />
         <app-sound-panel />
     </aside>
-    <section class="stage">
+    <section class="stage" [attr.data-scene]="mcqScene() ? 'mcq' : null">
         @if (gameState.status() === 'OPEN') {
             @if (beforeFirstQuestion() && quizSummary(); as summary) {
                 <div class="quiz-summary" data-testid="quiz-summary">

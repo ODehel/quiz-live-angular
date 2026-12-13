@@ -44,6 +44,7 @@ const RANKING_REFUSAL = 'Classement indisponible dans cet état';
   templateUrl: './play.html',
   styleUrl: './play.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[attr.data-ambient]': 'ambient()' },
 })
 export class Play {
   protected readonly gameState = inject(GameStateService);
@@ -111,6 +112,15 @@ export class Play {
     if (!isQuestionStatus(status) || questionType === null || questionIndex === null || timeLimit === null) return null;
     // `remaining_seconds`, de `buzz_unlocked`, remplace le temps de départ (#141).
     return { status, questionType, questionIndex, timeLimit, seconds: remainingSeconds ?? timeLimit };
+  });
+  // Le fond ambiant de la question (CA-62, design system § 4) : violet en MCQ, magenta en SPEED, indigo au buzz, vert une fois la question close ;
+  // aucun entre deux questions (le fond général du design system).
+  protected readonly ambient = computed(() => {
+    const question = this.question();
+    if (question === null) return null;
+    if (question.status === 'QUESTION_CLOSED') return 'corrected';
+    if (question.status === 'QUESTION_BUZZED') return 'buzzed';
+    return question.questionType === 'MCQ' ? 'mcq' : 'speed';
   });
   // La scène MCQ des maquettes (CA-57 à CA-61) : pendant une question MCQ, jusqu'au retour en `OPEN`.
   protected readonly mcqScene = computed(() => this.gameState.state().questionType === 'MCQ' && this.gameState.status() !== 'OPEN');

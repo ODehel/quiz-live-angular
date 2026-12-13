@@ -13,9 +13,6 @@
             @if (player.status; as status) {
                 <span class="status" data-testid="player-status">{{status}}</span>
             }
-            <span class="answer" data-testid="player-answer">{{player.answer}}</span>
-            <span class="time" data-testid="player-time">{{player.time}}</span>
-            <span class="points" data-testid="player-points">{{player.points}}</span>
             <span class="score" data-testid="player-score">{{player.cumulative_score}} pts</span>
             @if (player.rank; as rank) {
                 <span class="rank" data-testid="player-rank">{{rank}}</span>

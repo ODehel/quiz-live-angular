@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { buzzLocked, buzzUnlocked, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, questionChoices, questionOpen, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { PlayerList } from './player-list';
 
 describe('PlayerList', () => {
@@ -63,78 +63,15 @@ describe('PlayerList', () => {
     });
   });
 
-  describe('while the question is open', () => {
-    const openQuestion = () => {
-      receive(questionTitle());
-      receive(questionChoices());
-    };
+  it('keeps the scores of the last correction between two questions', async () => {
+    const fixture = render();
+    receive(questionOpen());
+    receive(speedResultSummary());
 
-    it('shows the answer and the time of each player who answered, matched by participant, and dashes for the others', async () => {
-      const fixture = render();
-      openQuestion();
+    TestBed.inject(GameStateService).beginNextQuestion();
+    await fixture.whenStable();
 
-      receive(playerAnswered({ participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 6100 }));
-      await fixture.whenStable();
-
-      expect(textsOf(fixture, 'player-answer')).toEqual(['—', 'C']);
-      expect(textsOf(fixture, 'player-time')).toEqual(['—', '6,1 s']);
-    });
-  });
-
-  describe('once the question is corrected', () => {
-    const closeQuestion = (summary: Record<string, unknown> = questionResultSummary()) => {
-      receive(questionTitle());
-      receive(questionChoices());
-      receive(summary);
-    };
-
-    it('shows the answer, the time, the points earned and the cumulative score of each player', async () => {
-      const fixture = render();
-
-      closeQuestion();
-      await fixture.whenStable();
-
-      expect(textsOf(fixture, 'player-answer')).toEqual(['B', 'C']);
-      expect(textsOf(fixture, 'player-time')).toEqual(['4,2 s', '5,0 s']);
-      expect(textsOf(fixture, 'player-points')).toEqual(['+0', '+100']);
-      expect(textsOf(fixture, 'player-score')).toEqual(['10 pts', '120 pts']);
-    });
-
-    it('shows dashes, and no time, for a player who did not answer: the time of the hub is then the whole time limit', async () => {
-      const fixture = render();
-
-      closeQuestion(
-        questionResultSummary({
-          results: [
-            { participant_order: 1, participant_name: 'Léa', answer: null, time_ms: 30000, correct: false, points_earned: 0, cumulative_score: 10 },
-            { participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 5000, correct: true, points_earned: 100, cumulative_score: 120 },
-          ],
-        }),
-      );
-      await fixture.whenStable();
-
-      expect(textsOf(fixture, 'player-answer')).toEqual(['—', 'C']);
-      expect(textsOf(fixture, 'player-time')).toEqual(['—', '5,0 s']);
-      expect(textsOf(fixture, 'player-points')).toEqual(['+0', '+100']);
-    });
-  });
-
-  describe('between two questions', () => {
-    it('forgets the answers of the question that is over, and keeps the scores', async () => {
-      const fixture = render();
-      receive(questionTitle());
-      receive(questionChoices());
-      receive(playerAnswered({ participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 6100 }));
-      receive(questionResultSummary());
-
-      TestBed.inject(GameStateService).beginNextQuestion();
-      await fixture.whenStable();
-
-      expect(textsOf(fixture, 'player-answer')).toEqual(['—', '—']);
-      expect(textsOf(fixture, 'player-time')).toEqual(['—', '—']);
-      expect(textsOf(fixture, 'player-points')).toEqual(['—', '—']);
-      expect(textsOf(fixture, 'player-score')).toEqual(['10 pts', '120 pts']);
-    });
+    expect(textsOf(fixture, 'player-score')).toEqual(['10 pts', '220 pts']);
   });
 
   describe('during a SPEED question (CA-27, CA-30)', () => {

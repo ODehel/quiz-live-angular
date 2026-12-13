@@ -144,6 +144,11 @@ a.locked {
   display: block;
 }
 
+// Icône d'un lien : `.nav-item-icon` de la maquette, jamais écrasée par un libellé long.
+a > app-icon {
+  flex-shrink: 0;
+}
+
 .nav-item:has(> a.locked) {
   cursor: not-allowed;
 }

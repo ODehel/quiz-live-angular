@@ -183,7 +183,7 @@ describe('PlayerList', () => {
       expect(textsOf(fixture, 'player-status')).toEqual(['Prêt', '—']);
     });
 
-    it('marks the buzzer "Buzzé" and the other players "Bloqué" while a buzzer holds the question (CA-27)', async () => {
+    it('leaves the buzzer out of the strip, the spotlight shows him, and marks the other players "Bloqué" while he holds the question (CA-27, CA-65)', async () => {
       const fixture = render();
       start('quiz_buzzer_01', 'quiz_buzzer_02');
       receive(questionOpen());
@@ -191,7 +191,8 @@ describe('PlayerList', () => {
       receive(buzzLocked({ participant_order: 2, participant_name: 'Tom' }));
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'player-status')).toEqual(['Bloqué', 'Buzzé']);
+      expect(textsOf(fixture, 'player-name')).toEqual(['Léa']);
+      expect(textsOf(fixture, 'player-status')).toEqual(['Bloqué']);
     });
 
     it('keeps the invalidated player "Bloqué" and puts the others back to "Prêt" when the question opens again (CA-30)', async () => {

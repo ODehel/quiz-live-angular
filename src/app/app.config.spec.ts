@@ -1,4 +1,4 @@
-import { ApplicationInitStatus, ApplicationRef } from '@angular/core';
+import { ApplicationInitStatus, ApplicationRef, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { HttpClient } from '@angular/common/http';
@@ -8,6 +8,8 @@ import { ErrorService } from './core/error/error.service';
 import { ErrorPage } from './shared/ui/error-page/error-page';
 import { ThemeList } from './features/themes/theme-list';
 import { QuestionList } from './features/questions/question-list';
+import { Sidebar } from './core/layout/sidebar';
+import { GameStateService } from './core/game-state/game-state.service';
 import { flushNoLatestGame, flushStartup } from './app.config.test-helpers';
 import { InertSocket } from './core/websocket/websocket.test-helpers';
 import { SERVER_ADDRESS, WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websocket.providers';
@@ -237,5 +239,24 @@ describe('appConfig', () => {
 
     expect(address).toBe(serverAddress(environment.wsUrl));
     expect(address).not.toBe(environment.wsUrl);
+  });
+  // Les icônes de la sidebar, hors partie puis pendant une partie (cadenas, manette) : chacune est dessinée.
+  const sidebarIcons = async () => {
+    startApplication();
+    await flushStartup(httpMock);
+    await initStatus.donePromise;
+    const fixture = TestBed.createComponent(Sidebar);
+    await fixture.whenStable();
+    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('app-icon')).map(icon => icon.querySelector('svg') instanceof SVGElement);
+  };
+
+  it('draws every icon of the sidebar out of a game', async () => {
+    expect(await sidebarIcons()).toEqual(Array(8).fill(true));
+  });
+
+  it('draws every icon of the sidebar while a game is in progress', async () => {
+    TestBed.overrideProvider(GameStateService, { useValue: { isPiloting: signal(true), status: signal('OPEN'), initFromGame: () => {} } });
+
+    expect(await sidebarIcons()).toEqual(Array(12).fill(true));
   });
 });

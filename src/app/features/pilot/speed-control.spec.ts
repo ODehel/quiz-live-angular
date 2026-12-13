@@ -1,29 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { importProvidersFrom } from '@angular/core';
-import { Lock, LucideAngularModule, Pause, Timer, TimerOff } from 'lucide-angular';
 import { Subject } from 'rxjs';
-import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { buzzLocked, buzzUnlocked, questionOpen, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
-import { TIMER } from '../../core/timer/timer';
 import { SpeedControl } from './speed-control';
 
 describe('SpeedControl', () => {
   let incoming: Subject<string>;
-  let nowMs: number;
-  let scheduled: { callback: () => void; delay: number }[];
 
-  // Le chrono ne passe que par ces doublures : le temps ne s'écoule que quand un test le fait passer.
   const render = (inputs: { waiting?: boolean; expectedAnswer?: string | null } = {}) => {
     incoming = new Subject<string>();
-    nowMs = 0;
-    scheduled = [];
     TestBed.configureTestingModule({
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ Lock, Pause, Timer, TimerOff })),
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
-        { provide: MONOTONIC_CLOCK, useValue: { now: () => nowMs } },
-        { provide: TIMER, useValue: { schedule: (callback: () => void, delay: number) => scheduled.push({ callback, delay }) } },
       ],
     });
     const fixture = TestBed.createComponent(SpeedControl);

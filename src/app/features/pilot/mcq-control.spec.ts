@@ -1,12 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { importProvidersFrom } from '@angular/core';
-import { Lock, LucideAngularModule, Pause, Timer, TimerOff } from 'lucide-angular';
 import { signal } from '@angular/core';
 import { Subject } from 'rxjs';
-import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { playerAnswered, questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
-import { TIMER } from '../../core/timer/timer';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { McqControl } from './mcq-control';
 
@@ -14,18 +10,14 @@ describe('McqControl', () => {
   let incoming: Subject<string>;
   let connected: ReturnType<typeof signal<boolean>>;
 
-  // Le chrono de la question ouverte ne passe que par ces doublures : aucun vrai délai dans ces tests.
   const render = (waiting = false) => {
     incoming = new Subject<string>();
     connected = signal(true);
     TestBed.configureTestingModule({
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ Lock, Pause, Timer, TimerOff })),
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
         // Socket authentifiée par défaut ; `connected.set(false)` rend la coupure d'un hub qui s'arrête (reconnexion en cours).
         { provide: WebSocketService, useValue: { isConnected: connected.asReadonly() } },
-        { provide: MONOTONIC_CLOCK, useValue: { now: () => 0 } },
-        { provide: TIMER, useValue: { schedule: () => {} } },
       ],
     });
     const fixture = TestBed.createComponent(McqControl);

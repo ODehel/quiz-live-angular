@@ -40,8 +40,8 @@ export class Lobby {
     private readonly starting = signal(false);
     private readonly deleting = signal(false);
     protected readonly busy = computed(() => this.starting() || this.deleting());
-    // Liste « inconnue » (CA-26) : aucun sync accepté encore, ou socket coupée : même règle que le dashboard (décision #72). `connectedBuzzers()` vaut `[]` dans le premier cas et reste périmé dans le second : on ne le lit pas.
-    protected readonly unknown = computed(() => !this.gameState.buzzersKnown() || this.webSocket.isDisconnected());
+    // Liste « inconnue » (CA-26) : aucun sync accepté encore, ou socket non authentifiée (reconnexion comprise, donc `isConnected` et non `isDisconnected`, qui ne couvre que les causes permanentes ; divergence assumée avec le dashboard, décision #264). `connectedBuzzers()` vaut `[]` dans le premier cas et reste périmé dans le second : on ne le lit pas.
+    protected readonly unknown = computed(() => !this.gameState.buzzersKnown() || !this.webSocket.isConnected());
     protected readonly buzzers = computed(() => (this.unknown() ? [] : this.gameState.connectedBuzzers()));
     protected readonly participants = computed(() => this.gameState.state().participants);
     // Le N-ième participant est associé au N-ième buzzer connecté : affichage informatif, le hub fige l'association au démarrage (CA-9).

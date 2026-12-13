@@ -24,9 +24,12 @@
     <section class="panel" aria-labelledby="buzzers-title">
         <h2 class="panel-title" id="buzzers-title">Buzzers connectés</h2>
         <ul class="list" data-testid="buzzers">
-            @for (username of buzzers(); track username) {
+            @for (buzzer of buzzerRows(); track buzzer.username) {
                 <li class="row" data-testid="buzzer-row">
-                    <span class="name" data-testid="buzzer-name">{{username}}</span>
+                    <span class="name" data-testid="buzzer-name">{{buzzer.username}}</span>
+                    @if (buzzer.seatless) {
+                        <span class="buzzer seatless" data-testid="buzzer-no-seat">Sans place</span>
+                    }
                 </li>
             }
         </ul>

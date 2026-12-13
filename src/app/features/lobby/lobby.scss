@@ -95,6 +95,10 @@
   color: var(--text-muted);
 }
 
+.buzzer.seatless {
+  color: var(--semantic-warning);
+}
+
 .page-footer {
   display: flex;
   justify-content: flex-end;

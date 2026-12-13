@@ -1,9 +1,12 @@
 <nav data-testid="sidebar">
-    <a data-testid="nav-dashboard" routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">Tableau de bord</a>
+    <a data-testid="nav-dashboard" routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page"><span class="nav-item-label">Tableau de bord</span></a>
     @for (link of contentLinks; track link.testId) {
         <span class="nav-item" [attr.title]="contentLocked() ? lockedTooltip : null">
-            <a [attr.data-testid]="link.testId" [routerLink]="contentLocked() ? null : link.url" [class.active]="link.active()" [attr.aria-current]="link.active() ? 'page' : null" [class.locked]="contentLocked()" [attr.aria-disabled]="contentLocked() ? 'true' : null">{{link.label}}</a>
+            <a [attr.data-testid]="link.testId" [routerLink]="contentLocked() ? null : link.url" [class.active]="link.active()" [attr.aria-current]="link.active() ? 'page' : null" [class.locked]="contentLocked()" [attr.aria-disabled]="contentLocked() ? 'true' : null">
+                <span class="nav-item-label">{{link.label}}</span>
+                <span class="nav-item-badge" [attr.data-testid]="link.testId + '-count'">{{link.count() ?? '—'}}</span>
+            </a>
         </span>
     }
-    <a data-testid="nav-games" routerLink="/games" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Toutes les parties</a>
+    <a data-testid="nav-games" routerLink="/games" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page"><span class="nav-item-label">Toutes les parties</span></a>
 </nav>

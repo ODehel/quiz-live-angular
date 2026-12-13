@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Icon } from '../../shared/ui/icon/icon';
 
 // Un joueur comme la scène le montre : son initiale et son nom.
@@ -24,8 +24,15 @@ export interface PillPlayer extends PlayerBadge {
   templateUrl: './mcq-player-pill.html',
   styleUrl: './mcq-player-pill.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.data-testid]': "player().outcome?.kind === 'absent' ? 'non-voter' : 'voter'", '[attr.data-outcome]': 'player().outcome?.kind' },
+  host: { '[attr.data-testid]': "player().outcome?.kind === 'absent' ? 'non-voter' : 'voter'", '[attr.data-outcome]': 'player().outcome?.kind', '[attr.title]': 'tooltip()' },
 })
 export class McqPlayerPill {
   readonly player = input.required<PillPlayer>();
+  // L'infobulle d'un votant : « Nom · temps », suivi de ses points une fois corrigée (CA-57) ; aucune pour un non-votant.
+  protected readonly tooltip = computed(() => {
+    const { name, time, outcome } = this.player();
+    if (outcome?.kind === 'absent') return null;
+    const points = outcome === null ? [] : [outcome.kind === 'winner' ? `${outcome.points} pts` : '0 pt'];
+    return [name, time, ...points].join(' · ');
+  });
 }

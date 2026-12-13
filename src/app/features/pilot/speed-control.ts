@@ -17,6 +17,8 @@ export class SpeedControl {
   protected readonly armed = computed(() =>
     armedCount(this.gameState.connectedParticipants().map(({ order }) => order), this.gameState.state().invalidatedOrders),
   );
+  // « premier » tant que personne n'est invalidé sur la question (choix 9 d'Olivier, CA-66, CA-67).
+  protected readonly firstBuzz = computed(() => this.gameState.state().invalidatedOrders.length === 0);
   readonly waiting = input(false);
   // La réponse attendue, chargée en arrière-plan par `Play` : `null` tant qu'elle est inconnue (chargement ou échec).
   readonly expectedAnswer = input<string | null>(null);

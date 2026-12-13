@@ -1,5 +1,17 @@
 @let status = gameState.status();
-<h2 class="question-title" data-testid="question-title">{{gameState.state().questionTitle}}</h2>
+@let title = gameState.state().questionTitle;
+<!-- Tant qu'on peut buzzer, la question est une carte centrée (CA-66) ; au buzz et une fois close, une ligne compacte avec son bandeau (CA-67, CA-68). -->
+@if (status === 'QUESTION_OPEN') {
+    <div class="question-stage" data-testid="question-card">
+        <span class="question-status-banner" data-testid="question-banner">{{firstBuzz() ? 'En attente du premier buzz' : 'En attente d\'un buzz'}}</span>
+        <h2 class="question-text" data-testid="question-title">{{title}}</h2>
+    </div>
+} @else {
+    <div class="question-line" data-testid="question-line">
+        <h2 class="question-line-text" data-testid="question-title">{{title}}</h2>
+        <span class="question-line-banner" data-testid="question-banner" [attr.data-state]="status === 'QUESTION_CLOSED' ? 'closed' : null">{{status === 'QUESTION_CLOSED' ? 'Question close' : 'Buzz reçu'}}</span>
+    </div>
+}
 @if (expectedAnswer(); as answer) {
     <p class="expected-answer" data-testid="expected-answer">Réponse attendue : {{answer}}</p>
 }

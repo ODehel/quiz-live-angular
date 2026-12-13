@@ -1,6 +1,8 @@
+import { WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { WebSocketService } from '../../core/websocket/websocket.service';
 import { buzzLocked, buzzUnlocked, questionOpen, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { SpeedControl } from './speed-control';
@@ -9,12 +11,16 @@ import { SpeedSpotlight } from './speed-spotlight';
 
 describe('SpeedControl', () => {
   let incoming: Subject<string>;
+  let connected: WritableSignal<boolean>;
 
   const render = (inputs: { waiting?: boolean; expectedAnswer?: string | null; points?: number | null } = {}) => {
     incoming = new Subject<string>();
+    connected = signal(true);
     TestBed.configureTestingModule({
       providers: [
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
+        // Socket authentifiée par défaut ; `connected.set(false)` rend une coupure (reconnexion en cours).
+        { provide: WebSocketService, useValue: { isConnected: connected.asReadonly() } },
       ],
     });
     stubIconIn(SpeedControl);
@@ -239,12 +245,16 @@ describe('SpeedControl', () => {
   });
 
   describe('the summary on the left of the footer (CA-69)', () => {
-    // Léa et Tom ont chacun un buzzer, connecté.
-    const start = () => {
+    const BUZZERS = ['quiz_buzzer_01', 'quiz_buzzer_02'];
+    const assignBuzzers = () => {
       const gameState = TestBed.inject(GameStateService);
       gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
-      gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
-      ['quiz_buzzer_01', 'quiz_buzzer_02'].forEach(username => receive({ type: 'buzzer_connected', username }));
+      gameState.applyStart({ participants: [{ order: 1, buzzer_username: BUZZERS[0] }, { order: 2, buzzer_username: BUZZERS[1] }] });
+    };
+    // Léa et Tom ont chacun un buzzer, connecté, et la liste des buzzers est connue (premier `game_state_sync` reçu, CA-13b).
+    const start = () => {
+      assignBuzzers();
+      receive({ type: 'game_state_sync', connected_buzzers: BUZZERS });
     };
     const summary = (fixture: ComponentFixture<SpeedControl>) => textOf(fixture, 'footer-summary')?.replace(/\s+/g, ' ');
 
@@ -262,6 +272,30 @@ describe('SpeedControl', () => {
       await fixture.whenStable();
 
       expect(summary(fixture)).toBe(text);
+    });
+
+    // La liste des buzzers est « inconnue » (même règle que le CA-13b, CA-65) : M s'écrit « — ».
+    it('says "2 / — armés" before the first sync of the buzzers', async () => {
+      const fixture = render();
+      assignBuzzers();
+      BUZZERS.forEach(username => receive({ type: 'buzzer_connected', username }));
+
+      receive(questionOpen());
+      await fixture.whenStable();
+
+      expect(summary(fixture)).toBe('2 / — armés');
+    });
+
+    it('says "2 / — armés" while the socket is not connected, even over a known list', async () => {
+      const fixture = render();
+      start();
+      receive(questionOpen());
+      await fixture.whenStable();
+
+      connected.set(false);
+      await fixture.whenStable();
+
+      expect(summary(fixture)).toBe('2 / — armés');
     });
   });
 

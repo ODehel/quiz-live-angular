@@ -1,18 +1,26 @@
+import { WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { WebSocketService } from '../../core/websocket/websocket.service';
 import { buzzLocked, buzzUnlocked, questionChoices, questionOpen, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { PlayerList } from './player-list';
 
 describe('PlayerList', () => {
   let incoming: Subject<string>;
+  let connected: WritableSignal<boolean>;
 
   // Une partie démarrée de deux participants, comme le lobby la laisse.
   const render = () => {
     incoming = new Subject<string>();
+    connected = signal(true);
     TestBed.configureTestingModule({
-      providers: [{ provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) }],
+      providers: [
+        { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
+        // Socket authentifiée par défaut ; `connected.set(false)` rend une coupure (reconnexion en cours).
+        { provide: WebSocketService, useValue: { isConnected: connected.asReadonly() } },
+      ],
     });
     stubIconIn(PlayerList);
     TestBed.inject(GameStateService).initFromGame({
@@ -160,12 +168,14 @@ describe('PlayerList', () => {
   });
 
   describe('the header of the strip (CA-65)', () => {
-    // Léa et Tom ont chacun un buzzer, connecté.
+    const BUZZERS = ['quiz_buzzer_01', 'quiz_buzzer_02'];
+    const assignBuzzers = () => TestBed.inject(GameStateService).applyStart({
+      participants: [{ order: 1, buzzer_username: BUZZERS[0] }, { order: 2, buzzer_username: BUZZERS[1] }],
+    });
+    // Léa et Tom ont chacun un buzzer, connecté, et la liste des buzzers est connue (premier `game_state_sync` reçu, CA-13b).
     const start = () => {
-      TestBed.inject(GameStateService).applyStart({
-        participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }],
-      });
-      ['quiz_buzzer_01', 'quiz_buzzer_02'].forEach(username => receive({ type: 'buzzer_connected', username }));
+      assignBuzzers();
+      receive({ type: 'game_state_sync', connected_buzzers: BUZZERS });
     };
     const header = (fixture: ComponentFixture<PlayerList>) => ({
       title: textsOf(fixture, 'players-title')[0],
@@ -194,6 +204,36 @@ describe('PlayerList', () => {
       await fixture.whenStable();
 
       expect(header(fixture)).toEqual({ title, counter, variant });
+    });
+
+    // La liste des buzzers est « inconnue » (même règle que le CA-13b) : M s'écrit « — », N compte les cartes « Prêt » ou en attente.
+    it.each([
+      { moment: 'a SPEED question open', play: () => receive(questionOpen()), counter: '2 / — armés' },
+      { moment: 'a buzz of Tom', play: () => { receive(questionOpen()); receive(buzzLocked()); }, counter: '1 / — dans l\'attente' },
+    ])('counts "$counter" during $moment before the first sync of the buzzers', async ({ play, counter }) => {
+      const fixture = render();
+      assignBuzzers();
+      BUZZERS.forEach(username => receive({ type: 'buzzer_connected', username }));
+
+      play();
+      await fixture.whenStable();
+
+      expect(header(fixture).counter).toBe(counter);
+    });
+
+    it.each([
+      { moment: 'a SPEED question open', play: () => receive(questionOpen()), counter: '2 / — armés' },
+      { moment: 'a buzz of Tom', play: () => { receive(questionOpen()); receive(buzzLocked()); }, counter: '1 / — dans l\'attente' },
+    ])('counts "$counter" during $moment while the socket is not connected, even over a known list', async ({ play, counter }) => {
+      const fixture = render();
+      start();
+      play();
+      await fixture.whenStable();
+
+      connected.set(false);
+      await fixture.whenStable();
+
+      expect(header(fixture).counter).toBe(counter);
     });
   });
 });

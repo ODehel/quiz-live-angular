@@ -2,20 +2,24 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSig
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
-import { GameStateService } from '../../core/game-state/game-state.service';
-import { questionProgress } from '../../core/game-state/question-progress';
+import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
 import { GameCancellation } from '../games/game-cancellation';
 import { QuestionService } from '../questions/question.service';
 import { QuizService } from '../quizzes/quiz.service';
+import { Chrono } from './chrono';
 import { McqControl } from './mcq-control';
+import { PilotHeader } from './pilot-header';
 import { PlayerList } from './player-list';
 import { Ranking } from './ranking';
 import { SoundPanel } from './sound-panel';
 import { SpeedControl } from './speed-control';
 
 const TOAST_DURATION = 4000;
+
+// Les statuts d'une question en jeu : l'en-tête et la jauge y sont affichés (CA-51).
+const QUESTION_STATUSES: readonly GameStatus[] = ['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'];
 
 // Les refus qui répondent à un son du panneau, jamais à une commande de partie (US-ANG-005 CA-14, CA-19).
 const SOUND_REFUSALS = new Map([
@@ -35,7 +39,7 @@ const RANKING_REFUSAL = 'Classement indisponible dans cet état';
 
 @Component({
   selector: 'app-play',
-  imports: [McqControl, PlayerList, Ranking, SoundPanel, SpeedControl],
+  imports: [Chrono, McqControl, PilotHeader, PlayerList, Ranking, SoundPanel, SpeedControl],
   templateUrl: './play.html',
   styleUrl: './play.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,7 +60,7 @@ export class Play {
     { initialValue: null },
   );
   private readonly questionIds = computed(() => this.quiz()?.question_ids ?? null);
-  private readonly total = computed(() => this.questionIds()?.length ?? null);
+  protected readonly total = computed(() => this.questionIds()?.length ?? null);
   // Aucune question jouée : le bouton lance la première (CA-5), le résumé dit ce que le maître lance.
   protected readonly beforeFirstQuestion = computed(() => this.gameState.state().questionIndex === null);
   protected readonly quizSummary = computed(() => {
@@ -87,8 +91,14 @@ export class Play {
     const loaded = this.loadedAnswer();
     return loaded !== null && loaded.id === this.speedQuestionId() ? loaded.answer : null;
   });
-  // `questionIndex` arrive avec `question_title` : le bloc n'est affiché qu'une fois le titre reçu.
-  protected readonly progress = computed(() => questionProgress(this.gameState.state().questionIndex!, this.total()));
+  // La question en jeu, pour l'en-tête et la jauge (CA-51, CA-54) : `question_title` ou `question_open` en a posé le type, l'index et `time_limit`.
+  // Rien en `OPEN` (avant ou entre deux questions) : l'écran est inchangé.
+  protected readonly question = computed(() => {
+    const { status, questionType, questionIndex, timeLimit, remainingSeconds } = this.gameState.state();
+    if (status === null || !QUESTION_STATUSES.includes(status) || questionType === null || questionIndex === null || timeLimit === null) return null;
+    // `remaining_seconds`, de `buzz_unlocked`, remplace le temps de départ (#141).
+    return { status, questionType, questionIndex, timeLimit, seconds: remainingSeconds ?? timeLimit };
+  });
   // Un clic attend la réponse du hub, qui change toujours le statut ; le statut qui change remet l'attente à faux (CA-10).
   protected readonly waiting = linkedSignal({ source: this.gameState.status, computation: () => false });
 

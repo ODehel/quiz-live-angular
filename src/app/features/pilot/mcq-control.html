@@ -1,9 +1,6 @@
 @let status = gameState.status();
 <h2 class="question-title" data-testid="question-title">{{gameState.state().questionTitle}}</h2>
-<p class="time-limit" data-testid="time-limit">{{gameState.state().timeLimit}} s</p>
 @if (status === 'QUESTION_OPEN') {
-    <!-- `time_limit` arrive avec `question_title` : renseigné dès que le statut est QUESTION_OPEN. -->
-    <app-chrono [seconds]="gameState.state().timeLimit!" [limit]="gameState.state().timeLimit!" questionType="MCQ" [status]="status!" [ended]="gameState.state().timerEnded" />
     <p class="answer-count" data-testid="answer-count">{{gameState.answeredCount()}} / {{expectedAnswers()}}</p>
 }
 <ol class="choices">

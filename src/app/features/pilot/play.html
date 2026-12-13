@@ -1,3 +1,7 @@
+@if (question(); as question) {
+    <app-pilot-header [questionType]="question.questionType" [questionIndex]="question.questionIndex" [total]="total()" [corrected]="question.status === 'QUESTION_CLOSED'" />
+    <app-chrono [questionType]="question.questionType" [status]="question.status" [seconds]="question.seconds" [limit]="question.timeLimit" [ended]="gameState.state().timerEnded" />
+}
 <div class="layout">
     <aside class="players" aria-label="Participants">
         <app-player-list />
@@ -14,7 +18,6 @@
             <button type="button" class="btn-primary" data-testid="trigger-title" [disabled]="waiting()" (click)="triggerTitle()">{{beforeFirstQuestion() ? 'Lancer la première question' : 'Déclencher la question'}}</button>
         }
         @if (gameState.state().questionType !== null && gameState.status() !== 'OPEN') {
-            <p class="progress" data-testid="progress">{{progress()}}</p>
             @switch (gameState.state().questionType) {
                 @case ('MCQ') {
                     <app-mcq-control [waiting]="waiting()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()" />

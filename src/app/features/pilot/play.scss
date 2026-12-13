@@ -5,6 +5,13 @@
   background: var(--bg-base);
 }
 
+// En-tête et jauge de la question, pleine largeur au-dessus des deux colonnes (CA-51, CA-54) ; 14 px entre les blocs, comme `.content` des maquettes.
+app-pilot-header,
+app-chrono {
+  max-width: 1200px;
+  margin: 0 auto 14px;
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(280px, 360px) 1fr;
@@ -27,15 +34,6 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 16px;
-}
-
-.progress {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--text-secondary);
 }
 
 .btn-secondary {

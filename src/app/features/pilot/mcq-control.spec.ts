@@ -524,6 +524,48 @@ describe('McqControl', () => {
       });
     });
 
+    describe('the players who did not vote (CA-60)', () => {
+      const result = (participant_order: number, participant_name: string, answer: string | null) => ({
+        participant_order, participant_name, answer, time_ms: answer === null ? 30000 : 4000, correct: answer === 'C', points_earned: answer === 'C' ? 30 : 0, cumulative_score: 0,
+      });
+      const nonVotersOf = (fixture: ComponentFixture<McqControl>) =>
+        Array.from(element(fixture).querySelectorAll('[data-testid="non-voter"]')).map(pill =>
+          ['voter-initial', 'voter-name', 'non-voter-points'].map(testId => pill.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim()),
+        );
+
+      it('lists the players without an answer under the choices, with no point', async () => {
+        const fixture = render();
+
+        closeQuestion(questionResultSummary({ results: [result(1, 'Léa', 'C'), result(2, 'Tom', null), result(3, 'Zoé', null)] }));
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'non-voters-label')).toBe('Non-votants');
+        expect(textOf(fixture, 'non-voters-count')).toBe('2 joueurs n\'ont pas voté à temps');
+        expect(nonVotersOf(fixture)).toEqual([['T', 'Tom', '0 pt'], ['Z', 'Zoé', '0 pt']]);
+        expect(iconsIn(fixture, 'non-voters-label')).toEqual(['hourglass']);
+        const choices = element(fixture).querySelector('.choices');
+        expect(choices!.compareDocumentPosition(element(fixture).querySelector('[data-testid="non-voters"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      });
+
+      it('says "joueur" for a single player without an answer', async () => {
+        const fixture = render();
+
+        closeQuestion(questionResultSummary({ results: [result(1, 'Léa', 'C'), result(2, 'Tom', null)] }));
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'non-voters-count')).toBe('1 joueur n\'ont pas voté à temps');
+      });
+
+      it('leaves the section out when every player answered', async () => {
+        const fixture = render();
+
+        closeQuestion(questionResultSummary({ results: [result(1, 'Léa', 'C'), result(2, 'Tom', 'B')] }));
+        await fixture.whenStable();
+
+        expect(element(fixture).querySelector('[data-testid="non-voters"]')).toBeNull();
+      });
+    });
+
     describe('the winners and the losers (CA-58)', () => {
       // Léa a répondu B (faux), Zoé C (juste, 30 points).
       const results = [

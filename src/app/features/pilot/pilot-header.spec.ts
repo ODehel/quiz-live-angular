@@ -2,11 +2,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
+import { QuestionType } from '../questions/question.service';
 import { PilotHeader } from './pilot-header';
 import { QuestionStatus } from './question-status';
 
 describe('PilotHeader', () => {
-  type Inputs = { questionType: 'MCQ' | 'SPEED'; questionIndex: number; total: number | null; theme?: string | null; points?: number | null; status: QuestionStatus };
+  type Inputs = { questionType: QuestionType; questionIndex: number; total: number | null; theme?: string | null; points?: number | null; status: QuestionStatus };
 
   // La troisième question d'un quiz de cinq, un MCQ ouvert, par défaut.
   const render = (inputs: Partial<Inputs> = {}) => {

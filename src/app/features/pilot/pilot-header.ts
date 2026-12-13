@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { questionPosition } from '../../core/game-state/question-progress';
 import { Icon } from '../../shared/ui/icon/icon';
+import { QuestionType } from '../questions/question.service';
 import { QuestionStatus } from './question-status';
 
 type DotState = 'completed' | 'current' | 'future';
@@ -17,7 +18,7 @@ const TYPE_ICONS = { MCQ: 'list', SPEED: 'zap' } as const;
   host: { '[attr.data-type]': 'questionType()', '[attr.data-corrected]': 'corrected() || null' },
 })
 export class PilotHeader {
-  readonly questionType = input.required<'MCQ' | 'SPEED'>();
+  readonly questionType = input.required<QuestionType>();
   readonly questionIndex = input.required<number>();
   readonly total = input.required<number | null>();
   // Thème et points sont lus du hub par `Play` : `null` tant qu'ils sont inconnus (lecture en cours ou échec, CA-53), rien n'est alors affiché.

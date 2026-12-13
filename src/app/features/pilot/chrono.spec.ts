@@ -4,6 +4,7 @@ import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { TIMER } from '../../core/timer/timer';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
+import { QuestionType } from '../questions/question.service';
 import { Chrono } from './chrono';
 import { QuestionStatus } from './question-status';
 
@@ -13,7 +14,7 @@ describe('Chrono', () => {
 
   // Le temps ne passe que par l'horloge posée ici ; chaque `schedule` du `Timer` attend d'être déclenché par le test.
   // Une question MCQ ouverte par défaut : le décompte tourne.
-  const render = (seconds: number, limit = seconds, { status = 'QUESTION_OPEN', questionType = 'MCQ' }: { status?: QuestionStatus; questionType?: 'MCQ' | 'SPEED' } = {}) => {
+  const render = (seconds: number, limit = seconds, { status = 'QUESTION_OPEN', questionType = 'MCQ' }: { status?: QuestionStatus; questionType?: QuestionType } = {}) => {
     nowMs = 5000;
     scheduled = [];
     stubIconIn(Chrono);

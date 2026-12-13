@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, injec
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { TIMER } from '../../core/timer/timer';
 import { Icon } from '../../shared/ui/icon/icon';
+import { QuestionType } from '../questions/question.service';
 import { QuestionStatus } from './question-status';
 
 const TICK_MS = 1000;
@@ -34,7 +35,7 @@ export class Chrono {
   readonly seconds = input.required<number>();
   // Le temps total de la question (`time_limit`) : « / Ls » et la base de la barre (CA-54).
   readonly limit = input.required<number>();
-  readonly questionType = input.required<'MCQ' | 'SPEED'>();
+  readonly questionType = input.required<QuestionType>();
   // Le statut de la question dit ce que fait la jauge. À la reprise d'un buzz, le décompte repart de `seconds`.
   readonly status = input.required<QuestionStatus>();
   // Le hub dit seul quand le temps est écoulé (`timer_end`) : le chrono local ne fait que l'afficher.

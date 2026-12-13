@@ -18,7 +18,7 @@
             <button type="button" class="btn-primary" data-testid="trigger-title" [disabled]="waiting()" (click)="triggerTitle()">{{beforeFirstQuestion() ? 'Lancer la première question' : 'Déclencher la question'}}</button>
         }
         @if (mcqScene()) {
-            <app-mcq-control [waiting]="waiting()" [points]="points()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()">
+            <app-mcq-control [waiting]="waiting()" [points]="points()" [next]="nextQuestion()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()">
                 <ng-container *ngTemplateOutlet="gameActions; context: { $implicit: true }" />
             </app-mcq-control>
         } @else {

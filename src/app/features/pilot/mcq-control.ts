@@ -107,6 +107,8 @@ export class McqControl {
   readonly waiting = input(false);
   // Les points de la question, lus du hub par `Play` (CA-53) : `null` tant qu'ils sont inconnus, le détail des points distribués est alors absent (CA-60).
   readonly points = input<number | null>(null);
+  // Le numéro de la question suivante, donné par `Play` : `null` à la dernière question ou quand le total du quiz est inconnu (CA-61).
+  readonly next = input<number | null>(null);
   readonly triggerChoices = output();
   readonly triggerCorrection = output();
   readonly triggerNext = output();

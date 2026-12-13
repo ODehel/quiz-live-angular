@@ -113,6 +113,13 @@ export class Play {
     // `remaining_seconds`, de `buzz_unlocked`, remplace le temps de départ (#141).
     return { status, questionType, questionIndex, timeLimit, seconds: remainingSeconds ?? timeLimit };
   });
+  // La question qui suit celle en cours, par son numéro (`question_index + 2`, décision #260) ; aucune à la dernière ni tant que le total est inconnu (CA-61).
+  protected readonly nextQuestion = computed(() => {
+    const total = this.total();
+    const { questionIndex } = this.gameState.state();
+    if (total === null || questionIndex === null || questionIndex + 1 >= total) return null;
+    return questionIndex + 2;
+  });
   // Le fond ambiant de la question (CA-62, design system § 4) : violet en MCQ, magenta en SPEED, indigo au buzz, vert une fois la question close ;
   // aucun entre deux questions (le fond général du design system).
   protected readonly ambient = computed(() => {

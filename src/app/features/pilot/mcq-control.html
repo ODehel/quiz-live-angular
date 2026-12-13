@@ -51,7 +51,7 @@
             <p class="footer-summary" data-testid="footer-summary"><app-icon name="users" [size]="12" /><span><b>{{vote.answered}} / {{vote.expected}}</b> ont voté</span></p>
         }
         @if (correction(); as correction) {
-            <p class="footer-summary" data-testid="footer-summary" data-tone="success"><app-icon name="check-circle" [size]="12" /><span><b>{{correction.right}} {{correction.winners}}</b> · <b>+{{correction.points}} pts</b> distribués</span></p>
+            <p class="footer-summary" data-testid="footer-summary" data-tone="success"><app-icon name="check-circle" [size]="12" /><span><b>{{correction.right}} {{correction.winners}}</b> · <b>+{{correction.points}} pts</b> distribués@if (next() !== null) { · Prêt à enchaîner sur la question {{next()}}}</span></p>
         }
     </div>
     <div class="footer-actions">

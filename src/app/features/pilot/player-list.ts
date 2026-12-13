@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Buzzer, GameState, GameStateService, GameStatus, McqResult, PlayerAnswer } from '../../core/game-state/game-state.service';
+import { GameState, GameStateService, GameStatus, McqResult, PlayerAnswer } from '../../core/game-state/game-state.service';
 import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { timeOf } from '../../shared/format/seconds';
 
@@ -33,9 +33,9 @@ const detailOf = (status: GameStatus | null, order: number, answers: PlayerAnswe
   return nothingYet;
 };
 
-// Sur une SPEED, un joueur est prêt à buzzer, a buzzé (le buzzer tient la question) ou est bloqué : invalidé, ou arrêté par le buzz d'un autre (CA-27, CA-30).
-const speedStatusOf = (status: GameStatus | null, order: number, buzzer: Buzzer | null, invalidated: number[]): string | null => {
-  if (status === 'QUESTION_BUZZED') return buzzer?.order === order ? 'Buzzé' : 'Bloqué';
+// Sur une SPEED, un joueur est prêt à buzzer ou bloqué : invalidé, ou arrêté par le buzz d'un autre (CA-27, CA-30) ; le buzzeur n'est pas dans le bandeau (CA-65).
+const speedStatusOf = (status: GameStatus | null, order: number, invalidated: number[]): string | null => {
+  if (status === 'QUESTION_BUZZED') return 'Bloqué';
   if (status === 'QUESTION_OPEN') return invalidated.includes(order) ? 'Bloqué' : 'Prêt';
   return null;
 };
@@ -65,13 +65,16 @@ export class PlayerList {
     const { participants, playerAnswers, lastSummaryMcq, questionType, currentBuzzer, invalidatedOrders } = this.gameState.state();
     const status = this.gameState.status();
     const connected = this.gameState.connectedParticipants();
-    return participants.map(participant => ({
+    // Le buzzeur tient la question : le spotlight le montre, le bandeau ne garde que les autres (CA-65).
+    // L'état garde le buzzeur une fois la question close : seul `QUESTION_BUZZED` l'écarte.
+    const holder = status === 'QUESTION_BUZZED' ? currentBuzzer?.order : undefined;
+    return participants.filter(({ order }) => order !== holder).map(participant => ({
       ...participant,
       initial: initialOf(participant.name),
       // Le rang du dernier classement reçu : aucun avant la première correction (CA-64).
       rank: participant.rank === undefined ? null : `#${participant.rank}`,
       ...detailOf(status, participant.order, playerAnswers, lastSummaryMcq?.results ?? []),
-      status: statusOf(questionType, connected.includes(participant), () => speedStatusOf(status, participant.order, currentBuzzer, invalidatedOrders)),
+      status: statusOf(questionType, connected.includes(participant), () => speedStatusOf(status, participant.order, invalidatedOrders)),
     }));
   });
 }

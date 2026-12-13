@@ -400,7 +400,7 @@ describe('a whole game on the wired application', () => {
   const holdTheQuestion = async (buzz: Buzz) => {
     await hubSends(buzzLocked({ buzzer_username: SEATS[buzz.order - 1].buzzer, participant_order: buzz.order, participant_name: nameOf(buzz.order) }));
     expect(text('current-buzzer')).toBe(nameOf(buzz.order));
-    expect(texts('player-status')).toEqual(SEATS.map(({ order }) => (order === buzz.order ? 'Buzzé' : 'Bloqué')));
+    expect(texts('player-status')).toEqual(SEATS.filter(({ order }) => order !== buzz.order).map(() => 'Bloqué'));
     expect(control('validate').disabled).toBe(false);
     expect(control('invalidate').disabled).toBe(false);
   };

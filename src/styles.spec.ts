@@ -208,6 +208,10 @@ describe('screen styles: the secondary button keeps only its local layout', () =
   );
 });
 
+// Le chevron de `.field-select` de la maquette (`quiz-buzzer-question-form.html`), sans `;charset=UTF-8` (sans effet sur une URL encodée).
+const SELECT_CHEVRON =
+  "data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6680' stroke-width='2'%3e%3cpolyline points='6 9 12 15 18 9'/%3e%3c/svg%3e";
+
 describe('global styles: the form fields (design system § 9)', () => {
   it('gives every field label the mono uppercase look, without the padding of a legend', () => {
     expect(rulesFor(globalStyles, '.field-label')).toEqual({
@@ -237,6 +241,15 @@ describe('global styles: the form fields (design system § 9)', () => {
         transition: 'all 0.15s ease',
       },
       'textarea.field-input': { resize: 'vertical' },
+      'select.field-input': {
+        appearance: 'none',
+        'background-image': `url("${SELECT_CHEVRON}")`,
+        'background-repeat': 'no-repeat',
+        'background-position': 'right 12px center',
+        'background-size': '14px',
+        'padding-right': '36px',
+        cursor: 'pointer',
+      },
       '.field-input:focus': {
         'border-color': 'var(--accent-primary)',
         'box-shadow': '0 0 0 3px var(--accent-primary-soft)',

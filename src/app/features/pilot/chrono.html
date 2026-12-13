@@ -1,0 +1,9 @@
+<div class="chrono-row">
+    <span>
+        <span class="chrono-value" data-testid="chrono">{{remaining()}}s</span>
+        <span class="chrono-value-max" data-testid="chrono-limit">/ {{limit()}}s</span>
+    </span>
+</div>
+<div class="chrono-bar">
+    <div class="chrono-fill" data-testid="chrono-fill" [style.width.%]="fill()"></div>
+</div>

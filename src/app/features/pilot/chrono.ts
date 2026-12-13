@@ -6,7 +6,7 @@ const TICK_MS = 1000;
 
 @Component({
   selector: 'app-chrono',
-  template: '<span data-testid="chrono">{{ remaining() }} s</span>',
+  templateUrl: './chrono.html',
   styleUrl: './chrono.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -17,12 +17,16 @@ export class Chrono {
   // Chaque départ du décompte a son numéro : un rendez-vous réservé par un décompte précédent ne compte plus.
   private run = 0;
   readonly seconds = input.required<number>();
+  // Le temps total de la question (`time_limit`) : « / Ls » et la base de la barre (CA-54).
+  readonly limit = input.required<number>();
   // Le hub dit seul quand le temps est écoulé (`timer_end`) : le chrono local ne fait que l'afficher.
   readonly ended = input(false);
   // Un buzzer tient la question SPEED : l'affichage se fige. À la reprise, le décompte repart de `seconds`.
   readonly paused = input(false);
   private readonly elapsedMs = signal(0);
   protected readonly remaining = computed(() => (this.ended() ? 0 : Math.max(0, Math.ceil(this.seconds() - this.elapsedMs() / 1000))));
+  // La barre se vide avec le temps affiché, pas avec l'horloge : elle ne contredit jamais la valeur.
+  protected readonly fill = computed(() => (this.remaining() / this.limit()) * 100);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => (this.alive = false));

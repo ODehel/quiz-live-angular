@@ -3,7 +3,7 @@
 <p class="time-limit" data-testid="time-limit">{{gameState.state().timeLimit}} s</p>
 @if (status === 'QUESTION_OPEN') {
     <!-- `time_limit` arrive avec `question_title` : renseigné dès que le statut est QUESTION_OPEN. -->
-    <app-chrono [seconds]="gameState.state().timeLimit!" [ended]="gameState.state().timerEnded" />
+    <app-chrono [seconds]="gameState.state().timeLimit!" [limit]="gameState.state().timeLimit!" [ended]="gameState.state().timerEnded" />
     <p class="answer-count" data-testid="answer-count">{{gameState.answeredCount()}} / {{expectedAnswers()}}</p>
 }
 <ol class="choices">

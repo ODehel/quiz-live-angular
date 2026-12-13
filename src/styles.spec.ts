@@ -327,6 +327,46 @@ describe('screen styles: the choice box is never redefined by a screen', () => {
   });
 });
 
+describe('global styles: the slider (design system § 9, Range sliders, decision #271)', () => {
+  const slider = rulesFor(globalStyles, '.field-range');
+  const thumb = {
+    width: '14px',
+    height: '14px',
+    background: 'white',
+    'border-radius': '50%',
+    'box-shadow': '0 2px 6px rgba(0, 0, 0, 0.4), 0 0 0 2px var(--accent-primary)',
+    cursor: 'pointer',
+  };
+
+  it('draws a 6px track filled with the violet to magenta gradient up to the value, the thumb centre included', () => {
+    expect(slider['.field-range']).toEqual({
+      appearance: 'none',
+      width: '100%',
+      height: '6px',
+      margin: '12px 0 8px',
+      background:
+        'linear-gradient(90deg, var(--accent-primary), var(--accent-vivid)) 0 / calc(7px + (100% - 14px) * var(--range-fill, 0)) 100% no-repeat, var(--bg-base)',
+      'border-radius': '3px',
+      cursor: 'pointer',
+    });
+  });
+
+  it('draws a single white thumb with a violet halo, in Chromium and in Firefox', () => {
+    expect(slider['.field-range::-webkit-slider-thumb']).toEqual({ appearance: 'none', ...thumb });
+    expect(slider['.field-range::-moz-range-thumb']).toEqual({ border: '0', ...thumb });
+  });
+
+  it('declares no other rule for the slider', () => {
+    expect(Object.keys(slider)).toHaveLength(3);
+  });
+});
+
+describe('screen styles: the slider is never redefined by a screen', () => {
+  it.each(screenSheets)('%s names the slider nowhere, nested rules included', (_path, sheet) => {
+    expect(mentionsOf(sheet, '.field-range')).toBe(0);
+  });
+});
+
 describe('global styles: the field that groups a label, its input and its message', () => {
   it('stacks every field in a 6px-gap column', () => {
     expect(rulesFor(globalStyles, '.field')['.field']).toEqual({

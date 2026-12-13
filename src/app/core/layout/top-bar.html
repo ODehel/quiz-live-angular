@@ -4,7 +4,7 @@
             @if (!$first) {
                 <span class="topbar-breadcrumb-sep" data-testid="breadcrumb-separator">/</span>
             }
-            <span class="topbar-breadcrumb-item" data-testid="breadcrumb-item">{{item}}</span>
+            <span class="topbar-breadcrumb-item" [class.current]="$last" data-testid="breadcrumb-item">{{item}}</span>
         }
     </div>
     <div class="connection-status" data-testid="connection-status" [attr.data-state]="state()">

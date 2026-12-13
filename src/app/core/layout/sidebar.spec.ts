@@ -1,9 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
+import { NEVER, Observable, map, of } from 'rxjs';
 import { GameStateService } from '../game-state/game-state.service';
 import { WebSocketService } from '../websocket/websocket.service';
+import { ThemeService } from '../../features/themes/theme.service';
+import { QuestionService } from '../../features/questions/question.service';
+import { QuizService } from '../../features/quizzes/quiz.service';
+import { SoundService } from '../../features/sounds/sound.service';
 import { Sidebar } from './sidebar';
+
+type CountedList = 'themes' | 'questions' | 'quizzes' | 'sounds';
 
 @Component({ template: '' })
 class BlankPage {}
@@ -11,14 +18,27 @@ class BlankPage {}
 describe('Sidebar', () => {
   let piloting: ReturnType<typeof signal<boolean>>;
   let disconnected: ReturnType<typeof signal<boolean>>;
+  // Ce que le hub répond à la prochaine lecture de chaque total ; `NEVER` : pas de réponse.
+  let totals: Record<CountedList, () => Observable<number>>;
+  let reads: Record<CountedList, number>;
+  const read = (list: CountedList) => {
+    reads[list] += 1;
+    return totals[list]();
+  };
 
   const render = () => {
     piloting = signal(false);
     disconnected = signal(false);
+    totals = { themes: () => NEVER, questions: () => NEVER, quizzes: () => NEVER, sounds: () => NEVER };
+    reads = { themes: 0, questions: 0, quizzes: 0, sounds: 0 };
     TestBed.configureTestingModule({
       providers: [
         { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly() } },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
+        { provide: ThemeService, useValue: { count: () => read('themes') } },
+        { provide: QuestionService, useValue: { count: () => read('questions') } },
+        { provide: QuizService, useValue: { getAll: () => read('quizzes').pipe(map(total => ({ total }))) } },
+        { provide: SoundService, useValue: { getAll: () => read('sounds').pipe(map(total => ({ total }))) } },
         provideRouter([
           { path: 'dashboard', component: BlankPage },
           { path: 'content/themes', component: BlankPage },
@@ -37,9 +57,35 @@ describe('Sidebar', () => {
   const link = (fixture: ComponentFixture<Sidebar>, testId: string) =>
     element(fixture).querySelector<HTMLAnchorElement>(`[data-testid="${testId}"]`);
 
+  // Le libellé d'un lien, sans son compteur.
+  const labelOf = (fixture: ComponentFixture<Sidebar>, testId: string) =>
+    link(fixture, testId)?.querySelector('.nav-item-label')?.textContent?.trim();
+  const countOf = (fixture: ComponentFixture<Sidebar>, testId: string) =>
+    element(fixture).querySelector(`[data-testid="${testId}-count"]`)?.textContent?.trim();
+
   // Le tooltip est porté par l'élément englobant : pointer-events: none supprime celui du lien.
   const tooltipOf = (fixture: ComponentFixture<Sidebar>, testId: string) =>
     link(fixture, testId)?.parentElement?.getAttribute('title') ?? undefined;
+
+  describe('the counters of the content links', () => {
+    const counters: [string, CountedList][] = [
+      ['nav-themes', 'themes'],
+      ['nav-questions', 'questions'],
+      ['nav-quizzes', 'quizzes'],
+      ['nav-sounds', 'sounds'],
+    ];
+
+    it.each(counters)('shows on %s the total counted by the hub, once a navigation ends', async (testId, list) => {
+      const fixture = render();
+      totals[list] = () => of(147);
+      await TestBed.inject(Router).navigateByUrl('/dashboard');
+
+      await fixture.whenStable();
+
+      expect(countOf(fixture, testId)).toBe('147');
+      expect(link(fixture, testId)?.querySelector(`[data-testid="${testId}-count"]`)).not.toBeNull();
+    });
+  });
 
   describe('links to the available pages', () => {
     it('shows "Tableau de bord", which leads to /dashboard', async () => {
@@ -48,7 +94,7 @@ describe('Sidebar', () => {
       await fixture.whenStable();
 
       const dashboard = link(fixture, 'nav-dashboard');
-      expect(dashboard?.textContent?.trim()).toBe('Tableau de bord');
+      expect(labelOf(fixture, 'nav-dashboard')).toBe('Tableau de bord');
       expect(dashboard?.getAttribute('href')).toBe('/dashboard');
     });
 
@@ -58,7 +104,7 @@ describe('Sidebar', () => {
       await fixture.whenStable();
 
       const themes = link(fixture, 'nav-themes');
-      expect(themes?.textContent?.trim()).toBe('Thèmes');
+      expect(labelOf(fixture, 'nav-themes')).toBe('Thèmes');
       expect(themes?.getAttribute('href')).toBe('/content/themes');
     });
   });
@@ -70,7 +116,7 @@ describe('Sidebar', () => {
       await fixture.whenStable();
 
       const questions = link(fixture, 'nav-questions');
-      expect(questions?.textContent?.trim()).toBe('Questions');
+      expect(labelOf(fixture, 'nav-questions')).toBe('Questions');
       expect(questions?.getAttribute('href')).toBe('/content/questions');
       expect(link(fixture, 'nav-themes')?.parentElement?.nextElementSibling).toBe(questions?.parentElement);
     });
@@ -165,7 +211,7 @@ describe('Sidebar', () => {
       await fixture.whenStable();
 
       const quizzes = link(fixture, 'nav-quizzes');
-      expect(quizzes?.textContent?.trim()).toBe('Quiz');
+      expect(labelOf(fixture, 'nav-quizzes')).toBe('Quiz');
       expect(quizzes?.getAttribute('href')).toBe('/content/quizzes');
       expect(link(fixture, 'nav-questions')?.parentElement?.nextElementSibling).toBe(quizzes?.parentElement);
     });
@@ -217,7 +263,7 @@ describe('Sidebar', () => {
       await fixture.whenStable();
 
       const sounds = link(fixture, 'nav-sounds');
-      expect(sounds?.textContent?.trim()).toBe('Jingles');
+      expect(labelOf(fixture, 'nav-sounds')).toBe('Jingles');
       expect(sounds?.getAttribute('href')).toBe('/content/sounds');
       expect(link(fixture, 'nav-quizzes')?.parentElement?.nextElementSibling).toBe(sounds?.parentElement);
     });
@@ -228,7 +274,7 @@ describe('Sidebar', () => {
       await fixture.whenStable();
 
       const nav = element(fixture).querySelector('[data-testid="sidebar"]');
-      expect(Array.from(nav?.children ?? []).map((child) => child.textContent?.trim())).toEqual([
+      expect(Array.from(nav?.querySelectorAll('a') ?? []).map((anchor) => anchor.querySelector('.nav-item-label')?.textContent?.trim())).toEqual([
         'Tableau de bord',
         'Thèmes',
         'Questions',
@@ -285,7 +331,7 @@ describe('Sidebar', () => {
       await fixture.whenStable();
 
       const games = link(fixture, 'nav-games');
-      expect(games?.textContent?.trim()).toBe('Toutes les parties');
+      expect(labelOf(fixture, 'nav-games')).toBe('Toutes les parties');
       expect(games?.getAttribute('href')).toBe('/games');
       expect(link(fixture, 'nav-sounds')?.parentElement?.nextElementSibling).toBe(games);
     });

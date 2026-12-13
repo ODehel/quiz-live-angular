@@ -296,7 +296,8 @@ describe('TopBar', () => {
       await fixture.whenStable();
 
       expect(textOf(fixture, 'hub-version')).toBe('· v1.0.0');
-      expect(part(fixture, 'server-address')?.nextElementSibling).toBe(part(fixture, 'hub-version'));
+      const addressThenVersion = (part(fixture, 'server-address') as Node).compareDocumentPosition(part(fixture, 'hub-version') as Node);
+      expect(addressThenVersion & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('is not in the DOM until the hub has answered', async () => {

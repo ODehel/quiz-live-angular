@@ -152,6 +152,26 @@ describe('Sidebar', () => {
     });
   });
 
+  describe('the groups of links', () => {
+    const groupsOf = (fixture: ComponentFixture<Sidebar>) =>
+      Array.from(element(fixture).querySelectorAll('[data-testid="sidebar"] > .nav-section')).map(section => ({
+        label: section.querySelector(':scope > .nav-group-label')?.textContent?.trim(),
+        links: Array.from(section.querySelectorAll(':scope > .nav-group a')).map(anchor => anchor.getAttribute('data-testid')),
+      }));
+
+    it('shows the links under the headings "Général", "Contenu" and "Parties", in this order', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(groupsOf(fixture)).toEqual([
+        { label: 'Général', links: ['nav-dashboard'] },
+        { label: 'Contenu', links: ['nav-themes', 'nav-questions', 'nav-quizzes', 'nav-sounds'] },
+        { label: 'Parties', links: ['nav-games'] },
+      ]);
+    });
+  });
+
   describe('the icons of the links', () => {
     it.each([
       ['nav-dashboard', 'layout-dashboard'],
@@ -453,7 +473,8 @@ describe('Sidebar', () => {
       const games = link(fixture, 'nav-games');
       expect(labelOf(fixture, 'nav-games')).toBe('Toutes les parties');
       expect(games?.getAttribute('href')).toBe('/games');
-      expect(link(fixture, 'nav-sounds')?.parentElement?.nextElementSibling).toBe(games);
+      const order = Array.from(element(fixture).querySelectorAll('a')).map(anchor => anchor.getAttribute('data-testid'));
+      expect(order.indexOf('nav-games')).toBe(order.indexOf('nav-sounds') + 1);
     });
 
     it('is highlighted on /games, and none of the others is', async () => {

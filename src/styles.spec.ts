@@ -240,7 +240,7 @@ describe('global styles: the form fields (design system § 9)', () => {
         outline: 'none',
         transition: 'all 0.15s ease',
       },
-      'textarea.field-input': { resize: 'vertical' },
+      'textarea.field-input': { resize: 'vertical', 'min-height': '80px', 'line-height': '1.5' },
       'select.field-input': {
         appearance: 'none',
         'background-image': `url("${SELECT_CHEVRON}")`,
@@ -255,6 +255,7 @@ describe('global styles: the form fields (design system § 9)', () => {
         'box-shadow': '0 0 0 3px var(--accent-primary-soft)',
       },
       ".field-input[aria-invalid='true']": { 'border-color': 'var(--semantic-danger)' },
+      '.field-input::placeholder': { color: 'var(--text-muted)' },
     });
   });
 

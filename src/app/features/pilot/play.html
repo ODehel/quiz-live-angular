@@ -1,5 +1,5 @@
 @if (question(); as question) {
-    <app-pilot-header [questionType]="question.questionType" [questionIndex]="question.questionIndex" [total]="total()" [corrected]="question.status === 'QUESTION_CLOSED'" />
+    <app-pilot-header [questionType]="question.questionType" [questionIndex]="question.questionIndex" [total]="total()" [theme]="theme()" [points]="points()" [corrected]="question.status === 'QUESTION_CLOSED'" />
     <app-chrono [questionType]="question.questionType" [status]="question.status" [seconds]="question.seconds" [limit]="question.timeLimit" [ended]="gameState.state().timerEnded" />
 }
 <div class="layout">

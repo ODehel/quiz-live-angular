@@ -527,6 +527,7 @@ describe('a whole game on the wired application', () => {
     await pressing('trigger-title', 'trigger_title');
     const first = QUIZ[0] as McqQuestion;
     await hubSends(questionTitle({ question_index: 0, title: first.title, time_limit: MCQ_TIME_LIMIT }));
+    await hubAnswersTheQuestionAndItsTheme(0, { type: 'MCQ', correct_answer: first.correct, points: MCQ_POINTS });
     await pressing('show-choices', 'trigger_choices');
     await hubSends(questionChoices({ question_index: 0, choices: first.choices, time_limit: MCQ_TIME_LIMIT }));
     expect(text('chrono')).toBe('20s');

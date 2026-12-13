@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { catchError, map, of, switchMap } from 'rxjs';
+import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
 import { GameCancellation } from '../games/game-cancellation';
 import { QuestionService } from '../questions/question.service';
 import { QuizService } from '../quizzes/quiz.service';
+import { ThemeService } from '../themes/theme.service';
 import { Chrono } from './chrono';
 import { McqControl } from './mcq-control';
 import { PilotHeader } from './pilot-header';
@@ -51,6 +52,7 @@ export class Play {
   private readonly quizzes = inject(QuizService);
   private readonly cancellation = inject(GameCancellation);
   private readonly questions = inject(QuestionService);
+  private readonly themes = inject(ThemeService);
   private readonly router = inject(Router);
   // `quizId` est posé par `initFromGame` : `activeGameGuard` n'ouvre la route qu'en partie.
   // Le quiz est lu une fois à l'entrée en jeu (#92, #138) : son nombre de questions est le total, ses `question_ids` donnent la question en cours.
@@ -67,30 +69,41 @@ export class Play {
     const quiz = this.quiz();
     return quiz === null ? null : { name: quiz.name, count: `${quiz.question_ids.length} ${quiz.question_ids.length === 1 ? 'question' : 'questions'}` };
   });
-  // La question SPEED en cours dans le quiz : `question_index` est l'indice de `question_ids` (#138). Rien pour un MCQ ni tant que le quiz est inconnu.
-  private readonly speedQuestionId = computed(() => {
+  // La question en cours dans le quiz : `question_index` est l'indice de `question_ids` (#138). Rien avant la première question ni tant que le quiz est inconnu.
+  private readonly questionId = computed(() => {
     const { questionType, questionIndex } = this.gameState.state();
-    return questionType === 'SPEED' && questionIndex !== null ? (this.questionIds()?.[questionIndex] ?? null) : null;
+    return questionType !== null && questionIndex !== null ? (this.questionIds()?.[questionIndex] ?? null) : null;
   });
-  // La réponse porte l'id de sa question : celle d'une question précédente n'est jamais montrée pour la suivante, le temps de sa lecture.
-  // Un échec de lecture ne montre rien : la question reste jouable, sans réponse affichée.
-  private readonly loadedAnswer = toSignal(
-    toObservable(this.speedQuestionId).pipe(
+  // La question lue porte son id : celle d'une question précédente n'est jamais montrée pour la suivante, le temps de sa lecture (CA-53).
+  // Un échec de lecture ne montre rien : la question reste jouable. Le thème se lit ensuite ; tant qu'il est inconnu, les points se montrent seuls.
+  private readonly loadedQuestion = toSignal(
+    toObservable(this.questionId).pipe(
       switchMap(id =>
         id === null
           ? of(null)
           : this.questions.getById(id).pipe(
-              map(({ correct_answer }) => ({ id, answer: correct_answer })),
+              switchMap(question =>
+                this.themes.getById(question.theme_id).pipe(
+                  map(({ name }) => name),
+                  catchError(() => of(null)),
+                  startWith(null),
+                  map(theme => ({ id, question, theme })),
+                ),
+              ),
               catchError(() => of(null)),
             ),
       ),
     ),
     { initialValue: null },
   );
-  protected readonly expectedAnswer = computed(() => {
-    const loaded = this.loadedAnswer();
-    return loaded !== null && loaded.id === this.speedQuestionId() ? loaded.answer : null;
+  private readonly currentQuestion = computed(() => {
+    const loaded = this.loadedQuestion();
+    return loaded !== null && loaded.id === this.questionId() ? loaded : null;
   });
+  // Seule `SpeedControl` la montre (décision #138).
+  protected readonly expectedAnswer = computed(() => this.currentQuestion()?.question.correct_answer ?? null);
+  protected readonly theme = computed(() => this.currentQuestion()?.theme ?? null);
+  protected readonly points = computed(() => this.currentQuestion()?.question.points ?? null);
   // La question en jeu, pour l'en-tête et la jauge (CA-51, CA-54) : `question_title` ou `question_open` en a posé le type, l'index et `time_limit`.
   // Rien en `OPEN` (avant ou entre deux questions) : l'écran est inchangé.
   protected readonly question = computed(() => {

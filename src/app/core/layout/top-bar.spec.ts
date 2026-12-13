@@ -76,6 +76,20 @@ describe('TopBar', () => {
 
       expect(itemsOf(fixture)).toEqual(['Accueil', 'Questions', 'Nouvelle question']);
     });
+
+    it('follows each navigation, from one page to another and back', async () => {
+      const fixture = render();
+      const router = TestBed.inject(Router);
+
+      await router.navigateByUrl('/dashboard');
+      await router.navigateByUrl('/content/questions/new');
+      await fixture.whenStable();
+      const onTheSecondPage = itemsOf(fixture);
+      await router.navigateByUrl('/dashboard');
+      await fixture.whenStable();
+
+      expect([onTheSecondPage, itemsOf(fixture)]).toEqual([['Accueil', 'Questions', 'Nouvelle question'], ['Accueil', 'Tableau de bord']]);
+    });
   });
 
   describe('when the session is authenticated', () => {

@@ -116,6 +116,23 @@ describe('McqControl', () => {
       expect(element(fixture).querySelector('[data-testid="show-choices"]')).toBeNull();
     });
 
+    describe('the votes on each choice, live (CA-57)', () => {
+      const countsOf = (fixture: ComponentFixture<McqControl>) =>
+        Array.from(element(fixture).querySelectorAll('[data-testid="choice-count"]')).map(node => node.textContent?.replace(/\s+/g, ' ').trim());
+
+      it('counts the answers received on each choice: "vote" for 0 or 1, "votes" from 2', async () => {
+        const fixture = render();
+        openQuestion();
+
+        receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'A' }));
+        receive(playerAnswered({ participant_order: 2, participant_name: 'Tom', answer: 'A' }));
+        receive(playerAnswered({ participant_order: 3, participant_name: 'Zoé', answer: 'B' }));
+        await fixture.whenStable();
+
+        expect(countsOf(fixture)).toEqual(['2 votes', '1 vote', '0 vote', '0 vote']);
+      });
+    });
+
     describe('the answers received over the answers expected (CA-13, decision #140)', () => {
       const startGameWithBuzzers = () => {
         const gameState = TestBed.inject(GameStateService);

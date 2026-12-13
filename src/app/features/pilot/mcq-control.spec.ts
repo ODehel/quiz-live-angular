@@ -179,6 +179,25 @@ describe('McqControl', () => {
 
         expect(textOf(fixture, 'answer-count')).toBe('1 / —');
       });
+
+      it('shows the expected answers again once the socket is back, then once the first sync arrives (CA-13b)', async () => {
+        const fixture = render();
+        connected.set(false);
+        const gameState = TestBed.inject(GameStateService);
+        gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
+        gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
+        openQuestion();
+        await fixture.whenStable();
+        expect(textOf(fixture, 'answer-count')).toBe('0 / —');
+
+        connected.set(true);
+        await fixture.whenStable();
+        expect(textOf(fixture, 'answer-count')).toBe('0 / —');
+
+        receive({ type: 'game_state_sync', connected_buzzers: ['quiz_buzzer_01', 'quiz_buzzer_02'] });
+        await fixture.whenStable();
+        expect(textOf(fixture, 'answer-count')).toBe('0 / 2');
+      });
     });
 
     it.each([

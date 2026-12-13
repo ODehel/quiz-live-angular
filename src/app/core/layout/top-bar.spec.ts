@@ -42,6 +42,7 @@ describe('TopBar', () => {
         provideHttpClientTesting(),
         provideRouter([
           { path: 'dashboard', component: BlankPage, data: { breadcrumb: ['Tableau de bord'] } },
+          { path: 'content', children: [{ path: 'questions/new', component: BlankPage, data: { breadcrumb: ['Questions', 'Nouvelle question'] } }] },
         ]),
       ],
     });
@@ -65,6 +66,15 @@ describe('TopBar', () => {
       await fixture.whenStable();
 
       expect(itemsOf(fixture)).toEqual(['Accueil', 'Tableau de bord']);
+    });
+
+    it('reads the trail of the deepest route, a section then a page', async () => {
+      const fixture = render();
+
+      await TestBed.inject(Router).navigateByUrl('/content/questions/new');
+      await fixture.whenStable();
+
+      expect(itemsOf(fixture)).toEqual(['Accueil', 'Questions', 'Nouvelle question']);
     });
   });
 

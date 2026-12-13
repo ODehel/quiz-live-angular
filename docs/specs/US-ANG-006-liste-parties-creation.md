@@ -100,6 +100,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-27 | En cas de `404 QUIZ_NOT_FOUND` : toast d'erreur "Le quiz sélectionné n'existe plus" | Rechargement de la liste des quiz |
 | CA-28 | En cas d'erreur réseau ou `5xx` : toast d'erreur générique | Pas de navigation |
 | CA-29 | Un champ de nom de participant en erreur est relié à son message d'erreur inline (CA-19, CA-20) | Le champ porte `aria-describedby`, dont la valeur est l'identifiant du message affiché sous lui ; l'attribut est posé exactement quand le message s'affiche (même condition que `aria-invalid`) et absent sinon ; chaque participant a un message d'identifiant distinct. **Ajouté le 2026-12-12** |
+| CA-30 | La liste « Quiz » de `/games/new` a l'habillage `.field-select` de la maquette `quiz-buzzer-question-form.html` | **Ajouté le 2026-12-13** (visuel inerte repris d'office à la porte 1 de `feat(ui): align the form controls with the mockup`, décision #271). Chevron SVG de la maquette (14 px, à 12 px du bord droit), `appearance: none`, `padding-right` 36 px, curseur main ; même définition globale que toutes les listes (`select.field-input`). `quiz-buzzer-game-setup.html` montre une carte de quiz et non une liste : la carte n'est pas reprise ici (hors périmètre de la session). Comportement inchangé (CA-13 et suivants). **Implémenté le 2026-12-13** (`feat(ui): align the form controls with the mockup`, décision #271) : `game-create.spec.ts` ; vu dans un navigateur (capture de la PR) |
 
 ---
 

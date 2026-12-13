@@ -61,3 +61,15 @@ app-chrono {
   letter-spacing: 0.1em;
   color: var(--text-secondary);
 }
+
+// Les boutons de `Play` dans le pied d'actions de la scène MCQ (CA-61) : icône à côté du libellé, « Abandonner la partie » en premier,
+// loin de la commande de la question.
+app-mcq-control button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+app-mcq-control .abandon {
+  order: -1;
+}

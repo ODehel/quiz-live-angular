@@ -129,6 +129,7 @@
         }
     </div>
     <div class="footer-actions">
+        <ng-content />
         @switch (status) {
             @case ('QUESTION_TITLE') {
                 <button type="button" class="btn-primary" data-testid="show-choices" [disabled]="waiting()" (click)="triggerChoices.emit()">Afficher les choix</button>

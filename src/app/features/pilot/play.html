@@ -17,22 +17,25 @@
             }
             <button type="button" class="btn-primary" data-testid="trigger-title" [disabled]="waiting()" (click)="triggerTitle()">{{beforeFirstQuestion() ? 'Lancer la première question' : 'Déclencher la question'}}</button>
         }
-        @if (gameState.state().questionType !== null && gameState.status() !== 'OPEN') {
-            @switch (gameState.state().questionType) {
-                @case ('MCQ') {
-                    <app-mcq-control [waiting]="waiting()" [points]="points()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()" />
-                }
-                @case ('SPEED') {
-                    <app-speed-control [waiting]="waiting()" [expectedAnswer]="expectedAnswer()" (validateAnswer)="validateAnswer()" (invalidateAnswer)="invalidateAnswer()" (triggerNext)="triggerNext()" />
-                }
+        @if (mcqScene()) {
+            <app-mcq-control [waiting]="waiting()" [points]="points()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()">
+                <ng-container *ngTemplateOutlet="gameActions; context: { $implicit: true }" />
+            </app-mcq-control>
+        } @else {
+            @if (gameState.state().questionType === 'SPEED' && gameState.status() !== 'OPEN') {
+                <app-speed-control [waiting]="waiting()" [expectedAnswer]="expectedAnswer()" (validateAnswer)="validateAnswer()" (invalidateAnswer)="invalidateAnswer()" (triggerNext)="triggerNext()" />
             }
+            <ng-container *ngTemplateOutlet="gameActions; context: { $implicit: false }" />
         }
-        @if (canShowRanking()) {
-            <button type="button" class="btn-secondary" data-testid="show-ranking" (click)="showRanking()">Afficher le classement</button>
-        }
-        <button type="button" class="btn-secondary" data-testid="abandon-game" [disabled]="abandoning()" (click)="onAbandonClick()">Abandonner la partie</button>
     </section>
 </div>
 @if (gameState.state().ranking !== null) {
     <app-ranking />
 }
+<!-- « Afficher le classement » et « Abandonner la partie » : dans le pied d'actions de la scène MCQ (CA-61), sinon en bas de la scène, sans icône. -->
+<ng-template #gameActions let-inFooter>
+    @if (canShowRanking()) {
+        <button type="button" class="btn-secondary" data-testid="show-ranking" (click)="showRanking()">@if (inFooter) {<app-icon name="bar-chart-3" [size]="14" />}Afficher le classement</button>
+    }
+    <button type="button" class="btn-secondary abandon" data-testid="abandon-game" [disabled]="abandoning()" (click)="onAbandonClick()">Abandonner la partie</button>
+</ng-template>

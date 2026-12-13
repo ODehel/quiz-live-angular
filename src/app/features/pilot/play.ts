@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -5,6 +6,7 @@ import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
+import { Icon } from '../../shared/ui/icon/icon';
 import { GameCancellation } from '../games/game-cancellation';
 import { QuestionService } from '../questions/question.service';
 import { QuizService } from '../quizzes/quiz.service';
@@ -38,7 +40,7 @@ const RANKING_REFUSAL = 'Classement indisponible dans cet état';
 
 @Component({
   selector: 'app-play',
-  imports: [Chrono, McqControl, PilotHeader, PlayerList, Ranking, SoundPanel, SpeedControl],
+  imports: [Chrono, Icon, McqControl, NgTemplateOutlet, PilotHeader, PlayerList, Ranking, SoundPanel, SpeedControl],
   templateUrl: './play.html',
   styleUrl: './play.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -110,6 +112,8 @@ export class Play {
     // `remaining_seconds`, de `buzz_unlocked`, remplace le temps de départ (#141).
     return { status, questionType, questionIndex, timeLimit, seconds: remainingSeconds ?? timeLimit };
   });
+  // La scène MCQ des maquettes (CA-57 à CA-61) : pendant une question MCQ, jusqu'au retour en `OPEN`.
+  protected readonly mcqScene = computed(() => this.gameState.state().questionType === 'MCQ' && this.gameState.status() !== 'OPEN');
   // Un clic attend la réponse du hub, qui change toujours le statut ; le statut qui change remet l'attente à faux (CA-10).
   protected readonly waiting = linkedSignal({ source: this.gameState.status, computation: () => false });
 

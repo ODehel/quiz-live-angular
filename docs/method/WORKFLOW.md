@@ -28,17 +28,56 @@ Nom de branche sans parenthèses (ex. `session/test-questions-list-page-beyond-t
    - Création de la branche de session.
    - Confrontation du handoff précédent à l'état réel.
 2. **Porte 1 : cadrage** (≤ 10 lignes), proposé par Claude. Cible de la session et
-   choix de conception. Rien n'est écrit avant l'accord d'Olivier.
+   choix de conception. Rien n'est écrit avant l'accord d'Olivier. Si la session touche
+   un écran, le cadrage nomme sa maquette et liste les écarts voulus (voir « La maquette
+   est la cible visuelle »).
 3. **Réalisation** sur la branche de session.
 4. **Vérification** : tests, type-check, lint, mutations, puis smoke tests (voir ci-dessous).
 5. **PR** : Claude pousse la branche et ouvre la PR, avec :
    - résumé par fichier et sorties des vérifications ;
+   - pour une session qui touche un écran : la capture côte à côte application / maquette
+     et la liste des écarts restants, chacun tranché ou nommé en dette ;
    - points à challenger ;
    - section « ce que j'aurais pu faire autrement et pourquoi j'ai tranché ainsi ».
    Puis STOP : les corrections demandées en revue sont appliquées sur la branche
    (le squash garde un seul commit).
 6. **Fusion** par Olivier, en squash. La branche de session est supprimée.
 7. **Clôture** : voir « Handoff ».
+
+## La maquette est la cible visuelle
+
+Règle posée par la décision #267 (elle corrige la doctrine « la maquette n'est pas le CDC »
+des décisions #108 et suivantes, valable pour le comportement seulement). Les maquettes
+`docs/quiz-buzzer-*.html` et le design system (`docs/quiz-buzzer-01-design-system.md`)
+sont la **cible visuelle** de tout écran. Les CA restent la seule source du **comportement**.
+
+1. **Porte 1.** Toute session qui touche un écran nomme sa maquette et reprend **tout** ce
+   qu'elle montre (mise en page, icônes, surtitres, libellés de structure, couleurs,
+   contrôles, états visuels), sauf un élément qui exige une donnée ou un comportement
+   absent du CDC. Ces écarts sont **listés à la porte 1 et tranchés par Olivier**, un par
+   un : reprendre, écarter, ou reporter en dette. Claude ne tranche jamais un écart
+   seul, et un écart non listé est un défaut de la session.
+2. **YAGNI vaut pour le comportement, pas pour le style.** On n'écrit pas une
+   fonction que le CDC n'exige pas (recherche, filtre, export, compteur sans source) ;
+   on n'omet pas pour autant son emplacement visuel quand il est inerte et sans donnée
+   fausse. Un élément qui afficherait une valeur inventée est un écart à lister, pas à
+   reprendre.
+3. **Maquette périmée.** Quand la maquette contredit le hub ou un CA (bornes, champs,
+   statuts, nombre de propositions), le hub et le CA gagnent : l'écart est listé à la
+   porte 1, et la maquette est réalignée dans la même session si Olivier le décide
+   (précédent : décision #29).
+4. **Preuve visuelle.** jsdom ne calcule pas les styles : des tests verts ne prouvent aucun
+   rendu. Toute session `feat` ou `fix(ui)` qui touche un écran joint à la PR une
+   **capture côte à côte** application / maquette, prise dans un vrai navigateur, à 1440 × 900.
+   Les écrans de partie se capturent avec le banc de l'audit du 2026-12-13 (hub, Angular,
+   faux buzzers WebSocket, Playwright), aujourd'hui hors dépôt (voir `DEBTS.md`).
+   Sans capture, la PR dit pourquoi et le rendu reste « non vu dans un navigateur » en dette.
+5. **Revue de PR.** Les points à challenger commencent par les écarts à la maquette : ceux
+   listés à la porte 1 et ceux découverts en cours de route. « Ressemble de loin » n'est
+   pas une contrepartie acceptable : c'est un écart nommé, ou un défaut.
+6. **Smoke.** Une session qui change le rendu mesure ce qui se mesure (positions, tailles,
+   débordements, couleurs lues) ; le jugement « ressemble à la maquette » reste celui
+   d'Olivier, sur la capture.
 
 ## Smoke tests
 

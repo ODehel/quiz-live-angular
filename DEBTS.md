@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-12 (`feat(games): show the per-question detail on the final results`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-13 (`docs(method): make the mockup the visual target from gate 1`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -1029,3 +1029,9 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Contrôles natifs hors périmètre** 🟡 : `<input type="checkbox|radio">` (`quiz-form`, `question-form`) perdent leur marge native (3 px), les `<select>` et `<textarea>` globaux (`field-input`) gardent leur padding de classe ; `<table>`, `<ul>`, `<ol>`, `<h1>` à `<h6>`, `<fieldset>`, `<legend>` : tous ceux du dépôt portent déjà `margin` et `padding` locaux ou globaux (`page-title`, `form-section`, `field-label`), revérifié par lecture. Réouverture : le lot « contrôles de formulaire » ; pas séparé : ce lot.
 - **`box-sizing` local redondant** 🟡 : `theme-name-dialog.scss`, `sound-upload-dialog.scss`, `latest-games.scss`, `dashboard.scss` redéclarent `border-box` ; inoffensif, non retiré (hors périmètre). Réouverture : un nettoyage des feuilles ; pas séparé : un `refactor(ui)` qui les supprime.
 - **Le reset ne couvre pas `::before` et `::after`** 🟡 : le `*` des maquettes (porté tel quel) ne les atteint pas ; leur `box-sizing` reste `content-box`. Aucun de ceux du dépôt n'a de padding ni de bordure (`a.active::before`, `.row[data-podium]::before`) : sans effet aujourd'hui. Réouverture : un pseudo-élément avec padding ou bordure ; pas séparé : la variante `*, *::before, *::after`, écartée par #266.
+
+## Mesurées pendant `docs(method): make the mockup the visual target from gate 1`
+
+- **Le banc de captures vit hors dépôt** 🟠 : la règle « capture côte à côte » de `WORKFLOW.md` s'appuie sur le banc de l'audit du 2026-12-13 (hub, Angular, 4 faux buzzers WebSocket, Playwright ; `seed.mjs`, `bots.cjs`, `flow.mjs`, `shot.mjs`), conservé dans les fichiers du projet Buzz'O'Live, pas ici. Pièges connus : le hub exige Node 26, better-sqlite3 se compile, `unpkg` est bloqué (icônes Lucide servies en local). À porter dans `scripts/` (session `chore`) pour que la règle soit exécutable depuis le dépôt seul.
+- **`WORKFLOW.md` diverge des deux autres dépôts** 🟠 : la section « La maquette est la cible visuelle » n'est écrite qu'ici ; le hub n'a pas de maquettes et le firmware a les siennes (écrans de la dalle). À réaligner par une session `docs(method)` dans `quiz-live-server` (retirer ou adapter) et `quiz-live-buzzer` (adapter).
+- **Les décisions antérieures à #267 gardent « la maquette n'est pas le CDC »** 🟡 : 21 occurrences dans `docs/` (décisions #108, #98…, US) décrivent la règle d'alors. Elles ne sont pas réécrites (historique) ; #267 fait foi. Les écarts visuels déjà acceptés (« la page ne ressemble que de loin à la maquette ») sont repris écran par écran dans le lot « rejoindre les maquettes ».

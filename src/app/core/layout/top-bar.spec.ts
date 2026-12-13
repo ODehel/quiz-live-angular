@@ -42,6 +42,7 @@ describe('TopBar', () => {
         provideHttpClientTesting(),
         provideRouter([
           { path: 'dashboard', component: BlankPage, data: { breadcrumb: ['Tableau de bord'] } },
+          { path: 'playground', component: BlankPage },
           { path: 'content', children: [{ path: 'questions/new', component: BlankPage, data: { breadcrumb: ['Questions', 'Nouvelle question'] } }] },
         ]),
       ],
@@ -92,6 +93,15 @@ describe('TopBar', () => {
         ['breadcrumb-separator', '/'],
         ['breadcrumb-item', 'Nouvelle question'],
       ]);
+    });
+
+    it('shows "Accueil" alone on a page that carries no trail', async () => {
+      const fixture = render();
+
+      await TestBed.inject(Router).navigateByUrl('/playground');
+      await fixture.whenStable();
+
+      expect(itemsOf(fixture)).toEqual(['Accueil']);
     });
 
     it('marks the last item, and it alone, as the current page', async () => {

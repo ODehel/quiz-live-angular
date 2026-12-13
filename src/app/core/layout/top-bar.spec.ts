@@ -94,6 +94,16 @@ describe('TopBar', () => {
       ]);
     });
 
+    it('marks the last item, and it alone, as the current page', async () => {
+      const fixture = render();
+
+      await TestBed.inject(Router).navigateByUrl('/content/questions/new');
+      await fixture.whenStable();
+
+      const items = Array.from(element(fixture).querySelectorAll('[data-testid="breadcrumb-item"]'));
+      expect(items.map(item => item.classList.contains('current'))).toEqual([false, false, true]);
+    });
+
     it('follows each navigation, from one page to another and back', async () => {
       const fixture = render();
       const router = TestBed.inject(Router);

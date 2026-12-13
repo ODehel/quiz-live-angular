@@ -5,7 +5,7 @@ import { forkJoin } from 'rxjs';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { ThemeList, ThemeService } from '../themes/theme.service';
-import { levelDots } from './level-dots';
+import { LEVEL_BOUNDS, levelDots } from './level-dots';
 import { rangeFill } from './range-fill';
 import { ANSWER_MAX_LENGTH, AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, cleanedTitle, TITLE_MAX_LENGTH, TITLE_MIN_LENGTH, TitleProblem, titleProblem } from './question-fields';
 import { CreateQuestionDto, QuestionContent, QuestionService, QuestionType } from './question.service';
@@ -14,8 +14,7 @@ type Choices = NonNullable<CreateQuestionDto['choices']>;
 
 const TOAST_DURATION = 4000;
 
-// Bornes du hub (CA-23 à CA-25) : celles de chaque curseur, de ses repères et de son remplissage (CA-42).
-const LEVEL_BOUNDS = { min: 1, max: 5, step: 1 };
+// Bornes du hub (CA-24, CA-25 ; celles du niveau, CA-23, dans level-dots) : celles de chaque curseur, de ses repères et de son remplissage (CA-42).
 const TIME_LIMIT_BOUNDS = { min: 5, max: 60, step: 5 };
 const POINTS_BOUNDS = { min: 1, max: 50, step: 1 };
 

@@ -3,15 +3,16 @@ import { By } from '@angular/platform-browser';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { PilotHeader } from './pilot-header';
+import { QuestionStatus } from './question-status';
 
 describe('PilotHeader', () => {
-  type Inputs = { questionType: 'MCQ' | 'SPEED'; questionIndex: number; total: number | null; theme?: string | null; points?: number | null; corrected?: boolean };
+  type Inputs = { questionType: 'MCQ' | 'SPEED'; questionIndex: number; total: number | null; theme?: string | null; points?: number | null; status: QuestionStatus };
 
-  // La troisième question d'un quiz de cinq, un MCQ, par défaut.
+  // La troisième question d'un quiz de cinq, un MCQ ouvert, par défaut.
   const render = (inputs: Partial<Inputs> = {}) => {
     stubIconIn(PilotHeader);
     const fixture = TestBed.createComponent(PilotHeader);
-    Object.entries({ questionType: 'MCQ', questionIndex: 2, total: 5, ...inputs }).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
+    Object.entries({ questionType: 'MCQ', questionIndex: 2, total: 5, status: 'QUESTION_OPEN', ...inputs }).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
     fixture.detectChanges();
     return fixture;
   };
@@ -93,7 +94,7 @@ describe('PilotHeader', () => {
 
   describe('a corrected question (CA-52)', () => {
     it('adds the tag "Corrigée", with the icon check, after the theme, and turns its top edge green', () => {
-      const fixture = render({ theme: 'Géographie', corrected: true });
+      const fixture = render({ theme: 'Géographie', status: 'QUESTION_CLOSED' });
 
       const tags = Array.from(element(fixture).querySelectorAll('.tag-pilotage')).map(tag => tag.textContent?.trim());
       expect(tags).toEqual(['MCQ', 'Géographie', 'Corrigée']);
@@ -102,7 +103,7 @@ describe('PilotHeader', () => {
     });
 
     it('has no tag "Corrigée" while the question is played', () => {
-      const fixture = render({ corrected: false });
+      const fixture = render({ status: 'QUESTION_OPEN' });
 
       expect(textOf(fixture, 'corrected-tag')).toBeUndefined();
       expect(element(fixture).hasAttribute('data-corrected')).toBe(false);

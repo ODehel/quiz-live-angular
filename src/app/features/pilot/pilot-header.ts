@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { questionPosition } from '../../core/game-state/question-progress';
 import { Icon } from '../../shared/ui/icon/icon';
+import { QuestionStatus } from './question-status';
 
 type DotState = 'completed' | 'current' | 'future';
 
@@ -22,8 +23,9 @@ export class PilotHeader {
   // Thème et points sont lus du hub par `Play` : `null` tant qu'ils sont inconnus (lecture en cours ou échec, CA-53), rien n'est alors affiché.
   readonly theme = input<string | null>(null);
   readonly points = input<number | null>(null);
+  readonly status = input.required<QuestionStatus>();
   // La question est corrigée (`QUESTION_CLOSED`) : liseré vert et tag « Corrigée » (CA-52).
-  readonly corrected = input(false);
+  protected readonly corrected = computed(() => this.status() === 'QUESTION_CLOSED');
   protected readonly typeIcon = computed(() => TYPE_ICONS[this.questionType()]);
   // Même règle que la bannière du dashboard (`questionProgress`) : `null`, donc `—` seul, tant que le total est inconnu.
   protected readonly position = computed(() => questionPosition(this.questionIndex(), this.total()));

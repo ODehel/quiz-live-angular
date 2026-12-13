@@ -43,10 +43,9 @@ export class Chrono {
   private readonly elapsedMs = signal(0);
   // Une jauge née figée (question ouverte avant elle) n'a montré aucun temps : elle n'en invente pas (CA-56).
   private readonly counted = signal(false);
-  protected readonly remaining = computed(() => {
-    if (this.mode() === 'frozen' && !this.counted()) return null;
-    return this.ended() ? 0 : Math.max(0, Math.ceil(this.seconds() - this.elapsedMs() / 1000));
-  });
+  // Le temps compté depuis `seconds`, à zéro dès que le hub le dit.
+  private readonly left = computed(() => (this.ended() ? 0 : Math.max(0, Math.ceil(this.seconds() - this.elapsedMs() / 1000))));
+  protected readonly remaining = computed(() => (this.mode() === 'frozen' && !this.counted() ? null : this.left()));
   // La barre se vide avec le temps affiché, pas avec l'horloge : elle ne contredit jamais la valeur.
   protected readonly fill = computed(() => ((this.remaining() ?? 0) / this.limit()) * 100);
   protected readonly label = computed(() => (this.mode() === 'frozen' ? 'Chrono' : RUNNING_LABELS[this.questionType()]));
@@ -78,7 +77,7 @@ export class Chrono {
     this.timer.schedule(() => {
       if (!this.alive || run !== this.run) return;
       this.elapsedMs.set(this.clock.now() - startedAt);
-      if ((this.remaining() ?? 0) > 0) this.tick(run, startedAt);
+      if (this.left() > 0) this.tick(run, startedAt);
     }, TICK_MS);
   }
 }

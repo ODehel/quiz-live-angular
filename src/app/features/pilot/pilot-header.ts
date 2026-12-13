@@ -29,13 +29,15 @@ export class PilotHeader {
   // La pastille de la question en cours pulse pendant le titre et le décompte, et se fige avec la question, au buzz comme à la clôture (CA-51).
   protected readonly pulsing = computed(() => this.status() === 'QUESTION_TITLE' || this.status() === 'QUESTION_OPEN');
   protected readonly typeIcon = computed(() => TYPE_ICONS[this.questionType()]);
-  // Même règle que la bannière du dashboard (`questionProgress`) : `null`, donc `—` seul, tant que le total est inconnu.
-  protected readonly position = computed(() => questionPosition(this.questionIndex(), this.total()));
+  // Même règle que la bannière du dashboard (`questionProgress`) : `null`, donc `—` seul, sans pastilles, tant que le total est inconnu.
   // Une pastille par question du quiz, quel que soit leur nombre (choix d'Olivier) : jouées, en cours, à venir.
-  protected readonly dots = computed(() =>
-    Array.from({ length: this.total() ?? 0 }, (_, index): DotState => {
+  protected readonly position = computed(() => {
+    const position = questionPosition(this.questionIndex(), this.total());
+    if (position === null) return null;
+    const dots = Array.from({ length: position.total }, (_, index): DotState => {
       if (index < this.questionIndex()) return 'completed';
       return index === this.questionIndex() ? 'current' : 'future';
-    }),
-  );
+    });
+    return { ...position, dots };
+  });
 }

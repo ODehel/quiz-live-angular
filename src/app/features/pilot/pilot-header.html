@@ -10,7 +10,7 @@
         @if (position(); as position) {
             Question <b>{{position.number}}</b> / {{position.total}}
             <span class="question-progress-dots">
-                @for (dot of dots(); track $index) {
+                @for (dot of position.dots; track $index) {
                     <span class="question-progress-dot" data-testid="progress-dot" [attr.data-state]="dot" [attr.data-pulsing]="(dot === 'current' && pulsing()) || null"></span>
                 }
             </span>

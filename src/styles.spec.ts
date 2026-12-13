@@ -461,3 +461,11 @@ describe('screen styles: the section card is never redefined by a screen', () =>
     },
   );
 });
+
+describe('global styles: the reset of the mockups (RS-1)', () => {
+  it('gives every element a border box and no default margin or padding', () => {
+    expect(rulesFor(globalStyles, '*')).toEqual({
+      '*': { 'box-sizing': 'border-box', margin: '0', padding: '0' },
+    });
+  });
+});

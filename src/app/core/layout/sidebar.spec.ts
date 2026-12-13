@@ -3,7 +3,7 @@ import { By } from '@angular/platform-browser';
 import { Component, signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
 import { NEVER, Observable, Subject, map, of, throwError } from 'rxjs';
-import { GameStateService } from '../game-state/game-state.service';
+import { GameStateService, GameStatus } from '../game-state/game-state.service';
 import { WebSocketService } from '../websocket/websocket.service';
 import { ThemeService } from '../../features/themes/theme.service';
 import { QuestionService } from '../../features/questions/question.service';
@@ -21,6 +21,7 @@ class BlankPage {}
 describe('Sidebar', () => {
   let piloting: ReturnType<typeof signal<boolean>>;
   let disconnected: ReturnType<typeof signal<boolean>>;
+  let status: ReturnType<typeof signal<GameStatus | null>>;
   // Ce que le hub répond à la prochaine lecture de chaque total ; `NEVER` : pas de réponse.
   let totals: Record<CountedList, () => Observable<number>>;
   let reads: Record<CountedList, number>;
@@ -32,12 +33,13 @@ describe('Sidebar', () => {
   const render = () => {
     piloting = signal(false);
     disconnected = signal(false);
+    status = signal<GameStatus | null>(null);
     totals = { themes: () => NEVER, questions: () => NEVER, quizzes: () => NEVER, sounds: () => NEVER };
     reads = { themes: 0, questions: 0, quizzes: 0, sounds: 0 };
     stubIconIn(Sidebar);
     TestBed.configureTestingModule({
       providers: [
-        { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly() } },
+        { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly(), status: status.asReadonly() } },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
         { provide: ThemeService, useValue: { count: () => read('themes') } },
         { provide: QuestionService, useValue: { count: () => read('questions') } },
@@ -51,6 +53,8 @@ describe('Sidebar', () => {
           { path: 'content/sounds', component: BlankPage },
           { path: 'games', component: BlankPage },
           { path: 'games/new', component: BlankPage },
+          { path: 'pilot/lobby', component: BlankPage },
+          { path: 'pilot/play', component: BlankPage },
         ]),
       ],
     });
@@ -570,6 +574,96 @@ describe('Sidebar', () => {
 
       expect(link(fixture, 'nav-new-game')?.classList.contains('active')).toBe(false);
       expect(link(fixture, 'nav-new-game')?.hasAttribute('aria-current')).toBe(false);
+    });
+  });
+
+  describe('the "Pilotage" link while a game is in progress', () => {
+    const partiesOf = (fixture: ComponentFixture<Sidebar>) =>
+      Array.from(element(fixture).querySelectorAll('.nav-section:last-child .nav-group a')).map(anchor => anchor.getAttribute('data-testid'));
+    const gameAt = (gameStatus: GameStatus) => {
+      status.set(gameStatus);
+      piloting.set(true);
+    };
+
+    it('takes the place of "Nouvelle partie", after "Toutes les parties"', async () => {
+      const fixture = render();
+      gameAt('OPEN');
+
+      await fixture.whenStable();
+
+      expect(partiesOf(fixture)).toEqual(['nav-games', 'nav-pilot']);
+      expect(link(fixture, 'nav-new-game')).toBeNull();
+    });
+
+    it('reads "Pilotage", with the gamepad icon and a "LIVE" badge', async () => {
+      const fixture = render();
+      gameAt('OPEN');
+
+      await fixture.whenStable();
+
+      expect(labelOf(fixture, 'nav-pilot')).toBe('Pilotage');
+      expect(iconsIn(fixture, '[data-testid="nav-pilot"]')).toEqual([{ name: 'gamepad-2', size: 18 }]);
+      const live = link(fixture, 'nav-pilot')?.querySelector('[data-testid="nav-pilot-live"]') as HTMLElement;
+      expect(live.textContent?.trim()).toBe('LIVE');
+      expect(getComputedStyle(live).backgroundColor).toBe('var(--accent-vivid)');
+      expect(getComputedStyle(live).color).toBe('white');
+    });
+
+    it.each<[GameStatus, string]>([
+      ['PENDING', '/pilot/lobby'],
+      ['OPEN', '/pilot/play'],
+      ['QUESTION_OPEN', '/pilot/play'],
+    ])('leads to the game in progress: %s leads to %s', async (gameStatus, route) => {
+      const fixture = render();
+      gameAt(gameStatus);
+
+      await fixture.whenStable();
+
+      expect(link(fixture, 'nav-pilot')?.getAttribute('href')).toBe(route);
+    });
+
+    it.each(['/pilot/lobby', '/pilot/play'])('is highlighted on %s, and "Toutes les parties" is not', async (url) => {
+      const fixture = render();
+      gameAt('OPEN');
+      await TestBed.inject(Router).navigateByUrl(url);
+
+      await fixture.whenStable();
+
+      expect(link(fixture, 'nav-pilot')?.classList.contains('active')).toBe(true);
+      expect(link(fixture, 'nav-pilot')?.getAttribute('aria-current')).toBe('page');
+      expect(link(fixture, 'nav-games')?.classList.contains('active')).toBe(false);
+    });
+
+    it('is not highlighted on another page', async () => {
+      const fixture = render();
+      gameAt('OPEN');
+      await TestBed.inject(Router).navigateByUrl('/dashboard');
+
+      await fixture.whenStable();
+
+      expect(link(fixture, 'nav-pilot')?.classList.contains('active')).toBe(false);
+      expect(link(fixture, 'nav-pilot')?.hasAttribute('aria-current')).toBe(false);
+    });
+
+    it('gives its place back to "Nouvelle partie" in the "Déconnecté" state (CA-29)', async () => {
+      const fixture = render();
+      gameAt('OPEN');
+      disconnected.set(true);
+
+      await fixture.whenStable();
+
+      expect(partiesOf(fixture)).toEqual(['nav-games', 'nav-new-game']);
+    });
+
+    it('gives its place back to "Nouvelle partie" as soon as no game is in progress', async () => {
+      const fixture = render();
+      gameAt('OPEN');
+      await fixture.whenStable();
+
+      piloting.set(false);
+      await fixture.whenStable();
+
+      expect(partiesOf(fixture)).toEqual(['nav-games', 'nav-new-game']);
     });
   });
 

@@ -6,13 +6,62 @@
   width: 100%;
 }
 
+// Ligne compacte de la question (`.question-line` des maquettes MCQ) : le titre, puis le bandeau de l'état (CA-61).
+.question-line {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
 .question-title {
+  flex: 1;
   margin: 0;
   font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 600;
   letter-spacing: -0.02em;
+  line-height: 1.2;
   color: var(--text-primary);
+}
+
+.question-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background: var(--accent-primary-soft);
+  border: 1px solid var(--accent-primary);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  color: var(--accent-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+// « Vote en cours » : point pulsé ; « Correction » : vert, icône `check-circle` (`mcq-closed`).
+.question-banner[data-state='open']::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  box-shadow: 0 0 6px var(--accent-primary-glow);
+  animation: pulse-soft 1.2s ease-in-out infinite;
+}
+
+.question-banner[data-state='closed'] {
+  background: var(--semantic-success-soft);
+  border-color: var(--semantic-success);
+  color: var(--semantic-success);
 }
 
 .answer-count {
@@ -61,4 +110,10 @@
 .text {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+// Le `pulse-soft` des maquettes de pilotage (opacité seule), distinct de celui de `styles.scss` : Angular le limite à ce composant.
+@keyframes pulse-soft {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
 }

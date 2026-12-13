@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
+import { Icon } from '../../shared/ui/icon/icon';
 
 // Le hub envoie les propositions dans l'ordre A, B, C, D (`choices` de la question).
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 @Component({
   selector: 'app-mcq-control',
+  imports: [Icon],
   templateUrl: './mcq-control.html',
   styleUrl: './mcq-control.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

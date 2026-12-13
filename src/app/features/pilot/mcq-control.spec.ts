@@ -454,6 +454,76 @@ describe('McqControl', () => {
       });
     });
 
+    describe('the statistics of the correction (CA-60)', () => {
+      // Sur Berlin, Paris, Rome, Madrid : Léa a répondu B (faux), Tom et Zoé C (juste, 30 points), Ali n'a pas répondu.
+      const results = [
+        { participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 0 },
+        { participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 9000, correct: true, points_earned: 30, cumulative_score: 30 },
+        { participant_order: 3, participant_name: 'Zoé', answer: 'C', time_ms: 5100, correct: true, points_earned: 30, cumulative_score: 30 },
+        { participant_order: 4, participant_name: 'Ali', answer: null, time_ms: 30000, correct: false, points_earned: 0, cumulative_score: 0 },
+      ];
+      // Chaque carte : libellé, valeur, suffixe, détail.
+      const statsOf = (fixture: ComponentFixture<McqControl>) =>
+        Array.from(element(fixture).querySelectorAll('[data-testid="correction-stat"]')).map(card =>
+          ['stat-label', 'stat-value', 'stat-suffix', 'stat-detail'].map(testId => card.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim()),
+        );
+
+      it('shows the correct answer, the points given and the rate of success', async () => {
+        const fixture = render();
+
+        closeQuestion(questionResultSummary({ correct_answer: 'C', results }));
+        await fixture.whenStable();
+
+        expect(statsOf(fixture)).toEqual([
+          ['Réponse correcte', 'Rome', '(Choix C)', '2 joueurs sur 4 ont trouvé la bonne réponse'],
+          ['Points distribués', '+60', 'pts', undefined],
+          ['Taux de réussite', '50 %', 'de bonnes réponses', '3 ont voté · 2 ont eu juste'],
+        ]);
+        expect(iconsIn(fixture, 'correction-stats')).toEqual(['check-circle', 'trending-up', 'users']);
+      });
+
+      it('rounds the rate of success to the unit', async () => {
+        const fixture = render();
+
+        closeQuestion(questionResultSummary({ correct_answer: 'C', results: results.slice(0, 3) }));
+        await fixture.whenStable();
+
+        expect(statsOf(fixture)[2]).toEqual(['Taux de réussite', '67 %', 'de bonnes réponses', '3 ont voté · 2 ont eu juste']);
+      });
+
+      it('shows a dash for the correct answer when the hub gives none', async () => {
+        const fixture = render();
+
+        closeQuestion(questionResultSummary({ correct_answer: null, results: results.map(result => ({ ...result, correct: false, points_earned: 0 })) }));
+        await fixture.whenStable();
+
+        expect(statsOf(fixture)).toEqual([
+          ['Réponse correcte', '—', undefined, '0 joueurs sur 4 ont trouvé la bonne réponse'],
+          ['Points distribués', '+0', 'pts', undefined],
+          ['Taux de réussite', '0 %', 'de bonnes réponses', '3 ont voté · 0 ont eu juste'],
+        ]);
+      });
+
+      it('shows a dash for the rate of success when the hub gives no result', async () => {
+        const fixture = render();
+
+        closeQuestion(questionResultSummary({ correct_answer: 'C', results: [] }));
+        await fixture.whenStable();
+
+        expect(statsOf(fixture)[2]).toEqual(['Taux de réussite', '—', 'de bonnes réponses', '0 ont voté · 0 ont eu juste']);
+      });
+
+      it('shows no statistics while the vote runs', async () => {
+        const fixture = render();
+        receive(questionTitle());
+
+        receive(questionChoices());
+        await fixture.whenStable();
+
+        expect(statsOf(fixture)).toEqual([]);
+      });
+    });
+
     describe('the winners and the losers (CA-58)', () => {
       // Léa a répondu B (faux), Zoé C (juste, 30 points).
       const results = [

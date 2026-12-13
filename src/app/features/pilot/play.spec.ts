@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { importProvidersFrom } from '@angular/core';
-import { Check, CheckCircle, Hourglass, List, Lock, LucideAngularModule, Pause, Timer, TimerOff, X, Zap } from 'lucide-angular';
+import { Check, CheckCircle, Hourglass, List, Lock, LucideAngularModule, Pause, Timer, TimerOff, TrendingUp, Users, X, Zap } from 'lucide-angular';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, Subject, throwError } from 'rxjs';
@@ -54,7 +54,7 @@ describe('Play', () => {
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ Check, CheckCircle, Hourglass, List, Lock, Pause, Timer, TimerOff, X, Zap })),
+        importProvidersFrom(LucideAngularModule.pick({ Check, CheckCircle, Hourglass, List, Lock, Pause, Timer, TimerOff, TrendingUp, Users, X, Zap })),
         provideRouter([{ path: 'pilot/play', component: Play }, { path: 'pilot/results', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
         { provide: GameService, useValue: { delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },

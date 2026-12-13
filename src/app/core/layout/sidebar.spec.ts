@@ -170,6 +170,43 @@ describe('Sidebar', () => {
     });
   });
 
+  describe('the lock of the content links while a game is in progress', () => {
+    it.each(['nav-themes', 'nav-questions', 'nav-quizzes', 'nav-sounds'])('draws a 12 px lock on %s in place of its counter', async (testId) => {
+      const fixture = render();
+      piloting.set(true);
+      await TestBed.inject(Router).navigateByUrl('/dashboard');
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector(`[data-testid="${testId}-count"]`)).toBeNull();
+      expect(iconsIn(fixture, `[data-testid="${testId}"]`)?.at(-1)).toEqual({ name: 'lock', size: 12 });
+      expect(link(fixture, testId)?.lastElementChild?.getAttribute('data-testid')).toBe(`${testId}-lock`);
+    });
+
+    it('shows the counters again, without lock, in the "Déconnecté" state (CA-29)', async () => {
+      const fixture = render();
+      piloting.set(true);
+      disconnected.set(true);
+
+      await fixture.whenStable();
+
+      expect(countOf(fixture, 'nav-themes')).toBe('—');
+      expect(element(fixture).querySelector('[data-testid="nav-themes-lock"]')).toBeNull();
+    });
+
+    it('shows the counters again, without lock, as soon as no game is in progress', async () => {
+      const fixture = render();
+      piloting.set(true);
+      await fixture.whenStable();
+
+      piloting.set(false);
+      await fixture.whenStable();
+
+      expect(countOf(fixture, 'nav-themes')).toBe('—');
+      expect(element(fixture).querySelector('[data-testid="nav-themes-lock"]')).toBeNull();
+    });
+  });
+
   describe('links to the available pages', () => {
     it('shows "Tableau de bord", which leads to /dashboard', async () => {
       const fixture = render();

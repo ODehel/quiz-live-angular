@@ -289,6 +289,9 @@ describe('Lobby', () => {
   describe('while the list of the buzzers is unknown (CA-26)', () => {
     const unknownSubtitle = (count: number) => `Liste des buzzers inconnue, ${count} participant${count > 1 ? 's' : ''} attendu${count > 1 ? 's' : ''}`;
 
+    const sync = (...usernames: string[]) =>
+      incoming.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: usernames }));
+
     // Les deux causes de « inconnue » : aucun sync encore reçu, ou socket coupée (même règle que le dashboard, décision #72).
     const unknownCauses: [string, (fixture: ComponentFixture<Lobby>) => void, boolean][] = [
       ['before the first sync', () => {}, false],
@@ -348,6 +351,33 @@ describe('Lobby', () => {
       expect(textsOf(fixture, 'participant-buzzer')).toEqual(['—', '—']);
     });
 
+    it('comes back to the normal display, without reload, once a sync is accepted (CA-26)', async () => {
+      const fixture = render(['Léa', 'Tom'], undefined, false);
+      await fixture.whenStable();
+
+      sync('quiz_buzzer_01');
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'readiness-subtitle')).toEqual(['1 buzzer connecté sur 2 attendus']);
+      expect(readinessOf(fixture)).toBe('false');
+      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_01']);
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'Non connecté']);
+    });
+
+    it('comes back to the normal display, without reload, once the socket is back (CA-26)', async () => {
+      const fixture = render(['Léa', 'Tom']);
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+      disconnected.set(true);
+      await fixture.whenStable();
+
+      disconnected.set(false);
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'readiness-subtitle')).toEqual(['2 buzzers connectés sur 2 attendus']);
+      expect(readinessOf(fixture)).toBe('true');
+      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
+    });
+
     describe('the start button (CA-26b)', () => {
       it.each(unknownCauses)('asks for the existing confirmation, whose buzzers row says "— / N", even with every buzzer connected, %s', async (_cause, cut, known) => {
         const fixture = render(['Léa', 'Tom'], undefined, known);
@@ -361,6 +391,45 @@ describe('Lobby', () => {
           title: 'Lancer la partie maintenant ?',
           contextRows: [{ key: 'Buzzers connectés', value: '— / 2', tone: 'warning' }],
         }));
+      });
+
+      it('asks for the confirmation even when the game expects no participant, an unknown list never being ready', async () => {
+        const fixture = render([], undefined, false);
+        await fixture.whenStable();
+
+        await click(fixture, 'start-game');
+
+        expect(ask).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+          contextRows: [{ key: 'Buzzers connectés', value: '— / 0', tone: 'warning' }],
+        }));
+      });
+
+      it('is never disabled because the list is unknown', async () => {
+        const fixture = render(['Léa'], undefined, false);
+
+        await fixture.whenStable();
+
+        expect(buttonOf(fixture, 'start-game')?.disabled).toBe(false);
+      });
+
+      it('starts the game when the maître de jeu confirms', async () => {
+        const fixture = render(['Léa'], undefined, false);
+        await fixture.whenStable();
+
+        await click(fixture, 'start-game');
+
+        expect(start).toHaveBeenCalledExactlyOnceWith('game-1');
+      });
+
+      it('keeps the game pending when the maître de jeu cancels, the button being enabled again', async () => {
+        const fixture = render(['Léa'], undefined, false);
+        ask.mockResolvedValue(false);
+        await fixture.whenStable();
+
+        await click(fixture, 'start-game');
+
+        expect(start).not.toHaveBeenCalled();
+        expect(buttonOf(fixture, 'start-game')?.disabled).toBe(false);
       });
     });
   });

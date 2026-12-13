@@ -1,0 +1,30 @@
+@let shown = spotlight();
+@switch (shown.kind) {
+    @case ('buzz') {
+        <span class="spotlight-eyebrow" data-testid="spotlight-eyebrow"><app-icon name="zap" [size]="11" />{{shown.eyebrow}}</span>
+        @if (shown.rank; as rank) {
+            <span class="spotlight-rank-pill" data-testid="spotlight-rank"><app-icon name="trending-up" [size]="11" />{{rank}}</span>
+        }
+        <span class="spotlight-avatar" data-testid="spotlight-initial">{{shown.initial}}</span>
+        <span class="spotlight-name" data-testid="current-buzzer">{{shown.name}}</span>
+        <p class="spotlight-score-row" data-testid="spotlight-score">
+            <span>Score actuel : <b>{{shown.score}} pts</b></span>
+            @if (shown.gain !== null) {
+                <span class="spotlight-divider"> · </span>
+                <span>Gain potentiel : <b class="gain">+{{shown.gain}} pts</b></span>
+            }
+        </p>
+        @if (shown.hint) {
+            <p class="spotlight-hint" data-testid="spotlight-hint">Temps écoulé — décidez maintenant</p>
+        }
+    }
+    @case ('winner') {
+        <span class="spotlight-eyebrow" data-testid="spotlight-eyebrow"><app-icon name="trophy" [size]="11" />A gagné</span>
+        <span class="spotlight-avatar" data-testid="spotlight-initial">{{shown.initial}}</span>
+        <span class="spotlight-name" data-testid="winner">{{shown.name}}</span>
+        <p class="spotlight-points" data-testid="winner-points">+{{shown.points}} points</p>
+    }
+    @case ('nobody') {
+        <span class="spotlight-name" data-testid="winner">Aucun gagnant</span>
+    }
+}

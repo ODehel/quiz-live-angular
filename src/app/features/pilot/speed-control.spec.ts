@@ -4,6 +4,7 @@ import { GameStateService } from '../../core/game-state/game-state.service';
 import { buzzLocked, buzzUnlocked, questionOpen, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { SpeedControl } from './speed-control';
+import { SpeedSpotlight } from './speed-spotlight';
 
 describe('SpeedControl', () => {
   let incoming: Subject<string>;
@@ -16,6 +17,7 @@ describe('SpeedControl', () => {
       ],
     });
     stubIconIn(SpeedControl);
+    stubIconIn(SpeedSpotlight);
     const fixture = TestBed.createComponent(SpeedControl);
     Object.entries(inputs).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
     return fixture;
@@ -344,7 +346,7 @@ describe('SpeedControl', () => {
     it.each([
       { moment: 'once the time is over while Tom holds the question', messages: [{ type: 'timer_end' }], hint: 'Temps écoulé — décidez maintenant' },
       { moment: 'while there is time left', messages: [], hint: undefined },
-    ])('says "$hint" $moment (CA-31)', async ({ messages, hint }) => {
+    ])('shows the hint of CA-31 $moment: $hint', async ({ messages, hint }) => {
       const fixture = start();
       receive(questionOpen());
       receive(buzzLocked());
@@ -367,7 +369,7 @@ describe('SpeedControl', () => {
     it.each([
       { moment: 'Tom has won', summary: speedResultSummary(), eyebrow: 'A gagné' },
       { moment: 'nobody has won', summary: speedResultSummary({ winner: null }), eyebrow: undefined },
-    ])('says "$eyebrow" once the question is closed and $moment (CA-68)', async ({ summary, eyebrow }) => {
+    ])('shows the eyebrow $eyebrow once the question is closed and $moment (CA-68)', async ({ summary, eyebrow }) => {
       const fixture = start();
       receive(questionOpen());
       receive(buzzLocked());

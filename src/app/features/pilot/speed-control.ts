@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { Icon } from '../../shared/ui/icon/icon';
 import { armedCount } from './armed-count';
 import { PilotFooter } from './pilot-footer';
+import { SpeedSpotlight, Spotlight } from './speed-spotlight';
 
 @Component({
   selector: 'app-speed-control',
-  imports: [Icon, PilotFooter],
+  imports: [Icon, PilotFooter, SpeedSpotlight],
   templateUrl: './speed-control.html',
   styleUrl: './speed-control.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,7 +21,31 @@ export class SpeedControl {
   );
   // « premier » tant que personne n'est invalidé sur la question (choix 9 d'Olivier, CA-66, CA-67).
   protected readonly firstBuzz = computed(() => this.gameState.state().invalidatedOrders.length === 0);
+  // Le buzzeur, avec son rang et son score lus du bandeau (CA-64, CA-67), puis le gagnant (CA-68) ; rien tant qu'on peut buzzer.
+  protected readonly spotlight = computed((): Spotlight | null => {
+    const { participants, currentBuzzer, lastSummarySpeed, timerEnded } = this.gameState.state();
+    const status = this.gameState.status();
+    if (status === 'QUESTION_CLOSED') {
+      const winner = lastSummarySpeed?.winner;
+      return winner ? { kind: 'winner', initial: initialOf(winner.participant_name), name: winner.participant_name, points: winner.points_earned } : { kind: 'nobody' };
+    }
+    if (status !== 'QUESTION_BUZZED' || currentBuzzer === null) return null;
+    const participant = participants.find(({ order }) => order === currentBuzzer.order);
+    return {
+      kind: 'buzz',
+      eyebrow: this.firstBuzz() ? 'A buzzé en premier' : 'A buzzé',
+      initial: initialOf(currentBuzzer.name),
+      name: currentBuzzer.name,
+      rank: participant?.rank === undefined ? null : `#${participant.rank}`,
+      score: participant?.cumulative_score ?? 0,
+      gain: this.points(),
+      // `timer_end` pendant la décision : le hub attend le maître (CA-31).
+      hint: timerEnded,
+    };
+  });
   readonly waiting = input(false);
+  // Les points de la question, lus par `Play` (CA-53) : `null` tant qu'ils sont inconnus, le gain potentiel est alors absent (CA-67).
+  readonly points = input<number | null>(null);
   // La réponse attendue, chargée en arrière-plan par `Play` : `null` tant qu'elle est inconnue (chargement ou échec).
   readonly expectedAnswer = input<string | null>(null);
   readonly validateAnswer = output();

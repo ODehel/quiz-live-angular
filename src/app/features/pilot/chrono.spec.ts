@@ -231,6 +231,18 @@ describe('Chrono', () => {
       expect(scheduled).toHaveLength(0);
     });
 
+    it('is full again for the title of the next question, even when it was not taken down in between', () => {
+      const fixture = render(30);
+      elapse(fixture, 4000);
+      setStatus(fixture, 'QUESTION_CLOSED');
+
+      fixture.componentRef.setInput('seconds', 25);
+      fixture.componentRef.setInput('limit', 25);
+      setStatus(fixture, 'QUESTION_TITLE');
+
+      expect([textOf(fixture), fillOf(fixture)]).toEqual(['25s', '100%']);
+    });
+
     it('starts counting down from the time limit once the choices are shown (CA-11)', () => {
       const fixture = render(30, 30, { status: 'QUESTION_TITLE' });
 

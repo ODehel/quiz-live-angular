@@ -161,6 +161,34 @@ describe('TopBar', () => {
     });
   });
 
+  // jsdom ne fait aucune mise en page et ne résout pas `var()` : seules les valeurs écrites en clair se lisent ici, le reste se juge à la capture.
+  describe('the style of the mockup (docs/quiz-buzzer-shell.html)', () => {
+    const styleOf = (fixture: ComponentFixture<TopBar>, selector: string) =>
+      getComputedStyle(element(fixture).querySelector(selector) as HTMLElement);
+
+    // Hauteur `var(--topbar-height)` (52 px) : illisible ici (jsdom rend `auto`), mesurée à la capture.
+    it('lays the bar out on one line: 24 px on each side, 16 px between the breadcrumb and the pill', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const bar = styleOf(fixture, '.top-bar');
+      expect([bar.display, bar.alignItems, bar.padding, bar.gap, bar.flexShrink]).toEqual(['flex', 'center', '0px 24px', '16px', '0']);
+    });
+
+    it('gives the breadcrumb the free width, in 13 px, 8 px between its parts', async () => {
+      const fixture = render();
+
+      await TestBed.inject(Router).navigateByUrl('/content/questions/new');
+      await fixture.whenStable();
+
+      const trail = styleOf(fixture, '.topbar-breadcrumb');
+      expect([trail.display, trail.alignItems, trail.gap, trail.fontSize, trail.flexGrow, trail.minWidth]).toEqual(['flex', 'center', '8px', '13px', '1', '0px']);
+      expect(styleOf(fixture, '.topbar-breadcrumb-item.current').fontWeight).toBe('500');
+      expect(styleOf(fixture, '.topbar-breadcrumb-sep').opacity).toBe('0.4');
+    });
+  });
+
   describe('the pill', () => {
     it('puts a dot before the server address, as before the version', async () => {
       const fixture = render('localhost:3000');

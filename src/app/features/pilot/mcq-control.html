@@ -101,6 +101,24 @@
         </li>
     }
 </ol>
+@let nonVoters = correction()?.nonVoters ?? [];
+@if (nonVoters.length > 0) {
+    <div class="non-voters-section" data-testid="non-voters">
+        <div class="non-voters-info">
+            <span class="non-voters-label" data-testid="non-voters-label"><app-icon name="hourglass" [size]="12" />Non-votants</span>
+            <span class="non-voters-desc" data-testid="non-voters-count"><b>{{nonVoters.length}} {{nonVoters.length < 2 ? 'joueur' : 'joueurs'}}</b> n'ont pas voté à temps</span>
+        </div>
+        <div class="non-voters-pills">
+            @for (player of nonVoters; track player.order) {
+                <span class="non-voter-pill" data-testid="non-voter">
+                    <span class="voter-mini-avatar" data-testid="voter-initial">{{player.initial}}</span>
+                    <span class="voter-name" data-testid="voter-name">{{player.name}}</span>
+                    <span class="non-voter-zero" data-testid="non-voter-points">0 pt</span>
+                </span>
+            }
+        </div>
+    </div>
+}
 @switch (status) {
     @case ('QUESTION_TITLE') {
         <button type="button" class="btn-primary" data-testid="show-choices" [disabled]="waiting()" (click)="triggerChoices.emit()">Afficher les choix</button>

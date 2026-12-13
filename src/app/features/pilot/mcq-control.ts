@@ -75,6 +75,7 @@ export class McqControl {
       points: results.reduce((sum, { points_earned }) => sum + points_earned, 0),
       rate: results.length === 0 ? '—' : `${Math.round((right / results.length) * 100)} %`,
       voted: results.filter(({ answer }) => answer !== null).length,
+      nonVoters: results.filter(({ answer }) => answer === null).map(({ participant_order, participant_name }) => ({ order: participant_order, initial: initialOf(participant_name), name: participant_name })),
     };
   });
   readonly waiting = input(false);

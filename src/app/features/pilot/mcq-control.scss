@@ -543,6 +543,86 @@
   color: var(--text-muted);
 }
 
+// Section des non-votants (`.non-voters-section` de `mcq-closed`, CA-60).
+.non-voters-section {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--semantic-warning);
+  border-radius: 10px;
+}
+
+.non-voters-info {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.non-voters-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--semantic-warning);
+}
+
+.non-voters-desc {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.non-voters-desc b {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.non-voters-pills {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.non-voter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  background: var(--bg-base);
+  border: 1px dashed var(--border-default);
+  border-radius: 999px;
+  opacity: 0.7;
+}
+
+.non-voter-pill .voter-mini-avatar {
+  filter: grayscale(0.5);
+}
+
+.non-voter-pill .voter-name {
+  color: var(--text-secondary);
+}
+
+.non-voter-zero {
+  margin-left: 2px;
+  padding: 1px 5px;
+  background: var(--bg-surface-2);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
 // Le `pulse-soft` des maquettes de pilotage (opacité seule), distinct de celui de `styles.scss` : Angular le limite à ce composant.
 @keyframes pulse-soft {
   0%, 100% { opacity: 0.7; }

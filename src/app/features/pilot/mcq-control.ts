@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { GameStateService, McqResult, McqSummary, PlayerAnswer } from '../../core/game-state/game-state.service';
-import { WebSocketService } from '../../core/websocket/websocket.service';
 import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { timeOf } from '../../shared/format/seconds';
 import { Icon } from '../../shared/ui/icon/icon';
+import { injectBuzzersKnown } from './buzzers-known';
 import { ChoiceCard, McqChoice } from './mcq-choice';
 import { CorrectionStats, McqCorrectionStats } from './mcq-correction-stats';
 import { McqNonVoters } from './mcq-non-voters';
@@ -43,10 +43,9 @@ function stateOf(letter: string, summary: McqSummary | null): ChoiceCard['state'
 })
 export class McqControl {
   protected readonly gameState = inject(GameStateService);
-  private readonly webSocket = inject(WebSocketService);
+  private readonly buzzersKnown = injectBuzzersKnown();
   // Les joueurs attendus (CA-13), `null` quand la liste des buzzers est « inconnue » (CA-13b) : `connectedParticipants()` serait vide à tort.
-  // Même règle que le lobby (décision #264) : `isConnected` et non `isDisconnected`, qui ne couvre que les causes permanentes.
-  private readonly expectedPlayers = computed(() => (this.gameState.buzzersKnown() && this.webSocket.isConnected() ? this.gameState.connectedParticipants() : null));
+  private readonly expectedPlayers = computed(() => (this.buzzersKnown() ? this.gameState.connectedParticipants() : null));
   // La progression du vote (CA-59) : « N / M ont voté », la barre à N / M (vide sans M), et les joueurs attendus qui n'ont pas encore répondu.
   protected readonly progress = computed(() => {
     const expected = this.expectedPlayers();

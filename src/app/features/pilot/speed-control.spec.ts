@@ -255,4 +255,26 @@ describe('SpeedControl', () => {
       expect(summary(fixture)).toBe(text);
     });
   });
+
+  describe('the question and its banner (CA-66 to CA-68)', () => {
+    const question = (fixture: ComponentFixture<SpeedControl>) => ({
+      card: element(fixture).querySelector('[data-testid="question-card"] [data-testid="question-title"]') !== null,
+      line: element(fixture).querySelector('[data-testid="question-line"] [data-testid="question-title"]') !== null,
+      banner: textOf(fixture, 'question-banner'),
+    });
+
+    it.each([
+      { moment: 'the question opens', messages: [questionOpen()], card: true, banner: 'En attente du premier buzz' },
+      { moment: 'the question opens again after an invalidation', messages: [questionOpen(), buzzLocked(), buzzUnlocked()], card: true, banner: 'En attente d\'un buzz' },
+      { moment: 'a buzzer holds the question', messages: [questionOpen(), buzzLocked()], card: false, banner: 'Buzz reçu' },
+      { moment: 'the question is closed', messages: [questionOpen(), buzzLocked(), speedResultSummary()], card: false, banner: 'Question close' },
+    ])('shows the title in a card ($card), or else a compact line, with "$banner" when $moment', async ({ messages, card, banner }) => {
+      const fixture = render();
+
+      messages.forEach(receive);
+      await fixture.whenStable();
+
+      expect(question(fixture)).toEqual({ card, line: !card, banner });
+    });
+  });
 });

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
@@ -8,6 +8,7 @@ import { GameStateService } from '../../core/game-state/game-state.service';
 import { fullSync } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
+import { WebSocketService } from '../../core/websocket/websocket.service';
 import { GameService } from '../games/game.service';
 import { QuizService } from '../quizzes/quiz.service';
 import { Lobby } from './lobby';
@@ -17,17 +18,21 @@ class AnotherPage {}
 
 describe('Lobby', () => {
   let incoming: Subject<string>;
+  let disconnected: ReturnType<typeof signal<boolean>>;
   let start: ReturnType<typeof vi.fn<GameService['start']>>;
   let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
   let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
   let getQuiz: ReturnType<typeof vi.fn<QuizService['getById']>>;
 
   // Une partie en attente de trois participants, comme celle que la création vient de poser.
+  // Par défaut la liste des buzzers est connue (un sync partiel l'a posée, vide) et la socket vivante ; `buzzersKnown = false` rend le lobby avant le premier sync (CA-26).
   const render = (
     names = ['Léa', 'Tom', 'Zoé'],
     quiz: ReturnType<QuizService['getById']> = of({ name: 'Géographie', question_ids: ['question-1'] }),
+    buzzersKnown = true,
   ) => {
     incoming = new Subject<string>();
+    disconnected = signal(false);
     start = vi.fn<GameService['start']>(() => new Promise<never>(() => {}));
     remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
@@ -39,6 +44,7 @@ describe('Lobby', () => {
         { provide: GameService, useValue: { start, delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
         { provide: QuizService, useValue: { getById: getQuiz } },
+        { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
       ],
     });
@@ -47,6 +53,7 @@ describe('Lobby', () => {
       quizId: 'quiz-1',
       participants: names.map((name, index) => ({ order: index + 1, name })),
     });
+    if (buzzersKnown) incoming.next('{"type":"game_state_sync","connected_buzzers":[]}');
     return TestBed.createComponent(Lobby);
   };
 
@@ -276,6 +283,85 @@ describe('Lobby', () => {
       await fixture.whenStable();
 
       expect(textsOf(fixture, 'readiness-subtitle')).toEqual([expected]);
+    });
+  });
+
+  describe('while the list of the buzzers is unknown (CA-26)', () => {
+    const unknownSubtitle = (count: number) => `Liste des buzzers inconnue, ${count} participant${count > 1 ? 's' : ''} attendu${count > 1 ? 's' : ''}`;
+
+    // Les deux causes de « inconnue » : aucun sync encore reçu, ou socket coupée (même règle que le dashboard, décision #72).
+    const unknownCauses: [string, (fixture: ComponentFixture<Lobby>) => void, boolean][] = [
+      ['before the first sync', () => {}, false],
+      ['while the socket is cut', () => disconnected.set(true), true],
+    ];
+
+    it.each(unknownCauses)('says the list is unknown and how many participants are expected, %s', async (_cause, cut, known) => {
+      const fixture = render(['Léa', 'Tom', 'Zoé'], undefined, known);
+      connect('quiz_buzzer_01');
+      cut(fixture);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'readiness-subtitle')).toEqual([unknownSubtitle(3)]);
+    });
+
+    it.each([
+      [['Léa'], 1],
+      [[], 0],
+      [['Léa', 'Tom'], 2],
+    ])('agrees the expected participants like the other counts, 0 and 1 in the singular (%#)', async (names, count) => {
+      const fixture = render(names, undefined, false);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'readiness-subtitle')).toEqual([unknownSubtitle(count)]);
+    });
+
+    it.each(unknownCauses)('shows a neutral readiness bar, neither ready nor missing, %s', async (_cause, cut, known) => {
+      const fixture = render(['Léa'], undefined, known);
+      connect('quiz_buzzer_01');
+      cut(fixture);
+
+      await fixture.whenStable();
+
+      expect(readinessOf(fixture)).toBe('unknown');
+    });
+
+    it.each(unknownCauses)('lists no connected buzzer and flags no "Sans place", %s', async (_cause, cut, known) => {
+      const fixture = render(['Léa'], undefined, known);
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+      cut(fixture);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'buzzer-name')).toEqual([]);
+      expect(textsOf(fixture, 'buzzer-no-seat')).toEqual([]);
+    });
+
+    it.each(unknownCauses)('says "—" next to each participant instead of "Non connecté", and shows no stale buzzer, %s', async (_cause, cut, known) => {
+      const fixture = render(['Léa', 'Tom'], undefined, known);
+      connect('quiz_buzzer_01');
+      cut(fixture);
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['—', '—']);
+    });
+
+    describe('the start button (CA-26b)', () => {
+      it.each(unknownCauses)('asks for the existing confirmation, whose buzzers row says "— / N", even with every buzzer connected, %s', async (_cause, cut, known) => {
+        const fixture = render(['Léa', 'Tom'], undefined, known);
+        connect('quiz_buzzer_01', 'quiz_buzzer_02');
+        cut(fixture);
+        await fixture.whenStable();
+
+        await click(fixture, 'start-game');
+
+        expect(ask).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+          title: 'Lancer la partie maintenant ?',
+          contextRows: [{ key: 'Buzzers connectés', value: '— / 2', tone: 'warning' }],
+        }));
+      });
     });
   });
 

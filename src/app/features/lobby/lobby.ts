@@ -46,9 +46,10 @@ export class Lobby {
         return this.participants().map((participant, index) => ({ ...participant, buzzer: buzzers.at(index) }));
     });
     // Un buzzer dont le rang (ordre de connexion) dépasse le nombre de participants n'a pas de place (CA-25) : signalé, sans effet sur la disponibilité ni sur le démarrage.
-    protected readonly buzzerRows = computed(() =>
-        this.buzzers().map((username, index) => ({ username, seatless: index >= this.participants().length })),
-    );
+    protected readonly buzzerRows = computed(() => {
+        const seats = this.participants().length;
+        return this.buzzers().map((username, index) => ({ username, seatless: index >= seats }));
+    });
     protected readonly isReady = computed(() => this.buzzers().length >= this.participants().length);
     protected readonly readinessSubtitle = computed(() => {
         const connected = this.buzzers().length;

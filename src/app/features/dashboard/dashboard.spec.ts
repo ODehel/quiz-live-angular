@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { importProvidersFrom, signal } from '@angular/core';
+import { LucideAngularModule, Play } from 'lucide-angular';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
@@ -18,6 +19,9 @@ import { Dashboard } from './dashboard';
 
 @Component({ template: '' })
 class NewGamePage {}
+
+@Component({ template: '' })
+class PilotPage {}
 
 describe('Dashboard', () => {
   let timer: Mocked<Timer>;
@@ -42,7 +46,12 @@ describe('Dashboard', () => {
     timer = { schedule: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'games/new', component: NewGamePage }]),
+        provideRouter([
+          { path: 'games/new', component: NewGamePage },
+          { path: 'pilot/lobby', component: PilotPage },
+          { path: 'pilot/play', component: PilotPage },
+        ]),
+        importProvidersFrom(LucideAngularModule.pick({ Play })),
         { provide: TIMER, useValue: timer },
         { provide: GameStateService, useFactory: () => new GameStateService(hub) },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
@@ -515,6 +524,7 @@ describe('Dashboard', () => {
     it('are one GET of the questions (limit 1, no page), one GET of the latest 4 games, one GET of the quizzes and one GET of the quiz of the banner, nothing else', async () => {
       TestBed.configureTestingModule({
         providers: [
+          importProvidersFrom(LucideAngularModule.pick({ Play })),
           {
             provide: GameStateService,
             // Une partie est pilotée et la liste des buzzers est connue : la bannière est affichée, elle lit son quiz une seule fois.
@@ -802,13 +812,103 @@ describe('Dashboard', () => {
       expect(element(fixture).querySelector('[data-testid^="active-game"], .active-game-banner')).toBeNull();
     });
 
-    it('offers no button to resume the piloting while the pilot routes do not exist', async () => {
-      const fixture = render();
+    describe('the button to resume the piloting (CA-8, decision #262)', () => {
+      const resumeOf = (fixture: ComponentFixture<Dashboard>) =>
+        element(fixture).querySelector<HTMLElement>('[data-testid="active-game-banner"] [data-testid="resume-piloting-button"]');
+      const clickResume = async (fixture: ComponentFixture<Dashboard>) => {
+        resumeOf(fixture)?.querySelector('button')?.click();
+        await fixture.whenStable();
+      };
 
-      gameIsAt('OPEN');
-      await fixture.whenStable();
+      it('reads "Reprendre le pilotage" in the banner', async () => {
+        const fixture = render();
 
-      expect(element(fixture).querySelector('[data-testid="active-game-banner"] button, [data-testid="active-game-banner"] a')).toBeNull();
+        gameIsAt('OPEN');
+        await fixture.whenStable();
+
+        expect(resumeOf(fixture)?.textContent?.trim()).toBe('Reprendre le pilotage');
+      });
+
+      it.each<[GameStatus, string]>([
+        ['PENDING', '/pilot/lobby'],
+        ['OPEN', '/pilot/play'],
+        ['QUESTION_TITLE', '/pilot/play'],
+        ['QUESTION_OPEN', '/pilot/play'],
+        ['QUESTION_BUZZED', '/pilot/play'],
+        ['QUESTION_CLOSED', '/pilot/play'],
+      ])('leads from a %s game to %s', async (status, url) => {
+        const fixture = render();
+        gameIsAt(status);
+        await fixture.whenStable();
+
+        await clickResume(fixture);
+
+        expect(TestBed.inject(Router).url).toBe(url);
+      });
+
+      // Test né vert (preuve du choix 5 de #262) : la destination est lue au clic, pas figée à l'affichage de la bannière.
+      it('reads the destination at the click, not when the banner appeared', async () => {
+        const fixture = render();
+        gameIsAt('PENDING');
+        await fixture.whenStable();
+        expect(resumeOf(fixture)).not.toBeNull();
+
+        TestBed.inject(GameStateService).applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }] });
+        await fixture.whenStable();
+        await clickResume(fixture);
+
+        expect(TestBed.inject(Router).url).toBe('/pilot/play');
+      });
+
+      it('is a real button, named by its label', async () => {
+        const fixture = render();
+
+        gameIsAt('OPEN');
+        await fixture.whenStable();
+
+        expect(resumeOf(fixture)?.querySelector('button')?.textContent?.trim()).toBe('Reprendre le pilotage');
+      });
+
+      const resumeButtonAnywhere = (fixture: ComponentFixture<Dashboard>) =>
+        element(fixture).querySelector('[data-testid="resume-piloting-button"]');
+
+      it('is absent before any game_state_sync', async () => {
+        const fixture = render();
+
+        await fixture.whenStable();
+
+        expect(resumeButtonAnywhere(fixture)).toBeNull();
+      });
+
+      it.each<GameStatus>(['COMPLETED', 'IN_ERROR'])('is absent when the game is %s', async status => {
+        const fixture = render();
+
+        gameIsAt(status);
+        await fixture.whenStable();
+
+        expect(resumeButtonAnywhere(fixture)).toBeNull();
+      });
+
+      it('is absent while the application is disconnected, and back afterwards', async () => {
+        const fixture = render();
+        gameIsAt('OPEN');
+        disconnected.set(true);
+        await fixture.whenStable();
+        expect(resumeButtonAnywhere(fixture)).toBeNull();
+
+        disconnected.set(false);
+        await fixture.whenStable();
+
+        expect(resumeButtonAnywhere(fixture)).not.toBeNull();
+      });
+
+      it('is absent while the list of buzzers has never been received', async () => {
+        const fixture = render();
+        TestBed.inject(GameStateService).state.update(state => ({ ...state, status: 'OPEN' }));
+        await fixture.whenStable();
+
+        expect(resumeButtonAnywhere(fixture)).toBeNull();
+      });
     });
 
     it('appears when a game starts and follows its status in real time', async () => {

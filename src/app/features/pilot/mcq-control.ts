@@ -16,9 +16,16 @@ const LETTERS = ['A', 'B', 'C', 'D'];
 export class McqControl {
   protected readonly gameState = inject(GameStateService);
   private readonly webSocket = inject(WebSocketService);
-  protected readonly letters = LETTERS;
   // Liste des buzzers « inconnue » (CA-13b) : `expectedAnswerCount()` vaudrait `0` à tort. Même règle que le lobby (décision #264) : `isConnected` et non `isDisconnected`, qui ne couvre que les causes permanentes.
   protected readonly expectedAnswers = computed(() => (this.gameState.buzzersKnown() && this.webSocket.isConnected() ? String(this.gameState.expectedAnswerCount()) : '—'));
+  // Une carte par proposition : sa lettre, son texte et les votes reçus (CA-57).
+  protected readonly cards = computed(() => {
+    const { choices, playerAnswers } = this.gameState.state();
+    return choices.map((text, index) => {
+      const count = playerAnswers.filter(({ answer }) => answer === LETTERS[index]).length;
+      return { letter: LETTERS[index], text, count, unit: count < 2 ? 'vote' : 'votes' };
+    });
+  });
   readonly waiting = input(false);
   readonly triggerChoices = output();
   readonly triggerCorrection = output();

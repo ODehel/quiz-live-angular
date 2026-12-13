@@ -2,14 +2,14 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { importProvidersFrom } from '@angular/core';
-import { LucideAngularModule, X } from 'lucide-angular';
+import { Check, List, Lock, LucideAngularModule, Pause, Timer, TimerOff, X, Zap } from 'lucide-angular';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { buzzLocked, buzzUnlocked, gameCompleted, intermediateRanking, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, gameCompleted, intermediateRanking, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
@@ -17,35 +17,44 @@ import { GameService } from '../games/game.service';
 import { QuestionService } from '../questions/question.service';
 import { QuizService } from '../quizzes/quiz.service';
 import { SoundService } from '../sounds/sound.service';
+import { ThemeService } from '../themes/theme.service';
 import { Play } from './play';
 
 @Component({ template: '' })
 class AnotherPage {}
+
+// Une question lue du hub (`GET /api/v1/questions/:id`), telle que `QuestionService.getById` la donne : sa réponse, ses points, son thème.
+const detail = (correct_answer: string, changes: { points?: number; theme_id?: string } = {}) => ({ correct_answer, points: 10, theme_id: 'theme-1', ...changes });
 
 describe('Play', () => {
   let incoming: Subject<string>;
   let send: ReturnType<typeof vi.fn>;
   let getById: ReturnType<typeof vi.fn<QuizService['getById']>>;
   let getQuestion: ReturnType<typeof vi.fn<QuestionService['getById']>>;
+  let getTheme: ReturnType<typeof vi.fn<ThemeService['getById']>>;
   let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
   let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
   let schedule: ReturnType<typeof vi.fn<(callback: () => void, delay: number) => void>>;
+  let nowMs: number;
 
   // Une partie démarrée de deux participants, comme le lobby la laisse : `OPEN`, aucune question encore posée.
   const configure = (
     quiz: ReturnType<QuizService['getById']> = of({ name: 'Géographie', question_ids: ['question-1', 'question-2', 'question-3'] }),
-    question: ReturnType<QuestionService['getById']> = of({ correct_answer: 'Le Pacifique' }),
+    question: ReturnType<QuestionService['getById']> = of(detail('Le Pacifique')),
+    theme: ReturnType<ThemeService['getById']> = of({ name: 'Géographie' }),
   ) => {
     incoming = new Subject<string>();
     send = vi.fn();
     schedule = vi.fn();
+    nowMs = 0;
     getById = vi.fn<QuizService['getById']>(() => quiz);
     getQuestion = vi.fn<QuestionService['getById']>(() => question);
+    getTheme = vi.fn<ThemeService['getById']>(() => theme);
     remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ X })),
+        importProvidersFrom(LucideAngularModule.pick({ Check, List, Lock, Pause, Timer, TimerOff, X, Zap })),
         provideRouter([{ path: 'pilot/play', component: Play }, { path: 'pilot/results', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
         { provide: GameService, useValue: { delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
@@ -53,8 +62,9 @@ describe('Play', () => {
         { provide: WebSocketService, useValue: { send } },
         { provide: QuizService, useValue: { getById } },
         { provide: QuestionService, useValue: { getById: getQuestion } },
+        { provide: ThemeService, useValue: { getById: getTheme } },
         { provide: SoundService, useValue: { getAll: () => of({ data: [], page: 1, limit: 100, total: 0, total_pages: 0 }) } },
-        { provide: MONOTONIC_CLOCK, useValue: { now: () => 0 } },
+        { provide: MONOTONIC_CLOCK, useValue: { now: () => nowMs } },
         { provide: TIMER, useValue: { schedule } },
       ],
     });
@@ -62,8 +72,8 @@ describe('Play', () => {
     gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
     gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
   };
-  const render = (quiz?: ReturnType<QuizService['getById']>, question?: ReturnType<QuestionService['getById']>) => {
-    configure(quiz, question);
+  const render = (quiz?: ReturnType<QuizService['getById']>, question?: ReturnType<QuestionService['getById']>, theme?: ReturnType<ThemeService['getById']>) => {
+    configure(quiz, question, theme);
     return TestBed.createComponent(Play);
   };
   const element = (fixture: ComponentFixture<Play>) => fixture.nativeElement as HTMLElement;
@@ -338,7 +348,7 @@ describe('Play', () => {
       await fixture.whenStable();
 
       expect(textsOf(fixture, 'question-title')).toEqual(['Plus grand océan ?']);
-      expect(textsOf(fixture, 'chrono')).toEqual(['20 s']);
+      expect(textsOf(fixture, 'chrono')).toEqual(['20s']);
       expect(element(fixture).querySelector('[data-testid="trigger-title"]')).toBeNull();
       expect(element(fixture).querySelector('[data-testid="show-choices"]')).toBeNull();
     });
@@ -349,7 +359,7 @@ describe('Play', () => {
       incoming.next(JSON.stringify(questionOpen({ question_index: 2 })));
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'progress')).toEqual(['Question 3 / 3']);
+      expect(textsOf(fixture, 'question-progress')).toEqual(['Question 3 / 3']);
     });
   });
 
@@ -450,18 +460,9 @@ describe('Play', () => {
       expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : Le Pacifique']);
     });
 
-    it('reads nothing for an MCQ question', async () => {
-      const fixture = render();
-
-      incoming.next(JSON.stringify(questionTitle()));
-      await fixture.whenStable();
-
-      expect(getQuestion).not.toHaveBeenCalled();
-    });
-
     it.each([
       ['the question cannot be read', of({ name: 'Géographie', question_ids: ['question-1', 'question-2', 'question-3'] }), throwError(() => new Error('boom'))],
-      ['the quiz cannot be read', throwError(() => new Error('boom')), of({ correct_answer: 'Le Pacifique' })],
+      ['the quiz cannot be read', throwError(() => new Error('boom')), of(detail('Le Pacifique'))],
     ])('shows no answer, and the question all the same, when %s', async (_situation, quiz, question) => {
       const fixture = render(quiz, question);
 
@@ -469,26 +470,26 @@ describe('Play', () => {
 
       expect(textsOf(fixture, 'expected-answer')).toEqual([]);
       expect(textsOf(fixture, 'question-title')).toEqual(['Quel est le plus grand océan ?']);
-      expect(textsOf(fixture, 'chrono')).toEqual(['20 s']);
+      expect(textsOf(fixture, 'chrono')).toEqual(['20s']);
     });
 
     it('keeps the answer of the current question when the answer of an earlier one arrives late', async () => {
-      const late = new Subject<{ correct_answer: string }>();
+      const late = new Subject<ReturnType<typeof detail>>();
       const fixture = render();
-      getQuestion.mockReturnValueOnce(late).mockReturnValueOnce(of({ correct_answer: 'L\'Everest' }));
+      getQuestion.mockReturnValueOnce(late).mockReturnValueOnce(of(detail('L\'Everest')));
       await open(fixture, { question_index: 0 });
       await open(fixture, { question_index: 1, title: 'Plus haut sommet ?' });
 
-      late.next({ correct_answer: 'Le Pacifique' });
+      late.next(detail('Le Pacifique'));
       await fixture.whenStable();
 
       expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : L\'Everest']);
     });
 
     it('does not show the answer of the previous question while the answer of the new one is on its way', async () => {
-      const next = new Subject<{ correct_answer: string }>();
+      const next = new Subject<ReturnType<typeof detail>>();
       const fixture = render();
-      getQuestion.mockReturnValueOnce(of({ correct_answer: 'Le Pacifique' })).mockReturnValueOnce(next);
+      getQuestion.mockReturnValueOnce(of(detail('Le Pacifique'))).mockReturnValueOnce(next);
       await open(fixture, { question_index: 0 });
       expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : Le Pacifique']);
       [buzzLocked(), speedResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
@@ -499,7 +500,7 @@ describe('Play', () => {
 
       expect(textsOf(fixture, 'question-title')).toEqual(['Plus haut sommet ?']);
       expect(textsOf(fixture, 'expected-answer')).toEqual([]);
-      next.next({ correct_answer: 'L\'Everest' });
+      next.next(detail('L\'Everest'));
       await fixture.whenStable();
       expect(textsOf(fixture, 'expected-answer')).toEqual(['Réponse attendue : L\'Everest']);
     });
@@ -512,7 +513,7 @@ describe('Play', () => {
       incoming.next(JSON.stringify(questionTitle({ question_index: 1 })));
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'progress')).toEqual(['Question 2 / 3']);
+      expect(textsOf(fixture, 'question-progress')).toEqual(['Question 2 / 3']);
     });
 
     it.each([
@@ -524,7 +525,7 @@ describe('Play', () => {
       incoming.next(JSON.stringify(questionTitle({ question_index: 1 })));
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'progress')).toEqual(['—']);
+      expect(textsOf(fixture, 'question-progress')).toEqual(['—']);
     });
 
     it('asks the hub for the quiz once, when the master comes in, whatever happens next', async () => {
@@ -536,6 +537,232 @@ describe('Play', () => {
       await fixture.whenStable();
 
       expect(getById).toHaveBeenCalledExactlyOnceWith('quiz-1');
+    });
+  });
+
+  describe('the header and the gauge of a question (CA-51, CA-52, CA-54 to CA-56)', () => {
+    const receive = async (fixture: ComponentFixture<Play>, ...messages: Record<string, unknown>[]) => {
+      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+    };
+    // Le temps passe de `ms` sur l'horloge monotone, puis le dernier rendez-vous du chrono est tenu.
+    const elapse = async (fixture: ComponentFixture<Play>, ms: number) => {
+      nowMs += ms;
+      schedule.mock.calls.at(-1)?.[0]();
+      await fixture.whenStable();
+    };
+    const textOf = (fixture: ComponentFixture<Play>, testId: string) =>
+      element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.replace(/\s+/g, ' ').trim();
+
+    it.each([
+      ['before the first question', [] as Record<string, unknown>[]],
+      ['between two questions', [questionTitle(), questionChoices(), questionResultSummary()]],
+    ])('are not there %s: the screen is unchanged (CA-51)', async (_moment, messages) => {
+      const fixture = render();
+      await receive(fixture, ...messages);
+      if (messages.length > 0) await click(fixture, 'next-question');
+
+      expect(element(fixture).querySelector('app-pilot-header')).toBeNull();
+      expect(element(fixture).querySelector('app-chrono')).toBeNull();
+    });
+
+    it('stand above the players and the stage, over the whole width, header first (CA-51, CA-54)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionTitle());
+
+      const header = element(fixture).querySelector('app-pilot-header');
+      const gauge = element(fixture).querySelector('app-chrono');
+      const layout = element(fixture).querySelector('.layout');
+      expect(header?.parentElement).toBe(layout?.parentElement);
+      expect(gauge?.parentElement).toBe(layout?.parentElement);
+      expect(header!.compareDocumentPosition(gauge!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(gauge!.compareDocumentPosition(layout!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('show an MCQ title with its type and its place in the quiz, and a full gauge that waits for the choices (CA-51, CA-55)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionTitle({ question_index: 1, time_limit: 25 }));
+      await elapse(fixture, 3000);
+
+      expect([textOf(fixture, 'type-tag'), textOf(fixture, 'question-progress')]).toEqual(['MCQ', 'Question 2 / 3']);
+      expect(textsOf(fixture, 'progress-dot')).toHaveLength(3);
+      expect([textOf(fixture, 'chrono-label'), textOf(fixture, 'chrono'), textOf(fixture, 'chrono-limit')]).toEqual(['Temps restant pour voter', '25s', '/ 25s']);
+      expect(schedule).not.toHaveBeenCalled();
+    });
+
+    it('count down from the time limit once the choices are shown (CA-11, CA-54)', async () => {
+      const fixture = render();
+      await receive(fixture, questionTitle({ time_limit: 25 }), questionChoices({ time_limit: 25 }));
+
+      await elapse(fixture, 1000);
+
+      expect(textOf(fixture, 'chrono')).toBe('24s');
+    });
+
+    it('freeze the gauge at zero when the hub says that the time is over (CA-15)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionTitle(), questionChoices(), { type: 'timer_end' });
+
+      expect(textOf(fixture, 'chrono')).toBe('0s');
+    });
+
+    it('mark a corrected MCQ question, and freeze the gauge on its last time under "VOTE CLÔTURÉ" (CA-52, CA-56)', async () => {
+      const fixture = render();
+      await receive(fixture, questionTitle({ time_limit: 30 }), questionChoices({ time_limit: 30 }));
+      await elapse(fixture, 12_000);
+
+      await receive(fixture, questionResultSummary());
+
+      expect(textOf(fixture, 'corrected-tag')).toBe('Corrigée');
+      expect(element(fixture).querySelector('app-pilot-header')?.getAttribute('data-corrected')).toBe('true');
+      expect([textOf(fixture, 'chrono-label'), textOf(fixture, 'chrono')]).toEqual(['Chrono VOTE CLÔTURÉ', '18s']);
+    });
+
+    it('show a SPEED question with its type and a gauge that counts down at once (CA-23, CA-51, CA-54)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionOpen({ question_index: 2, time_limit: 20 }));
+
+      expect([textOf(fixture, 'type-tag'), textOf(fixture, 'question-progress')]).toEqual(['SPEED', 'Question 3 / 3']);
+      expect([textOf(fixture, 'chrono-label'), textOf(fixture, 'chrono')]).toEqual(['Temps restant avant fin de question', '20s']);
+    });
+
+    it('freeze the gauge on the time left at the buzz, whatever the clock says (CA-26, CA-56)', async () => {
+      const fixture = render();
+      await receive(fixture, questionOpen({ time_limit: 20 }));
+      await elapse(fixture, 1000);
+
+      await receive(fixture, buzzLocked());
+      await elapse(fixture, 8000);
+
+      expect([textOf(fixture, 'chrono-label'), textOf(fixture, 'chrono')]).toEqual(['Chrono GELÉ AU BUZZ', '19s']);
+    });
+
+    it('start the gauge again from the time left that the hub gives, over the same time limit (CA-30)', async () => {
+      const fixture = render();
+      await receive(fixture, questionOpen({ time_limit: 20 }), buzzLocked());
+
+      await receive(fixture, buzzUnlocked({ remaining_seconds: 14 }));
+      expect([textOf(fixture, 'chrono'), textOf(fixture, 'chrono-limit')]).toEqual(['14s', '/ 20s']);
+      await elapse(fixture, 1000);
+
+      expect(textOf(fixture, 'chrono')).toBe('13s');
+    });
+
+    it('freeze the gauge at zero when the time is over with nobody buzzing (CA-25)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionOpen(), { type: 'timer_end' });
+
+      expect(textOf(fixture, 'chrono')).toBe('0s');
+    });
+
+    it('mark a closed SPEED question, and keep the time left at the buzz under "QUESTION CLOSE" (CA-52, CA-56)', async () => {
+      const fixture = render();
+      await receive(fixture, questionOpen({ time_limit: 20 }));
+      await elapse(fixture, 4000);
+
+      await receive(fixture, buzzLocked(), speedResultSummary());
+
+      expect(textOf(fixture, 'corrected-tag')).toBe('Corrigée');
+      expect([textOf(fixture, 'chrono-label'), textOf(fixture, 'chrono')]).toEqual(['Chrono QUESTION CLOSE', '16s']);
+    });
+  });
+
+  describe('the theme and the points of the question in the header (CA-53)', () => {
+    const receive = async (fixture: ComponentFixture<Play>, ...messages: Record<string, unknown>[]) => {
+      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+    };
+    const headerOf = (fixture: ComponentFixture<Play>) => [textsOf(fixture, 'theme-tag'), textsOf(fixture, 'points')];
+
+    it.each([
+      ['an MCQ question', questionTitle({ question_index: 1 })],
+      ['a SPEED question', questionOpen({ question_index: 1 })],
+    ])('reads %s at the index of the quiz, then its theme, and shows the theme and the points', async (_question, opening) => {
+      const fixture = render(undefined, of(detail('Paris', { points: 12, theme_id: 'theme-7' })));
+
+      await receive(fixture, opening);
+
+      expect(getQuestion).toHaveBeenCalledExactlyOnceWith('question-2');
+      expect(getTheme).toHaveBeenCalledExactlyOnceWith('theme-7');
+      expect(headerOf(fixture)).toEqual([['Géographie'], ['+12']]);
+    });
+
+    it('reads them once per question, not again when the choices come, a player answers, or the question is corrected', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionTitle(), questionChoices(), playerAnswered(), questionResultSummary());
+
+      expect(getQuestion).toHaveBeenCalledTimes(1);
+      expect(getTheme).toHaveBeenCalledTimes(1);
+      expect(headerOf(fixture)).toEqual([['Géographie'], ['+10']]);
+    });
+
+    it.each([
+      ['is being read', NEVER],
+      ['cannot be read', throwError(() => new Error('boom'))],
+    ])('shows neither the theme nor the points while the question %s, and the question stays playable', async (_situation, question) => {
+      const fixture = render(undefined, question);
+
+      await receive(fixture, questionTitle());
+
+      expect(getTheme).not.toHaveBeenCalled();
+      expect(headerOf(fixture)).toEqual([[], []]);
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="show-choices"]')?.disabled).toBe(false);
+    });
+
+    it.each([
+      ['is being read', NEVER],
+      ['cannot be read', throwError(() => new Error('boom'))],
+    ])('shows the points without the theme while the theme %s', async (_situation, theme) => {
+      const fixture = render(undefined, undefined, theme);
+
+      await receive(fixture, questionTitle());
+
+      expect(headerOf(fixture)).toEqual([[], ['+10']]);
+    });
+
+    it('shows neither theme nor points while the total of the quiz, and so the question, is unknown', async () => {
+      const fixture = render(NEVER);
+
+      await receive(fixture, questionTitle());
+
+      expect(getQuestion).not.toHaveBeenCalled();
+      expect(headerOf(fixture)).toEqual([[], []]);
+    });
+
+    it('never shows the theme or the points of the previous question while those of the new one are read', async () => {
+      const next = new Subject<ReturnType<typeof detail>>();
+      const fixture = render();
+      getQuestion.mockReturnValueOnce(of(detail('Paris', { points: 10 }))).mockReturnValueOnce(next);
+      await receive(fixture, questionTitle({ question_index: 0 }), questionChoices(), questionResultSummary());
+      await click(fixture, 'next-question');
+
+      await receive(fixture, questionTitle({ question_index: 1 }));
+
+      expect(headerOf(fixture)).toEqual([[], []]);
+      getTheme.mockReturnValueOnce(of({ name: 'Histoire' }));
+      next.next(detail('Rome', { points: 30, theme_id: 'theme-2' }));
+      await fixture.whenStable();
+      expect(headerOf(fixture)).toEqual([['Histoire'], ['+30']]);
+    });
+
+    it('keeps the theme and the points of the current question when those of an earlier one arrive late', async () => {
+      const late = new Subject<ReturnType<typeof detail>>();
+      const fixture = render();
+      getQuestion.mockReturnValueOnce(late).mockReturnValueOnce(of(detail('Rome', { points: 30 })));
+      await receive(fixture, questionOpen({ question_index: 0 }), speedResultSummary());
+      await click(fixture, 'next-question');
+      await receive(fixture, questionOpen({ question_index: 1 }));
+
+      late.next(detail('Paris', { points: 10 }));
+      await fixture.whenStable();
+
+      expect(headerOf(fixture)).toEqual([['Géographie'], ['+30']]);
     });
   });
 

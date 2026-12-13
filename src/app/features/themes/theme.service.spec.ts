@@ -67,4 +67,25 @@ describe('ThemeService', () => {
       total: 12,
     });
   });
+  describe('getById (the theme of the question in play, CA-53)', () => {
+    it('GETs the theme by its id and gives its name, and nothing else: all the header of the piloting shows', () => {
+      let result: unknown;
+      service.getById('theme-1').subscribe(theme => result = theme);
+
+      const req = httpMock.expectOne('/api/v1/themes/theme-1');
+      expect(req.request.method).toBe('GET');
+      req.flush({ id: 'theme-1', name: 'Géographie', created_at: '2026-10-14T12:00:00.000Z', last_updated_at: null });
+
+      expect(result).toEqual({ name: 'Géographie' });
+    });
+
+    it('fails when the hub fails, so that the header shows no theme rather than a wrong one', () => {
+      let failed = false;
+      service.getById('theme-1').subscribe({ error: () => failed = true });
+
+      httpMock.expectOne('/api/v1/themes/theme-1').flush('boom', { status: 404, statusText: 'Not Found' });
+
+      expect(failed).toBe(true);
+    });
+  });
 });

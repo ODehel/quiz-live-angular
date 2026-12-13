@@ -1,7 +1,170 @@
+// Jauge horizontale du temps : `docs/quiz-buzzer-pilotage-*.html` (`.chrono-section`), design system § 10 « Chrono ».
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chrono-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chrono-label {
   font-family: var(--font-mono);
-  font-size: 32px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chrono-label > app-icon {
+  color: var(--accent-primary);
+}
+
+// Badge cyan de la jauge figée : « GELÉ AU BUZZ », « VOTE CLÔTURÉ », « QUESTION CLOSE ».
+.chrono-frozen-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent-secondary);
+  background: var(--accent-secondary-soft);
+  border: 1px solid rgba(77, 212, 232, 0.3);
+  padding: 2px 8px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.chrono-value {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-vivid));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.chrono-value-max {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+.chrono-bar {
+  height: 7px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+  animation: chrono-pulse 2s ease-in-out infinite;
+}
+
+.chrono-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-vivid));
+  border-radius: 4px;
+  position: relative;
+  transition: width 1s linear;
+}
+
+// Reflet à droite de la barre (« shimmer » du design system).
+.chrono-fill::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4));
+}
+
+// SPEED : magenta d'abord (`quiz-buzzer-pilotage-speed-open.html`), valeur et barre plus grandes.
+:host([data-type='SPEED']) {
+  gap: 8px;
+}
+
+:host([data-type='SPEED']) .chrono-label > app-icon {
   color: var(--accent-vivid);
+}
+
+:host([data-type='SPEED']) .chrono-value {
+  font-size: 36px;
+  background: linear-gradient(135deg, var(--accent-vivid), var(--accent-primary));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+:host([data-type='SPEED']) .chrono-value-max {
+  font-size: 14px;
+}
+
+:host([data-type='SPEED']) .chrono-bar {
+  height: 8px;
+  animation-name: chrono-pulse-vivid;
+}
+
+:host([data-type='SPEED']) .chrono-fill {
+  background: linear-gradient(90deg, var(--accent-vivid), var(--accent-primary));
+}
+
+// Figée (`speed-buzzed`, `mcq-closed`) : icône, valeur et barre ternes, sans halo ni reflet.
+:host([data-frozen]) {
+  gap: 6px;
+}
+
+:host([data-frozen]) .chrono-label > app-icon {
+  color: var(--text-muted);
+}
+
+:host([data-frozen]) .chrono-value {
+  font-size: 28px;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--text-secondary);
+}
+
+:host([data-frozen]) .chrono-value-max {
+  font-size: 13px;
+}
+
+:host([data-frozen]) .chrono-bar {
+  height: 6px;
+  border-radius: 3px;
+  opacity: 0.6;
+  animation: none;
+}
+
+:host([data-frozen]) .chrono-fill {
+  background: var(--text-muted);
+  border-radius: 3px;
+}
+
+:host([data-frozen]) .chrono-fill::after {
+  content: none;
+}
+
+// Halo intérieur de la barre active (design system § 11) ; Angular limite le nom à ce composant.
+@keyframes chrono-pulse {
+  0%, 100% { box-shadow: inset 0 0 0 0 transparent; }
+  50% { box-shadow: inset 0 0 12px var(--accent-primary-soft); }
+}
+
+@keyframes chrono-pulse-vivid {
+  0%, 100% { box-shadow: inset 0 0 0 0 transparent; }
+  50% { box-shadow: inset 0 0 12px var(--accent-vivid-soft); }
 }

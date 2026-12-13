@@ -1,0 +1,16 @@
+<div class="chrono-row">
+    <span class="chrono-label" data-testid="chrono-label">
+        <app-icon [name]="mode() === 'frozen' ? 'timer-off' : 'timer'" [size]="13" />
+        {{label()}}
+        @if (badge(); as badge) {
+            <span class="chrono-frozen-badge" data-testid="chrono-badge"><app-icon [name]="badge.icon" [size]="10" />{{badge.text}}</span>
+        }
+    </span>
+    <span>
+        <span class="chrono-value" data-testid="chrono">{{remaining() === null ? '—' : remaining() + 's'}}</span>
+        <span class="chrono-value-max" data-testid="chrono-limit">/ {{limit()}}s</span>
+    </span>
+</div>
+<div class="chrono-bar">
+    <div class="chrono-fill" data-testid="chrono-fill" [style.width.%]="fill()"></div>
+</div>

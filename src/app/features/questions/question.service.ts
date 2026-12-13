@@ -31,9 +31,11 @@ export interface CreateQuestionDto {
     points: number;
 }
 
-// Ce que le maître de jeu lit d'une question en jeu : sa réponse attendue (décision #138).
+// Ce que le maître de jeu lit d'une question en jeu : sa réponse attendue (décision #138), ses points et son thème pour l'en-tête (CA-53).
 interface QuestionDetail {
     correct_answer: string;
+    points: number;
+    theme_id: string;
 }
 
 // Ce que le formulaire d'édition lit d'une question : tout ce qu'il peut renvoyer, `choices` pour une MCQ seulement (US-ANG-003 CA-14).
@@ -135,10 +137,10 @@ export class QuestionService {
     getById(id: string): Observable<QuestionDetail> {
         return this.http
             .get<QuestionDetail>(`/api/v1/questions/${id}`)
-            .pipe(map(({ correct_answer }) => ({ correct_answer })));
+            .pipe(map(({ correct_answer, points, theme_id }) => ({ correct_answer, points, theme_id })));
     }
 
-    // Lecture complète pour l'édition : distincte de `getById`, que `Play` lit pour la seule réponse attendue (décision #138).
+    // Lecture complète pour l'édition : distincte de `getById`, que `Play` lit pour la réponse attendue, les points et le thème (décision #138, CA-53).
     read(id: string): Observable<QuestionContent> {
         return this.http
             .get<QuestionReadResponse>(`/api/v1/questions/${id}`)

@@ -1,26 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
-import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { buzzLocked, buzzUnlocked, questionOpen, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
-import { TIMER } from '../../core/timer/timer';
 import { SpeedControl } from './speed-control';
 
 describe('SpeedControl', () => {
   let incoming: Subject<string>;
-  let nowMs: number;
-  let scheduled: { callback: () => void; delay: number }[];
 
-  // Le chrono ne passe que par ces doublures : le temps ne s'écoule que quand un test le fait passer.
   const render = (inputs: { waiting?: boolean; expectedAnswer?: string | null } = {}) => {
     incoming = new Subject<string>();
-    nowMs = 0;
-    scheduled = [];
     TestBed.configureTestingModule({
       providers: [
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
-        { provide: MONOTONIC_CLOCK, useValue: { now: () => nowMs } },
-        { provide: TIMER, useValue: { schedule: (callback: () => void, delay: number) => scheduled.push({ callback, delay }) } },
       ],
     });
     const fixture = TestBed.createComponent(SpeedControl);
@@ -39,14 +30,14 @@ describe('SpeedControl', () => {
     element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.disabled;
 
   describe('when the question opens (CA-23, CA-24)', () => {
-    it('shows the title and the whole time limit at once, with no title step before', async () => {
+    it('shows the title at once, with no title step before, and leaves the time to the gauge of the play page (CA-54)', async () => {
       const fixture = render();
 
       receive(questionOpen({ title: 'Plus grand océan ?', time_limit: 20 }));
       await fixture.whenStable();
 
       expect(textOf(fixture, 'question-title')).toBe('Plus grand océan ?');
-      expect(textOf(fixture, 'chrono')).toBe('20 s');
+      expect(textOf(fixture, 'chrono')).toBeUndefined();
     });
 
     it('disables "Valider" and "Invalider": there is nothing to judge before a buzz', async () => {
@@ -58,14 +49,6 @@ describe('SpeedControl', () => {
       expect(isDisabled(fixture, 'validate')).toBe(true);
       expect(isDisabled(fixture, 'invalidate')).toBe(true);
     });
-  });
-
-  it('shows no chrono while the time limit is not known, rather than a made-up one', async () => {
-    const fixture = render();
-
-    await fixture.whenStable();
-
-    expect(textOf(fixture, 'chrono')).toBeUndefined();
   });
 
   describe('when a buzzer holds the question (CA-26)', () => {
@@ -88,24 +71,6 @@ describe('SpeedControl', () => {
 
       expect(isDisabled(fixture, 'validate')).toBe(false);
       expect(isDisabled(fixture, 'invalidate')).toBe(false);
-    });
-
-    it('suspends the chrono, whatever the clock says', async () => {
-      const fixture = render();
-      receive(questionOpen({ time_limit: 20 }));
-      await fixture.whenStable();
-      nowMs += 1000;
-      scheduled.pop()?.callback();
-      await fixture.whenStable();
-      expect(textOf(fixture, 'chrono')).toBe('19 s');
-
-      receive(buzzLocked());
-      await fixture.whenStable();
-      nowMs += 8000;
-      scheduled.pop()?.callback();
-      await fixture.whenStable();
-
-      expect(textOf(fixture, 'chrono')).toBe('19 s');
     });
   });
 
@@ -162,26 +127,10 @@ describe('SpeedControl', () => {
       expect(isDisabled(fixture, 'validate')).toBe(true);
       expect(isDisabled(fixture, 'invalidate')).toBe(true);
     });
-
-    it('starts the chrono again from the time left that the hub gives, and counts down from there', async () => {
-      const fixture = render();
-      receive(questionOpen({ time_limit: 20 }));
-      receive(buzzLocked());
-      await fixture.whenStable();
-
-      receive(buzzUnlocked({ remaining_seconds: 14 }));
-      await fixture.whenStable();
-      expect(textOf(fixture, 'chrono')).toBe('14 s');
-      nowMs += 1000;
-      scheduled.pop()?.callback();
-      await fixture.whenStable();
-
-      expect(textOf(fixture, 'chrono')).toBe('13 s');
-    });
   });
 
   describe('when the time is over with nobody buzzing (CA-25)', () => {
-    it('freezes the chrono at zero and leaves no action to take: the hub closes the question on its own', async () => {
+    it('leaves no action to take: the hub closes the question on its own', async () => {
       const fixture = render();
       receive(questionOpen({ time_limit: 20 }));
       await fixture.whenStable();
@@ -189,7 +138,6 @@ describe('SpeedControl', () => {
       receive({ type: 'timer_end' });
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'chrono')).toBe('0 s');
       expect(isDisabled(fixture, 'validate')).toBe(true);
       expect(isDisabled(fixture, 'invalidate')).toBe(true);
     });
@@ -221,12 +169,11 @@ describe('SpeedControl', () => {
       expect(textOf(fixture, 'winner-points')).toBeUndefined();
     });
 
-    it('takes the chrono, the buzzer and the decision off the screen, and keeps the title', async () => {
+    it('takes the buzzer and the decision off the screen, and keeps the title', async () => {
       const fixture = render();
 
       await close(fixture);
 
-      expect(textOf(fixture, 'chrono')).toBeUndefined();
       expect(textOf(fixture, 'current-buzzer')).toBeUndefined();
       expect(textOf(fixture, 'validate')).toBeUndefined();
       expect(textOf(fixture, 'invalidate')).toBeUndefined();

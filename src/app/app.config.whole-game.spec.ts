@@ -30,6 +30,9 @@ const MCQ_TIME_LIMIT = 20;
 const MCQ_POINTS = 10;
 const SPEED_TIME_LIMIT = 15;
 const SPEED_POINTS = 15;
+// Toutes les questions du quiz sont du même thème.
+const THEME_ID = 'theme-1';
+const THEME_NAME = 'Culture générale';
 
 type Letter = 'A' | 'B' | 'C' | 'D';
 
@@ -314,7 +317,7 @@ describe('a whole game on the wired application', () => {
     await hubSends(everyoneAnswered ? { type: 'all_answered' } : { type: 'timer_end' });
     expect(control('correct').disabled).toBe(false);
     // Seul `timer_end` fige le chrono à 0 (CA-15) ; après `all_answered` le CDC ne dit rien du chrono (CA-14).
-    if (!everyoneAnswered) expect(text('chrono')).toBe('0 s');
+    if (!everyoneAnswered) expect(text('chrono')).toBe('0s');
   };
 
   // Le hub corrige : il crédite d'abord chaque joueur (points et temps), puis envoie la correction et le classement qui en découle.
@@ -333,11 +336,19 @@ describe('a whole game on the wired application', () => {
     });
   };
 
+  // Le pilotage lit la question en jeu, puis son thème, pour l'en-tête (CA-53).
+  const hubAnswersTheQuestionAndItsTheme = async (index: number, question: { type: 'MCQ' | 'SPEED'; correct_answer: string; points: number }) => {
+    await hubAnswers(`/api/v1/questions/${QUESTION_IDS[index]}`, { id: QUESTION_IDS[index], theme_id: THEME_ID, ...question });
+    await hubAnswers(`/api/v1/themes/${THEME_ID}`, { id: THEME_ID, name: THEME_NAME, created_at: '2026-10-14T12:00:00.000Z', last_updated_at: null });
+  };
+
   const playMcq = async (index: number, question: McqQuestion) => {
     await pressing('trigger-title', 'trigger_title');
     await hubSends(questionTitle({ question_index: index, title: question.title, time_limit: MCQ_TIME_LIMIT }));
+    await hubAnswersTheQuestionAndItsTheme(index, { type: 'MCQ', correct_answer: question.correct, points: MCQ_POINTS });
     expect(text('question-title')).toBe(question.title);
-    expect(text('progress')).toBe(`Question ${index + 1} / ${QUESTION_IDS.length}`);
+    expect(text('question-progress')).toBe(`Question ${index + 1} / ${QUESTION_IDS.length}`);
+    expect([text('type-tag'), text('theme-tag'), text('points')]).toEqual(['MCQ', THEME_NAME, `+${MCQ_POINTS}`]);
     expect(texts('choice')).toEqual([]);
 
     await pressing('show-choices', 'trigger_choices');
@@ -373,11 +384,12 @@ describe('a whole game on the wired application', () => {
   const openSpeed = async (index: number, question: SpeedQuestion) => {
     await pressing('trigger-title', 'trigger_title');
     await hubSends(questionOpen({ question_index: index, title: question.title, time_limit: SPEED_TIME_LIMIT }));
-    await hubAnswers(`/api/v1/questions/${QUESTION_IDS[index]}`, { id: QUESTION_IDS[index], type: 'SPEED', correct_answer: question.answer });
+    await hubAnswersTheQuestionAndItsTheme(index, { type: 'SPEED', correct_answer: question.answer, points: SPEED_POINTS });
     expect(text('question-title')).toBe(question.title);
-    expect(text('progress')).toBe(`Question ${index + 1} / ${QUESTION_IDS.length}`);
+    expect(text('question-progress')).toBe(`Question ${index + 1} / ${QUESTION_IDS.length}`);
+    expect([text('type-tag'), text('theme-tag'), text('points')]).toEqual(['SPEED', THEME_NAME, `+${SPEED_POINTS}`]);
     expect(text('expected-answer')).toBe(`Réponse attendue : ${question.answer}`);
-    expect(text('chrono')).toBe(`${SPEED_TIME_LIMIT} s`);
+    expect(text('chrono')).toBe(`${SPEED_TIME_LIMIT}s`);
     expect(texts('player-status')).toEqual(statusesWhileOpen([]));
     expect(find('current-buzzer')).toBeNull();
     expect(control('validate').disabled).toBe(true);
@@ -400,7 +412,7 @@ describe('a whole game on the wired application', () => {
     await hubSends(buzzUnlocked({ remaining_seconds: remainingSeconds }));
     expect(find('current-buzzer')).toBeNull();
     expect(texts('player-status')).toEqual(statusesWhileOpen([...invalidated, buzz]));
-    expect(text('chrono')).toBe(`${remainingSeconds} s`);
+    expect(text('chrono')).toBe(`${remainingSeconds}s`);
     expect(control('validate').disabled).toBe(true);
   };
 
@@ -420,7 +432,7 @@ describe('a whole game on the wired application', () => {
   // Personne n'a buzzé : le chrono du hub s'arrête, puis les résultats arrivent sans gagnant.
   const expire = async () => {
     await hubSends({ type: 'timer_end' });
-    expect(text('chrono')).toBe('0 s');
+    expect(text('chrono')).toBe('0s');
     await hubSends(speedResultSummary({ winner: null, buzzers: [], ranking: scoreboard.ranking() }));
     expect(text('winner')).toBe('Aucun gagnant');
     expect(find('winner-points')).toBeNull();
@@ -477,7 +489,7 @@ describe('a whole game on the wired application', () => {
     expect(text('trigger-title')).toBe('Lancer la première question');
     expect(text('quiz-name')).toBe('Quiz en famille');
     expect(text('quiz-question-count')).toBe('10 questions');
-    expect(find('progress')).toBeNull();
+    expect(find('question-progress')).toBeNull();
 
     for (const [index, question] of QUIZ.entries()) {
       await playQuestion(index, question);
@@ -515,9 +527,10 @@ describe('a whole game on the wired application', () => {
     await pressing('trigger-title', 'trigger_title');
     const first = QUIZ[0] as McqQuestion;
     await hubSends(questionTitle({ question_index: 0, title: first.title, time_limit: MCQ_TIME_LIMIT }));
+    await hubAnswersTheQuestionAndItsTheme(0, { type: 'MCQ', correct_answer: first.correct, points: MCQ_POINTS });
     await pressing('show-choices', 'trigger_choices');
     await hubSends(questionChoices({ question_index: 0, choices: first.choices, time_limit: MCQ_TIME_LIMIT }));
-    expect(text('chrono')).toBe('20 s');
+    expect(text('chrono')).toBe('20s');
 
     await click('abandon-game');
 

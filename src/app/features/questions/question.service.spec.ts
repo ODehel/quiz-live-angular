@@ -197,7 +197,7 @@ describe('QuestionService', () => {
       correct_answer: 'Le Pacifique',
       level: 2,
       time_limit: 20,
-      points: 100,
+      points: 30,
       image_path: null,
       audio_path: null,
       created_at: '2026-10-14T12:00:00.000Z',
@@ -212,13 +212,13 @@ describe('QuestionService', () => {
       req.flush(hubSpeedQuestion);
     });
 
-    it('gives the correct answer, and nothing else: it is all the master needs to judge a buzz (decision #138)', () => {
+    it('gives the correct answer, the points and the theme, and nothing else: what the master needs to judge a buzz and the header shows (decision #138, CA-53)', () => {
       let result: unknown;
       service.getById('question-1').subscribe(question => result = question);
 
       httpMock.expectOne('/api/v1/questions/question-1').flush(hubSpeedQuestion);
 
-      expect(result).toEqual({ correct_answer: 'Le Pacifique' });
+      expect(result).toEqual({ correct_answer: 'Le Pacifique', points: 30, theme_id: 'theme-1' });
     });
 
     it('fails when the hub fails, so that the screen shows no answer rather than a wrong one', () => {

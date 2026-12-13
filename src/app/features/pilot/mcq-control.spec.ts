@@ -1,10 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { Subject } from 'rxjs';
-import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { playerAnswered, questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
-import { TIMER } from '../../core/timer/timer';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { McqControl } from './mcq-control';
 
@@ -12,7 +10,6 @@ describe('McqControl', () => {
   let incoming: Subject<string>;
   let connected: ReturnType<typeof signal<boolean>>;
 
-  // Le chrono de la question ouverte ne passe que par ces doublures : aucun vrai délai dans ces tests.
   const render = (waiting = false) => {
     incoming = new Subject<string>();
     connected = signal(true);
@@ -21,8 +18,6 @@ describe('McqControl', () => {
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
         // Socket authentifiée par défaut ; `connected.set(false)` rend la coupure d'un hub qui s'arrête (reconnexion en cours).
         { provide: WebSocketService, useValue: { isConnected: connected.asReadonly() } },
-        { provide: MONOTONIC_CLOCK, useValue: { now: () => 0 } },
-        { provide: TIMER, useValue: { schedule: () => {} } },
       ],
     });
     const fixture = TestBed.createComponent(McqControl);
@@ -45,14 +40,14 @@ describe('McqControl', () => {
     element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
 
   describe('when the title is shown', () => {
-    it('shows the title of the question and its time limit', async () => {
+    it('shows the title of the question, and leaves its time limit to the gauge of the play page (CA-8, CA-54)', async () => {
       const fixture = render();
 
       receive(questionTitle({ title: 'Capitale de la France ?', time_limit: 20 }));
       await fixture.whenStable();
 
       expect(textOf(fixture, 'question-title')).toBe('Capitale de la France ?');
-      expect(textOf(fixture, 'time-limit')).toBe('20 s');
+      expect(textOf(fixture, 'time-limit')).toBeUndefined();
     });
 
     it('asks to show the choices at the click on "Afficher les choix"', async () => {
@@ -95,26 +90,6 @@ describe('McqControl', () => {
       expect(textsOf(fixture, 'choice-letter')).toEqual(['A', 'B', 'C', 'D']);
       expect(textsOf(fixture, 'choice-text')).toEqual(['Berlin', 'Paris', 'Rome', 'Madrid']);
       expect(element(fixture).querySelector('[data-testid="show-choices"]')).toBeNull();
-    });
-
-    it('starts the chrono from the time limit of the question', async () => {
-      const fixture = render();
-
-      receive(questionTitle({ time_limit: 25 }));
-      receive(questionChoices({ time_limit: 25 }));
-      await fixture.whenStable();
-
-      expect(textOf(fixture, 'chrono')).toBe('25 s');
-    });
-
-    it('freezes the chrono at zero when the hub says that the time is over (CA-15)', async () => {
-      const fixture = render();
-      openQuestion();
-
-      receive({ type: 'timer_end' });
-      await fixture.whenStable();
-
-      expect(textOf(fixture, 'chrono')).toBe('0 s');
     });
 
     describe('the answers received over the answers expected (CA-13, decision #140)', () => {
@@ -296,7 +271,8 @@ describe('McqControl', () => {
 
     it.each([
       ['the title is shown', ['show-choices'], [questionTitle()]],
-      ['the choices are shown', ['chrono', 'answer-count', 'correct'], [questionTitle(), questionChoices()]],
+      // Le chrono est la jauge de `Play`, au-dessus des colonnes (CA-54).
+      ['the choices are shown', ['answer-count', 'correct'], [questionTitle(), questionChoices()]],
       ['the question is corrected', ['next-question'], [questionTitle(), questionChoices(), questionResultSummary()]],
     ])('when %s, only %j is there', async (_state, expected, messages) => {
       const fixture = render();

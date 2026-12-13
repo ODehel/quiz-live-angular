@@ -10,6 +10,7 @@ import { Paginator } from '../../shared/ui/paginator/paginator';
 import { ThemeService } from '../themes/theme.service';
 import { levelDots } from './level-dots';
 import { Question, QuestionList as QuestionListData, QuestionService } from './question.service';
+import { QUESTION_TYPE_ICONS } from './question-type-icon';
 
 const TOAST_DURATION = 4000;
 const DELETE_FAILED = 'La question n\'a pas pu être supprimée';
@@ -25,6 +26,7 @@ interface LoadedQuestions {
 }
 
 interface QuestionCard extends Question {
+    typeIcon: string;
     themeName: string | undefined;
     levelDots: boolean[];
 }
@@ -55,6 +57,7 @@ export class QuestionList {
         const list = this.list();
         return (list?.page.questions ?? []).map(question => ({
             ...question,
+            typeIcon: QUESTION_TYPE_ICONS[question.type],
             themeName: list?.themeNames.get(question.themeId),
             levelDots: levelDots(question.level)
         }));

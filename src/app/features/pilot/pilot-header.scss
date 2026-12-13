@@ -1,0 +1,163 @@
+// En-tête de pilotage : `docs/quiz-buzzer-pilotage-*.html` (`.pilotage-header`), design system § 10.
+:host {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+// Liseré haut de 2 px : violet pour un MCQ, magenta pour une SPEED (CA-52).
+:host::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent-primary);
+}
+
+:host([data-type='SPEED'])::before {
+  background: var(--accent-vivid);
+}
+
+// Question corrigée : liseré vert (`quiz-buzzer-pilotage-mcq-closed.html`).
+:host([data-corrected])::before {
+  background: var(--semantic-success);
+}
+
+.pilotage-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tag-pilotage {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 5px;
+}
+
+.tag-pilotage.type {
+  background: var(--accent-primary);
+  color: white;
+  box-shadow: 0 0 12px var(--accent-primary-glow);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+:host([data-type='SPEED']) .tag-pilotage.type {
+  background: var(--accent-vivid);
+  box-shadow: 0 0 12px var(--accent-vivid-glow);
+}
+
+// Corrigée, le tag du type perd son halo : le halo passe au tag « Corrigée » (`mcq-closed`).
+:host([data-corrected]) .tag-pilotage.type {
+  box-shadow: none;
+}
+
+.tag-pilotage.theme {
+  background: var(--bg-surface-2);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-default);
+}
+
+.tag-pilotage.corrected {
+  background: var(--semantic-success);
+  color: white;
+  box-shadow: 0 0 12px var(--semantic-success-glow);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.question-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.question-progress b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+// Une pastille par question : elles passent à la ligne quand le quiz est long (choix d'Olivier).
+.question-progress-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.question-progress-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bg-surface-3);
+}
+
+.question-progress-dot[data-state='completed'] {
+  background: var(--accent-primary);
+}
+
+.question-progress-dot[data-state='current'] {
+  background: var(--accent-primary);
+  box-shadow: 0 0 6px var(--accent-primary-glow);
+}
+
+// La question en cours pulse tant qu'elle se joue, et se fige avec elle (maquettes `speed-buzzed`, `mcq-closed`).
+.question-progress-dot[data-pulsing] {
+  animation: pulse-soft 1.5s ease-in-out infinite;
+}
+
+:host([data-type='SPEED']) .question-progress-dot[data-state='current'] {
+  background: var(--accent-vivid);
+  box-shadow: 0 0 6px var(--accent-vivid-glow);
+}
+
+:host([data-corrected]) .question-progress-dot[data-state='current'] {
+  background: var(--semantic-success);
+  box-shadow: 0 0 6px var(--semantic-success-glow);
+}
+
+.pilotage-points {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-vivid));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.02em;
+}
+
+:host([data-type='SPEED']) .pilotage-points {
+  background: linear-gradient(135deg, var(--accent-vivid), var(--accent-primary));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+:host([data-corrected]) .pilotage-points {
+  font-size: 22px;
+}
+
+// Le `pulse-soft` des maquettes de pilotage (opacité seule), distinct de celui de `styles.scss` : Angular le limite à ce composant.
+@keyframes pulse-soft {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}

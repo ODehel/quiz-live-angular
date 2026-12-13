@@ -30,6 +30,13 @@ export class ThemeService {
             .pipe(map(response => response.total));
     }
 
+    // Le nom du thème de la question en jeu, pour l'en-tête du pilotage (US-ANG-008 CA-53) ; un échec du hub reste une erreur.
+    getById(id: string): Observable<{ name: string }> {
+        return this.http
+            .get<ThemeListResponse['data'][number]>(`/api/v1/themes/${id}`)
+            .pipe(map(({ name }) => ({ name })));
+    }
+
     list(): Observable<ThemeList> {
         return this.http
             .get<ThemeListResponse>('/api/v1/themes', { params: { page: 1, limit: 100 } })

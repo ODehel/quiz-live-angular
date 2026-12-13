@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
+import { timeOf } from '../../shared/format/seconds';
 import { Icon } from '../../shared/ui/icon/icon';
 
 // Le hub envoie les propositions dans l'ordre A, B, C, D (`choices` de la question).
@@ -22,10 +23,14 @@ export class McqControl {
   protected readonly cards = computed(() => {
     const { choices, playerAnswers, participants } = this.gameState.state();
     return choices.map((text, index) => {
-      const count = playerAnswers.filter(({ answer }) => answer === LETTERS[index]).length;
+      // Les votants dans l'ordre d'arrivée de leur réponse.
+      const voters = playerAnswers
+        .filter(({ answer }) => answer === LETTERS[index])
+        .map(({ participant_order, participant_name, time_ms }) => ({ order: participant_order, initial: participant_name.charAt(0), name: participant_name, time: timeOf(time_ms) }));
+      const count = voters.length;
       // La barre se remplit sur les participants de la partie ; sans participant, elle reste vide.
       const fill = participants.length === 0 ? 0 : (count / participants.length) * 100;
-      return { letter: LETTERS[index], text, count, unit: count < 2 ? 'vote' : 'votes', fill };
+      return { letter: LETTERS[index], text, count, unit: count < 2 ? 'vote' : 'votes', fill, voters };
     });
   });
   readonly waiting = input(false);

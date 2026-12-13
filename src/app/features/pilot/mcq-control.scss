@@ -81,35 +81,181 @@
   list-style: none;
 }
 
+// Carte d'un choix (`.choice-card` des maquettes MCQ) : en-tête, barre des votes, pastilles des votants (CA-57).
 .choice {
+  position: relative;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 12px;
-  padding: 14px 16px;
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: 10px;
-  color: var(--text-primary);
+  min-width: 0;
+  padding: 18px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  transition: all 0.15s ease;
 }
 
+.choice:hover {
+  border-color: var(--border-default);
+}
+
+// Aucun votant : carte atténuée, bordure pointillée.
+.choice[data-empty] {
+  background: var(--bg-base);
+  border-style: dashed;
+  border-color: var(--border-subtle);
+}
+
+// Corrigée (CA-18, `mcq-closed`) : la bonne réponse en vert, les autres grisées.
 .choice[data-state='correct'] {
   border-color: var(--semantic-success);
-  background: var(--semantic-success-soft);
+  background: linear-gradient(180deg, rgba(74, 222, 128, 0.08), var(--bg-surface));
 }
 
 .choice[data-state='wrong'] {
-  opacity: 0.45;
+  opacity: 0.55;
+  background: var(--bg-base);
+  border-color: var(--border-subtle);
+}
+
+.choice-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 .letter {
-  font-family: var(--font-mono);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-size: 22px;
   font-weight: 700;
-  color: var(--accent-secondary);
+  color: var(--text-secondary);
 }
 
 .text {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+.choice-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--accent-primary);
+}
+
+.choice[data-empty] .choice-count {
+  color: var(--text-muted);
+}
+
+.choice-count-label {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.choice-vote-bar {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  background: var(--bg-base);
+  border-radius: 2px;
+}
+
+.choice-vote-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-vivid));
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+// Pastilles des votants (design system § 10 « Pastilles voters ») ; bordure neutre : les couleurs des buzzers sont une tranche à venir.
+.choice-voters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 36px;
+}
+
+.voter-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  transition: all 0.15s ease;
+}
+
+.voter-mini-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  background: var(--bg-surface-3);
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: white;
+}
+
+.voter-name {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.voter-time {
+  margin-left: 2px;
+  padding-left: 4px;
+  border-left: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.voters-empty {
+  padding: 6px 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-style: italic;
+  color: var(--text-muted);
 }
 
 // Le `pulse-soft` des maquettes de pilotage (opacité seule), distinct de celui de `styles.scss` : Angular le limite à ce composant.

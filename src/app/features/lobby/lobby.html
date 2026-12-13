@@ -5,7 +5,7 @@
     }
     <span class="page-count" data-testid="participant-count">{{participantCount()}}</span>
 </header>
-<section class="readiness" data-testid="readiness" [attr.data-ready]="isReady()">
+<section class="readiness" data-testid="readiness" [attr.data-ready]="readiness()">
     <p class="readiness-subtitle" data-testid="readiness-subtitle">{{readinessSubtitle()}}</p>
 </section>
 <div class="panels">
@@ -16,7 +16,7 @@
                 <li class="row" data-testid="participant-row">
                     <span class="order" data-testid="participant-order">{{participant.order}}</span>
                     <span class="name" data-testid="participant-name">{{participant.name}}</span>
-                    <span class="buzzer" data-testid="participant-buzzer" [class.absent]="participant.buzzer === undefined">{{participant.buzzer ?? 'Non connecté'}}</span>
+                    <span class="buzzer" data-testid="participant-buzzer" [class.absent]="participant.buzzer === undefined">{{participant.buzzer ?? (unknown() ? '—' : 'Non connecté')}}</span>
                 </li>
             }
         </ul>

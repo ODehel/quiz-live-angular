@@ -5,6 +5,7 @@ import { catchError, map, of } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { WebSocketService } from '../../core/websocket/websocket.service';
 import { GameCancellation } from '../games/game-cancellation';
 import { GameService } from '../games/game.service';
 import { QuizService } from '../quizzes/quiz.service';
@@ -22,6 +23,7 @@ const TOAST_DURATION = 4000;
 })
 export class Lobby {
     private readonly gameState = inject(GameStateService);
+    private readonly webSocket = inject(WebSocketService);
     private readonly games = inject(GameService);
     private readonly cancellation = inject(GameCancellation);
     private readonly router = inject(Router);
@@ -38,7 +40,9 @@ export class Lobby {
     private readonly starting = signal(false);
     private readonly deleting = signal(false);
     protected readonly busy = computed(() => this.starting() || this.deleting());
-    protected readonly buzzers = this.gameState.connectedBuzzers;
+    // Liste « inconnue » (CA-26) : aucun sync accepté encore, ou socket coupée : même règle que le dashboard (décision #72). `connectedBuzzers()` vaut `[]` dans le premier cas et reste périmé dans le second : on ne le lit pas.
+    protected readonly unknown = computed(() => !this.gameState.buzzersKnown() || this.webSocket.isDisconnected());
+    protected readonly buzzers = computed(() => (this.unknown() ? [] : this.gameState.connectedBuzzers()));
     protected readonly participants = computed(() => this.gameState.state().participants);
     // Le N-ième participant est associé au N-ième buzzer connecté : affichage informatif, le hub fige l'association au démarrage (CA-9).
     protected readonly rows = computed(() => {
@@ -50,10 +54,14 @@ export class Lobby {
         const seats = this.participants().length;
         return this.buzzers().map((username, index) => ({ username, seatless: index >= seats }));
     });
-    protected readonly isReady = computed(() => this.buzzers().length >= this.participants().length);
+    // Liste inconnue : non prête, la confirmation de démarrage s'ouvre (CA-26b).
+    protected readonly isReady = computed(() => !this.unknown() && this.buzzers().length >= this.participants().length);
+    // `data-ready` : `true`, `false`, ou `unknown` (barre neutre, CA-26).
+    protected readonly readiness = computed(() => (this.unknown() ? 'unknown' : String(this.isReady())));
     protected readonly readinessSubtitle = computed(() => {
-        const connected = this.buzzers().length;
         const expected = this.participants().length;
+        if (this.unknown()) return `Liste des buzzers inconnue, ${expected} participant${plural(expected)} attendu${plural(expected)}`;
+        const connected = this.buzzers().length;
         return `${connected} buzzer${plural(connected)} connecté${plural(connected)} sur ${expected} attendu${plural(expected)}`;
     });
     protected readonly participantCount = computed(() => `${this.participants().length} participant${plural(this.participants().length)}`);
@@ -80,7 +88,7 @@ export class Lobby {
         return this.confirmation.ask({
             title: 'Lancer la partie maintenant ?',
             message: 'Le hub fige l\'association des buzzers au démarrage : un buzzer qui se connecte ensuite n\'a pas de place, et un participant sans buzzer ne peut pas jouer.',
-            contextRows: [{ key: 'Buzzers connectés', value: `${this.buzzers().length} / ${this.participants().length}`, tone: 'warning' }],
+            contextRows: [{ key: 'Buzzers connectés', value: `${this.unknown() ? '—' : this.buzzers().length} / ${this.participants().length}`, tone: 'warning' }],
             confirmLabel: 'Lancer maintenant',
             cancelLabel: 'Attendre encore',
             variant: 'info',

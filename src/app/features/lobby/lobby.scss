@@ -23,6 +23,12 @@
   color: var(--semantic-success);
 }
 
+.readiness[data-ready='unknown'] {
+  border-color: var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
 .readiness-subtitle {
   margin: 0;
   font-family: var(--font-mono);

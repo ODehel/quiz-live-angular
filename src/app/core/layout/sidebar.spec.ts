@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
-import { NEVER, Observable, Subject, map, of } from 'rxjs';
+import { NEVER, Observable, Subject, map, of, throwError } from 'rxjs';
 import { GameStateService } from '../game-state/game-state.service';
 import { WebSocketService } from '../websocket/websocket.service';
 import { ThemeService } from '../../features/themes/theme.service';
@@ -112,6 +112,34 @@ describe('Sidebar', () => {
       answer.next(13);
       await fixture.whenStable();
       expect(countOf(fixture, testId)).toBe('13');
+    });
+
+    it.each(counters)('shows "—" on %s when the hub fails, and the other counters still show their totals', async (testId, list) => {
+      const fixture = render();
+      totals = { themes: () => of(12), questions: () => of(147), quizzes: () => of(8), sounds: () => of(23) };
+      totals[list] = () => throwError(() => new Error('hub down'));
+      await TestBed.inject(Router).navigateByUrl('/dashboard');
+
+      await fixture.whenStable();
+
+      const shown = counters.map(([id]) => countOf(fixture, id));
+      const expected = ['12', '147', '8', '23'];
+      expected[counters.findIndex(([id]) => id === testId)] = '—';
+      expect(shown).toEqual(expected);
+    });
+
+    it('reads a failed total again at the next navigation end', async () => {
+      const fixture = render();
+      const router = TestBed.inject(Router);
+      totals.themes = () => throwError(() => new Error('hub down'));
+      await router.navigateByUrl('/dashboard');
+      await fixture.whenStable();
+      totals.themes = () => of(12);
+
+      await router.navigateByUrl('/games');
+      await fixture.whenStable();
+
+      expect(countOf(fixture, 'nav-themes')).toBe('12');
     });
   });
 

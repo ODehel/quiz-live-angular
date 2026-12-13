@@ -212,13 +212,13 @@ describe('QuestionService', () => {
       req.flush(hubSpeedQuestion);
     });
 
-    it('gives the correct answer, and nothing else: it is all the master needs to judge a buzz (decision #138)', () => {
+    it('gives the correct answer, the points and the theme, and nothing else: what the master needs to judge a buzz and the header shows (decision #138, CA-53)', () => {
       let result: unknown;
       service.getById('question-1').subscribe(question => result = question);
 
       httpMock.expectOne('/api/v1/questions/question-1').flush(hubSpeedQuestion);
 
-      expect(result).toEqual({ correct_answer: 'Le Pacifique' });
+      expect(result).toEqual({ correct_answer: 'Le Pacifique', points: 100, theme_id: 'theme-1' });
     });
 
     it('fails when the hub fails, so that the screen shows no answer rather than a wrong one', () => {

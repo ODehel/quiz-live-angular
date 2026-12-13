@@ -277,6 +277,56 @@ describe('global styles: the form fields (design system § 9)', () => {
   });
 });
 
+// La coche de `.choice-checkbox.checked::after` de la maquette, sans `;utf8` (sans effet sur une URL encodée).
+const CHECK_MARK =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E";
+
+describe('global styles: the choice box (mockup .choice-checkbox, decision #271)', () => {
+  const box = rulesFor(globalStyles, '.choice-checkbox');
+
+  it('draws a native radio or checkbox as the empty 22px rounded square of the mockup', () => {
+    expect(box['.choice-checkbox']).toEqual({
+      appearance: 'none',
+      width: '22px',
+      height: '22px',
+      border: '2px solid var(--border-default)',
+      'border-radius': '6px',
+      cursor: 'pointer',
+      'flex-shrink': '0',
+      background: 'transparent',
+      transition: 'all 0.15s ease',
+    });
+  });
+
+  it('brightens its border on hover', () => {
+    expect(box['.choice-checkbox:hover']).toEqual({ 'border-color': 'var(--text-secondary)' });
+  });
+
+  it('fills a checked box in green with a white 12px check mark', () => {
+    expect(box['.choice-checkbox:checked']).toEqual({
+      background: `var(--semantic-success) url("${CHECK_MARK}") no-repeat center / 12px`,
+      'border-color': 'var(--semantic-success)',
+    });
+  });
+
+  it('fills a checked primary box in violet instead, keeping the check mark', () => {
+    expect(box['.choice-checkbox.is-primary:checked']).toEqual({
+      'background-color': 'var(--accent-primary)',
+      'border-color': 'var(--accent-primary)',
+    });
+  });
+
+  it('declares no other rule for the box', () => {
+    expect(Object.keys(box)).toHaveLength(4);
+  });
+});
+
+describe('screen styles: the choice box is never redefined by a screen', () => {
+  it.each(screenSheets)('%s names the choice box nowhere, nested rules included', (_path, sheet) => {
+    expect(mentionsOf(sheet, '.choice-checkbox')).toBe(0);
+  });
+});
+
 describe('global styles: the field that groups a label, its input and its message', () => {
   it('stacks every field in a 6px-gap column', () => {
     expect(rulesFor(globalStyles, '.field')['.field']).toEqual({

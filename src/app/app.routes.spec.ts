@@ -640,6 +640,63 @@ describe('routes', () => {
     });
   });
 
+  // US-ANG-002 CA-39 : « Accueil », puis la section et la page, avec les titres des pages.
+  describe('the breadcrumb of the top bar', () => {
+    const breadcrumbIn = (harness: RouterTestingHarness) =>
+      Array.from((harness.fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="breadcrumb-item"]')).map(item => item.textContent?.trim());
+
+    it.each([
+      ['/dashboard', ['Accueil', 'Tableau de bord']],
+      ['/content/themes', ['Accueil', 'Thèmes']],
+      ['/content/questions', ['Accueil', 'Questions']],
+      ['/content/questions/new', ['Accueil', 'Questions', 'Nouvelle question']],
+      ['/content/questions/0190a0b4-0000-7000-8000-000000000001', ['Accueil', 'Questions', 'Modifier la question']],
+      ['/content/quizzes', ['Accueil', 'Quiz']],
+      ['/content/quizzes/new', ['Accueil', 'Quiz', 'Nouveau quiz']],
+      ['/content/quizzes/0190a0b4-0000-7000-8000-000000000002', ['Accueil', 'Quiz', 'Modifier le quiz']],
+      ['/content/sounds', ['Accueil', 'Jingles']],
+      ['/games', ['Accueil', 'Parties']],
+      ['/games/new', ['Accueil', 'Parties', 'Nouvelle partie']],
+    ])('reads %s as %j', async (url, trail) => {
+      const harness = await RouterTestingHarness.create(url);
+
+      expect(breadcrumbIn(harness)).toEqual(trail);
+    });
+
+    it('reads /pilot/lobby as Accueil / Parties / Lobby', async () => {
+      gameIsAt('PENDING');
+
+      const harness = await RouterTestingHarness.create('/pilot/lobby');
+
+      expect(breadcrumbIn(harness)).toEqual(['Accueil', 'Parties', 'Lobby']);
+    });
+
+    it('reads /pilot/play as Accueil / Parties / Pilotage', async () => {
+      gameIsAt('OPEN');
+
+      const harness = await RouterTestingHarness.create('/pilot/play');
+
+      expect(breadcrumbIn(harness)).toEqual(['Accueil', 'Parties', 'Pilotage']);
+    });
+
+    it('reads /pilot/results as Accueil / Parties / Résultats finaux', async () => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify(gameCompleted()));
+
+      const harness = await RouterTestingHarness.create('/pilot/results');
+
+      expect(breadcrumbIn(harness)).toEqual(['Accueil', 'Parties', 'Résultats finaux']);
+    });
+
+    it('follows a navigation from the dashboard to a content page', async () => {
+      const harness = await RouterTestingHarness.create('/dashboard');
+
+      await harness.navigateByUrl('/content/quizzes/new');
+
+      expect(breadcrumbIn(harness)).toEqual(['Accueil', 'Quiz', 'Nouveau quiz']);
+    });
+  });
+
   describe('the hub version in the top bar', () => {
     const versionIn = (harness: RouterTestingHarness) =>
       (harness.fixture.nativeElement as HTMLElement).querySelector('[data-testid="hub-version"]');

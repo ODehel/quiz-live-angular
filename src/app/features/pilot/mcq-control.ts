@@ -17,8 +17,8 @@ export class McqControl {
   protected readonly gameState = inject(GameStateService);
   private readonly webSocket = inject(WebSocketService);
   protected readonly letters = LETTERS;
-  // Liste des buzzers « inconnue » (CA-13b) : `expectedAnswerCount()` vaudrait `0` à tort. Même règle que le lobby (décision #264).
-  protected readonly expectedAnswers = computed(() => (this.gameState.buzzersKnown() ? String(this.gameState.expectedAnswerCount()) : '—'));
+  // Liste des buzzers « inconnue » (CA-13b) : `expectedAnswerCount()` vaudrait `0` à tort. Même règle que le lobby (décision #264) : `isConnected` et non `isDisconnected`, qui ne couvre que les causes permanentes.
+  protected readonly expectedAnswers = computed(() => (this.gameState.buzzersKnown() && this.webSocket.isConnected() ? String(this.gameState.expectedAnswerCount()) : '—'));
   readonly waiting = input(false);
   readonly triggerChoices = output();
   readonly triggerCorrection = output();

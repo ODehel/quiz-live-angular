@@ -19,6 +19,23 @@ describe('ThemeService', () => {
     httpMock.verify();
   });
 
+  it('GETs a single theme, without a page, to count them', () => {
+    service.count().subscribe();
+
+    const req = httpMock.expectOne('/api/v1/themes?limit=1');
+    expect(req.request.method).toBe('GET');
+    req.flush({ data: [], page: 1, limit: 1, total: 0, total_pages: 0 });
+  });
+
+  it('gives the total counted by the hub, not the number of themes in the page', () => {
+    let result: number | undefined;
+    service.count().subscribe(total => result = total);
+
+    httpMock.expectOne('/api/v1/themes?limit=1').flush({ data: [{ id: 'theme-1' }], page: 1, limit: 1, total: 12, total_pages: 12 });
+
+    expect(result).toBe(12);
+  });
+
   it('GETs the first page of 100 themes', () => {
     service.list().subscribe();
 

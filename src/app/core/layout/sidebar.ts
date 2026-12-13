@@ -8,12 +8,13 @@ import { ThemeService } from '../../features/themes/theme.service';
 import { QuestionService } from '../../features/questions/question.service';
 import { QuizService } from '../../features/quizzes/quiz.service';
 import { SoundService } from '../../features/sounds/sound.service';
+import { Icon } from '../../shared/ui/icon/icon';
 
 @Component({
     selector: 'app-sidebar',
     templateUrl: './sidebar.html',
     styleUrl: './sidebar.scss',
-    imports: [RouterLink, RouterLinkActive],
+    imports: [RouterLink, RouterLinkActive, Icon],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class Sidebar {
@@ -33,14 +34,14 @@ export class Sidebar {
     // Liens du groupe Contenu dont la route existe, dans l'ordre de la maquette ; chacun suit les mêmes règles (CA-20, CA-21, CA-29).
     // Chacun porte le total de sa liste, relu à chaque fin de navigation ; `null` (lecture en cours ou en échec) : le gabarit affiche `—`.
     protected readonly contentLinks = [
-        this.contentLink('nav-themes', 'Thèmes', '/content/themes', () => this.themes.count()),
-        this.contentLink('nav-questions', 'Questions', '/content/questions', () => this.questions.count()),
-        this.contentLink('nav-quizzes', 'Quiz', '/content/quizzes', () => this.quizzes.getAll({ page: 1, limit: 1 }).pipe(map(page => page.total))),
-        this.contentLink('nav-sounds', 'Jingles', '/content/sounds', () => this.sounds.getAll({ limit: 1 }).pipe(map(page => page.total)))
+        this.contentLink('nav-themes', 'Thèmes', '/content/themes', 'folder-tree', () => this.themes.count()),
+        this.contentLink('nav-questions', 'Questions', '/content/questions', 'circle-help', () => this.questions.count()),
+        this.contentLink('nav-quizzes', 'Quiz', '/content/quizzes', 'book-open', () => this.quizzes.getAll({ page: 1, limit: 1 }).pipe(map(page => page.total))),
+        this.contentLink('nav-sounds', 'Jingles', '/content/sounds', 'music-2', () => this.sounds.getAll({ limit: 1 }).pipe(map(page => page.total)))
     ];
 
-    private contentLink(testId: string, label: string, url: string, readTotal: () => Observable<number>) {
-        return { testId, label, url, active: isActive(url, this.router), count: this.countOf(readTotal) };
+    private contentLink(testId: string, label: string, url: string, icon: string, readTotal: () => Observable<number>) {
+        return { testId, label, url, icon, active: isActive(url, this.router), count: this.countOf(readTotal) };
     }
 
     private countOf(readTotal: () => Observable<number>): Signal<number | null> {

@@ -30,7 +30,37 @@ describe('PlayerList', () => {
     await fixture.whenStable();
 
     expect(textsOf(fixture, 'player-name')).toEqual(['Léa', 'Tom']);
-    expect(textsOf(fixture, 'player-score')).toEqual(['0', '0']);
+    expect(textsOf(fixture, 'player-score')).toEqual(['0 pts', '0 pts']);
+  });
+
+  describe('each card of the strip (CA-64)', () => {
+    it('shows the initial of the player in the avatar', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'player-initial')).toEqual(['L', 'T']);
+    });
+
+    it('shows no rank before the first correction: no ranking has been received', async () => {
+      const fixture = render();
+
+      receive(questionOpen());
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'player-rank')).toEqual([]);
+    });
+
+    it('shows the rank of the last ranking received and the cumulative score, once a question is corrected', async () => {
+      const fixture = render();
+      receive(questionOpen());
+
+      receive(speedResultSummary());
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'player-rank')).toEqual(['#2', '#1']);
+      expect(textsOf(fixture, 'player-score')).toEqual(['10 pts', '220 pts']);
+    });
   });
 
   describe('while the question is open', () => {

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
+import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { timeOf } from '../../shared/format/seconds';
 import { Icon } from '../../shared/ui/icon/icon';
 
@@ -26,7 +27,7 @@ export class McqControl {
       // Les votants dans l'ordre d'arrivée de leur réponse.
       const voters = playerAnswers
         .filter(({ answer }) => answer === LETTERS[index])
-        .map(({ participant_order, participant_name, time_ms }) => ({ order: participant_order, initial: participant_name.charAt(0), name: participant_name, time: timeOf(time_ms) }));
+        .map(({ participant_order, participant_name, time_ms }) => ({ order: participant_order, initial: initialOf(participant_name), name: participant_name, time: timeOf(time_ms) }));
       const count = voters.length;
       // La barre se remplit sur les participants de la partie ; sans participant, elle reste vide.
       const fill = participants.length === 0 ? 0 : (count / participants.length) * 100;

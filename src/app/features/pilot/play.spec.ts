@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { importProvidersFrom } from '@angular/core';
-import { LucideAngularModule, Pause, Timer, TimerOff, X } from 'lucide-angular';
+import { Check, List, Lock, LucideAngularModule, Pause, Timer, TimerOff, X, Zap } from 'lucide-angular';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, Subject, throwError } from 'rxjs';
@@ -33,6 +33,7 @@ describe('Play', () => {
   let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
   let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
   let schedule: ReturnType<typeof vi.fn<(callback: () => void, delay: number) => void>>;
+  let nowMs: number;
 
   // Une partie démarrée de deux participants, comme le lobby la laisse : `OPEN`, aucune question encore posée.
   const configure = (
@@ -42,13 +43,14 @@ describe('Play', () => {
     incoming = new Subject<string>();
     send = vi.fn();
     schedule = vi.fn();
+    nowMs = 0;
     getById = vi.fn<QuizService['getById']>(() => quiz);
     getQuestion = vi.fn<QuestionService['getById']>(() => question);
     remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ Pause, Timer, TimerOff, X })),
+        importProvidersFrom(LucideAngularModule.pick({ Check, List, Lock, Pause, Timer, TimerOff, X, Zap })),
         provideRouter([{ path: 'pilot/play', component: Play }, { path: 'pilot/results', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
         { provide: GameService, useValue: { delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
@@ -57,7 +59,7 @@ describe('Play', () => {
         { provide: QuizService, useValue: { getById } },
         { provide: QuestionService, useValue: { getById: getQuestion } },
         { provide: SoundService, useValue: { getAll: () => of({ data: [], page: 1, limit: 100, total: 0, total_pages: 0 }) } },
-        { provide: MONOTONIC_CLOCK, useValue: { now: () => 0 } },
+        { provide: MONOTONIC_CLOCK, useValue: { now: () => nowMs } },
         { provide: TIMER, useValue: { schedule } },
       ],
     });
@@ -352,7 +354,7 @@ describe('Play', () => {
       incoming.next(JSON.stringify(questionOpen({ question_index: 2 })));
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'progress')).toEqual(['Question 3 / 3']);
+      expect(textsOf(fixture, 'question-progress')).toEqual(['Question 3 / 3']);
     });
   });
 
@@ -515,7 +517,7 @@ describe('Play', () => {
       incoming.next(JSON.stringify(questionTitle({ question_index: 1 })));
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'progress')).toEqual(['Question 2 / 3']);
+      expect(textsOf(fixture, 'question-progress')).toEqual(['Question 2 / 3']);
     });
 
     it.each([
@@ -527,7 +529,7 @@ describe('Play', () => {
       incoming.next(JSON.stringify(questionTitle({ question_index: 1 })));
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'progress')).toEqual(['—']);
+      expect(textsOf(fixture, 'question-progress')).toEqual(['—']);
     });
 
     it('asks the hub for the quiz once, when the master comes in, whatever happens next', async () => {
@@ -539,6 +541,138 @@ describe('Play', () => {
       await fixture.whenStable();
 
       expect(getById).toHaveBeenCalledExactlyOnceWith('quiz-1');
+    });
+  });
+
+  describe('the header and the gauge of a question (CA-51, CA-52, CA-54 to CA-56)', () => {
+    const receive = async (fixture: ComponentFixture<Play>, ...messages: Record<string, unknown>[]) => {
+      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+    };
+    // Le temps passe de `ms` sur l'horloge monotone, puis le dernier rendez-vous du chrono est tenu.
+    const elapse = async (fixture: ComponentFixture<Play>, ms: number) => {
+      nowMs += ms;
+      schedule.mock.calls.at(-1)?.[0]();
+      await fixture.whenStable();
+    };
+    const textOf = (fixture: ComponentFixture<Play>, testId: string) =>
+      element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.replace(/\s+/g, ' ').trim();
+
+    it.each([
+      ['before the first question', [] as Record<string, unknown>[]],
+      ['between two questions', [questionTitle(), questionChoices(), questionResultSummary()]],
+    ])('are not there %s: the screen is unchanged (CA-51)', async (_moment, messages) => {
+      const fixture = render();
+      await receive(fixture, ...messages);
+      if (messages.length > 0) await click(fixture, 'next-question');
+
+      expect(element(fixture).querySelector('app-pilot-header')).toBeNull();
+      expect(element(fixture).querySelector('app-chrono')).toBeNull();
+    });
+
+    it('stand above the players and the stage, over the whole width, header first (CA-51, CA-54)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionTitle());
+
+      const header = element(fixture).querySelector('app-pilot-header');
+      const gauge = element(fixture).querySelector('app-chrono');
+      const layout = element(fixture).querySelector('.layout');
+      expect(header?.parentElement).toBe(layout?.parentElement);
+      expect(gauge?.parentElement).toBe(layout?.parentElement);
+      expect(header!.compareDocumentPosition(gauge!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(gauge!.compareDocumentPosition(layout!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('show an MCQ title with its type and its place in the quiz, and a full gauge that waits for the choices (CA-51, CA-55)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionTitle({ question_index: 1, time_limit: 25 }));
+      await elapse(fixture, 3000);
+
+      expect([textOf(fixture, 'type-tag'), textOf(fixture, 'question-progress')]).toEqual(['MCQ', 'Question 2 / 3']);
+      expect(textsOf(fixture, 'progress-dot')).toHaveLength(3);
+      expect([textOf(fixture, 'chrono-label'), textOf(fixture, 'chrono'), textOf(fixture, 'chrono-limit')]).toEqual(['Temps restant pour voter', '25s', '/ 25s']);
+      expect(schedule).not.toHaveBeenCalled();
+    });
+
+    it('count down from the time limit once the choices are shown (CA-11, CA-54)', async () => {
+      const fixture = render();
+      await receive(fixture, questionTitle({ time_limit: 25 }), questionChoices({ time_limit: 25 }));
+
+      await elapse(fixture, 1000);
+
+      expect(textOf(fixture, 'chrono')).toBe('24s');
+    });
+
+    it('freeze the gauge at zero when the hub says that the time is over (CA-15)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionTitle(), questionChoices(), { type: 'timer_end' });
+
+      expect(textOf(fixture, 'chrono')).toBe('0s');
+    });
+
+    it('mark a corrected MCQ question, and freeze the gauge on its last time under "VOTE CLÔTURÉ" (CA-52, CA-56)', async () => {
+      const fixture = render();
+      await receive(fixture, questionTitle({ time_limit: 30 }), questionChoices({ time_limit: 30 }));
+      await elapse(fixture, 12_000);
+
+      await receive(fixture, questionResultSummary());
+
+      expect(textOf(fixture, 'corrected-tag')).toBe('Corrigée');
+      expect(element(fixture).querySelector('app-pilot-header')?.getAttribute('data-corrected')).toBe('true');
+      expect([textOf(fixture, 'chrono-label'), textOf(fixture, 'chrono')]).toEqual(['Chrono VOTE CLÔTURÉ', '18s']);
+    });
+
+    it('show a SPEED question with its type and a gauge that counts down at once (CA-23, CA-51, CA-54)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionOpen({ question_index: 2, time_limit: 20 }));
+
+      expect([textOf(fixture, 'type-tag'), textOf(fixture, 'question-progress')]).toEqual(['SPEED', 'Question 3 / 3']);
+      expect([textOf(fixture, 'chrono-label'), textOf(fixture, 'chrono')]).toEqual(['Temps restant avant fin de question', '20s']);
+    });
+
+    it('freeze the gauge on the time left at the buzz, whatever the clock says (CA-26, CA-56)', async () => {
+      const fixture = render();
+      await receive(fixture, questionOpen({ time_limit: 20 }));
+      await elapse(fixture, 1000);
+
+      await receive(fixture, buzzLocked());
+      await elapse(fixture, 8000);
+
+      expect([textOf(fixture, 'chrono-label'), textOf(fixture, 'chrono')]).toEqual(['Chrono GELÉ AU BUZZ', '19s']);
+    });
+
+    it('start the gauge again from the time left that the hub gives, over the same time limit (CA-30)', async () => {
+      const fixture = render();
+      await receive(fixture, questionOpen({ time_limit: 20 }), buzzLocked());
+
+      await receive(fixture, buzzUnlocked({ remaining_seconds: 14 }));
+      expect([textOf(fixture, 'chrono'), textOf(fixture, 'chrono-limit')]).toEqual(['14s', '/ 20s']);
+      await elapse(fixture, 1000);
+
+      expect(textOf(fixture, 'chrono')).toBe('13s');
+    });
+
+    it('freeze the gauge at zero when the time is over with nobody buzzing (CA-25)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionOpen(), { type: 'timer_end' });
+
+      expect(textOf(fixture, 'chrono')).toBe('0s');
+    });
+
+    it('mark a closed SPEED question, and keep the time left at the buzz under "QUESTION CLOSE" (CA-52, CA-56)', async () => {
+      const fixture = render();
+      await receive(fixture, questionOpen({ time_limit: 20 }));
+      await elapse(fixture, 4000);
+
+      await receive(fixture, buzzLocked(), speedResultSummary());
+
+      expect(textOf(fixture, 'corrected-tag')).toBe('Corrigée');
+      expect([textOf(fixture, 'chrono-label'), textOf(fixture, 'chrono')]).toEqual(['Chrono QUESTION CLOSE', '16s']);
     });
   });
 

@@ -337,7 +337,7 @@ describe('a whole game on the wired application', () => {
     await pressing('trigger-title', 'trigger_title');
     await hubSends(questionTitle({ question_index: index, title: question.title, time_limit: MCQ_TIME_LIMIT }));
     expect(text('question-title')).toBe(question.title);
-    expect(text('progress')).toBe(`Question ${index + 1} / ${QUESTION_IDS.length}`);
+    expect(text('question-progress')).toBe(`Question ${index + 1} / ${QUESTION_IDS.length}`);
     expect(texts('choice')).toEqual([]);
 
     await pressing('show-choices', 'trigger_choices');
@@ -375,7 +375,7 @@ describe('a whole game on the wired application', () => {
     await hubSends(questionOpen({ question_index: index, title: question.title, time_limit: SPEED_TIME_LIMIT }));
     await hubAnswers(`/api/v1/questions/${QUESTION_IDS[index]}`, { id: QUESTION_IDS[index], type: 'SPEED', correct_answer: question.answer });
     expect(text('question-title')).toBe(question.title);
-    expect(text('progress')).toBe(`Question ${index + 1} / ${QUESTION_IDS.length}`);
+    expect(text('question-progress')).toBe(`Question ${index + 1} / ${QUESTION_IDS.length}`);
     expect(text('expected-answer')).toBe(`Réponse attendue : ${question.answer}`);
     expect(text('chrono')).toBe(`${SPEED_TIME_LIMIT}s`);
     expect(texts('player-status')).toEqual(statusesWhileOpen([]));
@@ -477,7 +477,7 @@ describe('a whole game on the wired application', () => {
     expect(text('trigger-title')).toBe('Lancer la première question');
     expect(text('quiz-name')).toBe('Quiz en famille');
     expect(text('quiz-question-count')).toBe('10 questions');
-    expect(find('progress')).toBeNull();
+    expect(find('question-progress')).toBeNull();
 
     for (const [index, question] of QUIZ.entries()) {
       await playQuestion(index, question);

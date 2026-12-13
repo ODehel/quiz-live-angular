@@ -766,6 +766,41 @@ describe('Play', () => {
     });
   });
 
+  describe('the scene of an MCQ question (CA-60 to CA-62)', () => {
+    const receive = async (fixture: ComponentFixture<Play>, ...messages: Record<string, unknown>[]) => {
+      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+    };
+    const textOf = (fixture: ComponentFixture<Play>, testId: string) =>
+      element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.replace(/\s+/g, ' ').trim();
+    // Tom a juste (12 points, ceux de la question), Léa faux.
+    const correction = questionResultSummary({
+      correct_answer: 'C',
+      results: [
+        { participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 0 },
+        { participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 5000, correct: true, points_earned: 12, cumulative_score: 12 },
+      ],
+    });
+    const pointsCard = (fixture: ComponentFixture<Play>) => element(fixture).querySelectorAll('[data-testid="correction-stat"]')[1];
+
+    it('details the points given with the points of the question, once they are read (CA-53, CA-60)', async () => {
+      const fixture = render(undefined, of(detail('Rome', { points: 12 })));
+
+      await receive(fixture, questionTitle(), questionChoices(), correction);
+
+      expect(pointsCard(fixture)?.querySelector('[data-testid="stat-detail"]')?.textContent?.trim()).toBe('1 × 12 pts = +12');
+    });
+
+    it('gives no detail of the points given when the points of the question are unknown (CA-60)', async () => {
+      const fixture = render(undefined, throwError(() => new HttpErrorResponse({ status: 500 })));
+
+      await receive(fixture, questionTitle(), questionChoices(), correction);
+
+      expect(textOf(fixture, 'correction-stats')).toContain('+12');
+      expect(pointsCard(fixture)?.querySelector('[data-testid="stat-detail"]')).toBeNull();
+    });
+  });
+
   describe('the wait for the hub, after a click (CA-10)', () => {
     it('ends when the hub answers, which always changes the status: the button of the next state is not stuck', async () => {
       const fixture = render();

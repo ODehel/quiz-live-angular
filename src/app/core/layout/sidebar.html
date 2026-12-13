@@ -1,9 +1,59 @@
+<div class="sidebar-header">
+    <div class="sidebar-logo">
+        <app-icon name="zap" [size]="20" />
+    </div>
+    <div class="sidebar-brand">
+        <div class="sidebar-brand-name">Quiz Buzzer</div>
+        <div class="sidebar-brand-tag">Hub de pilotage</div>
+    </div>
+</div>
 <nav data-testid="sidebar">
-    <a data-testid="nav-dashboard" routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">Tableau de bord</a>
-    @for (link of contentLinks; track link.testId) {
-        <span class="nav-item" [attr.title]="contentLocked() ? lockedTooltip : null">
-            <a [attr.data-testid]="link.testId" [routerLink]="contentLocked() ? null : link.url" [class.active]="link.active()" [attr.aria-current]="link.active() ? 'page' : null" [class.locked]="contentLocked()" [attr.aria-disabled]="contentLocked() ? 'true' : null">{{link.label}}</a>
-        </span>
-    }
-    <a data-testid="nav-games" routerLink="/games" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Toutes les parties</a>
+    <div class="nav-section">
+        <div class="nav-group-label">Général</div>
+        <div class="nav-group">
+            <a data-testid="nav-dashboard" routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">
+                <app-icon name="layout-dashboard" [size]="18" />
+                <span class="nav-item-label">Tableau de bord</span>
+            </a>
+        </div>
+    </div>
+    <div class="nav-section">
+        <div class="nav-group-label">Contenu</div>
+        <div class="nav-group">
+            @for (link of contentLinks; track link.testId) {
+                <span class="nav-item" [attr.title]="gameInProgress() ? lockedTooltip : null">
+                    <a [attr.data-testid]="link.testId" [routerLink]="gameInProgress() ? null : link.url" [class.active]="link.active()" [attr.aria-current]="link.active() ? 'page' : null" [class.locked]="gameInProgress()" [attr.aria-disabled]="gameInProgress() ? 'true' : null">
+                        <app-icon [name]="link.icon" [size]="18" />
+                        <span class="nav-item-label">{{link.label}}</span>
+                        @if (gameInProgress()) {
+                            <app-icon class="nav-item-lock" [attr.data-testid]="link.testId + '-lock'" name="lock" [size]="12" />
+                        } @else {
+                            <span class="nav-item-badge" [attr.data-testid]="link.testId + '-count'">{{link.count() ?? '—'}}</span>
+                        }
+                    </a>
+                </span>
+            }
+        </div>
+    </div>
+    <div class="nav-section">
+        <div class="nav-group-label">Parties</div>
+        <div class="nav-group">
+            <a data-testid="nav-games" routerLink="/games" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
+                <app-icon name="trophy" [size]="18" />
+                <span class="nav-item-label">Toutes les parties</span>
+            </a>
+            @if (gameInProgress()) {
+                <a data-testid="nav-pilot" [routerLink]="pilotRoute()" [class.active]="pilotActive()" [attr.aria-current]="pilotActive() ? 'page' : null">
+                    <app-icon name="gamepad-2" [size]="18" />
+                    <span class="nav-item-label">Pilotage</span>
+                    <span class="nav-item-badge nav-item-live" data-testid="nav-pilot-live">LIVE</span>
+                </a>
+            } @else {
+                <a data-testid="nav-new-game" routerLink="/games/new" routerLinkActive="active" ariaCurrentWhenActive="page">
+                    <app-icon name="plus-circle" [size]="18" />
+                    <span class="nav-item-label">Nouvelle partie</span>
+                </a>
+            }
+        </div>
+    </div>
 </nav>

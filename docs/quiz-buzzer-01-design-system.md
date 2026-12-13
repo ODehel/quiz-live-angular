@@ -281,7 +281,7 @@ Icône Lucide `zap` blanche au centre.
 
 Item normal :
 - Padding 8-10px horizontal, 8px vertical
-- Font 13px, weight 400-500
+- Font 14px, weight 400-500
 - Color `--text-secondary`, icône 14px
 - Hover : background `--bg-surface-2`, color `--text-primary`
 - Radius 7-8px

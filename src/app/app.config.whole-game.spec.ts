@@ -233,6 +233,15 @@ describe('a whole game on the wired application', () => {
     httpMock.expectOne(path).flush(body);
     await settle();
   };
+  // La sidebar relit les totaux du contenu à chaque fin de navigation, le dashboard celui des questions à son ouverture : ce n'est pas ce qu'on prouve ici.
+  // Une relecture abandonnée par la suivante reste dans la liste du contrôleur, sans réponse possible.
+  const hubAnswersTheTotals = async () => {
+    for (const path of ['/api/v1/themes?limit=1', '/api/v1/questions?limit=1', '/api/v1/quizzes?page=1&limit=1', '/api/v1/sounds?limit=1']) {
+      httpMock.match(path).filter(request => !request.cancelled)
+        .forEach(request => request.flush({ data: [], page: 1, limit: 1, total: 10, total_pages: 10 }));
+    }
+    await settle();
+  };
 
   // --- de l'ouverture de l'application au démarrage de la partie
 
@@ -494,6 +503,7 @@ describe('a whole game on the wired application', () => {
       auth: 1, request_game_state: 1, trigger_title: 10, trigger_choices: 7, trigger_correction: 7,
       validate_answer: 2, invalidate_answer: 1, trigger_next_question: 10,
     });
+    await hubAnswersTheTotals();
     httpMock.verify();
   });
 
@@ -523,7 +533,7 @@ describe('a whole game on the wired application', () => {
     expect(url()).toBe('/pilot/play');
     deletion.flush(null, { status: 204, statusText: 'No Content' });
     await settle();
-    await hubAnswers('/api/v1/questions?limit=1', { data: [], page: 1, limit: 1, total: 10, total_pages: 10 });
+    await hubAnswersTheTotals();
     await hubAnswers('/api/v1/games?page=1&limit=4', { data: [], page: 1, limit: 4, total: 0, total_pages: 0 });
     await hubAnswers('/api/v1/quizzes?limit=100', { data: [], page: 1, limit: 100, total: 0, total_pages: 0 });
 
@@ -532,6 +542,7 @@ describe('a whole game on the wired application', () => {
     expect(find('active-game-banner')).toBeNull();
     expect(text('buzzers-metric-value')).toBe('3');
     expect(find('question-title')).toBeNull();
+    await hubAnswersTheTotals();
     httpMock.verify();
   });
 });

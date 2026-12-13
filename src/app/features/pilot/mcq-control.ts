@@ -20,10 +20,12 @@ export class McqControl {
   protected readonly expectedAnswers = computed(() => (this.gameState.buzzersKnown() && this.webSocket.isConnected() ? String(this.gameState.expectedAnswerCount()) : '—'));
   // Une carte par proposition : sa lettre, son texte et les votes reçus (CA-57).
   protected readonly cards = computed(() => {
-    const { choices, playerAnswers } = this.gameState.state();
+    const { choices, playerAnswers, participants } = this.gameState.state();
     return choices.map((text, index) => {
       const count = playerAnswers.filter(({ answer }) => answer === LETTERS[index]).length;
-      return { letter: LETTERS[index], text, count, unit: count < 2 ? 'vote' : 'votes' };
+      // La barre se remplit sur les participants de la partie ; sans participant, elle reste vide.
+      const fill = participants.length === 0 ? 0 : (count / participants.length) * 100;
+      return { letter: LETTERS[index], text, count, unit: count < 2 ? 'vote' : 'votes', fill };
     });
   });
   readonly waiting = input(false);

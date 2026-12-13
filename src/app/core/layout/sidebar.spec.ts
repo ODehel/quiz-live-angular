@@ -85,6 +85,15 @@ describe('Sidebar', () => {
       expect(countOf(fixture, testId)).toBe('147');
       expect(link(fixture, testId)?.querySelector(`[data-testid="${testId}-count"]`)).not.toBeNull();
     });
+
+    it.each(counters)('shows "—" on %s until the hub answers', async (testId) => {
+      const fixture = render();
+      await TestBed.inject(Router).navigateByUrl('/dashboard');
+
+      await fixture.whenStable();
+
+      expect(countOf(fixture, testId)).toBe('—');
+    });
   });
 
   describe('links to the available pages', () => {

@@ -40,11 +40,13 @@ const speedStatusOf = (status: GameStatus | null, order: number, buzzer: Buzzer 
   return null;
 };
 
-// Le libellé n'existe que pour une SPEED ; un joueur dont le buzzer n'est pas assigné et connecté ne peut pas buzzer : ni prêt, ni bloqué (#167).
+// Le libellé n'existe que pendant une SPEED jouée (CA-64) ; un joueur dont le buzzer n'est pas assigné et connecté ne peut pas buzzer : ni prêt, ni bloqué (#167).
 const statusOf = (questionType: GameState['questionType'], connected: boolean, speedStatus: () => string | null): string | null => {
   switch (questionType) {
-    case 'SPEED':
-      return connected ? speedStatus() : NOTHING;
+    case 'SPEED': {
+      const speed = speedStatus();
+      return speed !== null && !connected ? NOTHING : speed;
+    }
     case 'MCQ':
     case null:
       return null;

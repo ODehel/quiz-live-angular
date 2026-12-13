@@ -3,7 +3,9 @@
         <li class="row" data-testid="player-row">
             <span class="avatar" data-testid="player-initial">{{player.initial}}</span>
             <span class="name" data-testid="player-name">{{player.name}}</span>
-            <span class="status" data-testid="player-status">{{player.status}}</span>
+            @if (player.status; as status) {
+                <span class="status" data-testid="player-status">{{status}}</span>
+            }
             <span class="answer" data-testid="player-answer">{{player.answer}}</span>
             <span class="time" data-testid="player-time">{{player.time}}</span>
             <span class="points" data-testid="player-points">{{player.points}}</span>

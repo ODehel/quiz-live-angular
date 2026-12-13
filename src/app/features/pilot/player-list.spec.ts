@@ -157,7 +157,7 @@ describe('PlayerList', () => {
       play();
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'player-status')).toEqual(['', '']);
+      expect(textsOf(fixture, 'player-status')).toEqual([]);
     });
 
     it.each([

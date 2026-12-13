@@ -310,7 +310,7 @@ describe('a whole game on the wired application', () => {
   const answerTheQuestion = async (question: McqQuestion) => {
     for (const [position, { order, letter, timeMs }] of question.answers.entries()) {
       await hubSends(playerAnswered({ participant_order: order, participant_name: SEATS[order - 1].name, answer: letter, time_ms: timeMs }));
-      expect(text('answer-count')).toBe(`${position + 1} / ${SEATS.length}`);
+      expect(text('answer-count')).toBe(`${position + 1} / ${SEATS.length} ont voté`);
       expect(control('correct').disabled).toBe(true);
     }
     const everyoneAnswered = question.answers.length === SEATS.length;
@@ -354,7 +354,7 @@ describe('a whole game on the wired application', () => {
     await pressing('show-choices', 'trigger_choices');
     await hubSends(questionChoices({ question_index: index, choices: question.choices, time_limit: MCQ_TIME_LIMIT }));
     expect(texts('choice-text')).toEqual(question.choices);
-    expect(text('answer-count')).toBe(`0 / ${SEATS.length}`);
+    expect(text('answer-count')).toBe(`0 / ${SEATS.length} ont voté`);
     expect(control('correct').disabled).toBe(true);
     await answerTheQuestion(question);
 

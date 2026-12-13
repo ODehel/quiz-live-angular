@@ -2,11 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { questionPosition } from '../../core/game-state/question-progress';
 import { Icon } from '../../shared/ui/icon/icon';
 import { QuestionType } from '../questions/question.service';
+import { QUESTION_TYPE_ICONS } from '../questions/question-type-icon';
 import { QuestionStatus } from './question-status';
 
 type DotState = 'completed' | 'current' | 'future';
-
-const TYPE_ICONS = { MCQ: 'list', SPEED: 'zap' } as const;
 
 // L'en-tête d'une question en jeu (US-ANG-008 CA-51, CA-52) : type, thème, correction, progression sur le quiz, points. Il ne lit rien : `Play` lui donne tout.
 @Component({
@@ -29,7 +28,7 @@ export class PilotHeader {
   protected readonly corrected = computed(() => this.status() === 'QUESTION_CLOSED');
   // La pastille de la question en cours pulse pendant le titre et le décompte, et se fige avec la question, au buzz comme à la clôture (CA-51).
   protected readonly pulsing = computed(() => this.status() === 'QUESTION_TITLE' || this.status() === 'QUESTION_OPEN');
-  protected readonly typeIcon = computed(() => TYPE_ICONS[this.questionType()]);
+  protected readonly typeIcon = computed(() => QUESTION_TYPE_ICONS[this.questionType()]);
   // Même règle que la bannière du dashboard (`questionProgress`) : `null`, donc `—` seul, sans pastilles, tant que le total est inconnu.
   // Une pastille par question du quiz, quel que soit leur nombre (choix d'Olivier) : jouées, en cours, à venir.
   protected readonly position = computed(() => {

@@ -11,7 +11,7 @@
             <div class="q-card-header">
                 <div class="q-card-tags">
                     <span class="tag" [class.tag-mcq]="question.type === 'MCQ'" [class.tag-speed]="question.type === 'SPEED'" data-testid="question-type">
-                        <app-icon [name]="question.type === 'MCQ' ? 'list' : 'zap'" [size]="10" />{{question.type}}
+                        <app-icon [name]="question.typeIcon" [size]="10" />{{question.type}}
                     </span>
                     @if (question.themeName !== undefined) {
                         <span class="tag tag-theme" data-testid="question-theme">{{question.themeName}}</span>

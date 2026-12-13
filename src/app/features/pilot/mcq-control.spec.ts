@@ -46,6 +46,16 @@ describe('McqControl', () => {
   const iconsIn = (fixture: ComponentFixture<McqControl>, testId: string) =>
     fixture.debugElement.query(By.css(`[data-testid="${testId}"]`))?.queryAll(By.directive(IconStub)).map(icon => (icon.componentInstance as IconStub).name());
 
+  const countsOf = (fixture: ComponentFixture<McqControl>) =>
+    Array.from(element(fixture).querySelectorAll('[data-testid="choice-count"]')).map(node => node.textContent?.replace(/\s+/g, ' ').trim());
+  // Les pastilles de chaque carte : initiale, nom et temps de réponse de chaque votant, dans l'ordre affiché.
+  const votersOf = (fixture: ComponentFixture<McqControl>) =>
+    Array.from(element(fixture).querySelectorAll('[data-testid="choice"]')).map(card =>
+      Array.from(card.querySelectorAll('[data-testid="voter"]')).map(voter =>
+        ['voter-initial', 'voter-name', 'voter-time'].map(testId => voter.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim()),
+      ),
+    );
+
   describe('the compact line of the question (CA-61)', () => {
     it.each([
       { state: 'the title is shown', messages: [questionTitle()], banner: undefined, icons: undefined },
@@ -117,8 +127,6 @@ describe('McqControl', () => {
     });
 
     describe('the votes on each choice, live (CA-57)', () => {
-      const countsOf = (fixture: ComponentFixture<McqControl>) =>
-        Array.from(element(fixture).querySelectorAll('[data-testid="choice-count"]')).map(node => node.textContent?.replace(/\s+/g, ' ').trim());
 
       it('counts the answers received on each choice: "vote" for 0 or 1, "votes" from 2', async () => {
         const fixture = render();
@@ -148,13 +156,6 @@ describe('McqControl', () => {
         expect(fillsOf(fixture)).toEqual(['25%', '0%', '50%', '0%']);
       });
 
-      // Les pastilles de chaque carte : initiale, nom et temps de réponse de chaque votant, dans l'ordre affiché.
-      const votersOf = (fixture: ComponentFixture<McqControl>) =>
-        Array.from(element(fixture).querySelectorAll('[data-testid="choice"]')).map(card =>
-          Array.from(card.querySelectorAll('[data-testid="voter"]')).map(voter =>
-            ['voter-initial', 'voter-name', 'voter-time'].map(testId => voter.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim()),
-          ),
-        );
 
       it('shows the voters of each choice in the order of their answers: initial, name, time of answer', async () => {
         const fixture = render();
@@ -340,6 +341,38 @@ describe('McqControl', () => {
       await fixture.whenStable();
 
       expect(statesOf(fixture)).toEqual(['wrong', 'wrong', 'wrong', 'wrong']);
+    });
+
+    describe('the votes on each choice, from the correction (CA-57)', () => {
+      // Léa a répondu B, Zoé et Tom C (Zoé plus vite), Ali n'a pas répondu ; points de la question : 30 (bornes du hub : 1 à 50).
+      const correction = () =>
+        questionResultSummary({
+          correct_answer: 'C',
+          results: [
+            { participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 0 },
+            { participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 9000, correct: true, points_earned: 30, cumulative_score: 30 },
+            { participant_order: 3, participant_name: 'Zoé', answer: 'C', time_ms: 5100, correct: true, points_earned: 30, cumulative_score: 30 },
+            { participant_order: 4, participant_name: 'Ali', answer: null, time_ms: 30000, correct: false, points_earned: 0, cumulative_score: 0 },
+          ],
+        });
+
+      it('counts the answers of the results on each choice, without the players who did not answer', async () => {
+        const fixture = render();
+
+        closeQuestion(correction());
+        await fixture.whenStable();
+
+        expect(countsOf(fixture)).toEqual(['0 vote', '1 vote', '2 votes', '0 vote']);
+      });
+
+      it('shows the voters of each choice from the fastest to the slowest', async () => {
+        const fixture = render();
+
+        closeQuestion(correction());
+        await fixture.whenStable();
+
+        expect(votersOf(fixture)).toEqual([[], [['L', 'Léa', '4,2 s']], [['Z', 'Zoé', '5,1 s'], ['T', 'Tom', '9,0 s']], []]);
+      });
     });
 
     it.each([

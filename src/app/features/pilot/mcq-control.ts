@@ -62,6 +62,21 @@ export class McqControl {
       return { letter: LETTERS[index], text, count, unit: count < 2 ? 'vote' : 'votes', fill, voters };
     });
   });
+  // Les statistiques de la correction (CA-60) : la bonne réponse, les points distribués, le taux de réussite ; rien avant la correction.
+  protected readonly correction = computed(() => {
+    const { lastSummaryMcq, choices } = this.gameState.state();
+    if (lastSummaryMcq === null) return null;
+    const { correct_answer, results } = lastSummaryMcq;
+    const right = results.filter(({ correct }) => correct).length;
+    return {
+      answer: correct_answer === null ? null : { text: choices[LETTERS.indexOf(correct_answer)], letter: correct_answer },
+      right,
+      total: results.length,
+      points: results.reduce((sum, { points_earned }) => sum + points_earned, 0),
+      rate: results.length === 0 ? '—' : `${Math.round((right / results.length) * 100)} %`,
+      voted: results.filter(({ answer }) => answer !== null).length,
+    };
+  });
   readonly waiting = input(false);
   readonly triggerChoices = output();
   readonly triggerCorrection = output();

@@ -152,6 +152,79 @@
   animation: pending-pulse 2s ease-in-out infinite;
 }
 
+// Statistiques de la correction (`.correction-stats` de `mcq-closed`, CA-60).
+.correction-stats {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+}
+
+.correction-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+
+.correction-stat-card[data-tone='success'] {
+  border-color: rgba(74, 222, 128, 0.3);
+  background: linear-gradient(135deg, var(--semantic-success-soft), transparent);
+}
+
+.correction-stat-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.correction-stat-card[data-tone='success'] .correction-stat-label app-icon {
+  color: var(--semantic-success);
+}
+
+.correction-stat-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.correction-stat-big {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--text-primary);
+}
+
+.correction-stat-card[data-tone='success'] .correction-stat-big {
+  background: linear-gradient(135deg, var(--semantic-success), var(--accent-primary));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.correction-stat-suffix {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.correction-stat-detail {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
 .choices {
   display: grid;
   grid-template-columns: 1fr 1fr;

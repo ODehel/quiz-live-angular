@@ -33,6 +33,37 @@
         }
     </div>
 }
+@if (correction(); as correction) {
+    <div class="correction-stats" data-testid="correction-stats">
+        <div class="correction-stat-card" data-testid="correction-stat" data-tone="success">
+            <span class="correction-stat-label" data-testid="stat-label"><app-icon name="check-circle" [size]="12" />Réponse correcte</span>
+            <div class="correction-stat-value-row">
+                @if (correction.answer; as answer) {
+                    <span class="correction-stat-big" data-testid="stat-value">{{answer.text}}</span>
+                    <span class="correction-stat-suffix" data-testid="stat-suffix">(Choix {{answer.letter}})</span>
+                } @else {
+                    <span class="correction-stat-big" data-testid="stat-value">—</span>
+                }
+            </div>
+            <span class="correction-stat-detail" data-testid="stat-detail">{{correction.right}} joueurs sur {{correction.total}} ont trouvé la bonne réponse</span>
+        </div>
+        <div class="correction-stat-card" data-testid="correction-stat">
+            <span class="correction-stat-label" data-testid="stat-label"><app-icon name="trending-up" [size]="12" />Points distribués</span>
+            <div class="correction-stat-value-row">
+                <span class="correction-stat-big" data-testid="stat-value">+{{correction.points}}</span>
+                <span class="correction-stat-suffix" data-testid="stat-suffix">pts</span>
+            </div>
+        </div>
+        <div class="correction-stat-card" data-testid="correction-stat">
+            <span class="correction-stat-label" data-testid="stat-label"><app-icon name="users" [size]="12" />Taux de réussite</span>
+            <div class="correction-stat-value-row">
+                <span class="correction-stat-big" data-testid="stat-value">{{correction.rate}}</span>
+                <span class="correction-stat-suffix" data-testid="stat-suffix">de bonnes réponses</span>
+            </div>
+            <span class="correction-stat-detail" data-testid="stat-detail">{{correction.voted}} ont voté · {{correction.right}} ont eu juste</span>
+        </div>
+    </div>
+}
 <ol class="choices">
     @for (card of cards(); track card.letter) {
         <li class="choice" data-testid="choice" [attr.data-state]="choiceState($index)" [attr.data-empty]="card.voters.length === 0 || null">

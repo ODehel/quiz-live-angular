@@ -1,0 +1,17 @@
+<span class="voter-mini-avatar" data-testid="voter-initial">{{player().initial}}</span>
+<span class="voter-name" data-testid="voter-name">{{player().name}}</span>
+@if (player().time; as time) {
+    <span class="voter-time" data-testid="voter-time">{{time}}</span>
+}
+@let outcome = player().outcome;
+@switch (outcome?.kind) {
+    @case ('winner') {
+        <span class="voter-points" data-testid="voter-points">{{outcome.points}}</span>
+    }
+    @case ('loser') {
+        <span class="voter-cross"><app-icon name="x" [size]="9" /></span>
+    }
+    @case ('absent') {
+        <span class="non-voter-zero" data-testid="non-voter-points">0 pt</span>
+    }
+}

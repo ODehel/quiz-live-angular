@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -5,6 +6,7 @@ import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
+import { Icon } from '../../shared/ui/icon/icon';
 import { GameCancellation } from '../games/game-cancellation';
 import { QuestionService } from '../questions/question.service';
 import { QuizService } from '../quizzes/quiz.service';
@@ -38,10 +40,11 @@ const RANKING_REFUSAL = 'Classement indisponible dans cet état';
 
 @Component({
   selector: 'app-play',
-  imports: [Chrono, McqControl, PilotHeader, PlayerList, Ranking, SoundPanel, SpeedControl],
+  imports: [Chrono, Icon, McqControl, NgTemplateOutlet, PilotHeader, PlayerList, Ranking, SoundPanel, SpeedControl],
   templateUrl: './play.html',
   styleUrl: './play.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[attr.data-ambient]': 'ambient()' },
 })
 export class Play {
   protected readonly gameState = inject(GameStateService);
@@ -110,6 +113,24 @@ export class Play {
     // `remaining_seconds`, de `buzz_unlocked`, remplace le temps de départ (#141).
     return { status, questionType, questionIndex, timeLimit, seconds: remainingSeconds ?? timeLimit };
   });
+  // La question qui suit celle en cours, par son numéro (`question_index + 2`, décision #260) ; aucune à la dernière ni tant que le total est inconnu (CA-61).
+  protected readonly nextQuestion = computed(() => {
+    const total = this.total();
+    const { questionIndex } = this.gameState.state();
+    if (total === null || questionIndex === null || questionIndex + 1 >= total) return null;
+    return questionIndex + 2;
+  });
+  // Le fond ambiant de la question (CA-62, design system § 4) : violet en MCQ, magenta en SPEED, indigo au buzz, vert une fois la question close ;
+  // aucun entre deux questions (le fond général du design system).
+  protected readonly ambient = computed(() => {
+    const question = this.question();
+    if (question === null) return null;
+    if (question.status === 'QUESTION_CLOSED') return 'corrected';
+    if (question.status === 'QUESTION_BUZZED') return 'buzzed';
+    return question.questionType === 'MCQ' ? 'mcq' : 'speed';
+  });
+  // La scène MCQ des maquettes (CA-57 à CA-61) : pendant une question MCQ, jusqu'au retour en `OPEN`.
+  protected readonly mcqScene = computed(() => this.gameState.state().questionType === 'MCQ' && this.gameState.status() !== 'OPEN');
   // Un clic attend la réponse du hub, qui change toujours le statut ; le statut qui change remet l'attente à faux (CA-10).
   protected readonly waiting = linkedSignal({ source: this.gameState.status, computation: () => false });
 

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
+import { initialOf } from "./initial";
 
 @Component({
     selector: 'app-player-avatar',
@@ -9,5 +10,5 @@ import { ChangeDetectionStrategy, Component, computed, input } from "@angular/co
 export class PlayerAvatar {
     readonly playerName = input.required<string>();
     readonly buzzerNumber = input.required<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10>();
-    readonly firstLetter = computed(() => this.playerName()[0] ?? "");
+    readonly firstLetter = computed(() => initialOf(this.playerName()));
 }

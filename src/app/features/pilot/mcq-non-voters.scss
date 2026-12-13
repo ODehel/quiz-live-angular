@@ -1,0 +1,49 @@
+// Section des non-votants (`.non-voters-section` de `mcq-closed`, CA-60).
+:host {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--semantic-warning);
+  border-radius: 10px;
+}
+
+.non-voters-info {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.non-voters-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--semantic-warning);
+}
+
+.non-voters-desc {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.non-voters-desc b {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.non-voters-pills {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+}

@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { importProvidersFrom } from '@angular/core';
-import { Check, List, Lock, LucideAngularModule, Pause, Timer, TimerOff, X, Zap } from 'lucide-angular';
+import { ArrowRight, BarChart3, Check, CheckCircle, Hourglass, List, Lock, LucideAngularModule, Pause, Timer, TimerOff, TrendingUp, Users, X, Zap } from 'lucide-angular';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, Subject, throwError } from 'rxjs';
@@ -54,7 +54,7 @@ describe('Play', () => {
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ Check, List, Lock, Pause, Timer, TimerOff, X, Zap })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowRight, BarChart3, Check, CheckCircle, Hourglass, List, Lock, Pause, Timer, TimerOff, TrendingUp, Users, X, Zap })),
         provideRouter([{ path: 'pilot/play', component: Play }, { path: 'pilot/results', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
         { provide: GameService, useValue: { delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
@@ -763,6 +763,113 @@ describe('Play', () => {
       await fixture.whenStable();
 
       expect(headerOf(fixture)).toEqual([['Géographie'], ['+30']]);
+    });
+  });
+
+  describe('the scene of an MCQ question (CA-60 to CA-62)', () => {
+    const receive = async (fixture: ComponentFixture<Play>, ...messages: Record<string, unknown>[]) => {
+      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+    };
+    const textOf = (fixture: ComponentFixture<Play>, testId: string) =>
+      element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.replace(/\s+/g, ' ').trim();
+    // Tom a juste (12 points, ceux de la question), Léa faux.
+    const correction = questionResultSummary({
+      correct_answer: 'C',
+      results: [
+        { participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 0 },
+        { participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 5000, correct: true, points_earned: 12, cumulative_score: 12 },
+      ],
+    });
+    const pointsCard = (fixture: ComponentFixture<Play>) => element(fixture).querySelectorAll('[data-testid="correction-stat"]')[1];
+
+    it('details the points given with the points of the question, once they are read (CA-53, CA-60)', async () => {
+      const fixture = render(undefined, of(detail('Rome', { points: 12 })));
+
+      await receive(fixture, questionTitle(), questionChoices(), correction);
+
+      expect(pointsCard(fixture)?.querySelector('[data-testid="stat-detail"]')?.textContent?.trim()).toBe('1 × 12 pts = +12');
+    });
+
+    const inFooter = (fixture: ComponentFixture<Play>, testId: string) => element(fixture).querySelector(`[data-testid="pilot-footer"] [data-testid="${testId}"]`) !== null;
+
+    it('puts "Abandonner la partie" in the footer of the actions from the title of an MCQ question (CA-61)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionTitle());
+
+      expect(inFooter(fixture, 'abandon-game')).toBe(true);
+      expect(element(fixture).querySelectorAll('[data-testid="abandon-game"]')).toHaveLength(1);
+    });
+
+    it('puts "Afficher le classement", with its icon, in the footer of the actions once the MCQ question is corrected (CA-35, CA-61)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionTitle(), questionChoices(), correction);
+
+      expect(inFooter(fixture, 'show-ranking')).toBe(true);
+      expect(inFooter(fixture, 'abandon-game')).toBe(true);
+      expect(element(fixture).querySelector('[data-testid="show-ranking"] svg')).not.toBeNull();
+    });
+
+    it('leaves the buttons of a SPEED question where they were: no footer (CA-61)', async () => {
+      const fixture = render();
+
+      await receive(fixture, questionOpen());
+
+      expect(element(fixture).querySelector('[data-testid="pilot-footer"]')).toBeNull();
+      expect(element(fixture).querySelector('.stage > [data-testid="abandon-game"]')).not.toBeNull();
+    });
+
+    // La question 1 de 3 (indice 0), la question 3 de 3 (indice 2, la dernière) ; « — » : le total du quiz est inconnu.
+    it.each([
+      { moment: 'the first question of three', quiz: undefined, index: 0, summary: '1 gagnant · +12 pts distribués · Prêt à enchaîner sur la question 2' },
+      { moment: 'the last question of the quiz', quiz: undefined, index: 2, summary: '1 gagnant · +12 pts distribués' },
+      { moment: 'a question of a quiz whose total is unknown', quiz: throwError(() => new HttpErrorResponse({ status: 500 })), index: 0, summary: '1 gagnant · +12 pts distribués' },
+    ])('once $moment is corrected, says "$summary" on the left of the footer (CA-61, decision #260)', async ({ quiz, index, summary }) => {
+      const fixture = render(quiz);
+
+      await receive(fixture, questionTitle({ question_index: index }), questionChoices({ question_index: index }), correction);
+
+      expect(textOf(fixture, 'footer-summary')).toBe(summary);
+    });
+
+    it('gives no detail of the points given when the points of the question are unknown (CA-60)', async () => {
+      const fixture = render(undefined, throwError(() => new HttpErrorResponse({ status: 500 })));
+
+      await receive(fixture, questionTitle(), questionChoices(), correction);
+
+      expect(textOf(fixture, 'correction-stats')).toContain('+12');
+      expect(pointsCard(fixture)?.querySelector('[data-testid="stat-detail"]')).toBeNull();
+    });
+  });
+
+  describe('the ambient background of the piloting (CA-62)', () => {
+    it.each([
+      { moment: 'before the first question', messages: [], ambient: null },
+      { moment: 'at the title of an MCQ question', messages: [questionTitle()], ambient: 'mcq' },
+      { moment: 'during the vote of an MCQ question', messages: [questionTitle(), questionChoices()], ambient: 'mcq' },
+      { moment: 'once an MCQ question is corrected', messages: [questionTitle(), questionChoices(), questionResultSummary()], ambient: 'corrected' },
+      { moment: 'while a SPEED question is open', messages: [questionOpen()], ambient: 'speed' },
+      { moment: 'once a buzzer holds a SPEED question', messages: [questionOpen(), buzzLocked()], ambient: 'buzzed' },
+      { moment: 'once a SPEED question is closed', messages: [questionOpen(), buzzLocked(), speedResultSummary()], ambient: 'corrected' },
+    ])('follows the question $moment: $ambient', async ({ messages, ambient }) => {
+      const fixture = render();
+
+      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      expect(element(fixture).getAttribute('data-ambient')).toBe(ambient);
+    });
+
+    it('goes back to no ambient background in OPEN after a question, waiting for the next one', async () => {
+      const fixture = render();
+      [questionTitle(), questionChoices(), questionResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      await click(fixture, 'next-question');
+
+      expect(element(fixture).getAttribute('data-ambient')).toBeNull();
     });
   });
 

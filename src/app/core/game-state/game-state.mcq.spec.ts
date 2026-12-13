@@ -179,6 +179,8 @@ describe('GameStateService, MCQ question', () => {
 
     describe('the answers received over the answers expected (decision #140)', () => {
         const connect = (username: string) => receive({ type: 'buzzer_connected', username });
+        // Les joueurs attendus, par leur ordre : M est leur nombre, que la scène MCQ compte (US-ANG-008 CA-13, CA-59).
+        const expected = () => service.connectedParticipants().map(({ order }) => order);
         const startGame = () => {
             service.initFromGame({
                 id: 'game-1',
@@ -196,14 +198,14 @@ describe('GameStateService, MCQ question', () => {
 
         it('expects an answer from each participant whose buzzer is assigned and connected, and from nobody else', () => {
             startGame();
-            expect(service.expectedAnswerCount()).toBe(0);
+            expect(expected()).toEqual([]);
 
             connect('quiz_buzzer_01');
             connect('quiz_buzzer_02');
             connect('quiz_buzzer_03');
             connect('admin');
 
-            expect(service.expectedAnswerCount()).toBe(2);
+            expect(expected()).toEqual([1, 2]);
         });
 
         it('follows the buzzers that disconnect and connect again', () => {
@@ -212,19 +214,19 @@ describe('GameStateService, MCQ question', () => {
             connect('quiz_buzzer_02');
 
             receive({ type: 'buzzer_disconnected', username: 'quiz_buzzer_02' });
-            expect(service.expectedAnswerCount()).toBe(1);
+            expect(expected()).toEqual([1]);
 
             connect('quiz_buzzer_02');
-            expect(service.expectedAnswerCount()).toBe(2);
+            expect(expected()).toEqual([1, 2]);
         });
 
         it('counts the answers received', () => {
-            expect(service.answeredCount()).toBe(0);
+            expect(service.state().playerAnswers).toHaveLength(0);
 
             receive(playerAnswered({ participant_order: 1 }));
             receive(playerAnswered({ participant_order: 2 }));
 
-            expect(service.answeredCount()).toBe(2);
+            expect(service.state().playerAnswers.map(({ participant_order }) => participant_order)).toEqual([1, 2]);
         });
     });
 

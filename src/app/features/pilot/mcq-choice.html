@@ -1,0 +1,16 @@
+@if (card().state === 'correct') {
+    <span class="correct-banner" data-testid="correct-banner"><app-icon name="check" [size]="10" />Réponse correcte</span>
+}
+<div class="choice-header">
+    <span class="letter"><span data-testid="choice-letter">{{card().letter}}</span>@if (card().state === 'correct') {<span class="letter-check"><app-icon name="check" [size]="14" /></span>}</span>
+    <span class="text" data-testid="choice-text">{{card().text}}</span>
+    <span class="choice-count" data-testid="choice-count">{{card().count}} <span class="choice-count-label">{{card().unit}}</span></span>
+</div>
+<span class="choice-vote-bar"><span class="choice-vote-fill" data-testid="choice-fill" [style.width.%]="card().fill"></span></span>
+<div class="choice-voters">
+    @for (voter of card().voters; track voter.order) {
+        <app-mcq-player-pill [player]="voter" />
+    } @empty {
+        <span class="voters-empty" data-testid="voters-empty">Aucun joueur n'a choisi cette réponse</span>
+    }
+</div>

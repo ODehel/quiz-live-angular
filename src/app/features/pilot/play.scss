@@ -1,14 +1,44 @@
+// Cadre des maquettes de pilotage (`.content` : 18 × 28 px, 1400 px au plus ; 110 px en bas pour le pied d'actions fixe) et fond ambiant (CA-62).
 :host {
   display: block;
   min-height: calc(100vh - var(--topbar-height));
-  padding: 32px;
-  background: var(--bg-base);
+  padding: 18px 28px 110px;
+  background-color: var(--bg-base);
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% -10%, var(--accent-primary-soft), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 100%, var(--accent-secondary-soft), transparent 60%);
+  background-attachment: fixed;
+}
+
+// Fond de chaque état de question, repris des maquettes : `mcq-open` (l. 98), `mcq-closed` (l. 94), `speed-open` (l. 105), `speed-buzzed` (l. 98).
+:host([data-ambient='mcq']) {
+  background-image:
+    radial-gradient(ellipse 70% 50% at 50% 0%, var(--accent-primary-soft), transparent 70%),
+    radial-gradient(ellipse 50% 30% at 80% 100%, var(--accent-secondary-soft), transparent 60%);
+}
+
+:host([data-ambient='corrected']) {
+  background-image:
+    radial-gradient(ellipse 70% 50% at 50% 0%, rgba(74, 222, 128, 0.12), transparent 70%),
+    radial-gradient(ellipse 50% 30% at 80% 100%, var(--accent-primary-soft), transparent 60%);
+}
+
+:host([data-ambient='speed']) {
+  background-image:
+    radial-gradient(ellipse 70% 50% at 50% 0%, var(--accent-vivid-soft), transparent 70%),
+    radial-gradient(ellipse 50% 30% at 80% 100%, var(--accent-primary-soft), transparent 60%);
+}
+
+:host([data-ambient='buzzed']) {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% 30%, rgba(124, 92, 245, 0.18), transparent 70%),
+    radial-gradient(ellipse 50% 30% at 80% 100%, var(--accent-primary-soft), transparent 60%);
 }
 
 // En-tête et jauge de la question, pleine largeur au-dessus des deux colonnes (CA-51, CA-54) ; 14 px entre les blocs, comme `.content` des maquettes.
 app-pilot-header,
 app-chrono {
-  max-width: 1200px;
+  max-width: 1400px;
   margin: 0 auto 14px;
 }
 
@@ -16,7 +46,7 @@ app-chrono {
   display: grid;
   grid-template-columns: minmax(280px, 360px) 1fr;
   gap: 24px;
-  max-width: 1200px;
+  max-width: 1400px;
   margin: 0 auto;
 }
 
@@ -34,6 +64,13 @@ app-chrono {
   flex-direction: column;
   align-items: flex-start;
   gap: 16px;
+}
+
+// La scène MCQ porte ses propres cartes (question, statistiques, choix), posées sur le fond comme dans les maquettes : pas de carte autour.
+.stage[data-scene='mcq'] {
+  padding: 0;
+  background: none;
+  border: 0;
 }
 
 .btn-secondary {
@@ -60,4 +97,16 @@ app-chrono {
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--text-secondary);
+}
+
+// Les boutons de `Play` dans le pied d'actions de la scène MCQ (CA-61) : icône à côté du libellé, « Abandonner la partie » en premier,
+// loin de la commande de la question.
+app-mcq-control button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+app-mcq-control .abandon {
+  order: -1;
 }

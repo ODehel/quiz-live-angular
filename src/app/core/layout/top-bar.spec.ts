@@ -1,13 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
-import { Router } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { ErrorService } from '../error/error.service';
 import { ToastService } from '../toast/toast.service';
 import { WebSocketService } from '../websocket/websocket.service';
 import { SERVER_ADDRESS } from '../websocket/websocket.providers';
 import { TopBar } from './top-bar';
+
+@Component({ template: '' })
+class BlankPage {}
 
 type Bar = {
   connected: ReturnType<typeof signal<boolean>>;
@@ -37,6 +40,9 @@ describe('TopBar', () => {
         { provide: SERVER_ADDRESS, useValue: address },
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([
+          { path: 'dashboard', component: BlankPage, data: { breadcrumb: ['Tableau de bord'] } },
+        ]),
       ],
     });
     return TestBed.createComponent(TopBar);
@@ -47,6 +53,20 @@ describe('TopBar', () => {
     element(fixture).querySelector(`[data-testid="${testId}"]`);
   const textOf = (fixture: ComponentFixture<TopBar>, testId: string) => part(fixture, testId)?.textContent?.trim();
   const stateOf = (fixture: ComponentFixture<TopBar>) => part(fixture, 'connection-status')?.getAttribute('data-state');
+
+  describe('the breadcrumb', () => {
+    const itemsOf = (fixture: ComponentFixture<TopBar>) =>
+      Array.from(element(fixture).querySelectorAll('[data-testid="breadcrumb-item"]')).map(item => item.textContent?.trim());
+
+    it('shows "Accueil" then the trail of the current page', async () => {
+      const fixture = render();
+
+      await TestBed.inject(Router).navigateByUrl('/dashboard');
+      await fixture.whenStable();
+
+      expect(itemsOf(fixture)).toEqual(['Accueil', 'Tableau de bord']);
+    });
+  });
 
   describe('when the session is authenticated', () => {
     it('shows the green "Connecté" indicator', async () => {

@@ -109,24 +109,30 @@ describe('Lobby', () => {
       expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_03', 'quiz_buzzer_01', 'quiz_buzzer_02']);
     });
 
-    it('says "Non connecté" next to the participants that have no buzzer yet', async () => {
+    it('says "En attente" in the slots of the participants that have no buzzer yet (CA-10)', async () => {
       const fixture = render();
       connect('quiz_buzzer_01');
 
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'Non connecté', 'Non connecté']);
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'En attente', 'En attente']);
     });
 
-    it('greys only the participants that have no buzzer', async () => {
+    it('shows connected the slots of the participants that have a buzzer, waiting the others (CA-10)', async () => {
       const fixture = render();
       connect('quiz_buzzer_01');
 
       await fixture.whenStable();
 
-      const greyed = Array.from(element(fixture).querySelectorAll('[data-testid="participant-buzzer"]'))
-        .map(node => node.classList.contains('absent'));
-      expect(greyed).toEqual([false, true, true]);
+      expect(attributesOf(fixture, 'participant-slot', 'data-state')).toEqual(['connected', 'waiting', 'waiting']);
+    });
+
+    it('says nothing of a badge to scan in a waiting slot, the buzzers having no NFC here (decision #277)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('.slots-grid')?.textContent).not.toMatch(/badge|NFC/i);
     });
   });
 
@@ -418,7 +424,7 @@ describe('Lobby', () => {
       expect(textsOf(fixture, 'buzzer-no-seat')).toEqual([]);
     });
 
-    it.each(unknownCauses)('says "—" next to each participant instead of "Non connecté", and shows no stale buzzer, %s', async (_cause, cut, known) => {
+    it.each(unknownCauses)('says "—" in each slot instead of "En attente", and shows no stale buzzer, %s', async (_cause, cut, known) => {
       const fixture = render(['Léa', 'Tom'], undefined, known);
       connect('quiz_buzzer_01');
       cut(fixture);
@@ -426,6 +432,16 @@ describe('Lobby', () => {
       await fixture.whenStable();
 
       expect(textsOf(fixture, 'participant-buzzer')).toEqual(['—', '—']);
+    });
+
+    it.each(unknownCauses)('shows no slot connected, every buzzer being unknown, %s', async (_cause, cut, known) => {
+      const fixture = render(['Léa', 'Tom'], undefined, known);
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+      cut(fixture);
+
+      await fixture.whenStable();
+
+      expect(attributesOf(fixture, 'participant-slot', 'data-state')).toEqual(['unknown', 'unknown']);
     });
 
     it('comes back to the normal display, without reload, once a sync is accepted (CA-26)', async () => {
@@ -438,7 +454,7 @@ describe('Lobby', () => {
       expect(textsOf(fixture, 'readiness-subtitle')).toEqual(['1 buzzer connecté sur 2 attendus']);
       expect(readinessOf(fixture)).toBe('false');
       expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_01']);
-      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'Non connecté']);
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'En attente']);
     });
 
     it('comes back to the normal display, without reload, once the socket is back (CA-26)', async () => {
@@ -525,7 +541,7 @@ describe('Lobby', () => {
 
       expect(readinessOf(fixture)).toBe('false');
       expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_03']);
-      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_03', 'Non connecté']);
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_03', 'En attente']);
       expect(textsOf(fixture, 'readiness-subtitle')).toEqual(['2 buzzers connectés sur 3 attendus']);
     });
 

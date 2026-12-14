@@ -1,10 +1,14 @@
 <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="ranking-title">
     <div class="bar">
-        <div class="bar-text">
-            <div class="bar-title" id="ranking-title" data-testid="ranking-title">Classement intermédiaire</div>
-            @if (quizName(); as name) {
-                <div class="bar-subtitle" data-testid="ranking-quiz">{{name}}</div>
-            }
+        <div class="bar-left">
+            <div class="bar-icon"><app-icon name="bar-chart-3" [size]="18" /></div>
+            <div class="bar-text">
+                <div class="bar-title" id="ranking-title" data-testid="ranking-title">Classement intermédiaire</div>
+                @if (quizName(); as name) {
+                    <div class="bar-subtitle" data-testid="ranking-quiz">{{name}}</div>
+                }
+            </div>
+            <div class="bar-broadcast" data-testid="ranking-broadcast"><span class="live-dot"></span>Diffusé aux buzzers</div>
         </div>
         <button type="button" class="close" data-testid="close" (click)="close()">
             <app-icon name="x" [size]="14" />

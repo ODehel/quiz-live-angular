@@ -342,6 +342,7 @@ describe('SpeedControl', () => {
       return fixture;
     };
     const spotlight = (fixture: ComponentFixture<SpeedControl>) => textOf(fixture, 'spotlight')?.replace(/\s+/g, ' ');
+    const buzzerOf = (fixture: ComponentFixture<SpeedControl>) => element(fixture).querySelector('[data-testid="spotlight"]')?.getAttribute('data-buzzer');
 
     it('says that Tom buzzed first, with his initial, his name and his score, and no rank before the first correction', async () => {
       const fixture = start();
@@ -355,6 +356,16 @@ describe('SpeedControl', () => {
       expect(textOf(fixture, 'current-buzzer')).toBe('Tom');
       expect(textOf(fixture, 'spotlight-score')?.replace(/\s+/g, ' ')).toBe('Score actuel : 0 pts');
       expect(textOf(fixture, 'spotlight-rank')).toBeUndefined();
+    });
+
+    it('carries the buzzer of Tom, and its color (CA-70)', async () => {
+      const fixture = start();
+      receive(questionOpen());
+
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      expect(buzzerOf(fixture)).toBe('2');
     });
 
     it('says "A buzzé", without "en premier", once someone was invalidated on the question (choice 9)', async () => {

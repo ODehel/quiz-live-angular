@@ -58,6 +58,13 @@ describe('Ranking', () => {
     expect(element().querySelector('[data-testid="ranking-headline"] em')?.textContent).toBe('les 3 joueurs');
   });
 
+  it('speaks of the only player in the singular (#278, as #221)', async () => {
+    receive(intermediateRanking({ ranking: [{ rank: 1, participant_name: 'Tom', participant_order: 1, cumulative_score: 220, total_time_ms: 18200 }] }));
+    await fixture.whenStable();
+
+    expect(textsOf('ranking-headline')).toEqual(['Voici où en est le joueur']);
+  });
+
   it('lists the participants in the order of the hub, one row each (CA-38)', () => {
     expect(textsOf('ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
   });

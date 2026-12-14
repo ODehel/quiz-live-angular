@@ -918,6 +918,20 @@ describe('Play', () => {
       expect(element(fixture).getAttribute('data-ambient')).toBe(ambient);
     });
 
+    // Design system § 4 : « SPEED après buzz : 1er gradient avec couleur du buzzeur » (écart 5 de #275, CA-70) ; Tom (2) buzze.
+    it.each([
+      { moment: 'while a SPEED question is open', messages: [questionOpen()], buzzer: null },
+      { moment: 'once Tom holds a SPEED question', messages: [questionOpen(), buzzLocked()], buzzer: '2' },
+      { moment: 'once a SPEED question is closed', messages: [questionOpen(), buzzLocked(), speedResultSummary()], buzzer: null },
+    ])('colors the ambient background with the buzzer of the player who holds the question, $moment: $buzzer', async ({ messages, buzzer }) => {
+      const fixture = render();
+
+      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+
+      expect(element(fixture).getAttribute('data-buzzer')).toBe(buzzer);
+    });
+
     it('goes back to no ambient background in OPEN after a question, waiting for the next one', async () => {
       const fixture = render();
       [questionTitle(), questionChoices(), questionResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));

@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ArrowLeft, BarChart3, LucideAngularModule, Trophy, X } from 'lucide-angular';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { gameAt, intermediateRanking } from '../../core/game-state/game-state.test-helpers';
+import { gameAt, intermediateRanking, questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
 import { Ranking } from './ranking';
 
 describe('Ranking', () => {
@@ -13,6 +13,8 @@ describe('Ranking', () => {
 
   const receive = (message: Record<string, unknown>) => incoming.next(JSON.stringify(message));
   const element = () => fixture.nativeElement as HTMLElement;
+  // La deuxième question du quiz, jouée jusqu'à sa correction : Tom y gagne 100 points.
+  const playSecondQuestion = () => [questionTitle({ question_index: 1 }), questionChoices({ question_index: 1 }), questionResultSummary()].forEach(receive);
   const textsOf = (testId: string) => Array.from(element().querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
 
   beforeEach(async () => {
@@ -72,6 +74,15 @@ describe('Ranking', () => {
       await fixture.whenStable();
 
       expect(textsOf('ranking-played')).toEqual(['Après 1 question sur 3']);
+    });
+
+    it('counts the questions in the plural from two on, between two questions', async () => {
+      playSecondQuestion();
+      gameState.beginNextQuestion();
+      fixture.componentRef.setInput('total', 3);
+      await fixture.whenStable();
+
+      expect(textsOf('ranking-played')).toEqual(['Après 2 questions sur 3']);
     });
   });
 

@@ -44,7 +44,7 @@ const RANKING_REFUSAL = 'Classement indisponible dans cet état';
   templateUrl: './play.html',
   styleUrl: './play.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.data-ambient]': 'ambient()' },
+  host: { '[attr.data-ambient]': 'ambient()', '[attr.data-buzzer]': 'ambientBuzzer()' },
 })
 export class Play {
   protected readonly gameState = inject(GameStateService);
@@ -120,7 +120,7 @@ export class Play {
     if (total === null || questionIndex === null || questionIndex + 1 >= total) return null;
     return questionIndex + 2;
   });
-  // Le fond ambiant de la question (CA-62, design system § 4) : violet en MCQ, magenta en SPEED, indigo au buzz, vert une fois la question close ;
+  // Le fond ambiant de la question (CA-62, design system § 4) : violet en MCQ, magenta en SPEED, couleur du buzzeur au buzz, vert une fois la question close ;
   // aucun entre deux questions (le fond général du design system).
   protected readonly ambient = computed(() => {
     const question = this.question();
@@ -129,6 +129,8 @@ export class Play {
     if (question.status === 'QUESTION_BUZZED') return 'buzzed';
     return question.questionType === 'MCQ' ? 'mcq' : 'speed';
   });
+  // Au buzz, le fond ambiant prend la couleur du buzzer du buzzeur (design system § 4, CA-70).
+  protected readonly ambientBuzzer = computed(() => (this.ambient() === 'buzzed' ? (this.gameState.state().currentBuzzer?.order ?? null) : null));
   // La scène des maquettes pendant une question, jusqu'au retour en `OPEN` : MCQ (CA-57 à CA-61) ou SPEED (CA-66 à CA-69) ; aucune entre deux questions.
   protected readonly scene = computed(() => (this.gameState.status() === 'OPEN' ? null : this.gameState.state().questionType));
   // Un clic attend la réponse du hub, qui change toujours le statut ; le statut qui change remet l'attente à faux (CA-10).

@@ -1,8 +1,8 @@
-// Le spotlight de `speed-buzzed` (`.spotlight`, CA-67, CA-68). Teinte indigo du fond « buzz » de la page, pas celle d'un buzzer
-// (les couleurs des buzzers sont la tranche 4) ; avatar à l'initiale sur fond neutre ; vert pour le gagnant d'une question close.
+// Le spotlight de `speed-buzzed` (`.spotlight`, CA-67, CA-68) : fond, cadre, sourcil, avatar et nom à la couleur du buzzer du buzzeur
+// (`data-buzzer`, CA-70 ; indigo à défaut). Question close : cadre vert pour le gagnant, gris pour personne (#274),
+// l'avatar du gagnant garde la couleur de son buzzer.
 :host {
-  --spotlight-rgb: 124, 92, 245;
-  --spotlight-color: rgb(var(--spotlight-rgb));
+  --spotlight-color: var(--player-color, #7c5cf5);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -11,18 +11,18 @@
   gap: 14px;
   padding: 28px 24px;
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(var(--spotlight-rgb), 0.12), rgba(157, 107, 255, 0.06));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--spotlight-color) 12%, transparent), color-mix(in srgb, var(--spotlight-color) 6%, transparent));
   border: 1px solid var(--spotlight-color);
   border-radius: 16px;
   animation: spotlight-glow 2.5s ease-in-out infinite;
 }
 
 :host([data-kind='winner']) {
-  --spotlight-rgb: 74, 222, 128;
+  --spotlight-color: var(--semantic-success);
 }
 
 :host([data-kind='nobody']) {
-  --spotlight-rgb: 107, 102, 128;
+  --spotlight-color: var(--text-muted);
   animation: none;
 }
 
@@ -33,7 +33,7 @@
   left: 50%;
   width: 90%;
   height: 70%;
-  background: radial-gradient(ellipse, rgba(var(--spotlight-rgb), 0.35), transparent 70%);
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--spotlight-color) 35%, transparent), transparent 70%);
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -82,9 +82,10 @@
   justify-content: center;
   width: 96px;
   height: 96px;
-  background: var(--bg-surface-3);
+  background: var(--player-gradient, var(--bg-surface-3));
   border-radius: 24px;
-  box-shadow: 0 0 0 3px rgba(var(--spotlight-rgb), 0.25), 0 12px 32px -10px rgba(var(--spotlight-rgb), 0.7);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--player-color, var(--spotlight-color)) 25%, transparent),
+    0 12px 32px -10px color-mix(in srgb, var(--player-color, var(--spotlight-color)) 70%, transparent);
   font-family: var(--font-display);
   font-size: 44px;
   font-weight: 700;
@@ -155,6 +156,6 @@
 }
 
 @keyframes spotlight-glow {
-  0%, 100% { box-shadow: 0 0 60px -10px rgba(var(--spotlight-rgb), 0.6), 0 0 0 1px var(--spotlight-color); }
-  50% { box-shadow: 0 0 80px -10px rgba(var(--spotlight-rgb), 0.8), 0 0 0 1px var(--spotlight-color); }
+  0%, 100% { box-shadow: 0 0 60px -10px color-mix(in srgb, var(--spotlight-color) 60%, transparent), 0 0 0 1px var(--spotlight-color); }
+  50% { box-shadow: 0 0 80px -10px color-mix(in srgb, var(--spotlight-color) 80%, transparent), 0 0 0 1px var(--spotlight-color); }
 }

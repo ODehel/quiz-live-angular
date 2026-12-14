@@ -24,7 +24,7 @@ export interface PillPlayer extends PlayerBadge {
   templateUrl: './mcq-player-pill.html',
   styleUrl: './mcq-player-pill.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.data-testid]': "player().outcome?.kind === 'absent' ? 'non-voter' : 'voter'", '[attr.data-outcome]': 'player().outcome?.kind', '[attr.title]': 'tooltip()' },
+  host: { '[attr.data-testid]': "player().outcome?.kind === 'absent' ? 'non-voter' : 'voter'", '[attr.data-outcome]': 'player().outcome?.kind', '[attr.data-buzzer]': 'player().order', '[attr.title]': 'tooltip()' },
 })
 export class McqPlayerPill {
   readonly player = input.required<PillPlayer>();

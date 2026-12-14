@@ -285,6 +285,21 @@ describe('SpeedControl', () => {
       expect(summary(fixture)).toBe(text);
     });
 
+    // L'icône `zap` du résumé est à la couleur du buzzeur pendant la décision (`speed-buzzed`, écart 6 de #275, CA-70).
+    it.each([
+      { moment: 'the question is open to every buzzer', messages: [questionOpen()], buzzer: null },
+      { moment: 'Tom holds the question', messages: [questionOpen(), buzzLocked()], buzzer: '2' },
+      { moment: 'Tom has won', messages: [questionOpen(), buzzLocked(), speedResultSummary()], buzzer: null },
+    ])('carries the buzzer of the player who holds the question when $moment: $buzzer', async ({ messages, buzzer }) => {
+      const fixture = render();
+      start();
+
+      messages.forEach(receive);
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="footer-summary"]')?.getAttribute('data-buzzer')).toBe(buzzer);
+    });
+
     // La liste des buzzers est « inconnue » (même règle que le CA-13b, CA-65) : M s'écrit « — ».
     it('says "2 / — armés" before the first sync of the buzzers', async () => {
       const fixture = render();
@@ -342,6 +357,7 @@ describe('SpeedControl', () => {
       return fixture;
     };
     const spotlight = (fixture: ComponentFixture<SpeedControl>) => textOf(fixture, 'spotlight')?.replace(/\s+/g, ' ');
+    const buzzerOf = (fixture: ComponentFixture<SpeedControl>) => element(fixture).querySelector('[data-testid="spotlight"]')?.getAttribute('data-buzzer');
 
     it('says that Tom buzzed first, with his initial, his name and his score, and no rank before the first correction', async () => {
       const fixture = start();
@@ -355,6 +371,16 @@ describe('SpeedControl', () => {
       expect(textOf(fixture, 'current-buzzer')).toBe('Tom');
       expect(textOf(fixture, 'spotlight-score')?.replace(/\s+/g, ' ')).toBe('Score actuel : 0 pts');
       expect(textOf(fixture, 'spotlight-rank')).toBeUndefined();
+    });
+
+    it('carries the buzzer of Tom, and its color (CA-70)', async () => {
+      const fixture = start();
+      receive(questionOpen());
+
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      expect(buzzerOf(fixture)).toBe('2');
     });
 
     it('says "A buzzé", without "en premier", once someone was invalidated on the question (choice 9)', async () => {
@@ -416,6 +442,21 @@ describe('SpeedControl', () => {
       await fixture.whenStable();
 
       expect(spotlight(fixture)).toBeUndefined();
+    });
+
+    it.each([
+      // Léa a gagné après l'invalidation de Tom : le spotlight prend le buzzer du gagnant.
+      { moment: 'Léa has won', summary: speedResultSummary({ winner: { participant_order: 1, participant_name: 'Léa', time_ms: 5200, points_earned: 12, cumulative_score: 12 } }), buzzer: '1' },
+      { moment: 'nobody has won', summary: speedResultSummary({ winner: null }), buzzer: null },
+    ])('carries the buzzer of the winner once the question is closed and $moment: $buzzer (CA-70)', async ({ summary, buzzer }) => {
+      const fixture = start();
+      receive(questionOpen());
+      receive(buzzLocked());
+
+      receive(summary);
+      await fixture.whenStable();
+
+      expect(buzzerOf(fixture)).toBe(buzzer);
     });
 
     it.each([

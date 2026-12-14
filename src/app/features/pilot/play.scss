@@ -29,10 +29,17 @@
     radial-gradient(ellipse 50% 30% at 80% 100%, var(--accent-primary-soft), transparent 60%);
 }
 
+// Au buzz, le premier dégradé prend la couleur du buzzeur (`data-buzzer`, design system § 4, CA-70) ; indigo de `speed-buzzed` à défaut.
 :host([data-ambient='buzzed']) {
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% 30%, rgba(124, 92, 245, 0.18), transparent 70%),
+    radial-gradient(ellipse 80% 50% at 50% 30%, color-mix(in srgb, var(--player-color, #7c5cf5) 18%, transparent), transparent 70%),
     radial-gradient(ellipse 50% 30% at 80% 100%, var(--accent-primary-soft), transparent 60%);
+}
+
+// La couleur du buzzeur ne colore que le fond : un élément de la page sans buzzer de 1 à 10 garde ses couleurs neutres (CA-70).
+:host > * {
+  --player-color: initial;
+  --player-gradient: initial;
 }
 
 // Les blocs de la page, empilés pleine largeur à 14 px comme `.content` des maquettes : en-tête, jauge, scène, bandeau des joueurs, sons (CA-51, CA-54, CA-63).

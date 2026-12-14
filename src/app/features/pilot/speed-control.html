@@ -29,7 +29,7 @@
             }
             @case ('QUESTION_BUZZED') {
                 @if (gameState.state().currentBuzzer; as buzzer) {
-                    <p class="footer-summary" data-testid="footer-summary"><app-icon name="zap" [size]="12" /><span><b>{{buzzer.name}}</b> a buzzé · En attente de validation orale par le maître de jeu</span></p>
+                    <p class="footer-summary" data-testid="footer-summary" [attr.data-buzzer]="buzzer.order"><app-icon name="zap" [size]="12" /><span><b>{{buzzer.name}}</b> a buzzé · En attente de validation orale par le maître de jeu</span></p>
                 }
             }
             @case ('QUESTION_CLOSED') {

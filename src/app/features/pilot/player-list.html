@@ -7,7 +7,7 @@
 </div>
 <ul class="players-grid" data-testid="players" [style.--columns]="players().length">
     @for (player of players(); track player.order) {
-        <li class="player-card" data-testid="player-row" [attr.data-status]="player.status">
+        <li class="player-card" data-testid="player-row" [attr.data-status]="player.status" [attr.data-buzzer]="player.order">
             <span class="player-card-avatar" data-testid="player-initial">{{player.initial}}</span>
             <span class="player-card-name" data-testid="player-name">{{player.name}}</span>
             <span class="player-card-meta">

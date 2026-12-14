@@ -34,6 +34,9 @@ describe('PlayerList', () => {
   const textsOf = (fixture: ComponentFixture<PlayerList>, testId: string) =>
     Array.from((fixture.nativeElement as HTMLElement).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
 
+  const buzzersOf = (fixture: ComponentFixture<PlayerList>) =>
+    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="player-row"]')).map(card => card.getAttribute('data-buzzer'));
+
   it('lists the participants with their score, in the order of the game', async () => {
     const fixture = render();
 
@@ -50,6 +53,14 @@ describe('PlayerList', () => {
       await fixture.whenStable();
 
       expect(textsOf(fixture, 'player-initial')).toEqual(['L', 'T']);
+    });
+
+    it('carries the buzzer of the participant: the N-th participant has the N-th buzzer, and its color (CA-70)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(buzzersOf(fixture)).toEqual(['1', '2']);
     });
 
     it('shows no rank before the first correction: no ranking has been received', async () => {
@@ -140,6 +151,18 @@ describe('PlayerList', () => {
 
       expect(textsOf(fixture, 'player-name')).toEqual(['Léa']);
       expect(textsOf(fixture, 'player-status')).toEqual(['Bloqué']);
+    });
+
+    it('keeps on each card the buzzer of its own participant, not its place in the strip, while the first one holds the question (CA-70)', async () => {
+      const fixture = render();
+      start('quiz_buzzer_01', 'quiz_buzzer_02');
+      receive(questionOpen());
+
+      receive(buzzLocked({ participant_order: 1, participant_name: 'Léa' }));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'player-name')).toEqual(['Tom']);
+      expect(buzzersOf(fixture)).toEqual(['2']);
     });
 
     it('lists the winner again once the question is closed: only a buzzer holding the question leaves the strip (CA-65)', async () => {

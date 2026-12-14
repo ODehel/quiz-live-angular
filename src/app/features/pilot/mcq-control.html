@@ -26,7 +26,7 @@
                 <span data-testid="pending-label">En attente :</span>
                 <span class="pending-avatars">
                     @for (player of vote.pending; track player.order) {
-                        <span class="pending-avatar" data-testid="pending-player" [attr.title]="player.name">{{player.initial}}</span>
+                        <span class="pending-avatar" data-testid="pending-player" [attr.title]="player.name" [attr.data-buzzer]="player.order">{{player.initial}}</span>
                     }
                 </span>
             </div>

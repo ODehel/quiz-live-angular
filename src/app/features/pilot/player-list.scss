@@ -1,5 +1,5 @@
 // Bandeau des joueurs (CA-63 à CA-65), repris de `.players-stage` (`speed-open`) et `.locked-stage` (`speed-buzzed`).
-// Couleurs neutres : `--player-color` des buzzers est la tranche 4 ; la maquette retombe alors sur `--border-default`.
+// Couleurs du buzzer de chaque joueur (`data-buzzer` de la carte, CA-70) : liseré, bordure, pastille « Prêt », avatar et halo.
 :host {
   display: flex;
   flex-direction: column;
@@ -115,7 +115,7 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  background: var(--bg-surface-3);
+  background: var(--player-gradient, var(--bg-surface-3));
   border-radius: 8px;
   font-family: var(--font-display);
   font-size: 14px;
@@ -211,6 +211,7 @@
   height: 48px;
   margin-top: 18px;
   border-radius: 12px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--player-color) 20%, transparent), 0 4px 12px -4px color-mix(in srgb, var(--player-color) 50%, transparent);
   font-size: 20px;
 }
 
@@ -298,5 +299,5 @@
 
 @keyframes ready-breath {
   0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
-  50% { transform: scale(1.02); box-shadow: 0 0 16px var(--player-glow, transparent); }
+  50% { transform: scale(1.02); box-shadow: 0 0 16px color-mix(in srgb, var(--player-color, transparent) 40%, transparent); }
 }

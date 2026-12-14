@@ -583,3 +583,94 @@ describe('global styles: the reset of the mockups (RS-1)', () => {
     });
   });
 });
+
+describe('global styles: the color of each buzzer (design system, Couleurs des 10 buzzers, CA-70)', () => {
+  // Le bas du dégradé des avatars, buzzer par buzzer, comme `.bN` des maquettes du pilotage.
+  it.each([
+    [1, '#2da6ba'],
+    [2, '#3a6acc'],
+    [3, '#6e3fcc'],
+    [4, '#cc2c66'],
+    [5, '#cc5436'],
+    [6, '#d49b08'],
+    [7, '#7eb91f'],
+    [8, '#2ba558'],
+    [9, '#1ea876'],
+    [10, '#5a3fcc'],
+  ])('gives an element of buzzer %i its color and the gradient of its avatar', (buzzer, deep) => {
+    const selector = `[data-buzzer='${buzzer}']`;
+
+    expect(rulesFor(globalStyles, selector)).toEqual({
+      [selector]: {
+        '--player-color': `var(--buzzer-${buzzer})`,
+        '--player-gradient': `linear-gradient(135deg, var(--buzzer-${buzzer}), ${deep})`,
+      },
+    });
+  });
+});
+
+describe('screen styles: a screen reads the color of a buzzer, never maps it (CA-70)', () => {
+  it.each(screenSheets)('%s names no buzzer token: it reads --player-color and --player-gradient', (_path, sheet) => {
+    expect(mentionsOf(sheet, '--buzzer-')).toBe(0);
+  });
+
+  it.each([
+    'features/pilot/player-list.scss',
+    'features/pilot/mcq-player-pill.scss',
+    'features/pilot/mcq-control.scss',
+    'features/pilot/speed-spotlight.scss',
+  ])('%s draws its avatars on the gradient of the buzzer', (path) => {
+    const sheet = screenSheets.find(([sheetPath]) => sheetPath === path)?.[1] ?? '';
+
+    expect(mentionsOf(sheet, 'var(--player-gradient')).toBeGreaterThan(0);
+  });
+});
+
+describe('screen styles: a voter pill lifts on hover during the vote only (mcq-open, mcq-closed, CA-70)', () => {
+  const pill = screenSheets.find(([path]) => path === 'features/pilot/mcq-player-pill.scss')?.[1] ?? '';
+
+  // Pendant le vote, une pastille n'a pas d'issue (`data-outcome` absent) ; une fois la MCQ corrigée, `mcq-closed` n'a aucun survol.
+  it('lifts a pill without an outcome, with the shadow of its buzzer, and no corrected pill', () => {
+    expect(rulesFor(pill, ':hover')).toEqual({
+      ':host(:not([data-outcome]):hover)': {
+        transform: 'translateY(-1px)',
+        'box-shadow': '0 4px 12px -4px var(--player-color)',
+      },
+    });
+  });
+});
+
+describe('screen styles: the whole background of the SPEED spotlight follows its color (speed-buzzed, CA-70)', () => {
+  const spotlight = screenSheets.find(([path]) => path === 'features/pilot/speed-spotlight.scss')?.[1] ?? '';
+
+  // `speed-buzzed` : `rgba(124, 92, 245, 0.12)` puis `rgba(157, 107, 255, 0.06)` pour le buzzer 10 ; les deux arrêts suivent le buzzeur.
+  it('tints both stops of its gradient with the color of the spotlight', () => {
+    expect(rulesFor(spotlight, ':host')[':host']['background']).toBe(
+      'linear-gradient(180deg, color-mix(in srgb, var(--spotlight-color) 12%, transparent), color-mix(in srgb, var(--spotlight-color) 6%, transparent))',
+    );
+  });
+});
+
+describe('screen styles: after a SPEED buzz, the ambient background and the zap icon take the color of the buzzer (CA-62, CA-69, CA-70)', () => {
+  const sheetOf = (path: string) => screenSheets.find(([sheetPath]) => sheetPath === path)?.[1] ?? '';
+  const play = sheetOf('features/pilot/play.scss');
+
+  // Design system § 4 : « SPEED après buzz : 1er gradient avec couleur du buzzeur » ; indigo de `speed-buzzed` à défaut.
+  it('draws the first gradient of the buzzed background in the color of the buzzer', () => {
+    expect(rulesFor(play, "[data-ambient='buzzed']")[":host([data-ambient='buzzed'])"]['background-image']).toMatch(
+      /^radial-gradient\(ellipse 80% 50% at 50% 30%, color-mix\(in srgb, var\(--player-color, #7c5cf5\) 18%, transparent\), transparent 70%\),/,
+    );
+  });
+
+  it('keeps the color of the buzzer on the background only: every block of the page drops it', () => {
+    expect(rulesFor(play, ':host > *')).toEqual({
+      ':host > *': { '--player-color': 'initial', '--player-gradient': 'initial' },
+    });
+  });
+
+  it('colors the zap icon of the footer with the buzzer of the player who holds the question', () => {
+    expect(rulesFor(sheetOf('features/pilot/speed-control.scss'), '.footer-summary[data-buzzer]')).toEqual({
+      'app-pilot-footer .footer-summary[data-buzzer] app-icon': { color: 'var(--player-color, var(--accent-vivid))' },
+    });
+  });
+});

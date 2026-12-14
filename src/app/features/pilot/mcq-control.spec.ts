@@ -183,6 +183,17 @@ describe('McqControl', () => {
         expect(votersOf(fixture)).toEqual([[['T', 'Tom', '6,8 s'], ['L', 'Léa', '4,2 s']], [], [['Z', 'Zoé', '5,1 s']], []]);
       });
 
+      it('carries on each voter the buzzer of the participant, and its color (CA-70)', async () => {
+        const fixture = render();
+        openQuestion();
+
+        receive(playerAnswered({ participant_order: 2, participant_name: 'Tom', answer: 'A' }));
+        receive(playerAnswered({ participant_order: 3, participant_name: 'Zoé', answer: 'C' }));
+        await fixture.whenStable();
+
+        expect(Array.from(element(fixture).querySelectorAll('[data-testid="voter"]')).map(pill => pill.getAttribute('data-buzzer'))).toEqual(['2', '3']);
+      });
+
       it('names each voter and the time of the answer in the tooltip of the pill', async () => {
         const fixture = render();
         openQuestion();
@@ -283,6 +294,17 @@ describe('McqControl', () => {
 
         expect(textOf(fixture, 'pending-label')).toBe('En attente :');
         expect(pendingOf(fixture)).toEqual([['T', 'Tom']]);
+      });
+
+      it('carries on each player expected the buzzer of the participant, and its color (CA-70)', async () => {
+        const fixture = render();
+        startGameWithBuzzers();
+        openQuestion();
+
+        receive(playerAnswered({ participant_order: 1 }));
+        await fixture.whenStable();
+
+        expect(Array.from(element(fixture).querySelectorAll('[data-testid="pending-player"]')).map(avatar => avatar.getAttribute('data-buzzer'))).toEqual(['2']);
       });
 
       it('says nothing of the waiting once every player expected has answered', async () => {
@@ -579,6 +601,15 @@ describe('McqControl', () => {
         expect(iconsIn(fixture, 'non-voters-label')).toEqual(['hourglass']);
         const choices = element(fixture).querySelector('.choices');
         expect(choices!.compareDocumentPosition(element(fixture).querySelector('[data-testid="non-voters"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      });
+
+      it('carries on each player without an answer the buzzer of the participant, and its color (CA-70)', async () => {
+        const fixture = render();
+
+        closeQuestion(questionResultSummary({ results: [result(1, 'Léa', 'C'), result(3, 'Zoé', null)] }));
+        await fixture.whenStable();
+
+        expect(Array.from(element(fixture).querySelectorAll('[data-testid="non-voter"]')).map(pill => pill.getAttribute('data-buzzer'))).toEqual(['3']);
       });
 
       it('says "1 joueur n\'a pas voté à temps" for a single player without an answer', async () => {

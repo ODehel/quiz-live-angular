@@ -32,7 +32,7 @@ describe('GameStateService, per-question detail of the results', () => {
             receive(speedResultSummary());
 
             expect(service.state().questionDetails).toEqual([
-                { questionIndex: 1, title: 'Océan ?', type: 'SPEED', winner: { participant_name: 'Tom', points_earned: 100 } },
+                { questionIndex: 1, title: 'Océan ?', type: 'SPEED', winner: { participant_order: 2, participant_name: 'Tom', points_earned: 100 } },
             ]);
         });
 

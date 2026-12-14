@@ -138,24 +138,24 @@ describe('GameStateService, SPEED question', () => {
     });
 
     describe('question_result_summary of a SPEED question', () => {
-        it('closes the question and keeps the winner with the points earned (CA-32)', () => {
+        it('closes the question and keeps the winner with the points earned and his order, which gives his buzzer (CA-32, CA-70)', () => {
             receive(questionOpen());
             receive(buzzLocked());
 
             receive(speedResultSummary());
 
             expect(service.status()).toBe('QUESTION_CLOSED');
-            expect(service.state().lastSummarySpeed).toEqual({ winner: { participant_name: 'Tom', points_earned: 100 } });
+            expect(service.state().lastSummarySpeed).toEqual({ winner: { participant_order: 2, participant_name: 'Tom', points_earned: 100 } });
         });
 
         it('keeps only what the screen reads of the winner, and does not refuse a summary whose other winner fields are missing or mistyped', () => {
             receive(questionOpen());
             receive(buzzLocked());
 
-            receive(speedResultSummary({ winner: { participant_name: 'Tom', points_earned: 100, time_ms: 'fast', participant_order: null } }));
+            receive(speedResultSummary({ winner: { participant_order: 2, participant_name: 'Tom', points_earned: 100, time_ms: 'fast' } }));
 
             expect(service.status()).toBe('QUESTION_CLOSED');
-            expect(service.state().lastSummarySpeed).toEqual({ winner: { participant_name: 'Tom', points_earned: 100 } });
+            expect(service.state().lastSummarySpeed).toEqual({ winner: { participant_order: 2, participant_name: 'Tom', points_earned: 100 } });
         });
 
         it('keeps no winner when nobody won, and closes all the same (CA-32)', () => {
@@ -181,6 +181,8 @@ describe('GameStateService, SPEED question', () => {
             ['a winner that is not an object', speedResultSummary({ winner: 'Tom' })],
             ['a winner without a participant name', speedResultSummary({ winner: { participant_order: 2, time_ms: 3200, points_earned: 100, cumulative_score: 220 } })],
             ['a winner without points', speedResultSummary({ winner: { participant_order: 2, participant_name: 'Tom', time_ms: 3200, cumulative_score: 220 } })],
+            ['a winner without a participant order', speedResultSummary({ winner: { participant_name: 'Tom', time_ms: 3200, points_earned: 100, cumulative_score: 220 } })],
+            ['a winner whose participant order is not a number', speedResultSummary({ winner: { participant_order: null, participant_name: 'Tom', time_ms: 3200, points_earned: 100, cumulative_score: 220 } })],
             ['no winner field at all', without(speedResultSummary(), 'winner')],
             ['a ranking that is not a list', speedResultSummary({ ranking: null })],
             ['a ranking entry without a score', speedResultSummary({ ranking: [{ rank: 1, participant_name: 'Tom', total_time_ms: 18200 }] })],

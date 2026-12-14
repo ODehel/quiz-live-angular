@@ -1,8 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { GameStateService } from '../../core/game-state/game-state.service';
+import { GameStateService, QuestionDetail } from '../../core/game-state/game-state.service';
 import { unitOf } from '../../shared/format/plural';
 import { timeOf } from '../../shared/format/seconds';
 import { Icon } from '../../shared/ui/icon/icon';
+
+// Les points d'un joueur à une question jouée, lus du détail par question, rapprochés par nom comme le tableau des résultats (#278) ; 0 sans détail.
+function pointsOf(detail: QuestionDetail | undefined, name: string): number {
+  if (detail?.type !== 'MCQ') return 0;
+  return detail.results.find(result => result.participant_name === name)?.points_earned ?? 0;
+}
 
 // Le classement que le maître vient de demander, par-dessus l'écran de pilotage : il ne change pas l'état de la partie et ne se ferme que par le maître (US-ANG-008 CA-3, CA-37 à CA-39).
 @Component({
@@ -19,7 +25,14 @@ export class Ranking {
   readonly quizName = input<string | null>(null);
   // Le nombre de questions du quiz que `Play` a lu ; `null` tant qu'il est inconnu.
   readonly total = input<number | null>(null);
-  protected readonly entries = computed(() => (this.gameState.state().ranking ?? []).map(entry => ({ ...entry, time: timeOf(entry.total_time_ms) })));
+  protected readonly entries = computed(() => {
+    const { ranking, questionDetails, questionIndex } = this.gameState.state();
+    const detail = questionDetails.find(entry => entry.questionIndex === questionIndex);
+    return (ranking ?? []).map(entry => {
+      const points = pointsOf(detail, entry.participant_name);
+      return { ...entry, time: timeOf(entry.total_time_ms), delta: points > 0 ? `+${points}` : '—' };
+    });
+  });
 
   // « les N joueurs », « le joueur » pour un seul (comme « 1 question » de #221).
   protected readonly players = computed(() => {

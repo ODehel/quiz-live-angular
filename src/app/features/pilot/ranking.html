@@ -40,6 +40,7 @@
                 <li class="row" [attr.data-podium]="entry.rank <= 3 ? entry.rank : null" data-testid="ranking-row">
                     <span class="cell-rank" data-testid="ranking-rank">{{entry.rank}}</span>
                     <span class="cell-name" data-testid="ranking-name">{{entry.participant_name}}</span>
+                    <span class="cell-delta" data-testid="ranking-delta">{{entry.delta}}</span>
                     <span class="cell-score" data-testid="ranking-score">{{entry.cumulative_score}} pts</span>
                     <span class="cell-time" data-testid="ranking-time">{{entry.time}}</span>
                 </li>

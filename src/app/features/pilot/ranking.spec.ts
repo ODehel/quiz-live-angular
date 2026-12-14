@@ -49,6 +49,10 @@ describe('Ranking', () => {
     expect(textsOf('ranking-broadcast')).toEqual(['Diffusé aux buzzers']);
   });
 
+  it('announces the ranking at mid-course (mockup eyebrow, #278)', () => {
+    expect(textsOf('ranking-eyebrow')).toEqual(['Classement à mi-parcours']);
+  });
+
   it('lists the participants in the order of the hub, one row each (CA-38)', () => {
     expect(textsOf('ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
   });

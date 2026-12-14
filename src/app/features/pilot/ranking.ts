@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { unitOf } from '../../shared/format/plural';
 import { timeOf } from '../../shared/format/seconds';
 import { Icon } from '../../shared/ui/icon/icon';
 
@@ -30,7 +31,7 @@ export class Ranking {
   protected readonly progress = computed(() => {
     const { questionIndex } = this.gameState.state();
     const played = questionIndex === null ? 0 : questionIndex + 1;
-    return { played: `Après ${played} ${played < 2 ? "question" : "questions"} sur ${this.total()}` };
+    return { played: `Après ${played} ${unitOf(played, 'question')} sur ${this.total()}` };
   });
 
   protected close(): void {

@@ -132,14 +132,14 @@
   gap: 4px;
 }
 
-// Initiale sur fond neutre : les couleurs des buzzers sont une tranche à venir.
+// Initiale sur le dégradé du buzzer du joueur (`data-buzzer`, CA-70), fond neutre à défaut.
 .pending-avatar {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 22px;
   height: 22px;
-  background: var(--bg-surface-3);
+  background: var(--player-gradient, var(--bg-surface-3));
   border: 2px solid var(--bg-surface);
   border-radius: 6px;
   font-family: var(--font-display);

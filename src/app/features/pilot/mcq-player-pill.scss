@@ -1,5 +1,5 @@
 // Pastille d'un joueur de la scène MCQ (design system § 10 « Pastilles voters », `.voter-pill` et `.non-voter-pill` des maquettes) :
-// initiale et nom, temps de réponse d'un votant, puis son issue ; bordure neutre : les couleurs des buzzers sont une tranche à venir.
+// initiale et nom, temps de réponse d'un votant, puis son issue ; bordure, mini-avatar et ombre au survol à la couleur du buzzer (CA-70).
 :host {
   position: relative;
   display: inline-flex;
@@ -7,9 +7,14 @@
   gap: 6px;
   padding: 4px 10px 4px 4px;
   background: var(--bg-base);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--player-color, var(--border-default));
   border-radius: 999px;
   transition: all 0.15s ease;
+}
+
+:host(:hover) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -4px var(--player-color);
 }
 
 // Gagnant : bordure et fond verts ; perdant : grisé (design system § 10, variantes `.winner` et `.loser`).
@@ -33,7 +38,7 @@
   flex-shrink: 0;
   width: 22px;
   height: 22px;
-  background: var(--bg-surface-3);
+  background: var(--player-gradient, var(--bg-surface-3));
   border-radius: 50%;
   font-family: var(--font-display);
   font-size: 11px;
@@ -91,9 +96,9 @@
   stroke-width: 3;
 }
 
-// Un non-votant (`mcq-closed`) : bordure pointillée, « 0 pt ».
+// Un non-votant (`mcq-closed`) : bordure pointillée neutre, « 0 pt ».
 :host([data-outcome='absent']) {
-  border-style: dashed;
+  border: 1px dashed var(--border-default);
   opacity: 0.7;
 }
 

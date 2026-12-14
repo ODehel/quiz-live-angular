@@ -185,6 +185,43 @@ describe('Lobby', () => {
     });
   });
 
+  describe('the number of questions (CA-29)', () => {
+    const quizOf = (count: number) => of({ name: 'Géographie', question_ids: Array.from({ length: count }, (_, index) => `question-${index + 1}`) });
+
+    it.each([
+      [12, '12 questions'],
+      [2, '2 questions'],
+      [1, '1 question'],
+      [0, '0 question'],
+    ])('says how many questions the quiz read has, 0 and 1 in the singular (%i)', async (count, expected) => {
+      const fixture = render(undefined, quizOf(count));
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'question-count')).toEqual([expected]);
+    });
+
+    it('says nothing of the questions as long as the quiz has not been read, then their number', async () => {
+      const reading = new Subject<{ name: string; question_ids: string[] }>();
+      const fixture = render(undefined, reading as Observable<{ name: string; question_ids: string[] }>);
+      await fixture.whenStable();
+      expect(textsOf(fixture, 'question-count')).toEqual([]);
+
+      reading.next({ name: 'Géographie', question_ids: ['question-1', 'question-2'] });
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'question-count')).toEqual(['2 questions']);
+    });
+
+    it('says nothing of the questions when the quiz cannot be read', async () => {
+      const fixture = render(undefined, throwError(() => new Error('down')));
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'question-count')).toEqual([]);
+    });
+  });
+
   describe('the connected buzzers', () => {
     it('lists the username of each, in the order of their connection', async () => {
       const fixture = render();

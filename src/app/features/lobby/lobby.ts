@@ -74,11 +74,8 @@ export class Lobby {
         const taken = this.participants().length;
         return Array.from({ length: SLOTS - taken }, (_, index) => taken + index + 1);
     });
-    // Un buzzer dont le rang (ordre de connexion) dépasse le nombre de participants n'a pas de place (CA-25) : signalé, sans effet sur la disponibilité ni sur le démarrage.
-    protected readonly buzzerRows = computed(() => {
-        const seats = this.participants().length;
-        return this.buzzers().map((username, index) => ({ username, seatless: index >= seats }));
-    });
+    // Un buzzer dont le rang (ordre de connexion) dépasse le nombre de participants n'a pas de place (CA-25) : listé sous la grille, sans effet sur la disponibilité ni sur le démarrage.
+    protected readonly seatlessBuzzers = computed(() => this.buzzers().slice(this.participants().length));
     // Liste inconnue : non prête, la confirmation de démarrage s'ouvre (CA-26b).
     protected readonly isReady = computed(() => !this.unknown() && this.buzzers().length >= this.participants().length);
     // `data-ready` : `true`, `false`, ou `unknown` (barre neutre, CA-26).

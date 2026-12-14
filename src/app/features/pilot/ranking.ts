@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { GameStateService, QuestionDetail } from '../../core/game-state/game-state.service';
+import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { unitOf } from '../../shared/format/plural';
 import { timeOf } from '../../shared/format/seconds';
 import { Icon } from '../../shared/ui/icon/icon';
@@ -31,7 +32,7 @@ export class Ranking {
     const detail = questionDetails.find(entry => entry.questionIndex === questionIndex);
     return (ranking ?? []).map(entry => {
       const points = pointsOf(detail, entry.participant_name);
-      return { ...entry, time: timeOf(entry.total_time_ms), delta: points > 0 ? `+${points}` : '—' };
+      return { ...entry, initial: initialOf(entry.participant_name), time: timeOf(entry.total_time_ms), delta: points > 0 ? `+${points}` : '—' };
     });
   });
 

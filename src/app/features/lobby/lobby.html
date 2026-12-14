@@ -5,17 +5,26 @@
     <li class="stepper-arrow" aria-hidden="true"><app-icon name="chevron-right" [size]="12" /></li>
     <li class="stepper-item" data-testid="step" data-state="future"><span class="stepper-num">3</span><span data-testid="step-label">Pilotage</span></li>
 </ol>
-<header class="page-header">
-    <p class="lobby-eyebrow" data-testid="lobby-eyebrow"><app-icon name="door-open" [size]="12" />Lobby ouvert</p>
-    <h1 class="page-title" data-testid="lobby-title">{{title()}}</h1>
-    @if (questionCount(); as count) {
-        <span data-testid="question-count">{{count}}</span>
-    }
-    <span class="page-count" data-testid="participant-count">{{participantCount()}}</span>
+<header class="lobby-header">
+    <div class="lobby-header-left">
+        <p class="lobby-eyebrow" data-testid="lobby-eyebrow"><app-icon name="door-open" [size]="12" />Lobby ouvert</p>
+        <h1 class="lobby-title" data-testid="lobby-title">{{title()}}</h1>
+        @if (questionCount(); as questions) {
+            <p class="lobby-quiz-info">
+                <span class="lobby-quiz-info-item" data-testid="question-count"><app-icon name="circle-help" [size]="12" /><b>{{questions.count}}</b> {{questions.unit}}</span>
+            </p>
+        }
+    </div>
+    <section class="lobby-counter" data-testid="readiness" [attr.data-ready]="readiness()" aria-label="Buzzers connectés">
+        <span class="lobby-counter-status" data-testid="readiness-status">{{readinessStatus()}}</span>
+        <p class="lobby-counter-numbers">
+            <span class="lobby-counter-current" data-testid="connected-count">{{connectedCount()}}</span>
+            <span class="lobby-counter-divider">/</span>
+            <span class="lobby-counter-max" data-testid="participant-count">{{participants().length}}</span>
+        </p>
+        <span class="lobby-counter-label">Buzzers connectés</span>
+    </section>
 </header>
-<section class="readiness" data-testid="readiness" [attr.data-ready]="readiness()">
-    <p class="readiness-subtitle" data-testid="readiness-subtitle">{{readinessSubtitle()}}</p>
-</section>
 <ul class="slots-grid" aria-label="Participants">
     @for (participant of rows(); track participant.order) {
         <li class="slot" data-testid="participant-slot" [attr.data-buzzer]="participant.order" [attr.data-state]="participant.state" [class.connected]="participant.state === 'connected'" [class.waiting]="participant.state !== 'connected'">
@@ -55,6 +64,7 @@
     </ul>
 }
 <footer class="page-footer">
+    <p class="footer-info" data-testid="readiness-subtitle">{{readinessSubtitle()}}</p>
     <button type="button" class="btn-secondary" data-testid="cancel-game" [disabled]="busy()" (click)="onCancelClick()">Annuler la partie</button>
     <button type="button" class="btn-primary" data-testid="start-game" [disabled]="busy()" (click)="onStartClick()">Démarrer la partie</button>
 </footer>

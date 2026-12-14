@@ -49,7 +49,7 @@ export class Lobby {
         const quiz = this.quiz();
         if (quiz === null) return null;
         const count = quiz.question_ids.length;
-        return `${count} question${plural(count)}`;
+        return { count, unit: `question${plural(count)}` };
     });
 
     private readonly starting = signal(false);
@@ -86,7 +86,12 @@ export class Lobby {
         const connected = this.buzzers().length;
         return `${connected} buzzer${plural(connected)} connecté${plural(connected)} sur ${expected} attendu${plural(expected)}`;
     });
-    protected readonly participantCount = computed(() => `${this.participants().length} participant${plural(this.participants().length)}`);
+    // Le compteur de l'en-tête (CA-30) : « Prêt », « En attente » ou « Inconnu », et N buzzers connectés sur M participants (« — » en liste inconnue, CA-26).
+    protected readonly readinessStatus = computed(() => {
+        if (this.unknown()) return 'Inconnu';
+        return this.isReady() ? 'Prêt' : 'En attente';
+    });
+    protected readonly connectedCount = computed(() => (this.unknown() ? '—' : String(this.buzzers().length)));
 
     protected async onStartClick(): Promise<void> {
         const gameId = this.gameState.state().gameId;

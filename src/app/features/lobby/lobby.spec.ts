@@ -170,6 +170,39 @@ describe('Lobby', () => {
       expect(counterOf(fixture)).toEqual(expected);
     });
 
+    // Une cellule par participant, dans l'ordre : remplie à la couleur de son buzzer quand son buzzer est connecté (CA-30).
+    const cellsOf = (fixture: ComponentFixture<Lobby>) =>
+      Array.from(element(fixture).querySelectorAll('[data-testid="readiness"] [data-testid="progress-cell"]'))
+        .map(cell => [cell.getAttribute('data-buzzer'), cell.classList.contains('filled')]);
+
+    it('shows a progress cell per participant, filled in the color of its buzzer once its buzzer is connected', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+
+      await fixture.whenStable();
+
+      expect(cellsOf(fixture)).toEqual([['1', true], ['2', true], ['3', false]]);
+    });
+
+    it('fills no more cells than participants when buzzers have no seat', async () => {
+      const fixture = render(['Léa']);
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+
+      await fixture.whenStable();
+
+      expect(cellsOf(fixture)).toEqual([['1', true]]);
+    });
+
+    it('fills no cell while the list of the buzzers is unknown (CA-26)', async () => {
+      const fixture = render(['Léa', 'Tom']);
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+      connected.set(false);
+
+      await fixture.whenStable();
+
+      expect(cellsOf(fixture)).toEqual([['1', false], ['2', false]]);
+    });
+
     it('says "Inconnu" and "—" connected out of the participants while the list of the buzzers is unknown (CA-26)', async () => {
       const fixture = render(undefined, undefined, false);
 

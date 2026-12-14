@@ -24,6 +24,7 @@
                     <div class="slot-header">
                         <span class="buzzer-badge" data-testid="participant-order"><span class="buzzer-dot"></span>Buzzer {{participant.order}}</span>
                     </div>
+                    <app-player-avatar [playerName]="participant.name" [buzzerNumber]="participant.order" />
                     <span class="player-name" data-testid="participant-name">{{participant.name}}</span>
                     <div class="slot-footer">
                         <span class="status-ok"><app-icon name="check-circle" [size]="10" />Connecté</span>

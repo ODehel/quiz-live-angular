@@ -15,6 +15,7 @@ import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { GameService } from '../games/game.service';
 import { QuizService } from '../quizzes/quiz.service';
 import { Lobby } from './lobby';
+import { LobbySlot } from './lobby-slot';
 
 @Component({ template: '' })
 class AnotherPage {}
@@ -53,6 +54,7 @@ describe('Lobby', () => {
       ],
     });
     stubIconIn(Lobby);
+    stubIconIn(LobbySlot);
     TestBed.inject(GameStateService).initFromGame({
       id: 'game-1',
       quizId: 'quiz-1',

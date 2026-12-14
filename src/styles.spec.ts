@@ -637,7 +637,7 @@ describe('screen styles: a screen reads the color of a buzzer, never maps it (CA
     'features/pilot/mcq-player-pill.scss',
     'features/pilot/mcq-control.scss',
     'features/pilot/speed-spotlight.scss',
-    'features/lobby/lobby.scss',
+    'features/lobby/lobby-slot.scss',
   ])('%s draws its avatars on the gradient of the buzzer', (path) => {
     const sheet = screenSheets.find(([sheetPath]) => sheetPath === path)?.[1] ?? '';
 

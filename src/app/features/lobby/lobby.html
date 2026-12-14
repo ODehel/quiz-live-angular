@@ -30,34 +30,14 @@
         </div>
     </section>
 </header>
-<ul class="slots-grid" aria-label="Participants">
+<div class="slots-grid" role="list" aria-label="Participants">
     @for (participant of rows(); track participant.order) {
-        <li class="slot" data-testid="participant-slot" [attr.data-buzzer]="participant.order" [attr.data-state]="participant.state" [class.connected]="participant.state === 'connected'" [class.waiting]="participant.state !== 'connected'">
-            @if (participant.state === 'connected') {
-                <div class="slot-header">
-                    <span class="buzzer-badge" data-testid="participant-order"><span class="buzzer-dot"></span>Buzzer {{participant.order}}</span>
-                </div>
-                <app-player-avatar [playerName]="participant.name" [buzzerNumber]="participant.order" />
-                <span class="player-name" data-testid="participant-name">{{participant.name}}</span>
-                <div class="slot-footer">
-                    <span class="status-ok"><app-icon name="check-circle" [size]="10" />Connecté</span>
-                    <span class="buzzer-username" data-testid="participant-buzzer">{{participant.buzzer}}</span>
-                </div>
-            } @else {
-                <span class="waiting-indicator"><app-icon name="hourglass" [size]="24" /></span>
-                <span class="slot-waiting-title" data-testid="participant-buzzer">{{participant.state === 'unknown' ? '—' : 'En attente'}}</span>
-                <span class="slot-waiting-name" data-testid="participant-name">{{participant.name}}</span>
-                <span class="slot-waiting-meta" data-testid="participant-order"><span class="buzzer-dot"></span>Buzzer {{participant.order}}</span>
-            }
-        </li>
+        <app-lobby-slot [player]="participant" />
     }
     @for (slot of freeSlots(); track slot) {
-        <li class="slot free" data-testid="free-slot">
-            <span class="free-indicator"></span>
-            <span class="slot-waiting-title">Place libre</span>
-        </li>
+        <app-lobby-slot />
     }
-</ul>
+</div>
 @if (seatlessBuzzers().length > 0) {
     <ul class="seatless-list" data-testid="seatless-buzzers" aria-label="Buzzers sans place">
         @for (username of seatlessBuzzers(); track username) {

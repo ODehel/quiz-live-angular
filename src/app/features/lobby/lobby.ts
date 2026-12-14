@@ -10,8 +10,8 @@ import { GameCancellation } from '../games/game-cancellation';
 import { GameService } from '../games/game.service';
 import { QuizService } from '../quizzes/quiz.service';
 import { Icon } from '../../shared/ui/icon/icon';
-import { PlayerAvatar } from '../../shared/domain/player-avatar/player-avatar';
 import { PilotFooter } from '../pilot/pilot-footer';
+import { LobbySlot, SlotPlayer } from './lobby-slot';
 
 // En français, 0 et 1 sont au singulier.
 const plural = (count: number): string => (count > 1 ? 's' : '');
@@ -23,7 +23,7 @@ const SLOTS = 10;
 
 @Component({
     selector: 'app-lobby',
-    imports: [Icon, PlayerAvatar, PilotFooter],
+    imports: [Icon, PilotFooter, LobbySlot],
     templateUrl: './lobby.html',
     styleUrl: './lobby.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -63,11 +63,11 @@ export class Lobby {
     // Le N-ième participant est associé au N-ième buzzer connecté : affichage informatif, le hub fige l'association au démarrage (CA-9).
     protected readonly rows = computed(() => {
         const buzzers = this.buzzers();
-        return this.participants().map((participant, index) => {
+        return this.participants().map((participant, index): SlotPlayer => {
             const buzzer = buzzers.at(index);
             // Un slot est connecté quand son participant a un buzzer, en attente sinon ; liste inconnue : aucun n'est connecté (CA-10, CA-26).
             const state = this.unknown() ? 'unknown' : buzzer === undefined ? 'waiting' : 'connected';
-            return { ...participant, buzzer, state };
+            return { order: participant.order, name: participant.name, buzzer, state };
         });
     });
     // Les places sans participant, grisées après les participants jusqu'à dix (CA-12) ; chacune est numérotée par sa position dans la grille.

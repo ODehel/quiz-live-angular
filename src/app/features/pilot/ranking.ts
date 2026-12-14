@@ -32,7 +32,11 @@ export class Ranking {
     const { questionIndex } = this.gameState.state();
     const played = questionIndex === null ? 0 : questionIndex + 1;
     const total = this.total();
-    return { played: `Après ${played} ${unitOf(played, 'question')} sur ${total}`, remaining: `${total! - played} questions restantes` };
+    const remaining = total! - played;
+    return {
+      played: `Après ${played} ${unitOf(played, 'question')} sur ${total}`,
+      remaining: `${remaining} ${unitOf(remaining, 'question')} ${unitOf(remaining, 'restante')}`,
+    };
   });
 
   protected close(): void {

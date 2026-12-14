@@ -18,6 +18,12 @@ export class Ranking {
   readonly quizName = input<string | null>(null);
   protected readonly entries = computed(() => (this.gameState.state().ranking ?? []).map(entry => ({ ...entry, time: timeOf(entry.total_time_ms) })));
 
+  // « les N joueurs », « le joueur » pour un seul (comme « 1 question » de #221).
+  protected readonly players = computed(() => {
+    const count = this.entries().length;
+    return count === 1 ? { verb: 'est', who: 'le joueur' } : { verb: 'sont', who: `les ${count} joueurs` };
+  });
+
   protected close(): void {
     this.gameState.dismissRanking();
   }

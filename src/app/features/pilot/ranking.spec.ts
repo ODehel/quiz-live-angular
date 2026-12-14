@@ -138,6 +138,14 @@ describe('Ranking', () => {
     });
   });
 
+  describe('the avatar of each player (CA-70, #278)', () => {
+    const avatars = () => Array.from(element().querySelectorAll('[data-testid="ranking-avatar"]'));
+
+    it('shows the initial of each player', () => {
+      expect(avatars().map(avatar => avatar.textContent?.trim())).toEqual(['T', 'L', 'M']);
+    });
+  });
+
   it('lists the participants in the order of the hub, one row each (CA-38)', () => {
     expect(textsOf('ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
   });

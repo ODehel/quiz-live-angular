@@ -34,6 +34,9 @@ describe('PlayerList', () => {
   const textsOf = (fixture: ComponentFixture<PlayerList>, testId: string) =>
     Array.from((fixture.nativeElement as HTMLElement).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
 
+  const buzzersOf = (fixture: ComponentFixture<PlayerList>) =>
+    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="player-row"]')).map(card => card.getAttribute('data-buzzer'));
+
   it('lists the participants with their score, in the order of the game', async () => {
     const fixture = render();
 
@@ -50,6 +53,14 @@ describe('PlayerList', () => {
       await fixture.whenStable();
 
       expect(textsOf(fixture, 'player-initial')).toEqual(['L', 'T']);
+    });
+
+    it('carries the buzzer of the participant: the N-th participant has the N-th buzzer, and its color (CA-70)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(buzzersOf(fixture)).toEqual(['1', '2']);
     });
 
     it('shows no rank before the first correction: no ranking has been received', async () => {

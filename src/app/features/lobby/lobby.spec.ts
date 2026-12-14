@@ -215,6 +215,34 @@ describe('Lobby', () => {
     });
   });
 
+  describe('the free slots (CA-12)', () => {
+    const tenNames = ['Léa', 'Tom', 'Zoé', 'Max', 'Inès', 'Hugo', 'Lina', 'Noé', 'Emma', 'Adam'];
+
+    it.each([
+      [1, 9],
+      [3, 7],
+      [9, 1],
+      [10, 0],
+    ])('completes the grid of %i participants with %i free slots, up to ten slots', async (participants, free) => {
+      const fixture = render(tenNames.slice(0, participants));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelectorAll('.slots-grid [data-testid="free-slot"]')).toHaveLength(free);
+      expect(element(fixture).querySelector('.slots-grid')?.children).toHaveLength(10);
+    });
+
+    it('puts the free slots after the participants, a free slot carrying no buzzer color', async () => {
+      const fixture = render(['Léa']);
+
+      await fixture.whenStable();
+
+      const slots = Array.from(element(fixture).querySelector('.slots-grid')?.children ?? []);
+      expect(slots.map(slot => slot.getAttribute('data-testid'))).toEqual(['participant-slot', ...Array(9).fill('free-slot')]);
+      expect(attributesOf(fixture, 'free-slot', 'data-buzzer')).toEqual(Array(9).fill(null));
+    });
+  });
+
   describe('the header (CA-29)', () => {
     it('shows the steps of a game, the setup done, the lobby current and the piloting to come', async () => {
       const fixture = render();

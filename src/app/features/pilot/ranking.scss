@@ -1,19 +1,17 @@
-// Fenêtre compacte ancrée en haut à droite, sans fond ni voile : le pilotage reste cliquable derrière (US-ANG-008 CA-3, #219, #220).
-// Contenu de la maquette docs/quiz-buzzer-pilotage-ranking.html (barre, carte), pas son plein écran.
-.window {
+// Plein écran de la maquette docs/quiz-buzzer-pilotage-ranking.html (`.ranking-overlay`), par-dessus la barre du haut, la barre latérale
+// et le pied d'actions fixe du pilotage (US-ANG-008 CA-3, décision #278, qui remplace la fenêtre compacte de #220).
+.overlay {
   position: fixed;
-  top: calc(var(--topbar-height) + 16px);
-  right: 16px;
+  inset: 0;
   z-index: 100;
   display: flex;
   flex-direction: column;
-  width: min(380px, calc(100vw - 32px));
-  max-height: calc(100vh - var(--topbar-height) - 32px);
-  overflow: hidden;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
-  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.6);
+  overflow-y: auto;
+  // Fond ambiant accentué de la maquette.
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 0%, rgba(157, 107, 255, 0.18), transparent 65%),
+    radial-gradient(ellipse 80% 50% at 50% 100%, rgba(255, 77, 143, 0.10), transparent 70%),
+    var(--bg-base);
 }
 
 .bar {

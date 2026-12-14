@@ -38,6 +38,12 @@
                 }
             </li>
         }
+        @for (slot of freeSlots(); track slot) {
+            <li class="slot free" data-testid="free-slot">
+                <span class="free-indicator"></span>
+                <span class="slot-waiting-title">Place libre</span>
+            </li>
+        }
     </ul>
     <section class="panel" aria-labelledby="buzzers-title">
         <h2 class="panel-title" id="buzzers-title">Buzzers connectés</h2>

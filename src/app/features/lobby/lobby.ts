@@ -17,6 +17,9 @@ const plural = (count: number): string => (count > 1 ? 's' : '');
 
 const TOAST_DURATION = 4000;
 
+// Une partie compte au plus dix participants (US-010 CA-8 du hub) : la grille du lobby a dix places.
+const SLOTS = 10;
+
 @Component({
     selector: 'app-lobby',
     imports: [Icon, PlayerAvatar],
@@ -65,6 +68,11 @@ export class Lobby {
             const state = this.unknown() ? 'unknown' : buzzer === undefined ? 'waiting' : 'connected';
             return { ...participant, buzzer, state };
         });
+    });
+    // Les places sans participant, grisées après les participants jusqu'à dix (CA-12) ; chacune est numérotée par sa position dans la grille.
+    protected readonly freeSlots = computed(() => {
+        const taken = this.participants().length;
+        return Array.from({ length: SLOTS - taken }, (_, index) => taken + index + 1);
     });
     // Un buzzer dont le rang (ordre de connexion) dépasse le nombre de participants n'a pas de place (CA-25) : signalé, sans effet sur la disponibilité ni sur le démarrage.
     protected readonly buzzerRows = computed(() => {

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { GameStateService, QuestionDetail } from '../../core/game-state/game-state.service';
 import { initialOf } from '../../shared/domain/player-avatar/initial';
-import { unitOf } from '../../shared/format/plural';
+import { byCount, unitOf } from '../../shared/format/plural';
 import { timeOf } from '../../shared/format/seconds';
 import { Icon } from '../../shared/ui/icon/icon';
 
@@ -47,10 +47,10 @@ export class Ranking {
     });
   });
 
-  // « les N joueurs », « le joueur » pour un seul (comme « 1 question » de #221).
+  // « les N joueurs », « le joueur » pour un seul, par la règle du singulier partagée (#273, 5).
   protected readonly players = computed(() => {
     const count = this.entries().length;
-    return count === 1 ? { verb: 'est', who: 'le joueur' } : { verb: 'sont', who: `les ${count} joueurs` };
+    return { verb: byCount(count, 'est', 'sont'), who: byCount(count, 'le joueur', `les ${count} joueurs`) };
   });
 
   // Les questions jouées : la dernière posée est `questionIndex` (gardé en `QUESTION_CLOSED` et en `OPEN` après « Question suivante », #278).
@@ -60,7 +60,7 @@ export class Ranking {
     const question = `Q.${played}`;
     const questions = `Après ${played} ${unitOf(played, 'question')}`;
     const total = this.total();
-    // Total inconnu : ni « sur M » ni questions restantes (écart découvert, non tranché).
+    // Total inconnu : ni « sur M » ni questions restantes (choix d'Olivier, #278).
     if (total === null) return { question, played: questions, remaining: null };
     const remaining = total - played;
     return {

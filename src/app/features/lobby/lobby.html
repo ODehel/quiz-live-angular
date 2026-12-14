@@ -23,6 +23,11 @@
             <span class="lobby-counter-max" data-testid="participant-count">{{participants().length}}</span>
         </p>
         <span class="lobby-counter-label">Buzzers connectés</span>
+        <div class="lobby-progress" aria-hidden="true">
+            @for (participant of rows(); track participant.order) {
+                <span class="lobby-progress-cell" data-testid="progress-cell" [attr.data-buzzer]="participant.order" [class.filled]="participant.state === 'connected'"></span>
+            }
+        </div>
     </section>
 </header>
 <ul class="slots-grid" aria-label="Participants">

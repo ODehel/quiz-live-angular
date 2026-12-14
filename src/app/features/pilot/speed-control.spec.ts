@@ -430,7 +430,9 @@ describe('SpeedControl', () => {
       await fixture.whenStable();
 
       expect(isAbsent(fixture, 'spotlight-hint')).toBe(true);
-      expect(isAbsent(fixture, 'validate')).toBe(false);
+      expect(textOf(fixture, 'current-buzzer')).toBeDefined();
+      expect(isDisabled(fixture, 'validate')).toBe(false);
+      expect(isDisabled(fixture, 'invalidate')).toBe(false);
     });
 
     it('is not there while nobody holds the question', async () => {

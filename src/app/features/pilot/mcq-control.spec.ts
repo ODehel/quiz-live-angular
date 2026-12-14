@@ -592,6 +592,15 @@ describe('McqControl', () => {
         expect(choices!.compareDocumentPosition(element(fixture).querySelector('[data-testid="non-voters"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       });
 
+      it('carries on each player without an answer the buzzer of the participant, and its color (CA-70)', async () => {
+        const fixture = render();
+
+        closeQuestion(questionResultSummary({ results: [result(1, 'Léa', 'C'), result(3, 'Zoé', null)] }));
+        await fixture.whenStable();
+
+        expect(Array.from(element(fixture).querySelectorAll('[data-testid="non-voter"]')).map(pill => pill.getAttribute('data-buzzer'))).toEqual(['3']);
+      });
+
       it('says "1 joueur n\'a pas voté à temps" for a single player without an answer', async () => {
         const fixture = render();
 

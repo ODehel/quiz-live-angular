@@ -583,3 +583,28 @@ describe('global styles: the reset of the mockups (RS-1)', () => {
     });
   });
 });
+
+describe('global styles: the color of each buzzer (design system, Couleurs des 10 buzzers, CA-70)', () => {
+  // Le bas du dégradé des avatars, buzzer par buzzer, comme `.bN` des maquettes du pilotage.
+  it.each([
+    [1, '#2da6ba'],
+    [2, '#3a6acc'],
+    [3, '#6e3fcc'],
+    [4, '#cc2c66'],
+    [5, '#cc5436'],
+    [6, '#d49b08'],
+    [7, '#7eb91f'],
+    [8, '#2ba558'],
+    [9, '#1ea876'],
+    [10, '#5a3fcc'],
+  ])('gives an element of buzzer %i its color and the gradient of its avatar', (buzzer, deep) => {
+    const selector = `[data-buzzer='${buzzer}']`;
+
+    expect(rulesFor(globalStyles, selector)).toEqual({
+      [selector]: {
+        '--player-color': `var(--buzzer-${buzzer})`,
+        '--player-gradient': `linear-gradient(135deg, var(--buzzer-${buzzer}), ${deep})`,
+      },
+    });
+  });
+});

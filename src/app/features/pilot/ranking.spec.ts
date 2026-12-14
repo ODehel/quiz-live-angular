@@ -65,6 +65,16 @@ describe('Ranking', () => {
     expect(textsOf('ranking-headline')).toEqual(['Voici où en est le joueur']);
   });
 
+  describe('the progress of the quiz (#278)', () => {
+    // Les questions jouées : `questionIndex` est l'index de la dernière question posée, gardé en `QUESTION_CLOSED` comme en `OPEN` après « Question suivante ».
+    it('says after how many questions of the quiz the ranking comes', async () => {
+      fixture.componentRef.setInput('total', 3);
+      await fixture.whenStable();
+
+      expect(textsOf('ranking-played')).toEqual(['Après 1 question sur 3']);
+    });
+  });
+
   it('lists the participants in the order of the hub, one row each (CA-38)', () => {
     expect(textsOf('ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
   });

@@ -693,3 +693,17 @@ describe('screen styles: after a SPEED buzz, the ambient background and the zap 
     });
   });
 });
+
+describe('screen styles: the intermediate ranking covers the whole screen (pilotage-ranking, .ranking-overlay, CA-3, decision #278)', () => {
+  const ranking = screenSheets.find(([path]) => path === 'features/pilot/ranking.scss')?.[1] ?? '';
+
+  // Par-dessus la barre du haut, la barre latérale et le pied d'actions fixe du pilotage (`z-index: 60`), avec le fond ambiant accentué de la maquette.
+  it('lays the overlay over the sidebar, the top bar and the footer of the actions, on the accented ambient background', () => {
+    const overlay = rulesFor(ranking, '.overlay')['.overlay'] ?? {};
+
+    expect(overlay).toMatchObject({ position: 'fixed', inset: '0', 'z-index': '100', 'overflow-y': 'auto' });
+    expect(overlay['background']?.replace(/\s+/g, ' ')).toBe(
+      'radial-gradient(ellipse 60% 40% at 50% 0%, rgba(157, 107, 255, 0.18), transparent 65%), radial-gradient(ellipse 80% 50% at 50% 100%, rgba(255, 77, 143, 0.10), transparent 70%), var(--bg-base)',
+    );
+  });
+});

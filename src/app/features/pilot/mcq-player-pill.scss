@@ -1,5 +1,5 @@
 // Pastille d'un joueur de la scène MCQ (design system § 10 « Pastilles voters », `.voter-pill` et `.non-voter-pill` des maquettes) :
-// initiale et nom, temps de réponse d'un votant, puis son issue ; bordure, mini-avatar et ombre au survol à la couleur du buzzer (CA-70).
+// initiale et nom, temps de réponse d'un votant, puis son issue ; bordure, mini-avatar et ombre au survol (pendant le vote) à la couleur du buzzer (CA-70).
 :host {
   position: relative;
   display: inline-flex;
@@ -12,7 +12,8 @@
   transition: all 0.15s ease;
 }
 
-:host(:hover) {
+// Survol pendant le vote seulement (`mcq-open`) : une pastille corrigée a une issue et `mcq-closed` n'a pas de survol.
+:host(:not([data-outcome]):hover) {
   transform: translateY(-1px);
   box-shadow: 0 4px 12px -4px var(--player-color);
 }

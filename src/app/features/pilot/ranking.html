@@ -22,8 +22,10 @@
             <h1 class="title" data-testid="ranking-headline">Voici où en {{players().verb}} <em>{{players().who}}</em></h1>
             <div class="meta">
                 <span data-testid="ranking-played">{{progress().played}}</span>
-                <span class="meta-sep">·</span>
-                <span data-testid="ranking-remaining">{{progress().remaining}}</span>
+                @if (progress().remaining; as remaining) {
+                    <span class="meta-sep">·</span>
+                    <span data-testid="ranking-remaining">{{remaining}}</span>
+                }
             </div>
         </div>
         <ol class="card" data-testid="ranking">

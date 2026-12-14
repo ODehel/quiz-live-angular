@@ -31,10 +31,13 @@ export class Ranking {
   protected readonly progress = computed(() => {
     const { questionIndex } = this.gameState.state();
     const played = questionIndex === null ? 0 : questionIndex + 1;
+    const questions = `Après ${played} ${unitOf(played, 'question')}`;
     const total = this.total();
-    const remaining = total! - played;
+    // Total inconnu : ni « sur M » ni questions restantes (écart découvert, non tranché).
+    if (total === null) return { played: questions, remaining: null };
+    const remaining = total - played;
     return {
-      played: `Après ${played} ${unitOf(played, 'question')} sur ${total}`,
+      played: `${questions} sur ${total}`,
       remaining: `${remaining} ${unitOf(remaining, 'question')} ${unitOf(remaining, 'restante')}`,
     };
   });

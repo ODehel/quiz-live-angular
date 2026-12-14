@@ -28,27 +28,29 @@
                 }
             </div>
         </div>
-        <ol class="card" data-testid="ranking">
-            <li class="row head" aria-hidden="true">
+        <div class="card">
+            <div class="card-header" aria-hidden="true">
                 <span class="cell-rank">Rang</span>
                 <span>Joueur</span>
                 <span class="cell-delta" data-testid="ranking-question-head">{{progress().question}}</span>
                 <span class="cell-score">Score</span>
                 <span class="cell-time">Temps</span>
-            </li>
-            @for (entry of entries(); track $index) {
-                <li class="row" [attr.data-podium]="entry.rank <= 3 ? entry.rank : null" data-testid="ranking-row">
-                    <span class="cell-rank" data-testid="ranking-rank">{{entry.rank}}</span>
-                    <span class="cell-player">
-                        <span class="avatar" [attr.data-buzzer]="entry.participant_order" data-testid="ranking-avatar">{{entry.initial}}</span>
-                        <span class="cell-name" data-testid="ranking-name">{{entry.participant_name}}</span>
-                    </span>
-                    <span class="cell-delta" [attr.data-gain]="entry.gain" data-testid="ranking-delta">{{entry.delta}}</span>
-                    <span class="cell-score"><span data-testid="ranking-score">{{entry.score}}</span><span class="score-suffix" data-testid="ranking-score-suffix">pts</span></span>
-                    <span class="cell-time" data-testid="ranking-time">{{entry.time}}</span>
-                </li>
-            }
-        </ol>
+            </div>
+            <ol class="table" data-testid="ranking">
+                @for (entry of entries(); track $index) {
+                    <li class="row" [attr.data-podium]="entry.rank <= 3 ? entry.rank : null" data-testid="ranking-row">
+                        <span class="cell-rank" data-testid="ranking-rank">{{entry.rank}}</span>
+                        <span class="cell-player">
+                            <span class="avatar" [attr.data-buzzer]="entry.participant_order" data-testid="ranking-avatar">{{entry.initial}}</span>
+                            <span class="cell-name" data-testid="ranking-name">{{entry.participant_name}}</span>
+                        </span>
+                        <span class="cell-delta" [attr.data-gain]="entry.gain" data-testid="ranking-delta">{{entry.delta}}</span>
+                        <span class="cell-score"><span data-testid="ranking-score">{{entry.score}}</span><span class="score-suffix" data-testid="ranking-score-suffix">pts</span></span>
+                        <span class="cell-time" data-testid="ranking-time">{{entry.time}}</span>
+                    </li>
+                }
+            </ol>
+        </div>
         <div class="footer">
             <button type="button" class="return" data-testid="back-to-piloting" (click)="close()"><app-icon name="arrow-left" [size]="16" />Retour au pilotage</button>
         </div>

@@ -149,6 +149,13 @@ describe('Ranking', () => {
     it('takes the color of the buzzer of each player, from the order of the row', () => {
       expect(avatars().map(avatar => avatar.getAttribute('data-buzzer'))).toEqual(['2', '1', '3']);
     });
+
+    it('stays neutral for a row without participant order', async () => {
+      receive(intermediateRanking({ ranking: [{ rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 }] }));
+      await fixture.whenStable();
+
+      expect(avatars().map(avatar => avatar.hasAttribute('data-buzzer'))).toEqual([false]);
+    });
   });
 
   it('lists the participants in the order of the hub, one row each (CA-38)', () => {

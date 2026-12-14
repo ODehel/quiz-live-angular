@@ -5,6 +5,9 @@ import { unitOf } from '../../shared/format/plural';
 import { timeOf } from '../../shared/format/seconds';
 import { Icon } from '../../shared/ui/icon/icon';
 
+// Un score comme la maquette l'écrit : « 1 450 », milliers séparés à la française.
+const score = new Intl.NumberFormat('fr-FR');
+
 // Les points d'un joueur à une question jouée, lus du détail par question, rapprochés par nom comme le tableau des résultats (#278) ; 0 sans détail.
 function pointsOf(detail: QuestionDetail | undefined, name: string): number {
   if (detail === undefined) return 0;
@@ -32,7 +35,13 @@ export class Ranking {
     const detail = questionDetails.find(entry => entry.questionIndex === questionIndex);
     return (ranking ?? []).map(entry => {
       const points = pointsOf(detail, entry.participant_name);
-      return { ...entry, initial: initialOf(entry.participant_name), time: timeOf(entry.total_time_ms), delta: points > 0 ? `+${points}` : '—' };
+      return {
+        ...entry,
+        initial: initialOf(entry.participant_name),
+        score: score.format(entry.cumulative_score),
+        time: timeOf(entry.total_time_ms),
+        delta: points > 0 ? `+${points}` : '—',
+      };
     });
   });
 

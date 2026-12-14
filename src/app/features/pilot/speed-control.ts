@@ -40,6 +40,7 @@ export class SpeedControl {
     const participant = participants.find(({ order }) => order === currentBuzzer.order);
     return {
       kind: 'buzz',
+      order: currentBuzzer.order,
       eyebrow: this.firstBuzz() ? 'A buzzé en premier' : 'A buzzé',
       initial: initialOf(currentBuzzer.name),
       name: currentBuzzer.name,

@@ -296,6 +296,17 @@ describe('McqControl', () => {
         expect(pendingOf(fixture)).toEqual([['T', 'Tom']]);
       });
 
+      it('carries on each player expected the buzzer of the participant, and its color (CA-70)', async () => {
+        const fixture = render();
+        startGameWithBuzzers();
+        openQuestion();
+
+        receive(playerAnswered({ participant_order: 1 }));
+        await fixture.whenStable();
+
+        expect(Array.from(element(fixture).querySelectorAll('[data-testid="pending-player"]')).map(avatar => avatar.getAttribute('data-buzzer'))).toEqual(['2']);
+      });
+
       it('says nothing of the waiting once every player expected has answered', async () => {
         const fixture = render();
         startGameWithBuzzers();

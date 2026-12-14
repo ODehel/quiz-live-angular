@@ -159,14 +159,24 @@ describe('Lobby', () => {
       ['no buzzer', [], ['En attente', '0', '3']],
       ['one buzzer missing', ['quiz_buzzer_01', 'quiz_buzzer_02'], ['En attente', '2', '3']],
       ['as many buzzers as participants', ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03'], ['Prêt', '3', '3']],
-      ['more buzzers than participants', ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03', 'quiz_buzzer_04'], ['Prêt', '4', '3']],
-    ])('says, with %s, whether the lobby is ready and how many buzzers are connected out of the participants', async (_case, usernames, expected) => {
+      ['more buzzers than participants', ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03', 'quiz_buzzer_04'], ['Prêt', '3', '3']],
+    ])('says, with %s, whether the lobby is ready and how many participants have a connected buzzer, never more than the participants', async (_case, usernames, expected) => {
       const fixture = render();
       connect(...usernames);
 
       await fixture.whenStable();
 
       expect(counterOf(fixture)).toEqual(expected);
+    });
+
+    it('names its count "Joueurs connectés", like the mockup', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const counter = element(fixture).querySelector('.lobby-header [data-testid="readiness"]');
+      expect([counter?.getAttribute('aria-label'), counter?.querySelector('[data-testid="counter-label"]')?.textContent?.trim()])
+        .toEqual(['Joueurs connectés', 'Joueurs connectés']);
     });
 
     // Une cellule par participant, dans l'ordre : remplie à la couleur de son buzzer quand son buzzer est connecté (CA-30).

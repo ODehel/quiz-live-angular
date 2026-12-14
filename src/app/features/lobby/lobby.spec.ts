@@ -78,14 +78,26 @@ describe('Lobby', () => {
     element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
   const connectAll = () => connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
 
-  describe('the participants', () => {
-    it('lists them with their order and their name, in the order of the game', async () => {
+  const attributesOf = (fixture: ComponentFixture<Lobby>, testId: string, attribute: string) =>
+    Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.getAttribute(attribute));
+
+  describe('the participants (CA-9, CA-27)', () => {
+    it('shows a slot for each, in the order of the game, with their name and the badge of their buzzer', async () => {
       const fixture = render();
 
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'participant-order')).toEqual(['1', '2', '3']);
+      expect(element(fixture).querySelectorAll('.slots-grid [data-testid="participant-slot"]')).toHaveLength(3);
+      expect(textsOf(fixture, 'participant-order')).toEqual(['Buzzer 1', 'Buzzer 2', 'Buzzer 3']);
       expect(textsOf(fixture, 'participant-name')).toEqual(['Léa', 'Tom', 'Zoé']);
+    });
+
+    it('gives the slot of the participant of order N the color of the buzzer N (US-ANG-008 CA-70)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(attributesOf(fixture, 'participant-slot', 'data-buzzer')).toEqual(['1', '2', '3']);
     });
 
     it('shows next to each the buzzer of the same rank in the order of connection, not in the order of the usernames', async () => {

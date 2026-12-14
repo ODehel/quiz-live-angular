@@ -33,7 +33,7 @@ export class SpeedControl {
   protected readonly firstBuzz = computed(() => this.gameState.state().invalidatedOrders.length === 0);
   // Le buzzeur, avec son rang et son score lus du bandeau (CA-64, CA-67), puis le gagnant (CA-68) ; rien tant qu'on peut buzzer.
   protected readonly spotlight = computed((): Spotlight | null => {
-    const { participants, currentBuzzer, lastSummarySpeed, timerEnded } = this.gameState.state();
+    const { participants, currentBuzzer, lastSummarySpeed } = this.gameState.state();
     const status = this.gameState.status();
     if (status === 'QUESTION_CLOSED') return winnerSpotlight(lastSummarySpeed);
     if (status !== 'QUESTION_BUZZED' || currentBuzzer === null) return null;
@@ -47,8 +47,6 @@ export class SpeedControl {
       rank: rankLabel(participant?.rank),
       score: participant?.cumulative_score ?? 0,
       gain: this.points(),
-      // `timer_end` pendant la décision : le hub attend le maître (CA-31).
-      hint: timerEnded,
     };
   });
   readonly waiting = input(false);

@@ -36,7 +36,7 @@
                 <span class="cell-score">Score</span>
                 <span class="cell-time">Temps</span>
             </li>
-            @for (entry of entries(); track entry.participant_name) {
+            @for (entry of entries(); track $index) {
                 <li class="row" [attr.data-podium]="entry.rank <= 3 ? entry.rank : null" data-testid="ranking-row">
                     <span class="cell-rank" data-testid="ranking-rank">{{entry.rank}}</span>
                     <span class="cell-player">

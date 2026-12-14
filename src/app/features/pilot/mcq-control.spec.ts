@@ -183,6 +183,17 @@ describe('McqControl', () => {
         expect(votersOf(fixture)).toEqual([[['T', 'Tom', '6,8 s'], ['L', 'Léa', '4,2 s']], [], [['Z', 'Zoé', '5,1 s']], []]);
       });
 
+      it('carries on each voter the buzzer of the participant, and its color (CA-70)', async () => {
+        const fixture = render();
+        openQuestion();
+
+        receive(playerAnswered({ participant_order: 2, participant_name: 'Tom', answer: 'A' }));
+        receive(playerAnswered({ participant_order: 3, participant_name: 'Zoé', answer: 'C' }));
+        await fixture.whenStable();
+
+        expect(Array.from(element(fixture).querySelectorAll('[data-testid="voter"]')).map(pill => pill.getAttribute('data-buzzer'))).toEqual(['2', '3']);
+      });
+
       it('names each voter and the time of the answer in the tooltip of the pill', async () => {
         const fixture = render();
         openQuestion();

@@ -31,11 +31,13 @@ export class Lobby {
     private readonly confirmation = inject(ConfirmationService);
     private readonly quizzes = inject(QuizService);
     // `quizId` est posé par `initFromGame` : `activeGameGuard` n'ouvre la route qu'en partie.
-    // Le quiz est lu une fois à l'entrée (décision #217, comme l'écran de jeu) ; lecture en cours ou en échec : aucun nom, ni toast ni texte de remplacement.
-    protected readonly quizName = toSignal(
+    // Le quiz est lu une fois à l'entrée (décision #217, comme l'écran de jeu) ; lecture en cours ou en échec : aucun nom, aucun toast.
+    private readonly quizName = toSignal(
         this.quizzes.getById(this.gameState.state().quizId!).pipe(map(quiz => quiz.name), catchError(() => of(null))),
         { initialValue: null },
     );
+    // Le titre est le nom du quiz dès qu'il est lu, « Lobby » avant ou à défaut (CA-29, décision #277).
+    protected readonly title = computed(() => this.quizName() ?? 'Lobby');
 
     private readonly starting = signal(false);
     private readonly deleting = signal(false);

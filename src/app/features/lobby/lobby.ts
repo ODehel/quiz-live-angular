@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
+import { catchError, of } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
@@ -32,12 +32,19 @@ export class Lobby {
     private readonly quizzes = inject(QuizService);
     // `quizId` est posé par `initFromGame` : `activeGameGuard` n'ouvre la route qu'en partie.
     // Le quiz est lu une fois à l'entrée (décision #217, comme l'écran de jeu) ; lecture en cours ou en échec : aucun nom, aucun toast.
-    private readonly quizName = toSignal(
-        this.quizzes.getById(this.gameState.state().quizId!).pipe(map(quiz => quiz.name), catchError(() => of(null))),
+    private readonly quiz = toSignal(
+        this.quizzes.getById(this.gameState.state().quizId!).pipe(catchError(() => of(null))),
         { initialValue: null },
     );
     // Le titre est le nom du quiz dès qu'il est lu, « Lobby » avant ou à défaut (CA-29, décision #277).
-    protected readonly title = computed(() => this.quizName() ?? 'Lobby');
+    protected readonly title = computed(() => this.quiz()?.name ?? 'Lobby');
+    // Le nombre de questions du quiz lu : `GET /quizzes/:id` ne porte pas `question_summary` (hub US-008), le total est la longueur de `question_ids`, comme au dashboard et au jeu.
+    protected readonly questionCount = computed(() => {
+        const quiz = this.quiz();
+        if (quiz === null) return null;
+        const count = quiz.question_ids.length;
+        return `${count} question${plural(count)}`;
+    });
 
     private readonly starting = signal(false);
     private readonly deleting = signal(false);

@@ -1,5 +1,8 @@
 <header class="page-header">
     <h1 class="page-title" data-testid="lobby-title">{{title()}}</h1>
+    @if (questionCount(); as count) {
+        <span data-testid="question-count">{{count}}</span>
+    }
     <span class="page-count" data-testid="participant-count">{{participantCount()}}</span>
 </header>
 <section class="readiness" data-testid="readiness" [attr.data-ready]="readiness()">

@@ -34,9 +34,11 @@ export class Ranking {
     const questions = `Après ${played} ${unitOf(played, 'question')}`;
     const total = this.total();
     // Total inconnu : ni « sur M » ni questions restantes (écart découvert, non tranché).
-    if (total === null) return { played: questions, remaining: null };
+    const question = `Q.${played}`;
+    if (total === null) return { question, played: questions, remaining: null };
     const remaining = total - played;
     return {
+      question,
       played: `${questions} sur ${total}`,
       remaining: `${remaining} ${unitOf(remaining, 'question')} ${unitOf(remaining, 'restante')}`,
     };

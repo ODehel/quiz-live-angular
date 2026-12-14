@@ -87,12 +87,14 @@ export class Lobby {
         const connected = this.buzzers().length;
         return `${connected} buzzer${plural(connected)} connecté${plural(connected)} sur ${expected} attendu${plural(expected)}`;
     });
-    // Le compteur de l'en-tête (CA-30) : « Prêt », « En attente » ou « Inconnu », et N buzzers connectés sur M participants (« — » en liste inconnue, CA-26).
+    // Le compteur de l'en-tête (CA-30) : « Prêt », « En attente » ou « Inconnu », et N joueurs connectés sur M participants (« — » en liste inconnue, CA-26).
     protected readonly readinessStatus = computed(() => {
         if (this.unknown()) return 'Inconnu';
         return this.isReady() ? 'Prêt' : 'En attente';
     });
-    protected readonly connectedCount = computed(() => (this.unknown() ? '—' : String(this.buzzers().length)));
+    // N = participants dont la place a un buzzer : jamais plus que M, le surplus est « Sans place » (CA-25, choix d'Olivier du 2026-12-14).
+    protected readonly connectedCount = computed(() =>
+        (this.unknown() ? '—' : String(this.rows().filter(row => row.state === 'connected').length)));
 
     protected async onStartClick(): Promise<void> {
         const gameId = this.gameState.state().gameId;

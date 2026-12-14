@@ -15,14 +15,14 @@
             </p>
         }
     </div>
-    <section class="lobby-counter" data-testid="readiness" [attr.data-ready]="readiness()" aria-label="Buzzers connectés">
+    <section class="lobby-counter" data-testid="readiness" [attr.data-ready]="readiness()" aria-label="Joueurs connectés">
         <span class="lobby-counter-status" data-testid="readiness-status">{{readinessStatus()}}</span>
         <p class="lobby-counter-numbers">
             <span class="lobby-counter-current" data-testid="connected-count">{{connectedCount()}}</span>
             <span class="lobby-counter-divider">/</span>
             <span class="lobby-counter-max" data-testid="participant-count">{{participants().length}}</span>
         </p>
-        <span class="lobby-counter-label">Buzzers connectés</span>
+        <span class="lobby-counter-label" data-testid="counter-label">Joueurs connectés</span>
         <div class="lobby-progress" aria-hidden="true">
             @for (participant of rows(); track participant.order) {
                 <span class="lobby-progress-cell" data-testid="progress-cell" [attr.data-buzzer]="participant.order" [class.filled]="participant.state === 'connected'"></span>

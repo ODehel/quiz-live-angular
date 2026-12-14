@@ -17,18 +17,17 @@
     <p class="readiness-subtitle" data-testid="readiness-subtitle">{{readinessSubtitle()}}</p>
 </section>
 <div class="panels">
-    <section class="panel" aria-labelledby="participants-title">
-        <h2 class="panel-title" id="participants-title">Participants</h2>
-        <ul class="list" data-testid="participants">
-            @for (participant of rows(); track participant.order) {
-                <li class="row" data-testid="participant-row">
-                    <span class="order" data-testid="participant-order">{{participant.order}}</span>
-                    <span class="name" data-testid="participant-name">{{participant.name}}</span>
-                    <span class="buzzer" data-testid="participant-buzzer" [class.absent]="participant.buzzer === undefined">{{participant.buzzer ?? (unknown() ? '—' : 'Non connecté')}}</span>
-                </li>
-            }
-        </ul>
-    </section>
+    <ul class="slots-grid" aria-label="Participants">
+        @for (participant of rows(); track participant.order) {
+            <li class="slot" data-testid="participant-slot" [attr.data-buzzer]="participant.order">
+                <div class="slot-header">
+                    <span class="buzzer-badge" data-testid="participant-order"><span class="buzzer-dot"></span>Buzzer {{participant.order}}</span>
+                </div>
+                <span class="player-name" data-testid="participant-name">{{participant.name}}</span>
+                <span class="buzzer" data-testid="participant-buzzer" [class.absent]="participant.buzzer === undefined">{{participant.buzzer ?? (unknown() ? '—' : 'Non connecté')}}</span>
+            </li>
+        }
+    </ul>
     <section class="panel" aria-labelledby="buzzers-title">
         <h2 class="panel-title" id="buzzers-title">Buzzers connectés</h2>
         <ul class="list" data-testid="buzzers">

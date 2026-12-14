@@ -650,3 +650,27 @@ describe('screen styles: the whole background of the SPEED spotlight follows its
     );
   });
 });
+
+describe('screen styles: after a SPEED buzz, the ambient background and the zap icon take the color of the buzzer (CA-62, CA-69, CA-70)', () => {
+  const sheetOf = (path: string) => screenSheets.find(([sheetPath]) => sheetPath === path)?.[1] ?? '';
+  const play = sheetOf('features/pilot/play.scss');
+
+  // Design system § 4 : « SPEED après buzz : 1er gradient avec couleur du buzzeur » ; indigo de `speed-buzzed` à défaut.
+  it('draws the first gradient of the buzzed background in the color of the buzzer', () => {
+    expect(rulesFor(play, "[data-ambient='buzzed']")[":host([data-ambient='buzzed'])"]['background-image']).toMatch(
+      /^radial-gradient\(ellipse 80% 50% at 50% 30%, color-mix\(in srgb, var\(--player-color, #7c5cf5\) 18%, transparent\), transparent 70%\),/,
+    );
+  });
+
+  it('keeps the color of the buzzer on the background only: every block of the page drops it', () => {
+    expect(rulesFor(play, ':host > *')).toEqual({
+      ':host > *': { '--player-color': 'initial', '--player-gradient': 'initial' },
+    });
+  });
+
+  it('colors the zap icon of the footer with the buzzer of the player who holds the question', () => {
+    expect(rulesFor(sheetOf('features/pilot/speed-control.scss'), '.footer-summary[data-buzzer]')).toEqual({
+      'app-pilot-footer .footer-summary[data-buzzer] app-icon': { color: 'var(--player-color, var(--accent-vivid))' },
+    });
+  });
+});

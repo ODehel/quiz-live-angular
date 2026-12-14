@@ -34,6 +34,13 @@ describe('Ranking', () => {
     expect(dialog?.getAttribute('aria-labelledby')).toBe('ranking-title');
   });
 
+  it('names the quiz under its title, as Play has read it (#278)', async () => {
+    fixture.componentRef.setInput('quizName', 'Soirée découverte du monde');
+    await fixture.whenStable();
+
+    expect(textsOf('ranking-quiz')).toEqual(['Soirée découverte du monde']);
+  });
+
   it('lists the participants in the order of the hub, one row each (CA-38)', () => {
     expect(textsOf('ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
   });

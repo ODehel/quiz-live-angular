@@ -41,6 +41,10 @@ describe('Ranking', () => {
     expect(textsOf('ranking-quiz')).toEqual(['Soirée découverte du monde']);
   });
 
+  it('shows no quiz name while the quiz is unknown (#278, as the quiz summary of #221)', () => {
+    expect(element().querySelector('[data-testid="ranking-quiz"]')).toBeNull();
+  });
+
   it('lists the participants in the order of the hub, one row each (CA-38)', () => {
     expect(textsOf('ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
   });

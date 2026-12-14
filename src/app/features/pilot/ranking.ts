@@ -30,7 +30,7 @@ export class Ranking {
   protected readonly progress = computed(() => {
     const { questionIndex } = this.gameState.state();
     const played = questionIndex === null ? 0 : questionIndex + 1;
-    return { played: `Après ${played} question sur ${this.total()}` };
+    return { played: `Après ${played} ${played < 2 ? "question" : "questions"} sur ${this.total()}` };
   });
 
   protected close(): void {

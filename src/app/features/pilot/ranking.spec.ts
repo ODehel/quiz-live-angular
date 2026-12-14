@@ -84,6 +84,13 @@ describe('Ranking', () => {
 
       expect(textsOf('ranking-played')).toEqual(['Après 2 questions sur 3']);
     });
+
+    it('says how many questions remain', async () => {
+      fixture.componentRef.setInput('total', 3);
+      await fixture.whenStable();
+
+      expect(textsOf('ranking-remaining')).toEqual(['2 questions restantes']);
+    });
   });
 
   it('lists the participants in the order of the hub, one row each (CA-38)', () => {

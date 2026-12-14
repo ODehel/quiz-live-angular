@@ -35,13 +35,14 @@ export class Ranking {
     const detail = questionDetails.find(entry => entry.questionIndex === questionIndex);
     return (ranking ?? []).map(entry => {
       const points = pointsOf(detail, entry.participant_name);
+      const won = points > 0;
       return {
         ...entry,
         initial: initialOf(entry.participant_name),
         score: score.format(entry.cumulative_score),
         time: timeOf(entry.total_time_ms),
-        delta: points > 0 ? `+${points}` : '—',
-        gain: points > 0 ? 'positive' : 'zero',
+        delta: won ? `+${points}` : '—',
+        gain: won ? 'positive' : 'zero',
       };
     });
   });
@@ -56,10 +57,10 @@ export class Ranking {
   protected readonly progress = computed(() => {
     const { questionIndex } = this.gameState.state();
     const played = questionIndex === null ? 0 : questionIndex + 1;
+    const question = `Q.${played}`;
     const questions = `Après ${played} ${unitOf(played, 'question')}`;
     const total = this.total();
     // Total inconnu : ni « sur M » ni questions restantes (écart découvert, non tranché).
-    const question = `Q.${played}`;
     if (total === null) return { question, played: questions, remaining: null };
     const remaining = total - played;
     return {

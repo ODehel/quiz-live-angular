@@ -34,7 +34,7 @@
     @for (participant of rows(); track participant.order) {
         <app-lobby-slot [player]="participant" />
     }
-    @for (slot of freeSlots(); track slot) {
+    @for (slot of freeSlots(); track $index) {
         <app-lobby-slot />
     }
 </div>

@@ -70,11 +70,8 @@ export class Lobby {
             return { order: participant.order, name: participant.name, buzzer, state };
         });
     });
-    // Les places sans participant, grisées après les participants jusqu'à dix (CA-12) ; chacune est numérotée par sa position dans la grille.
-    protected readonly freeSlots = computed(() => {
-        const taken = this.participants().length;
-        return Array.from({ length: SLOTS - taken }, (_, index) => taken + index + 1);
-    });
+    // Les places sans participant, grisées après les participants jusqu'à dix (CA-12) : seul leur nombre compte.
+    protected readonly freeSlots = computed(() => Array.from({ length: SLOTS - this.participants().length }));
     // Un buzzer dont le rang (ordre de connexion) dépasse le nombre de participants n'a pas de place (CA-25) : listé sous la grille, sans effet sur la disponibilité ni sur le démarrage.
     protected readonly seatlessBuzzers = computed(() => this.buzzers().slice(this.participants().length));
     // Liste inconnue : non prête, la confirmation de démarrage s'ouvre (CA-26b).
@@ -118,7 +115,7 @@ export class Lobby {
         return this.confirmation.ask({
             title: 'Lancer la partie maintenant ?',
             message: 'Le hub fige l\'association des buzzers au démarrage : un buzzer qui se connecte ensuite n\'a pas de place, et un participant sans buzzer ne peut pas jouer.',
-            contextRows: [{ key: 'Buzzers connectés', value: `${this.unknown() ? '—' : this.buzzers().length} / ${this.participants().length}`, tone: 'warning' }],
+            contextRows: [{ key: 'Buzzers connectés', value: `${this.connectedCount()} / ${this.participants().length}`, tone: 'warning' }],
             confirmLabel: 'Lancer maintenant',
             cancelLabel: 'Attendre encore',
             variant: 'info',

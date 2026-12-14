@@ -285,6 +285,21 @@ describe('SpeedControl', () => {
       expect(summary(fixture)).toBe(text);
     });
 
+    // L'icône `zap` du résumé est à la couleur du buzzeur pendant la décision (`speed-buzzed`, écart 6 de #275, CA-70).
+    it.each([
+      { moment: 'the question is open to every buzzer', messages: [questionOpen()], buzzer: null },
+      { moment: 'Tom holds the question', messages: [questionOpen(), buzzLocked()], buzzer: '2' },
+      { moment: 'Tom has won', messages: [questionOpen(), buzzLocked(), speedResultSummary()], buzzer: null },
+    ])('carries the buzzer of the player who holds the question when $moment: $buzzer', async ({ messages, buzzer }) => {
+      const fixture = render();
+      start();
+
+      messages.forEach(receive);
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="footer-summary"]')?.getAttribute('data-buzzer')).toBe(buzzer);
+    });
+
     // La liste des buzzers est « inconnue » (même règle que le CA-13b, CA-65) : M s'écrit « — ».
     it('says "2 / — armés" before the first sync of the buzzers', async () => {
       const fixture = render();

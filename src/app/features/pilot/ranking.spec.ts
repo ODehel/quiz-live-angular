@@ -216,6 +216,10 @@ describe('Ranking', () => {
     expect(gameState.state().ranking).toBeNull();
   });
 
+  it('names the Escape key in the tooltip of the close button (mockup)', () => {
+    expect(element().querySelector('[data-testid="close"]')?.getAttribute('title')).toBe('Fermer (Échap)');
+  });
+
   it('closes on "Retour au pilotage", as the close button does (#278)', async () => {
     const back = element().querySelector<HTMLButtonElement>('[data-testid="back-to-piloting"]');
 

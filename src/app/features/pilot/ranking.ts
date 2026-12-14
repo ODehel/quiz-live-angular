@@ -41,6 +41,7 @@ export class Ranking {
         score: score.format(entry.cumulative_score),
         time: timeOf(entry.total_time_ms),
         delta: points > 0 ? `+${points}` : '—',
+        gain: points > 0 ? 'positive' : 'zero',
       };
     });
   });

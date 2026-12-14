@@ -43,7 +43,7 @@
                         <span class="avatar" [attr.data-buzzer]="entry.participant_order" data-testid="ranking-avatar">{{entry.initial}}</span>
                         <span class="cell-name" data-testid="ranking-name">{{entry.participant_name}}</span>
                     </span>
-                    <span class="cell-delta" data-testid="ranking-delta">{{entry.delta}}</span>
+                    <span class="cell-delta" [attr.data-gain]="entry.gain" data-testid="ranking-delta">{{entry.delta}}</span>
                     <span class="cell-score"><span data-testid="ranking-score">{{entry.score}}</span><span class="score-suffix" data-testid="ranking-score-suffix">pts</span></span>
                     <span class="cell-time" data-testid="ranking-time">{{entry.time}}</span>
                 </li>

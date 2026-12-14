@@ -120,6 +120,11 @@ describe('Ranking', () => {
       expect(textsOf('ranking-delta')).toEqual(['+100', '—', '—']);
     });
 
+    // `.ranking-delta.positive` (vert) et `.zero` (atténué) de la maquette.
+    it('marks the points won apart from the dashes', () => {
+      expect(Array.from(element().querySelectorAll('[data-testid="ranking-delta"]')).map(cell => cell.getAttribute('data-gain'))).toEqual(['positive', 'zero', 'zero']);
+    });
+
     // SPEED : Tom gagne la deuxième question (+100), Léa a été invalidée.
     it('shows the points of the winner of a SPEED question, a dash for the others', async () => {
       [questionOpen({ question_index: 1 }), buzzLocked(), speedResultSummary()].forEach(receive);

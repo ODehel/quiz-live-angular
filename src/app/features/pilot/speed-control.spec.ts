@@ -430,6 +430,21 @@ describe('SpeedControl', () => {
     });
 
     it.each([
+      // Léa a gagné après l'invalidation de Tom : le spotlight prend le buzzer du gagnant.
+      { moment: 'Léa has won', summary: speedResultSummary({ winner: { participant_order: 1, participant_name: 'Léa', time_ms: 5200, points_earned: 12, cumulative_score: 12 } }), buzzer: '1' },
+      { moment: 'nobody has won', summary: speedResultSummary({ winner: null }), buzzer: null },
+    ])('carries the buzzer of the winner once the question is closed and $moment: $buzzer (CA-70)', async ({ summary, buzzer }) => {
+      const fixture = start();
+      receive(questionOpen());
+      receive(buzzLocked());
+
+      receive(summary);
+      await fixture.whenStable();
+
+      expect(buzzerOf(fixture)).toBe(buzzer);
+    });
+
+    it.each([
       { moment: 'Tom has won', summary: speedResultSummary(), eyebrow: 'A gagné' },
       { moment: 'nobody has won', summary: speedResultSummary({ winner: null }), eyebrow: undefined },
     ])('shows the eyebrow $eyebrow once the question is closed and $moment (CA-68)', async ({ summary, eyebrow }) => {

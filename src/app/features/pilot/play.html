@@ -34,7 +34,7 @@
 }
 <app-sound-panel />
 @if (gameState.state().ranking !== null) {
-    <app-ranking />
+    <app-ranking [quizName]="quizName()" [total]="total()" />
 }
 <!-- « Afficher le classement » et « Abandonner la partie » : dans le pied d'actions des scènes MCQ et SPEED (CA-61, CA-69), sinon en bas de la scène, sans icône. -->
 <ng-template #gameActions let-inFooter>

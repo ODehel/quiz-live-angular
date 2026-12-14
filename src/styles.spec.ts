@@ -608,3 +608,20 @@ describe('global styles: the color of each buzzer (design system, Couleurs des 1
     });
   });
 });
+
+describe('screen styles: a screen reads the color of a buzzer, never maps it (CA-70)', () => {
+  it.each(screenSheets)('%s names no buzzer token: it reads --player-color and --player-gradient', (_path, sheet) => {
+    expect(mentionsOf(sheet, '--buzzer-')).toBe(0);
+  });
+
+  it.each([
+    'features/pilot/player-list.scss',
+    'features/pilot/mcq-player-pill.scss',
+    'features/pilot/mcq-control.scss',
+    'features/pilot/speed-spotlight.scss',
+  ])('%s draws its avatars on the gradient of the buzzer', (path) => {
+    const sheet = screenSheets.find(([sheetPath]) => sheetPath === path)?.[1] ?? '';
+
+    expect(mentionsOf(sheet, 'var(--player-gradient')).toBeGreaterThan(0);
+  });
+});

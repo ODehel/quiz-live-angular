@@ -53,6 +53,11 @@ describe('Ranking', () => {
     expect(textsOf('ranking-eyebrow')).toEqual(['Classement à mi-parcours']);
   });
 
+  it('says how many players the ranking holds, the number in emphasis (#278)', () => {
+    expect(textsOf('ranking-headline')).toEqual(['Voici où en sont les 3 joueurs']);
+    expect(element().querySelector('[data-testid="ranking-headline"] em')?.textContent).toBe('les 3 joueurs');
+  });
+
   it('lists the participants in the order of the hub, one row each (CA-38)', () => {
     expect(textsOf('ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
   });

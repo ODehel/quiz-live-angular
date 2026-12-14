@@ -178,6 +178,14 @@ describe('Ranking', () => {
     expect(textsOf('ranking-score-suffix')).toEqual(['pts', 'pts', 'pts']);
   });
 
+  // `1 450` de la maquette : le séparateur des milliers du français (espace fine insécable de `Intl`).
+  it('groups the thousands of a score, like the mockup', async () => {
+    receive(intermediateRanking({ ranking: [{ rank: 1, participant_name: 'Nina', participant_order: 3, cumulative_score: 1450, total_time_ms: 18200 }] }));
+    await fixture.whenStable();
+
+    expect(textsOf('ranking-score')).toEqual(['1\u202f450']);
+  });
+
   it('shows the cumulative time of each participant, in seconds (CA-38)', () => {
     expect(textsOf('ranking-time')).toEqual(['18,2 s', '25,0 s', '0,0 s']);
   });

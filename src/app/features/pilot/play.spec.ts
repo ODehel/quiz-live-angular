@@ -1095,6 +1095,15 @@ describe('Play', () => {
         expect(rankingButton(fixture)).not.toBeNull();
       });
 
+      it('names the quiz and its progress, from the quiz read at the start of the game (#278)', async () => {
+        const fixture = render();
+
+        await receive(fixture, ...closedMcq, intermediateRanking());
+
+        expect(textsOf(fixture, 'ranking-quiz')).toEqual(['Géographie']);
+        expect(textsOf(fixture, 'ranking-played')).toEqual(['Après 1 question sur 3']);
+      });
+
       it('goes away when the master closes it', async () => {
         const fixture = render();
         await receive(fixture, ...closedMcq, intermediateRanking());

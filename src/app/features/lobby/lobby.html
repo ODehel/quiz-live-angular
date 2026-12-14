@@ -68,8 +68,9 @@
         }
     </ul>
 }
-<footer class="page-footer">
-    <p class="footer-info" data-testid="readiness-subtitle">{{readinessSubtitle()}}</p>
-    <button type="button" class="btn-secondary" data-testid="cancel-game" [disabled]="busy()" (click)="onCancelClick()">Annuler la partie</button>
-    <button type="button" class="btn-primary" data-testid="start-game" [disabled]="busy()" (click)="onStartClick()">Démarrer la partie</button>
-</footer>
+<!-- Le pied d'actions fixe (`.composer-footer` de la maquette) : à gauche le sous-titre de la disponibilité (CA-7), à droite les deux boutons (CA-14, CA-19). -->
+<app-pilot-footer>
+    <p footerLeft class="footer-summary" data-testid="readiness-subtitle"><app-icon name="info" [size]="12" />{{readinessSubtitle()}}</p>
+    <button type="button" class="btn-danger-ghost" data-testid="cancel-game" [disabled]="busy()" (click)="onCancelClick()"><app-icon name="circle-x" [size]="16" />Annuler la partie</button>
+    <button type="button" class="btn-primary" data-testid="start-game" [disabled]="busy()" (click)="onStartClick()"><app-icon name="play" [size]="16" />Démarrer la partie</button>
+</app-pilot-footer>

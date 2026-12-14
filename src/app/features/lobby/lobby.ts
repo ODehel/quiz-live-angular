@@ -11,6 +11,7 @@ import { GameService } from '../games/game.service';
 import { QuizService } from '../quizzes/quiz.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { PlayerAvatar } from '../../shared/domain/player-avatar/player-avatar';
+import { PilotFooter } from '../pilot/pilot-footer';
 
 // En français, 0 et 1 sont au singulier.
 const plural = (count: number): string => (count > 1 ? 's' : '');
@@ -22,7 +23,7 @@ const SLOTS = 10;
 
 @Component({
     selector: 'app-lobby',
-    imports: [Icon, PlayerAvatar],
+    imports: [Icon, PlayerAvatar, PilotFooter],
     templateUrl: './lobby.html',
     styleUrl: './lobby.scss',
     changeDetection: ChangeDetectionStrategy.OnPush

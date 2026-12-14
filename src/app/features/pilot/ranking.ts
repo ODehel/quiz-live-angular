@@ -16,12 +16,21 @@ export class Ranking {
   private readonly gameState = inject(GameStateService);
   // Le nom du quiz que `Play` a lu ; `null` tant qu'il est inconnu.
   readonly quizName = input<string | null>(null);
+  // Le nombre de questions du quiz que `Play` a lu ; `null` tant qu'il est inconnu.
+  readonly total = input<number | null>(null);
   protected readonly entries = computed(() => (this.gameState.state().ranking ?? []).map(entry => ({ ...entry, time: timeOf(entry.total_time_ms) })));
 
   // « les N joueurs », « le joueur » pour un seul (comme « 1 question » de #221).
   protected readonly players = computed(() => {
     const count = this.entries().length;
     return count === 1 ? { verb: 'est', who: 'le joueur' } : { verb: 'sont', who: `les ${count} joueurs` };
+  });
+
+  // Les questions jouées : la dernière posée est `questionIndex` (gardé en `QUESTION_CLOSED` et en `OPEN` après « Question suivante », #278).
+  protected readonly progress = computed(() => {
+    const { questionIndex } = this.gameState.state();
+    const played = questionIndex === null ? 0 : questionIndex + 1;
+    return { played: `Après ${played} question sur ${this.total()}` };
   });
 
   protected close(): void {

@@ -20,6 +20,9 @@
         <div class="headline">
             <span class="eyebrow" data-testid="ranking-eyebrow"><app-icon name="trophy" [size]="14" />Classement à mi-parcours</span>
             <h1 class="title" data-testid="ranking-headline">Voici où en {{players().verb}} <em>{{players().who}}</em></h1>
+            <div class="meta">
+                <span data-testid="ranking-played">{{progress().played}}</span>
+            </div>
         </div>
         <ol class="card" data-testid="ranking">
             <li class="row head" aria-hidden="true">

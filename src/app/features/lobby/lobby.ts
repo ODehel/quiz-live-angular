@@ -58,7 +58,12 @@ export class Lobby {
     // Le N-ième participant est associé au N-ième buzzer connecté : affichage informatif, le hub fige l'association au démarrage (CA-9).
     protected readonly rows = computed(() => {
         const buzzers = this.buzzers();
-        return this.participants().map((participant, index) => ({ ...participant, buzzer: buzzers.at(index) }));
+        return this.participants().map((participant, index) => {
+            const buzzer = buzzers.at(index);
+            // Un slot est connecté quand son participant a un buzzer, en attente sinon ; liste inconnue : aucun n'est connecté (CA-10, CA-26).
+            const state = this.unknown() ? 'unknown' : buzzer === undefined ? 'waiting' : 'connected';
+            return { ...participant, buzzer, state };
+        });
     });
     // Un buzzer dont le rang (ordre de connexion) dépasse le nombre de participants n'a pas de place (CA-25) : signalé, sans effet sur la disponibilité ni sur le démarrage.
     protected readonly buzzerRows = computed(() => {

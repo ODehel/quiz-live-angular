@@ -19,12 +19,22 @@
 <div class="panels">
     <ul class="slots-grid" aria-label="Participants">
         @for (participant of rows(); track participant.order) {
-            <li class="slot" data-testid="participant-slot" [attr.data-buzzer]="participant.order">
-                <div class="slot-header">
-                    <span class="buzzer-badge" data-testid="participant-order"><span class="buzzer-dot"></span>Buzzer {{participant.order}}</span>
-                </div>
-                <span class="player-name" data-testid="participant-name">{{participant.name}}</span>
-                <span class="buzzer" data-testid="participant-buzzer" [class.absent]="participant.buzzer === undefined">{{participant.buzzer ?? (unknown() ? '—' : 'Non connecté')}}</span>
+            <li class="slot" data-testid="participant-slot" [attr.data-buzzer]="participant.order" [attr.data-state]="participant.state" [class.connected]="participant.state === 'connected'" [class.waiting]="participant.state !== 'connected'">
+                @if (participant.state === 'connected') {
+                    <div class="slot-header">
+                        <span class="buzzer-badge" data-testid="participant-order"><span class="buzzer-dot"></span>Buzzer {{participant.order}}</span>
+                    </div>
+                    <span class="player-name" data-testid="participant-name">{{participant.name}}</span>
+                    <div class="slot-footer">
+                        <span class="status-ok"><app-icon name="check-circle" [size]="10" />Connecté</span>
+                        <span class="buzzer-username" data-testid="participant-buzzer">{{participant.buzzer}}</span>
+                    </div>
+                } @else {
+                    <span class="waiting-indicator"><app-icon name="hourglass" [size]="24" /></span>
+                    <span class="slot-waiting-title" data-testid="participant-buzzer">{{participant.state === 'unknown' ? '—' : 'En attente'}}</span>
+                    <span class="slot-waiting-name" data-testid="participant-name">{{participant.name}}</span>
+                    <span class="slot-waiting-meta" data-testid="participant-order"><span class="buzzer-dot"></span>Buzzer {{participant.order}}</span>
+                }
             </li>
         }
     </ul>

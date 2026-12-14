@@ -1,123 +1,526 @@
+// Lobby repris de `docs/quiz-buzzer-lobby-10p.html` (zone de contenu, décision #277) : stepper, en-tête et compteur,
+// grille 5 × 2 des places, buzzers sans place, pied d'actions fixe (`app-pilot-footer`).
+// Couleurs des buzzers : chaque place, avatar et cellule porte `data-buzzer` ; la feuille ne lit que `--player-color` et `--player-gradient` (US-ANG-008 CA-70).
 :host {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  max-width: 920px;
+  gap: 18px;
   min-height: calc(100vh - var(--topbar-height));
-  margin: 0 auto;
-  padding: 32px;
-  background: var(--bg-base);
+  // `.content` de la maquette : 24px 32px 100px, contenu limité à 1400px et centré.
+  padding: 24px max(32px, calc((100% - 1336px) / 2)) 100px;
+  background-color: var(--bg-base);
+  background-image:
+    radial-gradient(ellipse 90% 60% at 50% 0%, var(--accent-primary-soft), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 100%, var(--accent-secondary-soft), transparent 60%);
+  background-attachment: fixed;
 }
 
-.readiness {
-  padding: 14px 18px;
-  border: 1px solid var(--semantic-warning);
-  border-radius: 12px;
-  background: var(--semantic-warning-soft);
-  color: var(--semantic-warning);
+@keyframes pulse-soft {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
 }
 
-.readiness[data-ready='true'] {
-  border-color: var(--semantic-success);
-  background: var(--semantic-success-soft);
-  color: var(--semantic-success);
+@keyframes wave {
+  0% { transform: scale(1); opacity: 0.5; }
+  100% { transform: scale(1.6); opacity: 0; }
 }
 
-.readiness[data-ready='unknown'] {
-  border-color: var(--border-subtle);
+// Stepper inerte : Setup (fait), Lobby & joueurs (en cours), Pilotage (à venir).
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  padding: 10px 16px;
+  list-style: none;
   background: var(--bg-surface);
-  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
 }
 
-.readiness-subtitle {
-  margin: 0;
+.stepper-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.stepper-item[data-state='done'] { color: var(--text-secondary); }
+.stepper-item[data-state='current'] { color: var(--text-primary); font-weight: 500; }
+.stepper-item[data-state='future'] { opacity: 0.5; }
+
+.stepper-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-default);
+  border-radius: 50%;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
 }
 
-.panels {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+.stepper-item[data-state='done'] .stepper-num {
+  background: var(--bg-surface-3);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
 }
 
-.panel {
-  min-width: 0;
-  padding: 22px;
+.stepper-item[data-state='current'] .stepper-num {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: white;
+  box-shadow: 0 0 12px var(--accent-primary-glow);
+}
+
+.stepper-arrow {
+  display: flex;
+  color: var(--text-muted);
+  opacity: 0.5;
+}
+
+// En-tête : surtitre, nom du quiz, nombre de questions ; compteur à droite.
+.lobby-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px 26px;
+  overflow: hidden;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 14px;
 }
 
-.panel-title {
-  margin: 0 0 12px;
+.lobby-header::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--buzzers-stripe);
+}
+
+.lobby-header-left {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lobby-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 400;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.15em;
+  color: var(--accent-primary);
+}
+
+.lobby-title {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.lobby-quiz-info {
+  display: flex;
+  gap: 14px;
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.lobby-quiz-info-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lobby-quiz-info-item b {
+  font-weight: 600;
   color: var(--text-secondary);
 }
 
-.list {
+// Compteur (CA-30) : statut, N / M, libellé, une cellule par participant.
+.lobby-counter {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
+  flex-shrink: 0;
+  align-items: flex-end;
+  gap: 4px;
+  --status-color: var(--semantic-warning);
+}
+
+.lobby-counter[data-ready='true'] { --status-color: var(--semantic-success); }
+.lobby-counter[data-ready='unknown'] { --status-color: var(--text-muted); }
+
+.lobby-counter-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--status-color);
+}
+
+.lobby-counter-status::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: var(--status-color);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--status-color);
+  animation: pulse-soft 2s ease-in-out infinite;
+}
+
+.lobby-counter-numbers {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.lobby-counter-current {
+  font-size: 48px;
+  line-height: 1;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-vivid));
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.lobby-counter-divider {
+  font-size: 32px;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.lobby-counter-max {
+  font-size: 32px;
+  line-height: 1;
+  color: var(--text-secondary);
+}
+
+.lobby-counter-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.lobby-progress {
+  display: flex;
+  gap: 4px;
+  width: 200px;
+  margin-top: 4px;
+}
+
+.lobby-progress-cell {
+  flex: 1;
+  height: 4px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: 2px;
+}
+
+.lobby-progress-cell.filled {
+  background: var(--player-color);
+  border-color: var(--player-color);
+}
+
+// Grille 5 × 2 des places (CA-27, CA-12).
+.slots-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
   list-style: none;
 }
 
-.row {
+.slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 200px;
+  padding: 14px 14px 12px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  transition: all 0.2s ease;
+}
+
+.slot::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--player-color, var(--border-default));
+  opacity: 0.7;
+}
+
+.slot.connected::before { opacity: 1; }
+
+.slot.connected:hover {
+  border-color: var(--player-color);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.4);
+}
+
+.slot-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: 8px;
-  color: var(--text-primary);
-  font-size: 14px;
+  justify-content: space-between;
+  gap: 6px;
 }
 
-.order {
+.buzzer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  background: var(--bg-base);
+  border: 1px solid var(--player-color);
+  border-radius: 999px;
   font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--player-color);
+}
+
+.buzzer-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--player-color);
+  border-radius: 50%;
+  box-shadow: 0 0 5px color-mix(in srgb, var(--player-color) 40%, transparent);
+}
+
+// Avatar (`.player-avatar.bN`) : `PlayerAvatar` porte `data-buzzer`, donc son dégradé.
+app-player-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin: 4px auto 0;
+  background: var(--player-gradient);
+  border-radius: 14px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--player-color) 18%, transparent), 0 6px 16px -6px color-mix(in srgb, var(--player-color) 40%, transparent);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: white;
+}
+
+// Le nom n'est pas un champ : renommer un participant est en dette (décision #277).
+.player-name {
+  padding: 3px 6px;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.slot-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 10px;
   color: var(--text-muted);
 }
 
-.name {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
+.status-ok {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--semantic-success);
 }
 
-.buzzer {
+.buzzer-username {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+// Place en attente (`.slot.waiting`) : participant sans buzzer, ou liste inconnue (« — », CA-26).
+.slot.waiting,
+.slot.free {
+  align-items: center;
+  justify-content: center;
+  padding: 20px 14px;
+  text-align: center;
+  border: 1px dashed var(--border-default);
+}
+
+.slot.waiting::before,
+.slot.free::before {
+  background: var(--text-muted);
+  opacity: 0.3;
+}
+
+.waiting-indicator {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  background: var(--bg-base);
+  border: 2px solid var(--player-color);
+  border-radius: 50%;
+  color: var(--player-color);
+}
+
+.waiting-indicator::before,
+.waiting-indicator::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--player-color);
+  border-radius: 50%;
+  opacity: 0.4;
+  animation: wave 2s infinite;
+}
+
+.waiting-indicator::after { animation-delay: 1s; }
+
+.slot-waiting-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-secondary);
+}
+
+.slot-waiting-name {
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.slot-waiting-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+// Place libre (CA-12) : grisée, sans couleur de buzzer.
+.slot.free {
+  border-color: var(--border-subtle);
+  opacity: 0.45;
+}
+
+.free-indicator {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  background: var(--bg-base);
+  border: 2px dashed var(--border-default);
+  border-radius: 50%;
+}
+
+// Buzzers sans place, sous la grille (CA-25, CA-28).
+.seatless-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+}
+
+.seatless-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  background: var(--semantic-warning-soft);
+  border: 1px solid var(--semantic-warning);
+  border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 12px;
-  color: var(--accent-secondary);
-}
-
-.buzzer.absent {
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .seatless {
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 10px;
   color: var(--semantic-warning);
 }
 
-.page-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
+// Pied : l'icône d'information est neutre, comme `.composer-footer-left` de la maquette.
+.footer-summary app-icon {
+  color: inherit;
 }
 
-.quiz-name {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-  color: var(--text-secondary);
+// « Annuler la partie » (`.btn-danger-ghost` de la maquette).
+.btn-danger-ghost {
+  padding: 10px 18px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-family: var(--font-ui);
   font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--semantic-danger);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-danger-ghost:hover:not(:disabled) {
+  background: var(--semantic-danger-soft);
+  border-color: var(--semantic-danger);
+}
+
+.btn-danger-ghost:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }

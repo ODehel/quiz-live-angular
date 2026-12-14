@@ -1,6 +1,11 @@
 <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="ranking-title">
     <div class="bar">
-        <div class="bar-title" id="ranking-title" data-testid="ranking-title">Classement intermédiaire</div>
+        <div class="bar-text">
+            <div class="bar-title" id="ranking-title" data-testid="ranking-title">Classement intermédiaire</div>
+            @if (quizName(); as name) {
+                <div class="bar-subtitle" data-testid="ranking-quiz">{{name}}</div>
+            }
+        </div>
         <button type="button" class="close" data-testid="close" (click)="close()">
             <app-icon name="x" [size]="14" />
             Fermer

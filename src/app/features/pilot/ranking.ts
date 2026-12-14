@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { timeOf } from '../../shared/format/seconds';
 import { Icon } from '../../shared/ui/icon/icon';
@@ -14,6 +14,8 @@ import { Icon } from '../../shared/ui/icon/icon';
 })
 export class Ranking {
   private readonly gameState = inject(GameStateService);
+  // Le nom du quiz que `Play` a lu ; `null` tant qu'il est inconnu.
+  readonly quizName = input<string | null>(null);
   protected readonly entries = computed(() => (this.gameState.state().ranking ?? []).map(entry => ({ ...entry, time: timeOf(entry.total_time_ms) })));
 
   protected close(): void {

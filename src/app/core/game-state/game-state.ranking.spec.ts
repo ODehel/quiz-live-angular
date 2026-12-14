@@ -58,6 +58,8 @@ describe('GameStateService, intermediate ranking', () => {
             ['with an entry without total time', intermediateRanking({ ranking: [without(tom, 'total_time_ms')] })],
             ['with an entry whose score is not a number', intermediateRanking({ ranking: [{ ...tom, cumulative_score: '220' }] })],
             ['with a valid entry and a null one', intermediateRanking({ ranking: [tom, null] })],
+            // L'ordre colore l'avatar (CA-70) : un ordre mal typé est refusé comme un score mal typé, jamais lu comme un buzzer.
+            ['with an entry whose participant_order is not a number', intermediateRanking({ ranking: [{ ...tom, participant_order: '2' }] })],
         ])('is ignored, the master keeps what he sees: %s', (_name, message) => {
             const before = service.state();
 
@@ -66,7 +68,7 @@ describe('GameStateService, intermediate ranking', () => {
             expect(service.state()).toEqual(before);
         });
 
-        it('does not read participant_order nor buzzer_username: a ranking without them is accepted (jalon, point 4)', () => {
+        it('accepts a ranking without participant_order nor buzzer_username: its avatars stay neutral (CA-70)', () => {
             receive(intermediateRanking({ ranking: [without(without(tom, 'participant_order'), 'buzzer_username')] }));
 
             expect(service.state().ranking).toHaveLength(1);

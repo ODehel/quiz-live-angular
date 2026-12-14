@@ -149,14 +149,9 @@ describe('Lobby', () => {
   });
 
   describe('the counter of the header (CA-5, CA-6, CA-30)', () => {
-    const counterOf = (fixture: ComponentFixture<Lobby>) => {
-      const counter = element(fixture).querySelector('.lobby-header [data-testid="readiness"]');
-      return [
-        counter?.querySelector('[data-testid="readiness-status"]')?.textContent?.trim(),
-        counter?.querySelector('[data-testid="connected-count"]')?.textContent?.trim(),
-        counter?.querySelector('[data-testid="participant-count"]')?.textContent?.trim(),
-      ];
-    };
+    const counterOf = (fixture: ComponentFixture<Lobby>) =>
+      ['readiness-status', 'connected-count', 'participant-count'].map(testId =>
+        element(fixture).querySelector(`.lobby-header [data-testid="readiness"] [data-testid="${testId}"]`)?.textContent?.trim());
 
     it.each([
       ['no buzzer', [], ['En attente', '0', '3']],

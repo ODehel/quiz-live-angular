@@ -110,6 +110,12 @@ describe('Ranking', () => {
     });
   });
 
+  describe('the points of the last question played (#278)', () => {
+    it('heads the column with the number of the last question played', () => {
+      expect(textsOf('ranking-question-head')).toEqual(['Q.1']);
+    });
+  });
+
   it('lists the participants in the order of the hub, one row each (CA-38)', () => {
     expect(textsOf('ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
   });

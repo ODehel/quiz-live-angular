@@ -153,6 +153,18 @@ describe('PlayerList', () => {
       expect(textsOf(fixture, 'player-status')).toEqual(['Bloqué']);
     });
 
+    it('keeps on each card the buzzer of its own participant, not its place in the strip, while the first one holds the question (CA-70)', async () => {
+      const fixture = render();
+      start('quiz_buzzer_01', 'quiz_buzzer_02');
+      receive(questionOpen());
+
+      receive(buzzLocked({ participant_order: 1, participant_name: 'Léa' }));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'player-name')).toEqual(['Tom']);
+      expect(buzzersOf(fixture)).toEqual(['2']);
+    });
+
     it('lists the winner again once the question is closed: only a buzzer holding the question leaves the strip (CA-65)', async () => {
       const fixture = render();
       start('quiz_buzzer_01', 'quiz_buzzer_02');

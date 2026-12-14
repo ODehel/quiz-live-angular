@@ -45,6 +45,10 @@ describe('Ranking', () => {
     expect(element().querySelector('[data-testid="ranking-quiz"]')).toBeNull();
   });
 
+  it('tells the master that the buzzers show the same ranking (US-014 of the hub, #278)', () => {
+    expect(textsOf('ranking-broadcast')).toEqual(['Diffusé aux buzzers']);
+  });
+
   it('lists the participants in the order of the hub, one row each (CA-38)', () => {
     expect(textsOf('ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
   });

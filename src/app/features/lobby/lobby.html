@@ -1,4 +1,12 @@
+<ol class="stepper" aria-label="Étapes de la partie">
+    <li class="stepper-item" data-testid="step" data-state="done"><span class="stepper-num"><app-icon name="check" [size]="10" /></span><span data-testid="step-label">Setup</span></li>
+    <li class="stepper-arrow" aria-hidden="true"><app-icon name="chevron-right" [size]="12" /></li>
+    <li class="stepper-item" data-testid="step" data-state="current" aria-current="step"><span class="stepper-num">2</span><span data-testid="step-label">Lobby &amp; joueurs</span></li>
+    <li class="stepper-arrow" aria-hidden="true"><app-icon name="chevron-right" [size]="12" /></li>
+    <li class="stepper-item" data-testid="step" data-state="future"><span class="stepper-num">3</span><span data-testid="step-label">Pilotage</span></li>
+</ol>
 <header class="page-header">
+    <p class="lobby-eyebrow" data-testid="lobby-eyebrow"><app-icon name="door-open" [size]="12" />Lobby ouvert</p>
     <h1 class="page-title" data-testid="lobby-title">{{title()}}</h1>
     @if (questionCount(); as count) {
         <span data-testid="question-count">{{count}}</span>

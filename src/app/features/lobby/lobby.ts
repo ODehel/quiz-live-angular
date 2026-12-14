@@ -9,6 +9,7 @@ import { WebSocketService } from '../../core/websocket/websocket.service';
 import { GameCancellation } from '../games/game-cancellation';
 import { GameService } from '../games/game.service';
 import { QuizService } from '../quizzes/quiz.service';
+import { Icon } from '../../shared/ui/icon/icon';
 
 // En français, 0 et 1 sont au singulier.
 const plural = (count: number): string => (count > 1 ? 's' : '');
@@ -17,6 +18,7 @@ const TOAST_DURATION = 4000;
 
 @Component({
     selector: 'app-lobby',
+    imports: [Icon],
     templateUrl: './lobby.html',
     styleUrl: './lobby.scss',
     changeDetection: ChangeDetectionStrategy.OnPush

@@ -173,8 +173,9 @@ describe('Ranking', () => {
     expect(textsOf('ranking-rank')).toEqual(['1', '1', '3']);
   });
 
-  it('shows the cumulative score of each participant (CA-38)', () => {
-    expect(textsOf('ranking-score')).toEqual(['220 pts', '90 pts', '0 pts']);
+  it('shows the cumulative score of each participant, in points (CA-38)', () => {
+    expect(textsOf('ranking-score')).toEqual(['220', '90', '0']);
+    expect(textsOf('ranking-score-suffix')).toEqual(['pts', 'pts', 'pts']);
   });
 
   it('shows the cumulative time of each participant, in seconds (CA-38)', () => {

@@ -92,6 +92,12 @@ describe('Ranking', () => {
       expect(textsOf('ranking-remaining')).toEqual(['2 questions restantes']);
     });
 
+    // Total inconnu (lecture du quiz échouée ou pas encore arrivée) : rien de ce qui en dépend n'est inventé (écart découvert, non tranché).
+    it('says only how many questions were played while the total of the quiz is unknown', () => {
+      expect(textsOf('ranking-played')).toEqual(['Après 1 question']);
+      expect(element().querySelector('[data-testid="ranking-remaining"]')).toBeNull();
+    });
+
     // Le singulier jusqu'à 1 (#273, point 5) : « 0 question restante » une fois la dernière question corrigée.
     it.each([
       [2, '1 question restante'],

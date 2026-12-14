@@ -114,6 +114,11 @@ describe('Ranking', () => {
     it('heads the column with the number of the last question played', () => {
       expect(textsOf('ranking-question-head')).toEqual(['Q.1']);
     });
+
+    // MCQ : Tom a juste (+100), Léa a faux (0), Max n'est pas dans les résultats.
+    it('shows the points each player won at an MCQ question, a dash for none', () => {
+      expect(textsOf('ranking-delta')).toEqual(['+100', '—', '—']);
+    });
   });
 
   it('lists the participants in the order of the hub, one row each (CA-38)', () => {

@@ -9,6 +9,7 @@ import { ErrorPage } from './shared/ui/error-page/error-page';
 import { ThemeList } from './features/themes/theme-list';
 import { QuestionList } from './features/questions/question-list';
 import { Sidebar } from './core/layout/sidebar';
+import { Lobby } from './features/lobby/lobby';
 import { GameStateService } from './core/game-state/game-state.service';
 import { flushNoLatestGame, flushStartup } from './app.config.test-helpers';
 import { InertSocket } from './core/websocket/websocket.test-helpers';
@@ -249,6 +250,19 @@ describe('appConfig', () => {
     await fixture.whenStable();
     return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('app-icon')).map(icon => icon.querySelector('svg') instanceof SVGElement);
   };
+
+  it('draws every icon of the lobby', async () => {
+    startApplication();
+    await flushStartup(httpMock);
+    await initStatus.donePromise;
+    TestBed.inject(GameStateService).initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }] });
+    const fixture = TestBed.createComponent(Lobby);
+    await fixture.whenStable();
+
+    const icons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('app-icon')).map(icon => icon.querySelector('svg') instanceof SVGElement);
+    expect(icons.length).toBeGreaterThan(0);
+    expect(icons).toEqual(Array(icons.length).fill(true));
+  });
 
   it('draws every icon of the sidebar out of a game', async () => {
     expect(await sidebarIcons()).toEqual(Array(8).fill(true));

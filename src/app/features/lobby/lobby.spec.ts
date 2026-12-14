@@ -9,6 +9,7 @@ import { fullSync } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
+import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { GameService } from '../games/game.service';
 import { QuizService } from '../quizzes/quiz.service';
 import { Lobby } from './lobby';
@@ -49,6 +50,7 @@ describe('Lobby', () => {
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
       ],
     });
+    stubIconIn(Lobby);
     TestBed.inject(GameStateService).initFromGame({
       id: 'game-1',
       quizId: 'quiz-1',
@@ -182,6 +184,29 @@ describe('Lobby', () => {
       await fixture.whenStable();
 
       expect(textsOf(fixture, 'lobby-title')).toEqual(['Géographie']);
+    });
+  });
+
+  describe('the header (CA-29)', () => {
+    it('shows the steps of a game, the setup done, the lobby current and the piloting to come', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const steps = Array.from(element(fixture).querySelectorAll('[data-testid="step"]'));
+      expect(steps.map(step => [step.querySelector('[data-testid="step-label"]')?.textContent?.trim(), step.getAttribute('data-state')])).toEqual([
+        ['Setup', 'done'],
+        ['Lobby & joueurs', 'current'],
+        ['Pilotage', 'future'],
+      ]);
+    });
+
+    it('says above the title that the lobby is open', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'lobby-eyebrow')).toEqual(['Lobby ouvert']);
     });
   });
 

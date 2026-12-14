@@ -12,7 +12,7 @@ import { SpeedSpotlight, Spotlight } from './speed-spotlight';
 // Une fois la question close : le gagnant et ses points, ou personne (CA-68).
 function winnerSpotlight(summary: SpeedSummary | null): Spotlight {
   const winner = summary?.winner;
-  return winner ? { kind: 'winner', initial: initialOf(winner.participant_name), name: winner.participant_name, points: winner.points_earned } : { kind: 'nobody' };
+  return winner ? { kind: 'winner', order: winner.participant_order, initial: initialOf(winner.participant_name), name: winner.participant_name, points: winner.points_earned } : { kind: 'nobody' };
 }
 
 @Component({

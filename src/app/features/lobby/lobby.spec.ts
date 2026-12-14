@@ -146,31 +146,36 @@ describe('Lobby', () => {
     });
   });
 
-  describe('the header', () => {
-    it('says how many participants the game expects', async () => {
+  describe('the counter of the header (CA-5, CA-6, CA-30)', () => {
+    const counterOf = (fixture: ComponentFixture<Lobby>) => {
+      const counter = element(fixture).querySelector('.lobby-header [data-testid="readiness"]');
+      return [
+        counter?.querySelector('[data-testid="readiness-status"]')?.textContent?.trim(),
+        counter?.querySelector('[data-testid="connected-count"]')?.textContent?.trim(),
+        counter?.querySelector('[data-testid="participant-count"]')?.textContent?.trim(),
+      ];
+    };
+
+    it.each([
+      ['no buzzer', [], ['En attente', '0', '3']],
+      ['one buzzer missing', ['quiz_buzzer_01', 'quiz_buzzer_02'], ['En attente', '2', '3']],
+      ['as many buzzers as participants', ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03'], ['Prêt', '3', '3']],
+      ['more buzzers than participants', ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03', 'quiz_buzzer_04'], ['Prêt', '4', '3']],
+    ])('says, with %s, whether the lobby is ready and how many buzzers are connected out of the participants', async (_case, usernames, expected) => {
       const fixture = render();
+      connect(...usernames);
 
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'participant-count')).toEqual(['3 participants']);
+      expect(counterOf(fixture)).toEqual(expected);
     });
 
-    it('says "1 participant" in the singular, as a game may have a single one', async () => {
-      const fixture = render(['Léa']);
+    it('says "Inconnu" and "—" connected out of the participants while the list of the buzzers is unknown (CA-26)', async () => {
+      const fixture = render(undefined, undefined, false);
 
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'participant-count')).toEqual(['1 participant']);
-    });
-
-    it('shows the count in a span carrying the page count pill of the lists', async () => {
-      const fixture = render();
-
-      await fixture.whenStable();
-
-      const count = element(fixture).querySelector('[data-testid="participant-count"]');
-      expect(count?.tagName).toBe('SPAN');
-      expect(count?.classList.contains('page-count')).toBe(true);
+      expect(counterOf(fixture)).toEqual(['Inconnu', '—', '3']);
     });
   });
 

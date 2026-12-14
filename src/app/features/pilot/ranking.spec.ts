@@ -144,6 +144,11 @@ describe('Ranking', () => {
     it('shows the initial of each player', () => {
       expect(avatars().map(avatar => avatar.textContent?.trim())).toEqual(['T', 'L', 'M']);
     });
+
+    // Tom a le buzzer 2, Léa le 1, Max le 3 (`participant_order` de chaque ligne, hub US-014 CA-3) : la règle `[data-buzzer='N']` de styles.scss les colore.
+    it('takes the color of the buzzer of each player, from the order of the row', () => {
+      expect(avatars().map(avatar => avatar.getAttribute('data-buzzer'))).toEqual(['2', '1', '3']);
+    });
   });
 
   it('lists the participants in the order of the hub, one row each (CA-38)', () => {

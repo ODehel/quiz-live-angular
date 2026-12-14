@@ -40,7 +40,7 @@
                 <li class="row" [attr.data-podium]="entry.rank <= 3 ? entry.rank : null" data-testid="ranking-row">
                     <span class="cell-rank" data-testid="ranking-rank">{{entry.rank}}</span>
                     <span class="cell-player">
-                        <span class="avatar" data-testid="ranking-avatar">{{entry.initial}}</span>
+                        <span class="avatar" [attr.data-buzzer]="entry.participant_order" data-testid="ranking-avatar">{{entry.initial}}</span>
                         <span class="cell-name" data-testid="ranking-name">{{entry.participant_name}}</span>
                     </span>
                     <span class="cell-delta" data-testid="ranking-delta">{{entry.delta}}</span>

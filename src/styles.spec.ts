@@ -639,3 +639,14 @@ describe('screen styles: a voter pill lifts on hover during the vote only (mcq-o
     });
   });
 });
+
+describe('screen styles: the whole background of the SPEED spotlight follows its color (speed-buzzed, CA-70)', () => {
+  const spotlight = screenSheets.find(([path]) => path === 'features/pilot/speed-spotlight.scss')?.[1] ?? '';
+
+  // `speed-buzzed` : `rgba(124, 92, 245, 0.12)` puis `rgba(157, 107, 255, 0.06)` pour le buzzer 10 ; les deux arrêts suivent le buzzeur.
+  it('tints both stops of its gradient with the color of the spotlight', () => {
+    expect(rulesFor(spotlight, ':host')[':host']['background']).toBe(
+      'linear-gradient(180deg, color-mix(in srgb, var(--spotlight-color) 12%, transparent), color-mix(in srgb, var(--spotlight-color) 6%, transparent))',
+    );
+  });
+});

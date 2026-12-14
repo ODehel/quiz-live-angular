@@ -162,6 +162,20 @@ describe('Ranking', () => {
     expect(textsOf('ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
   });
 
+  // Le hub ne garantit pas des noms uniques : deux homonymes ne doivent pas donner deux fois la même clé de suivi (NG0955).
+  it('lists two players of the same name without a duplicated tracking key', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    receive(intermediateRanking({ ranking: [
+      { rank: 1, participant_name: 'Tom', participant_order: 1, cumulative_score: 220, total_time_ms: 18200 },
+      { rank: 2, participant_name: 'Tom', participant_order: 2, cumulative_score: 90, total_time_ms: 25000 },
+    ] }));
+    await fixture.whenStable();
+
+    expect(textsOf('ranking-name')).toEqual(['Tom', 'Tom']);
+    expect(warn.mock.calls.flat().join(' ')).not.toContain('NG0955');
+    warn.mockRestore();
+  });
+
   it('shows the rank of each participant, a tie included (CA-38)', async () => {
     receive(intermediateRanking({ ranking: [
       { rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 },

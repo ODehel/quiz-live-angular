@@ -144,13 +144,15 @@ describe('Lobby', () => {
     });
   });
 
-  describe('the quiz name', () => {
-    it('shows the name of the quiz of the game', async () => {
+  describe('the title (CA-4, CA-29)', () => {
+    it('shows the name of the quiz of the game as the title of the page', async () => {
       const fixture = render();
 
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'quiz-name')).toEqual(['Géographie']);
+      const title = element(fixture).querySelector('[data-testid="lobby-title"]');
+      expect(title?.tagName).toBe('H1');
+      expect(title?.textContent?.trim()).toBe('Géographie');
     });
 
     it('reads the quiz whose id the game state gives, once', async () => {
@@ -161,25 +163,25 @@ describe('Lobby', () => {
       expect(getQuiz).toHaveBeenCalledExactlyOnceWith('quiz-1');
     });
 
-    it('shows nothing, no toast and no placeholder, when the quiz cannot be read', async () => {
+    it('shows "Lobby" as the title, and no toast, when the quiz cannot be read', async () => {
       const fixture = render(undefined, throwError(() => new Error('down')));
 
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'quiz-name')).toEqual([]);
+      expect(textsOf(fixture, 'lobby-title')).toEqual(['Lobby']);
       expect(TestBed.inject(ToastService).notifications()).toEqual([]);
     });
 
-    it('shows nothing as long as the quiz has not been read, then its name', async () => {
+    it('shows "Lobby" as the title as long as the quiz has not been read, then its name', async () => {
       const reading = new Subject<{ name: string; question_ids: string[] }>();
       const fixture = render(undefined, reading as Observable<{ name: string; question_ids: string[] }>);
       await fixture.whenStable();
-      expect(textsOf(fixture, 'quiz-name')).toEqual([]);
+      expect(textsOf(fixture, 'lobby-title')).toEqual(['Lobby']);
 
       reading.next({ name: 'Géographie', question_ids: [] });
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'quiz-name')).toEqual(['Géographie']);
+      expect(textsOf(fixture, 'lobby-title')).toEqual(['Géographie']);
     });
   });
 

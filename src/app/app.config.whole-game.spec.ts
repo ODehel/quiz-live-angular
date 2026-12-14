@@ -284,9 +284,9 @@ describe('a whole game on the wired application', () => {
       { status: 201, statusText: 'Created' },
     );
     await settle();
-    // Le lobby lit le quiz à son montage et en montre le nom.
+    // Le lobby lit le quiz à son montage et en fait son titre.
     await hubAnswers(`/api/v1/quizzes/${QUIZ_ID}`, { id: QUIZ_ID, name: 'Quiz en famille', question_ids: QUESTION_IDS });
-    expect(text('quiz-name')).toBe('Quiz en famille');
+    expect(text('lobby-title')).toBe('Quiz en famille');
     return created.request;
   };
 

@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ArrowLeft, BarChart3, LucideAngularModule, Trophy, X } from 'lucide-angular';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { gameAt, intermediateRanking, questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
+import { buzzLocked, gameAt, intermediateRanking, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { Ranking } from './ranking';
 
 describe('Ranking', () => {
@@ -117,6 +117,15 @@ describe('Ranking', () => {
 
     // MCQ : Tom a juste (+100), Léa a faux (0), Max n'est pas dans les résultats.
     it('shows the points each player won at an MCQ question, a dash for none', () => {
+      expect(textsOf('ranking-delta')).toEqual(['+100', '—', '—']);
+    });
+
+    // SPEED : Tom gagne la deuxième question (+100), Léa a été invalidée.
+    it('shows the points of the winner of a SPEED question, a dash for the others', async () => {
+      [questionOpen({ question_index: 1 }), buzzLocked(), speedResultSummary()].forEach(receive);
+      await fixture.whenStable();
+
+      expect(textsOf('ranking-question-head')).toEqual(['Q.2']);
       expect(textsOf('ranking-delta')).toEqual(['+100', '—', '—']);
     });
   });

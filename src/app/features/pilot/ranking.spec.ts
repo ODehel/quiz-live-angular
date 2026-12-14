@@ -188,6 +188,16 @@ describe('Ranking', () => {
     expect(gameState.state().ranking).toBeNull();
   });
 
+  it('closes on "Retour au pilotage", as the close button does (#278)', async () => {
+    const back = element().querySelector<HTMLButtonElement>('[data-testid="back-to-piloting"]');
+
+    back?.click();
+    await fixture.whenStable();
+
+    expect(back?.textContent?.trim()).toBe('Retour au pilotage');
+    expect(gameState.state().ranking).toBeNull();
+  });
+
   it('closes on Escape, as the close button says (mockup)', async () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await fixture.whenStable();

@@ -18,6 +18,8 @@ interface ParticipantState {
     name: string;
     cumulative_score: number;
     buzzer_username?: string | null;
+    // Le rang du dernier `question_result_summary` ; absent avant la première correction (US-ANG-008 CA-64).
+    rank?: number;
 }
 
 export interface GameState {
@@ -55,7 +57,7 @@ export type QuestionDetail = { questionIndex: number; title: string } & DetailOf
 type DetailOfSummary = { type: 'MCQ'; results: McqResult[] } | { type: 'SPEED'; winner: SpeedWinner | null };
 
 // Le participant dont le buzzer tient la question SPEED.
-export interface Buzzer {
+interface Buzzer {
     order: number;
     name: string;
 }
@@ -509,12 +511,12 @@ function isQuestionTitle(message: unknown): message is QuestionOpening {
     return hasFieldsOf(message, { question_index: 'number', title: 'string', time_limit: 'number' });
 }
 
-// Le hub n'envoie pas `participant_order` dans le classement : les scores se rapprochent par nom (jalon, 008 CA-20 et CA-33).
+// Le hub n'envoie pas `participant_order` dans le classement : les scores et les rangs se rapprochent par nom (jalon, 008 CA-20, CA-33 et CA-64).
 function withScoresOf(ranking: RankingEntry[], participants: ParticipantState[]): ParticipantState[] {
-    return participants.map(participant => ({
-        ...participant,
-        cumulative_score: ranking.find(entry => entry.participant_name === participant.name)?.cumulative_score ?? participant.cumulative_score,
-    }));
+    return participants.map(participant => {
+        const entry = ranking.find(({ participant_name }) => participant_name === participant.name);
+        return { ...participant, cumulative_score: entry?.cumulative_score ?? participant.cumulative_score, rank: entry?.rank };
+    });
 }
 
 // Le résumé n'a pas de `question_index` : la question est celle de l'état, sans elle (index ou titre `null`) rien n'est ajouté (décision #257).

@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { GameStateService, McqResult, McqSummary, PlayerAnswer } from '../../core/game-state/game-state.service';
-import { WebSocketService } from '../../core/websocket/websocket.service';
 import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { timeOf } from '../../shared/format/seconds';
 import { Icon } from '../../shared/ui/icon/icon';
+import { injectBuzzersKnown } from './buzzers-known';
 import { ChoiceCard, McqChoice } from './mcq-choice';
 import { CorrectionStats, McqCorrectionStats } from './mcq-correction-stats';
 import { McqNonVoters } from './mcq-non-voters';
 import { PillPlayer, PlayerBadge } from './mcq-player-pill';
+import { PilotFooter } from './pilot-footer';
 
 // Le hub envoie les propositions dans l'ordre A, B, C, D (`choices` de la question).
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -35,17 +36,16 @@ function stateOf(letter: string, summary: McqSummary | null): ChoiceCard['state'
 
 @Component({
   selector: 'app-mcq-control',
-  imports: [Icon, McqChoice, McqCorrectionStats, McqNonVoters],
+  imports: [Icon, McqChoice, McqCorrectionStats, McqNonVoters, PilotFooter],
   templateUrl: './mcq-control.html',
   styleUrl: './mcq-control.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class McqControl {
   protected readonly gameState = inject(GameStateService);
-  private readonly webSocket = inject(WebSocketService);
+  private readonly buzzersKnown = injectBuzzersKnown();
   // Les joueurs attendus (CA-13), `null` quand la liste des buzzers est « inconnue » (CA-13b) : `connectedParticipants()` serait vide à tort.
-  // Même règle que le lobby (décision #264) : `isConnected` et non `isDisconnected`, qui ne couvre que les causes permanentes.
-  private readonly expectedPlayers = computed(() => (this.gameState.buzzersKnown() && this.webSocket.isConnected() ? this.gameState.connectedParticipants() : null));
+  private readonly expectedPlayers = computed(() => (this.buzzersKnown() ? this.gameState.connectedParticipants() : null));
   // La progression du vote (CA-59) : « N / M ont voté », la barre à N / M (vide sans M), et les joueurs attendus qui n'ont pas encore répondu.
   protected readonly progress = computed(() => {
     const expected = this.expectedPlayers();

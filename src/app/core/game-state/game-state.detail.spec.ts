@@ -93,7 +93,7 @@ describe('GameStateService, per-question detail of the results', () => {
             expect(service.state().questionDetails).toEqual([]);
             expect(service.status()).toBe('QUESTION_CLOSED');
             expect(service.state().lastSummaryMcq).not.toBeNull();
-            expect(service.state().participants).toEqual([{ order: 2, name: 'Tom', cumulative_score: 120 }]);
+            expect(service.state().participants).toEqual([{ order: 2, name: 'Tom', cumulative_score: 120, rank: 1 }]);
         });
     });
 

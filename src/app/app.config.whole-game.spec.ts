@@ -362,7 +362,8 @@ describe('a whole game on the wired application', () => {
     await hubSends(hubCorrection(question));
     const states = Array.from(page().querySelectorAll('[data-testid="choice"]')).map(choice => choice.getAttribute('data-state'));
     expect(states).toEqual(['A', 'B', 'C', 'D'].map(letter => (letter === question.correct ? 'correct' : 'wrong')));
-    expect(texts('player-score')).toEqual(question.scores.map(String));
+    // Pas de bandeau des joueurs en MCQ : les scores se lisent entre deux questions (CA-63).
+    expect(texts('player-score')).toEqual([]);
   };
 
   // --- une question SPEED, du buzz à la décision
@@ -388,19 +389,19 @@ describe('a whole game on the wired application', () => {
     expect(text('question-title')).toBe(question.title);
     expect(text('question-progress')).toBe(`Question ${index + 1} / ${QUESTION_IDS.length}`);
     expect([text('type-tag'), text('theme-tag'), text('points')]).toEqual(['SPEED', THEME_NAME, `+${SPEED_POINTS}`]);
-    expect(text('expected-answer')).toBe(`Réponse attendue : ${question.answer}`);
+    expect(text('expected-answer')).toBe(question.answer);
     expect(text('chrono')).toBe(`${SPEED_TIME_LIMIT}s`);
     expect(texts('player-status')).toEqual(statusesWhileOpen([]));
     expect(find('current-buzzer')).toBeNull();
-    expect(control('validate').disabled).toBe(true);
-    expect(control('invalidate').disabled).toBe(true);
+    expect(find('validate')).toBeNull();
+    expect(find('invalidate')).toBeNull();
   };
 
   // Un buzzer tient la question : le chrono se fige, le maître peut décider.
   const holdTheQuestion = async (buzz: Buzz) => {
     await hubSends(buzzLocked({ buzzer_username: SEATS[buzz.order - 1].buzzer, participant_order: buzz.order, participant_name: nameOf(buzz.order) }));
     expect(text('current-buzzer')).toBe(nameOf(buzz.order));
-    expect(texts('player-status')).toEqual(SEATS.map(({ order }) => (order === buzz.order ? 'Buzzé' : 'Bloqué')));
+    expect(texts('player-status')).toEqual(SEATS.filter(({ order }) => order !== buzz.order).map(() => 'Bloqué'));
     expect(control('validate').disabled).toBe(false);
     expect(control('invalidate').disabled).toBe(false);
   };
@@ -413,7 +414,7 @@ describe('a whole game on the wired application', () => {
     expect(find('current-buzzer')).toBeNull();
     expect(texts('player-status')).toEqual(statusesWhileOpen([...invalidated, buzz]));
     expect(text('chrono')).toBe(`${remainingSeconds}s`);
-    expect(control('validate').disabled).toBe(true);
+    expect(find('validate')).toBeNull();
   };
 
   // Seul le gagnant marque et compte son temps ; un invalidé n'entre dans aucun cumul.
@@ -451,7 +452,7 @@ describe('a whole game on the wired application', () => {
       }
     }
     if (question.buzzes.length === 0) await expire();
-    expect(texts('player-score')).toEqual(question.scores.map(String));
+    expect(texts('player-score')).toEqual(question.scores.map(score => `${score} pts`));
   };
 
   const playQuestion = (index: number, question: Question) =>
@@ -459,11 +460,12 @@ describe('a whole game on the wired application', () => {
 
   // « Question suivante » ne reçoit aucune réponse du hub : la partie rouvre d'elle-même sur « Déclencher la question ».
   // Après la dernière question, le hub répond par `game_completed` : l'écran d'entre-deux n'est pas épinglé.
-  const goToTheNextQuestion = async (isLast: boolean) => {
+  const goToTheNextQuestion = async (isLast: boolean, scores: number[]) => {
     await pressing('next-question', 'trigger_next_question');
     if (isLast) return;
     expect(text('trigger-title')).toBe('Déclencher la question');
     expect(find('question-title')).toBeNull();
+    expect(texts('player-score')).toEqual(scores.map(score => `${score} pts`));
   };
 
   it('plays the ten questions of the quiz from the lobby to the final ranking', async () => {
@@ -493,7 +495,7 @@ describe('a whole game on the wired application', () => {
 
     for (const [index, question] of QUIZ.entries()) {
       await playQuestion(index, question);
-      await goToTheNextQuestion(index === QUIZ.length - 1);
+      await goToTheNextQuestion(index === QUIZ.length - 1, question.scores);
     }
 
     // Après la dernière question, « Question suivante » appelle la fin de la partie : le hub envoie le classement final.

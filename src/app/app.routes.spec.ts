@@ -4,7 +4,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { ErrorService } from './core/error/error.service';
 import { AuthService } from './core/authentication/auth.service';
-import { AppWindow, House, LucideAngularModule, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, TrendingUp, Users, ArrowRight, BarChart3 } from 'lucide-angular';
+import { AppWindow, House, LucideAngularModule, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, TrendingUp, Users, ArrowRight, BarChart3, Target } from 'lucide-angular';
 import { ThemeService } from './features/themes/theme.service';
 import { QuestionService } from './features/questions/question.service';
 import { QuizService } from './features/quizzes/quiz.service';
@@ -38,7 +38,7 @@ describe('routes', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
-        importProvidersFrom(LucideAngularModule.pick({ AppWindow, House, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, TrendingUp, Users, ArrowRight, BarChart3 })),
+        importProvidersFrom(LucideAngularModule.pick({ AppWindow, House, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, TrendingUp, Users, ArrowRight, BarChart3, Target })),
         { provide: AuthService, useValue: fakeAuthService },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: hubMessages, send: () => {} }) },
         {

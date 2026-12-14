@@ -206,5 +206,14 @@ describe('GameStateService, SPEED question', () => {
                 { order: 2, name: 'Tom', cumulative_score: 220 },
             ]);
         });
+
+        it('keeps the rank of each participant from the ranking, matched by name, for the player strip (CA-64)', () => {
+            service.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
+            receive(questionOpen());
+
+            receive(speedResultSummary());
+
+            expect(service.state().participants.map(({ rank }) => rank)).toEqual([2, 1]);
+        });
     });
 });

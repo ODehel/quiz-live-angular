@@ -1,22 +1,48 @@
 @let status = gameState.status();
-<h2 class="question-title" data-testid="question-title">{{gameState.state().questionTitle}}</h2>
-@if (expectedAnswer(); as answer) {
-    <p class="expected-answer" data-testid="expected-answer">Réponse attendue : {{answer}}</p>
-}
-@if (status === 'QUESTION_CLOSED') {
-    @if (gameState.state().lastSummarySpeed?.winner; as winner) {
-        <p class="winner" data-testid="winner">{{winner.participant_name}}</p>
-        <p class="winner-points" data-testid="winner-points">+{{winner.points_earned}} points</p>
-    } @else {
-        <p class="winner" data-testid="winner">Aucun gagnant</p>
-    }
-    <button type="button" class="btn-primary" data-testid="next-question" (click)="triggerNext.emit()">Question suivante</button>
+@let title = gameState.state().questionTitle;
+<!-- Tant qu'on peut buzzer, la question est une carte centrée (CA-66) ; au buzz et une fois close, une ligne compacte avec son bandeau (CA-67, CA-68). -->
+@if (status === 'QUESTION_OPEN') {
+    <div class="question-stage" data-testid="question-card">
+        <span class="question-status-banner" data-testid="question-banner">{{firstBuzz() ? 'En attente du premier buzz' : 'En attente d\'un buzz'}}</span>
+        <h2 class="question-text" data-testid="question-title">{{title}}</h2>
+    </div>
 } @else {
-    @if (gameState.state().currentBuzzer; as buzzer) {
-        <p class="current-buzzer" data-testid="current-buzzer">{{buzzer.name}}</p>
-    }
-    <div class="decision">
-        <button type="button" class="btn-primary" data-testid="validate" [disabled]="status !== 'QUESTION_BUZZED' || waiting()" (click)="validateAnswer.emit()">Valider</button>
-        <button type="button" class="btn-primary" data-testid="invalidate" [disabled]="status !== 'QUESTION_BUZZED' || waiting()" (click)="invalidateAnswer.emit()">Invalider</button>
+    <div class="question-line" data-testid="question-line">
+        <h2 class="question-line-text" data-testid="question-title">{{title}}</h2>
+        <span class="question-line-banner" data-testid="question-banner" [attr.data-state]="status === 'QUESTION_CLOSED' ? 'closed' : null">{{status === 'QUESTION_CLOSED' ? 'Question close' : 'Buzz reçu'}}</span>
     </div>
 }
+<!-- Au buzz et une fois close : le spotlight à gauche, le panneau des formulations à droite (CA-67, CA-68). Tant qu'on peut buzzer, le panneau seul
+     sous la carte, réponse visible (décision #138) mais sans Valider ni Invalider (CA-24, CA-66, choix 10 d'Olivier). -->
+<div class="buzz-stage" [attr.data-spotlight]="spotlight() === null ? null : ''">
+    @if (spotlight(); as shown) {
+        <app-speed-spotlight [spotlight]="shown" />
+    }
+    <app-speed-answer-panel [answer]="expectedAnswer()" [decides]="status === 'QUESTION_BUZZED'" [canDecide]="!waiting()" (validateAnswer)="validateAnswer.emit()" (invalidateAnswer)="invalidateAnswer.emit()" />
+</div>
+<!-- Le pied d'actions fixe, comme en MCQ (CA-69) : `Play` y projette « Afficher le classement » et « Abandonner la partie ». -->
+<app-pilot-footer>
+    <div footerLeft>
+        @switch (status) {
+            @case ('QUESTION_OPEN') {
+                <p class="footer-summary" data-testid="footer-summary"><app-icon name="zap" [size]="12" /><span><b>{{armed()}}</b> armés</span></p>
+            }
+            @case ('QUESTION_BUZZED') {
+                @if (gameState.state().currentBuzzer; as buzzer) {
+                    <p class="footer-summary" data-testid="footer-summary"><app-icon name="zap" [size]="12" /><span><b>{{buzzer.name}}</b> a buzzé · En attente de validation orale par le maître de jeu</span></p>
+                }
+            }
+            @case ('QUESTION_CLOSED') {
+                @if (gameState.state().lastSummarySpeed?.winner; as winner) {
+                    <p class="footer-summary" data-testid="footer-summary" data-tone="success"><app-icon name="trophy" [size]="12" /><span>Gagnant : <b>{{winner.participant_name}}</b> · <b>+{{winner.points_earned}} pts</b></span></p>
+                } @else {
+                    <p class="footer-summary" data-testid="footer-summary"><app-icon name="trophy" [size]="12" /><span>Aucun gagnant</span></p>
+                }
+            }
+        }
+    </div>
+    <ng-content />
+    @if (status === 'QUESTION_CLOSED') {
+        <button type="button" class="btn-primary" data-testid="next-question" [disabled]="waiting()" (click)="triggerNext.emit()">Question suivante<app-icon name="arrow-right" [size]="14" /></button>
+    }
+</app-pilot-footer>

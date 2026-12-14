@@ -109,6 +109,16 @@ describe('Lobby', () => {
       expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_03', 'quiz_buzzer_01', 'quiz_buzzer_02']);
     });
 
+    it('shows in each connected slot the initial of its participant, on an avatar of the color of its buzzer', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+
+      await fixture.whenStable();
+
+      const avatars = Array.from(element(fixture).querySelectorAll('[data-testid="participant-slot"] app-player-avatar'));
+      expect(avatars.map(avatar => [avatar.textContent?.trim(), avatar.getAttribute('data-buzzer')])).toEqual([['L', '1'], ['T', '2']]);
+    });
+
     it('says "En attente" in the slots of the participants that have no buzzer yet (CA-10)', async () => {
       const fixture = render();
       connect('quiz_buzzer_01');

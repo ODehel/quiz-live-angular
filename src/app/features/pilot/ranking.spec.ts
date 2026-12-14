@@ -91,6 +91,17 @@ describe('Ranking', () => {
 
       expect(textsOf('ranking-remaining')).toEqual(['2 questions restantes']);
     });
+
+    // Le singulier jusqu'à 1 (#273, point 5) : « 0 question restante » une fois la dernière question corrigée.
+    it.each([
+      [2, '1 question restante'],
+      [1, '0 question restante'],
+    ])('speaks of the remaining questions in the singular up to one: quiz of %i questions', async (total, text) => {
+      fixture.componentRef.setInput('total', total);
+      await fixture.whenStable();
+
+      expect(textsOf('ranking-remaining')).toEqual([text]);
+    });
   });
 
   it('lists the participants in the order of the hub, one row each (CA-38)', () => {

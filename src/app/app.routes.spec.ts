@@ -283,7 +283,7 @@ describe('routes', () => {
 
         expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
         expect(Array.from(root(harness).querySelectorAll('[data-testid="participant-name"]')).map(name => name.textContent?.trim())).toEqual(['Alice', 'Bob']);
-        expect(Array.from(root(harness).querySelectorAll('[data-testid="buzzer-name"]')).map(name => name.textContent?.trim())).toEqual(['quiz_buzzer_01']);
+        expect(Array.from(root(harness).querySelectorAll('[data-testid="participant-buzzer"]')).map(buzzer => buzzer.textContent?.trim())).toEqual(['quiz_buzzer_01', 'En attente']);
         expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: 'game-1', quizId: 'quiz-1', status: 'PENDING' });
       });
 

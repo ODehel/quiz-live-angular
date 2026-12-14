@@ -303,55 +303,66 @@ describe('Lobby', () => {
     });
   });
 
-  describe('the connected buzzers', () => {
-    it('lists the username of each, in the order of their connection', async () => {
-      const fixture = render();
-      connect('quiz_buzzer_02', 'quiz_buzzer_01');
-
-      await fixture.whenStable();
-
-      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_02', 'quiz_buzzer_01']);
-    });
-
-    // Une ligne de buzzer porte la mention « Sans place » quand son rang dépasse le nombre de participants (CA-25).
+  describe('the buzzers without a seat (CA-11, CA-25, CA-28)', () => {
+    // Une ligne de buzzer porte la mention « Sans place » ; seuls les buzzers dont le rang dépasse le nombre de participants sont listés (CA-25).
     const seatlessMarks = (fixture: ComponentFixture<Lobby>) =>
       Array.from(element(fixture).querySelectorAll('[data-testid="buzzer-row"]')).map(
         row => row.querySelector('[data-testid="buzzer-no-seat"]')?.textContent?.trim() ?? null,
       );
 
-    it('flags "Sans place" the buzzers whose rank is beyond the number of participants, and only them (CA-25)', async () => {
+    it('lists under the grid the username of the buzzers whose rank is beyond the number of participants, in the order of their connection', async () => {
+      const fixture = render(['Léa', 'Tom']);
+      connect('quiz_buzzer_04', 'quiz_buzzer_01', 'quiz_buzzer_03', 'quiz_buzzer_02');
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelectorAll('.slots-grid ~ [data-testid="seatless-buzzers"] [data-testid="buzzer-row"]')).toHaveLength(2);
+      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_03', 'quiz_buzzer_02']);
+    });
+
+    it('flags "Sans place" each buzzer it lists (CA-25)', async () => {
       const fixture = render(['Léa', 'Tom']);
       connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03', 'quiz_buzzer_04');
 
       await fixture.whenStable();
 
-      expect(seatlessMarks(fixture)).toEqual([null, null, 'Sans place', 'Sans place']);
+      expect(seatlessMarks(fixture)).toEqual(['Sans place', 'Sans place']);
     });
 
-    it('flags nothing while there are no more buzzers than participants, whatever the readiness (CA-25)', async () => {
+    it('no longer shows a panel of the connected buzzers, their usernames being in the slots (CA-11)', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01');
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="buzzers"]')).toBeNull();
+      expect(textsOf(fixture, 'buzzer-name')).toEqual([]);
+    });
+
+    it('lists nothing while there are no more buzzers than participants, whatever the readiness (CA-25)', async () => {
       const fixture = render(['Léa', 'Tom', 'Zoé']);
       await fixture.whenStable();
       expect(seatlessMarks(fixture)).toEqual([]);
 
       connect('quiz_buzzer_01', 'quiz_buzzer_02');
       await fixture.whenStable();
-      expect(seatlessMarks(fixture)).toEqual([null, null]);
+      expect(seatlessMarks(fixture)).toEqual([]);
 
       connect('quiz_buzzer_03');
       await fixture.whenStable();
-      expect(seatlessMarks(fixture)).toEqual([null, null, null]);
+      expect(seatlessMarks(fixture)).toEqual([]);
     });
 
-    it('stops flagging a buzzer as soon as the surplus disappears, without reload (CA-25, CA-13)', async () => {
+    it('stops listing a buzzer as soon as the surplus disappears, without reload (CA-25, CA-13)', async () => {
       const fixture = render(['Léa', 'Tom']);
       connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
       await fixture.whenStable();
-      expect(seatlessMarks(fixture)).toEqual([null, null, 'Sans place']);
+      expect(seatlessMarks(fixture)).toEqual(['Sans place']);
 
       incoming.next(JSON.stringify({ type: 'buzzer_disconnected', username: 'quiz_buzzer_03' }));
       await fixture.whenStable();
 
-      expect(seatlessMarks(fixture)).toEqual([null, null]);
+      expect(seatlessMarks(fixture)).toEqual([]);
     });
   });
 
@@ -373,7 +384,7 @@ describe('Lobby', () => {
 
       expect(readinessOf(fixture)).toBe('true');
       expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01']);
-      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
+      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_02']);
     });
 
     it('is not ready when one buzzer is missing', async () => {
@@ -491,7 +502,6 @@ describe('Lobby', () => {
 
       expect(textsOf(fixture, 'readiness-subtitle')).toEqual(['1 buzzer connecté sur 2 attendus']);
       expect(readinessOf(fixture)).toBe('false');
-      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_01']);
       expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'En attente']);
     });
 
@@ -507,7 +517,7 @@ describe('Lobby', () => {
 
       expect(textsOf(fixture, 'readiness-subtitle')).toEqual(['2 buzzers connectés sur 2 attendus']);
       expect(readinessOf(fixture)).toBe('true');
-      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
     });
 
     describe('the start button (CA-26b)', () => {
@@ -578,7 +588,6 @@ describe('Lobby', () => {
       await fixture.whenStable();
 
       expect(readinessOf(fixture)).toBe('false');
-      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_03']);
       expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_03', 'En attente']);
       expect(textsOf(fixture, 'readiness-subtitle')).toEqual(['2 buzzers connectés sur 3 attendus']);
     });
@@ -591,7 +600,7 @@ describe('Lobby', () => {
       incoming.next('{"type":"game_state_sync","connected_buzzers":["quiz_buzzer_02"]}');
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_02']);
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_02', 'En attente', 'En attente']);
       expect(textsOf(fixture, 'participant-name')).toEqual(['Léa', 'Tom', 'Zoé']);
       expect(readinessOf(fixture)).toBe('false');
     });

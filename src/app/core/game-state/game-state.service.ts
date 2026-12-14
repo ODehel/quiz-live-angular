@@ -86,6 +86,7 @@ export interface McqSummary {
 
 // Du gagnant d'une SPEED, ce que l'écran lit ; `null` quand personne n'a gagné.
 interface SpeedWinner {
+    participant_order: number;
     participant_name: string;
     points_earned: number;
 }
@@ -321,7 +322,7 @@ export class GameStateService {
     }
 
     private closeSpeedQuestion(message: SpeedSummary & { ranking: RankingEntry[] }): void {
-        const winner = message.winner && { participant_name: message.winner.participant_name, points_earned: message.winner.points_earned };
+        const winner = message.winner && { participant_order: message.winner.participant_order, participant_name: message.winner.participant_name, points_earned: message.winner.points_earned };
         this.state.update(state => ({
             ...state,
             status: 'QUESTION_CLOSED',
@@ -567,7 +568,7 @@ function isSpeedSummary(message: unknown): message is SpeedSummary & { ranking: 
 }
 
 function isSpeedWinner(value: unknown): value is SpeedWinner {
-    return hasFieldsOf(value, { participant_name: 'string', points_earned: 'number' });
+    return hasFieldsOf(value, { participant_order: 'number', participant_name: 'string', points_earned: 'number' });
 }
 
 function isMcqResult(value: unknown): value is McqResult {

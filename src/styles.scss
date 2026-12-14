@@ -76,6 +76,58 @@
   padding: 0;
 }
 
+/* Couleur d'un buzzer (design system « Couleurs des 10 buzzers », US-ANG-008 CA-70) : un élément qui porte `data-buzzer="N"`
+   prend la couleur N et le dégradé de ses avatars (`.bN` des maquettes du pilotage) ; ses enfants les lisent. */
+[data-buzzer='1'] {
+  --player-color: var(--buzzer-1);
+  --player-gradient: linear-gradient(135deg, var(--buzzer-1), #2da6ba);
+}
+
+[data-buzzer='2'] {
+  --player-color: var(--buzzer-2);
+  --player-gradient: linear-gradient(135deg, var(--buzzer-2), #3a6acc);
+}
+
+[data-buzzer='3'] {
+  --player-color: var(--buzzer-3);
+  --player-gradient: linear-gradient(135deg, var(--buzzer-3), #6e3fcc);
+}
+
+[data-buzzer='4'] {
+  --player-color: var(--buzzer-4);
+  --player-gradient: linear-gradient(135deg, var(--buzzer-4), #cc2c66);
+}
+
+[data-buzzer='5'] {
+  --player-color: var(--buzzer-5);
+  --player-gradient: linear-gradient(135deg, var(--buzzer-5), #cc5436);
+}
+
+[data-buzzer='6'] {
+  --player-color: var(--buzzer-6);
+  --player-gradient: linear-gradient(135deg, var(--buzzer-6), #d49b08);
+}
+
+[data-buzzer='7'] {
+  --player-color: var(--buzzer-7);
+  --player-gradient: linear-gradient(135deg, var(--buzzer-7), #7eb91f);
+}
+
+[data-buzzer='8'] {
+  --player-color: var(--buzzer-8);
+  --player-gradient: linear-gradient(135deg, var(--buzzer-8), #2ba558);
+}
+
+[data-buzzer='9'] {
+  --player-color: var(--buzzer-9);
+  --player-gradient: linear-gradient(135deg, var(--buzzer-9), #1ea876);
+}
+
+[data-buzzer='10'] {
+  --player-color: var(--buzzer-10);
+  --player-gradient: linear-gradient(135deg, var(--buzzer-10), #5a3fcc);
+}
+
 /* Bouton principal : une seule définition pour tous les écrans (DEBTS.md, décision #176). */
 .btn-primary {
   padding: 10px 22px;

@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
@@ -9,6 +10,7 @@ import { fullSync } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
+import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { GameService } from '../games/game.service';
 import { QuizService } from '../quizzes/quiz.service';
@@ -641,6 +643,41 @@ describe('Lobby', () => {
       expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_02', 'En attente', 'En attente']);
       expect(textsOf(fixture, 'participant-name')).toEqual(['Léa', 'Tom', 'Zoé']);
       expect(readinessOf(fixture)).toBe('false');
+    });
+  });
+
+  describe('the footer (CA-7, CA-14, CA-19)', () => {
+    const iconsOf = (fixture: ComponentFixture<Lobby>, selector: string) =>
+      fixture.debugElement.queryAll(By.css(`${selector} app-icon`)).map(icon => (icon.componentInstance as IconStub).name());
+
+    it('holds the subtitle of the readiness and both buttons in the fixed footer of the actions', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const inFooter = (testId: string) => element(fixture).querySelector(`app-pilot-footer [data-testid="${testId}"]`);
+      expect(inFooter('readiness-subtitle')).toBeInstanceOf(HTMLElement);
+      expect(inFooter('cancel-game')).toBeInstanceOf(HTMLElement);
+      expect(inFooter('start-game')).toBeInstanceOf(HTMLElement);
+    });
+
+    it('draws the info icon before the subtitle, the cross on "Annuler la partie" and the play icon on "Démarrer la partie"', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(iconsOf(fixture, '.footer-summary')).toEqual(['info']);
+      expect(iconsOf(fixture, '[data-testid="cancel-game"]')).toEqual(['circle-x']);
+      expect(iconsOf(fixture, '[data-testid="start-game"]')).toEqual(['play']);
+    });
+
+    it('shows "Annuler la partie" as a danger ghost button and "Démarrer la partie" as the primary one', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(buttonOf(fixture, 'cancel-game')?.className).toBe('btn-danger-ghost');
+      expect(buttonOf(fixture, 'start-game')?.className).toBe('btn-primary');
     });
   });
 

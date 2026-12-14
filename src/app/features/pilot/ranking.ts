@@ -6,7 +6,8 @@ import { Icon } from '../../shared/ui/icon/icon';
 
 // Les points d'un joueur à une question jouée, lus du détail par question, rapprochés par nom comme le tableau des résultats (#278) ; 0 sans détail.
 function pointsOf(detail: QuestionDetail | undefined, name: string): number {
-  if (detail?.type !== 'MCQ') return 0;
+  if (detail === undefined) return 0;
+  if (detail.type === 'SPEED') return detail.winner?.participant_name === name ? detail.winner.points_earned : 0;
   return detail.results.find(result => result.participant_name === name)?.points_earned ?? 0;
 }
 

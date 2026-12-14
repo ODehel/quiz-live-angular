@@ -128,6 +128,14 @@ describe('Ranking', () => {
       expect(textsOf('ranking-question-head')).toEqual(['Q.2']);
       expect(textsOf('ranking-delta')).toEqual(['+100', '—', '—']);
     });
+
+    it('reads the last question played only, not an earlier one', async () => {
+      const lea = { participant_order: 1, participant_name: 'Léa', time_ms: 2000, points_earned: 50, cumulative_score: 60 };
+      [questionOpen({ question_index: 1 }), buzzLocked(), speedResultSummary({ winner: lea })].forEach(receive);
+      await fixture.whenStable();
+
+      expect(textsOf('ranking-delta')).toEqual(['—', '+50', '—']);
+    });
   });
 
   it('lists the participants in the order of the hub, one row each (CA-38)', () => {

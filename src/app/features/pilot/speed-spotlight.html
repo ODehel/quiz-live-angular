@@ -14,9 +14,6 @@
                 <span>Gain potentiel : <b class="gain">+{{shown.gain}} pts</b></span>
             }
         </p>
-        @if (shown.hint) {
-            <p class="spotlight-hint" data-testid="spotlight-hint">Temps écoulé — décidez maintenant</p>
-        }
     }
     @case ('winner') {
         <span class="spotlight-eyebrow" data-testid="spotlight-eyebrow"><app-icon name="trophy" [size]="11" />A gagné</span>

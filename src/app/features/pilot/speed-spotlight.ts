@@ -3,7 +3,7 @@ import { Icon } from '../../shared/ui/icon/icon';
 
 // Le spotlight de la scène SPEED (CA-67, CA-68) : le buzzeur pendant la décision, puis le gagnant, ou personne.
 export type Spotlight =
-  | { kind: 'buzz'; order: number; eyebrow: string; initial: string; name: string; rank: string | null; score: number; gain: number | null; hint: boolean }
+  | { kind: 'buzz'; order: number; eyebrow: string; initial: string; name: string; rank: string | null; score: number; gain: number | null }
   | { kind: 'winner'; order: number; initial: string; name: string; points: number }
   | { kind: 'nobody' };
 

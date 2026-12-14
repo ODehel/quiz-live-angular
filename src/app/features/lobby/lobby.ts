@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
+import { catchError, of } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
@@ -9,14 +9,21 @@ import { WebSocketService } from '../../core/websocket/websocket.service';
 import { GameCancellation } from '../games/game-cancellation';
 import { GameService } from '../games/game.service';
 import { QuizService } from '../quizzes/quiz.service';
+import { Icon } from '../../shared/ui/icon/icon';
+import { PilotFooter } from '../pilot/pilot-footer';
+import { LobbySlot, SlotPlayer } from './lobby-slot';
 
 // En français, 0 et 1 sont au singulier.
 const plural = (count: number): string => (count > 1 ? 's' : '');
 
 const TOAST_DURATION = 4000;
 
+// Une partie compte au plus dix participants (US-010 CA-8 du hub) : la grille du lobby a dix places.
+const SLOTS = 10;
+
 @Component({
     selector: 'app-lobby',
+    imports: [Icon, PilotFooter, LobbySlot],
     templateUrl: './lobby.html',
     styleUrl: './lobby.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -31,11 +38,20 @@ export class Lobby {
     private readonly confirmation = inject(ConfirmationService);
     private readonly quizzes = inject(QuizService);
     // `quizId` est posé par `initFromGame` : `activeGameGuard` n'ouvre la route qu'en partie.
-    // Le quiz est lu une fois à l'entrée (décision #217, comme l'écran de jeu) ; lecture en cours ou en échec : aucun nom, ni toast ni texte de remplacement.
-    protected readonly quizName = toSignal(
-        this.quizzes.getById(this.gameState.state().quizId!).pipe(map(quiz => quiz.name), catchError(() => of(null))),
+    // Le quiz est lu une fois à l'entrée (décision #217, comme l'écran de jeu) ; lecture en cours ou en échec : aucun nom, aucun toast.
+    private readonly quiz = toSignal(
+        this.quizzes.getById(this.gameState.state().quizId!).pipe(catchError(() => of(null))),
         { initialValue: null },
     );
+    // Le titre est le nom du quiz dès qu'il est lu, « Lobby » avant ou à défaut (CA-29, décision #277).
+    protected readonly title = computed(() => this.quiz()?.name ?? 'Lobby');
+    // Le nombre de questions du quiz lu : `GET /quizzes/:id` ne porte pas `question_summary` (hub US-008), le total est la longueur de `question_ids`, comme au dashboard et au jeu.
+    protected readonly questionCount = computed(() => {
+        const quiz = this.quiz();
+        if (quiz === null) return null;
+        const count = quiz.question_ids.length;
+        return { count, unit: `question${plural(count)}` };
+    });
 
     private readonly starting = signal(false);
     private readonly deleting = signal(false);
@@ -47,13 +63,17 @@ export class Lobby {
     // Le N-ième participant est associé au N-ième buzzer connecté : affichage informatif, le hub fige l'association au démarrage (CA-9).
     protected readonly rows = computed(() => {
         const buzzers = this.buzzers();
-        return this.participants().map((participant, index) => ({ ...participant, buzzer: buzzers.at(index) }));
+        return this.participants().map((participant, index): SlotPlayer => {
+            const buzzer = buzzers.at(index);
+            // Un slot est connecté quand son participant a un buzzer, en attente sinon ; liste inconnue : aucun n'est connecté (CA-10, CA-26).
+            const state = this.unknown() ? 'unknown' : buzzer === undefined ? 'waiting' : 'connected';
+            return { order: participant.order, name: participant.name, buzzer, state };
+        });
     });
-    // Un buzzer dont le rang (ordre de connexion) dépasse le nombre de participants n'a pas de place (CA-25) : signalé, sans effet sur la disponibilité ni sur le démarrage.
-    protected readonly buzzerRows = computed(() => {
-        const seats = this.participants().length;
-        return this.buzzers().map((username, index) => ({ username, seatless: index >= seats }));
-    });
+    // Les places sans participant, grisées après les participants jusqu'à dix (CA-12) : seul leur nombre compte.
+    protected readonly freeSlots = computed(() => Array.from({ length: SLOTS - this.participants().length }));
+    // Un buzzer dont le rang (ordre de connexion) dépasse le nombre de participants n'a pas de place (CA-25) : listé sous la grille, sans effet sur la disponibilité ni sur le démarrage.
+    protected readonly seatlessBuzzers = computed(() => this.buzzers().slice(this.participants().length));
     // Liste inconnue : non prête, la confirmation de démarrage s'ouvre (CA-26b).
     protected readonly isReady = computed(() => !this.unknown() && this.buzzers().length >= this.participants().length);
     // `data-ready` : `true`, `false`, ou `unknown` (barre neutre, CA-26).
@@ -64,7 +84,14 @@ export class Lobby {
         const connected = this.buzzers().length;
         return `${connected} buzzer${plural(connected)} connecté${plural(connected)} sur ${expected} attendu${plural(expected)}`;
     });
-    protected readonly participantCount = computed(() => `${this.participants().length} participant${plural(this.participants().length)}`);
+    // Le compteur de l'en-tête (CA-30) : « Prêt », « En attente » ou « Inconnu », et N joueurs connectés sur M participants (« — » en liste inconnue, CA-26).
+    protected readonly readinessStatus = computed(() => {
+        if (this.unknown()) return 'Inconnu';
+        return this.isReady() ? 'Prêt' : 'En attente';
+    });
+    // N = participants dont la place a un buzzer : jamais plus que M, le surplus est « Sans place » (CA-25, choix d'Olivier du 2026-12-14).
+    protected readonly connectedCount = computed(() =>
+        (this.unknown() ? '—' : String(this.rows().filter(row => row.state === 'connected').length)));
 
     protected async onStartClick(): Promise<void> {
         const gameId = this.gameState.state().gameId;
@@ -88,7 +115,7 @@ export class Lobby {
         return this.confirmation.ask({
             title: 'Lancer la partie maintenant ?',
             message: 'Le hub fige l\'association des buzzers au démarrage : un buzzer qui se connecte ensuite n\'a pas de place, et un participant sans buzzer ne peut pas jouer.',
-            contextRows: [{ key: 'Buzzers connectés', value: `${this.unknown() ? '—' : this.buzzers().length} / ${this.participants().length}`, tone: 'warning' }],
+            contextRows: [{ key: 'Buzzers connectés', value: `${this.connectedCount()} / ${this.participants().length}`, tone: 'warning' }],
             confirmLabel: 'Lancer maintenant',
             cancelLabel: 'Attendre encore',
             variant: 'info',

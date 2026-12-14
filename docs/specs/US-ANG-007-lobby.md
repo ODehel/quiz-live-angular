@@ -41,31 +41,42 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-4 | Le nom du quiz associé à la partie est affiché | Issu de `GameStateService.state().quizId` enrichi via `QuizService.getById()` au montage |
 | CA-5 | Le nombre de participants configurés est affiché | Issu de `GameStateService.state().participants.length` |
 
-#### Barre de readiness
+#### Mise en page (maquette)
+
+Maquette : `docs/quiz-buzzer-lobby-10p.html` (zone de contenu), reprise par la décision #277 ; écarts écartés : instructions NFC, durée de partie, points max, durée de connexion des places, « Retour au setup », boutons « Renommer » et « Exclure » des places (en dette).
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-6 | Une barre de readiness indique si le nombre de buzzers connectés est suffisant | Verte si `connectedBuzzers.length >= participants.length`, orange sinon |
-| CA-7 | Le sous-titre indique le nombre de buzzers connectés et le nombre de participants attendus | Ex. : "3 buzzers connectés sur 3 attendus" |
-| CA-8 | La barre se met à jour en temps réel sans rechargement | Source : `GameStateService.connectedBuzzers()` — signal mis à jour par `WebSocketService` |
+| CA-27 | Le lobby montre une grille 5 × 2 de places (`.slots-grid`) : une place par participant, dans l'ordre de la partie, puis des places libres jusqu'à 10 (CA-12) | Place connectée (`.slot.connected`) : badge « Buzzer N », avatar à l'initiale du participant (`PlayerAvatar`), nom (texte, pas un champ), « Connecté » et username du buzzer associé (CA-9). Place en attente (`.slot.waiting`) : participant sans buzzer (CA-10) ou liste inconnue (CA-26), sans texte NFC ; sablier à la place de l'icône NFC, nom du participant et « Buzzer N » à la place du nom de couleur ; en liste inconnue, couleur du buzzer gardée et « — » en titre. Place libre : « Place libre », cercle pointillé, grisée. Ces quatre écarts à la maquette sont tranchés par Olivier (2026-12-14 21h00). Le participant d'ordre N prend la couleur `--buzzer-N` (`data-buzzer`, même règle que US-ANG-008 CA-70). Ajouté par décision #277 |
+| CA-28 | Les buzzers « Sans place » (CA-25) sont listés sous la grille, un par ligne avec leur username et la mention orange « Sans place » ; aucun autre buzzer n'y est listé | `data-testid="buzzer-row"`, `buzzer-name`, `buzzer-no-seat`. Liste absente tant qu'aucun buzzer n'est sans place, et en liste inconnue (CA-26). Ajouté par décision #277 |
+| CA-29 | L'en-tête montre un stepper inerte (Setup fait, Lobby & joueurs en cours, Pilotage à venir), le surtitre « Lobby ouvert », le nom du quiz en titre (`h1`) et « N questions » | Tant que le quiz n'est pas lu (lecture en cours ou en échec), le titre est « Lobby » et « N questions » est absent ; dès la lecture, le titre devient le nom du quiz. N = longueur de `question_ids` du quiz lu (`GET /api/v1/quizzes/:id` ne porte pas `question_summary`, hub US-008) ; 0 et 1 au singulier. Ajouté par décision #277 (choix d'Olivier) |
+| CA-30 | Un compteur à droite de l'en-tête (`.lobby-counter`, `data-testid="readiness"`) montre le statut, N / M « Joueurs connectés » et une cellule de progression par participant | Statut « Prêt » (vert) si `connectedBuzzers.length >= participants.length`, « En attente » (orange, écart au violet de la maquette tranché par Olivier, 2026-12-14 21h00) sinon, « Inconnu » (neutre) en liste inconnue ; N = nombre de participants qui ont un buzzer connecté, jamais plus que M (le surplus est « Sans place », CA-25), M = nombre de participants ; libellé « Joueurs connectés » comme la maquette (choix d'Olivier, 2026-12-14 21h00) ; « — / M » en liste inconnue. Une cellule par participant, dans l'ordre, remplie à la couleur de son buzzer quand son buzzer est connecté, aucune en liste inconnue. `data-ready` `true`, `false` ou `unknown`. Ajouté par décision #277 |
 
-#### Panneau des participants
-
-| # | Critère | Résultat attendu |
-|---|---|---|
-| CA-9 | La liste des participants est affichée avec leur ordre, leur nom et un indicateur de buzzer associé | Le N-ième participant est associé au N-ième buzzer connecté par ordre de connexion |
-| CA-10 | Si moins de buzzers sont connectés que de participants, les participants sans buzzer affichent "Non connecté" en gris | Pas d'erreur bloquante — information visible sans empêcher le démarrage |
-
-#### Panneau des buzzers connectés
+#### Disponibilité (compteur de l'en-tête)
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-11 | La liste des buzzers connectés est affichée avec leur username | Source : `GameStateService.connectedBuzzers()` |
-| CA-12 | Les buzzers non connectés (slots libres jusqu'à 10) sont affichés grisés | Affiche les 10 slots potentiels avec leur statut |
+| CA-6 | Le compteur de l'en-tête (CA-30) indique si le nombre de buzzers connectés est suffisant | « Prêt » (vert) si `connectedBuzzers.length >= participants.length`, « En attente » (orange, choix d'Olivier du 2026-12-14 21h00 contre le violet de la maquette) sinon. Réécrit par décision #277 (était une barre verte ou orange) |
+| CA-7 | Le sous-titre indique le nombre de buzzers connectés et le nombre de participants attendus | Ex. : "3 buzzers connectés sur 3 attendus". Placé dans le pied d'actions, à gauche (décision #277) |
+| CA-8 | Le compteur et le sous-titre se mettent à jour en temps réel sans rechargement | Source : `GameStateService.connectedBuzzers()` — signal mis à jour par `WebSocketService` |
+
+#### Grille des places
+
+| # | Critère | Résultat attendu |
+|---|---|---|
+| CA-9 | Chaque participant a sa place dans la grille (CA-27), dans l'ordre, avec son nom, le badge « Buzzer N » et le username du buzzer associé | Le N-ième participant est associé au N-ième buzzer connecté par ordre de connexion. Réécrit par décision #277 (était une liste) |
+| CA-10 | Si moins de buzzers sont connectés que de participants, la place d'un participant sans buzzer est « En attente » (style `.slot.waiting`, texte neutre sans NFC) | Pas d'erreur bloquante — information visible sans empêcher le démarrage. Réécrit par décision #277 (était « Non connecté » en gris) |
+
+#### Buzzers connectés
+
+| # | Critère | Résultat attendu |
+|---|---|---|
+| CA-11 | Le username de chaque buzzer connecté est affiché : dans la place de son participant (CA-9), ou sous la grille s'il est sans place (CA-25, CA-28) | Source : `GameStateService.connectedBuzzers()`. Le panneau « Buzzers connectés » est retiré (décision #277) |
+| CA-12 | Les places libres (jusqu'à 10) sont affichées grisées | Après les participants, sans couleur de buzzer, « Place libre » ; 10 places au total. Livré par décision #277 |
 | CA-13 | La liste des buzzers se met à jour en temps réel | Réactif sur `GameStateService.connectedBuzzers()` — pas de polling |
-| CA-25 | Un buzzer connecté dont le rang dépasse le nombre de participants est signalé « Sans place » dans le panneau des buzzers connectés ; la readiness et le démarrage ne changent pas | Rang = index dans `connectedBuzzers()` (ordre de connexion), signalé quand `rang >= participants.length` (le N-ième participant a le N-ième buzzer, CA-9). Mention orange sur la ligne du buzzer, `data-testid="buzzer-no-seat"`, réactive (CA-13) : elle disparaît avec le surplus. Ni la barre (CA-6), ni le sous-titre (CA-7), ni la confirmation, ni le démarrage (CA-14) ne changent. Ajouté par décision #263 (CDC muet) |
-| CA-26 | Tant que la liste des buzzers est inconnue (aucun `game_state_sync` accepté encore reçu) ou que la socket du hub n'est pas authentifiée (`isConnected()` faux, reconnexion en cours comprise), le lobby ne montre aucun nombre de buzzers connectés | Règle propre au lobby (#264) : le dashboard (#72) ne masque que sur cause permanente (`isDisconnected()`) et garde la dernière liste pendant une reconnexion ; divergence assumée. Barre de readiness NEUTRE (ni verte ni orange). Sous-titre exact : `Liste des buzzers inconnue, N participant(s) attendu(s)` (N = nombre de participants, accord « 0 et 1 au singulier » comme CA-7). Panneau « Buzzers connectés » VIDE (aucune ligne, aucune mention « Sans place »). Chaque ligne du panneau des participants affiche « — » à la place de « Non connecté » (CA-10). Dès qu'un sync est accepté / que la socket est de nouveau authentifiée, l'affichage normal (CA-6 à CA-10, CA-25) revient sans rechargement. |
-| CA-26b | Dans cet état, la liste est considérée NON PRÊTE : le clic sur « Démarrer la partie » ouvre la confirmation existante (CA-14), dont la ligne « Buzzers connectés » affiche `— / N` ; confirmer démarre la partie, annuler la laisse en PENDING | Le démarrage reste possible, jamais désactivé ni bloqué (choix d'Olivier). Hors périmètre : `expectedAnswerCount` (M du jeu), non touché. |
+| CA-25 | Un buzzer connecté dont le rang dépasse le nombre de participants est signalé « Sans place » sous la grille (CA-28) ; la disponibilité et le démarrage ne changent pas | Rang = index dans `connectedBuzzers()` (ordre de connexion), signalé quand `rang >= participants.length` (le N-ième participant a le N-ième buzzer, CA-9). Mention orange sur la ligne du buzzer, `data-testid="buzzer-no-seat"`, réactive (CA-13) : elle disparaît avec le surplus. Ni le compteur (CA-6, CA-30), ni le sous-titre (CA-7), ni la confirmation, ni le démarrage (CA-14) ne changent. Ajouté par décision #263 (CDC muet), réécrit par décision #277 (était dans le panneau des buzzers connectés) |
+| CA-26 | Tant que la liste des buzzers est inconnue (aucun `game_state_sync` accepté encore reçu) ou que la socket du hub n'est pas authentifiée (`isConnected()` faux, reconnexion en cours comprise), le lobby ne montre aucun nombre de buzzers connectés | Règle propre au lobby (#264) : le dashboard (#72) ne masque que sur cause permanente (`isDisconnected()`) et garde la dernière liste pendant une reconnexion ; divergence assumée. Compteur NEUTRE : statut « Inconnu », « — / M », aucune cellule remplie (CA-30). Sous-titre exact : `Liste des buzzers inconnue, N participant(s) attendu(s)` (N = nombre de participants, accord « 0 et 1 au singulier » comme CA-7). Aucune ligne « Sans place » (CA-28). Chaque place de participant affiche « — » à la place de « En attente » (CA-10), aucune n'est connectée. Dès qu'un sync est accepté / que la socket est de nouveau authentifiée, l'affichage normal (CA-6 à CA-10, CA-25, CA-27 à CA-30) revient sans rechargement. Adapté par décision #277 |
+| CA-26b | Dans cet état, la liste est considérée NON PRÊTE : le clic sur « Démarrer la partie » ouvre la confirmation existante (CA-14), dont la ligne « Buzzers connectés » affiche `— / N` ; confirmer démarre la partie, annuler la laisse en PENDING | Le démarrage reste possible, jamais désactivé ni bloqué (choix d'Olivier). Hors périmètre : `expectedAnswerCount` (M du jeu), non touché. Inchangé par décision #277 |
 
 ---
 
@@ -219,7 +230,7 @@ async start(id: string): Promise<Game> {
 | Inclus | Exclu |
 |---|---|
 | Affichage temps réel des buzzers connectés | Limitation du démarrage si buzzers insuffisants |
-| Barre de readiness informative | Attribution forcée buzzers ↔ participants (YAGNI) |
+| Compteur de disponibilité informatif | Attribution forcée buzzers ↔ participants (YAGNI) |
 | Démarrage via `POST /api/v1/games/:id/start` | Démarrage automatique si tous connectés (YAGNI) |
 | Navigation automatique sur `game_state_sync { status: 'OPEN' }` | Édition des participants depuis le lobby (YAGNI) |
 | Annulation de la partie avec `DELETE` | Annulation depuis l'écran de pilotage |
@@ -257,6 +268,6 @@ L'association entre le N-ième participant et le N-ième buzzer est une conventi
 
 ---
 
-**Dernière mise à jour** : 2026-12-13
-**Statut** : Partiellement implémentée par `feat(lobby): see the connected buzzers and start the game`. Livrés : CA-1, CA-2 (`startedGameGuard`, décision #254), CA-3, CA-4 (nom du quiz, décision #255), CA-5 à CA-11, CA-13 à CA-15, CA-18 à CA-20 et CA-22 ; CA-16, CA-17 et CA-21 selon le jalon (la réponse `200` de `/start` pose `OPEN` et la navigation, le retour va au dashboard) ; CA-23 par `GameStateService` et la réactivité du lobby. CA-25 (« Sans place », `feat(lobby): flag the buzzers without a seat`, décision #263, non vu dans un navigateur). CA-26 et CA-26b (liste des buzzers inconnue ou socket non authentifiée : barre neutre, panneau vide, « — », démarrage par la confirmation ; `fix(lobby): read the unknown buzzer list`, décision #264, non vu dans un navigateur). Non implémentés (décision #148) : CA-12 et CA-24. Le code est dans `src/app/features/lobby/`, `core/game-state/active-game.guard.ts`, `GameService.start()` et `delete()`, `GameStateService.applyStart()` et `reset()`. Les textes et comportements que ce document ne fixe pas sont dans les décisions #152 à #155. CA-21 (retour au dashboard plutôt qu'à `/games`) : décision #146 ; l'annulation est partagée avec l'abandon du pilotage par `GameCancellation` (décisions #165 et #166).
+**Dernière mise à jour** : 2026-12-14
+**Statut** : Partiellement implémentée par `feat(lobby): see the connected buzzers and start the game`. Livrés : CA-1, CA-2 (`startedGameGuard`, décision #254), CA-3, CA-4 (nom du quiz, décision #255, en titre depuis #277), CA-5 à CA-11, CA-13 à CA-15, CA-18 à CA-20 et CA-22 ; CA-16, CA-17 et CA-21 selon le jalon (la réponse `200` de `/start` pose `OPEN` et la navigation, le retour va au dashboard) ; CA-23 par `GameStateService` et la réactivité du lobby. CA-25 (« Sans place », `feat(lobby): flag the buzzers without a seat`, décision #263). CA-26 et CA-26b (liste des buzzers inconnue ou socket non authentifiée : compteur neutre, « — », démarrage par la confirmation ; `fix(lobby): read the unknown buzzer list`, décision #264). Lobby aligné sur la maquette `quiz-buzzer-lobby-10p.html` par `feat(lobby): align the lobby with the mockup` (décision #277) : CA-27 à CA-30 ajoutés, CA-6, CA-9 à CA-11 et CA-25 réécrits, CA-26 adapté, CA-12 livré (places libres) ; vu dans Chromium à 1440 × 900. Non implémenté (décision #148) : CA-24. Le code est dans `src/app/features/lobby/`, `core/game-state/active-game.guard.ts`, `GameService.start()` et `delete()`, `GameStateService.applyStart()` et `reset()`. Les textes et comportements que ce document ne fixe pas sont dans les décisions #152 à #155. CA-21 (retour au dashboard plutôt qu'à `/games`) : décision #146 ; l'annulation est partagée avec l'abandon du pilotage par `GameCancellation` (décisions #165 et #166).
 **Sprint** : 5

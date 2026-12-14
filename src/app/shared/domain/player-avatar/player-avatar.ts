@@ -9,6 +9,7 @@ import { initialOf } from "./initial";
 })
 export class PlayerAvatar {
     readonly playerName = input.required<string>();
-    readonly buzzerNumber = input.required<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10>();
+    // L'ordre du participant (1 à 10, US-010 CA-8 du hub) : `data-buzzer` lui donne la couleur de son buzzer (US-ANG-008 CA-70).
+    readonly buzzerNumber = input.required<number>();
     readonly firstLetter = computed(() => initialOf(this.playerName()));
 }

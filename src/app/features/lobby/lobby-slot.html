@@ -1,0 +1,20 @@
+@let slot = player();
+@if (slot === null) {
+    <span class="free-indicator"></span>
+    <span class="slot-waiting-title">Place libre</span>
+} @else if (slot.state === 'connected') {
+    <div class="slot-header">
+        <span class="buzzer-badge" data-testid="participant-order"><span class="buzzer-dot"></span>Buzzer {{slot.order}}</span>
+    </div>
+    <app-player-avatar [playerName]="slot.name" [buzzerNumber]="slot.order" />
+    <span class="player-name" data-testid="participant-name">{{slot.name}}</span>
+    <div class="slot-footer">
+        <span class="status-ok"><app-icon name="check-circle" [size]="10" />Connecté</span>
+        <span class="buzzer-username" data-testid="participant-buzzer">{{slot.buzzer}}</span>
+    </div>
+} @else {
+    <span class="waiting-indicator"><app-icon name="hourglass" [size]="24" /></span>
+    <span class="slot-waiting-title" data-testid="participant-buzzer">{{slot.state === 'unknown' ? '—' : 'En attente'}}</span>
+    <span class="slot-waiting-name" data-testid="participant-name">{{slot.name}}</span>
+    <span class="slot-waiting-meta" data-testid="participant-order"><span class="buzzer-dot"></span>Buzzer {{slot.order}}</span>
+}

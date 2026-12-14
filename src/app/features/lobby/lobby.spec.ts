@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
@@ -9,9 +10,12 @@ import { fullSync } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
+import { IconStub } from '../../shared/ui/icon/icon.stub';
+import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { GameService } from '../games/game.service';
 import { QuizService } from '../quizzes/quiz.service';
 import { Lobby } from './lobby';
+import { LobbySlot } from './lobby-slot';
 
 @Component({ template: '' })
 class AnotherPage {}
@@ -49,6 +53,8 @@ describe('Lobby', () => {
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
       ],
     });
+    stubIconIn(Lobby);
+    stubIconIn(LobbySlot);
     TestBed.inject(GameStateService).initFromGame({
       id: 'game-1',
       quizId: 'quiz-1',
@@ -76,14 +82,26 @@ describe('Lobby', () => {
     element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
   const connectAll = () => connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
 
-  describe('the participants', () => {
-    it('lists them with their order and their name, in the order of the game', async () => {
+  const attributesOf = (fixture: ComponentFixture<Lobby>, testId: string, attribute: string) =>
+    Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.getAttribute(attribute));
+
+  describe('the participants (CA-9, CA-27)', () => {
+    it('shows a slot for each, in the order of the game, with their name and the badge of their buzzer', async () => {
       const fixture = render();
 
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'participant-order')).toEqual(['1', '2', '3']);
+      expect(element(fixture).querySelectorAll('.slots-grid [data-testid="participant-slot"]')).toHaveLength(3);
+      expect(textsOf(fixture, 'participant-order')).toEqual(['Buzzer 1', 'Buzzer 2', 'Buzzer 3']);
       expect(textsOf(fixture, 'participant-name')).toEqual(['Léa', 'Tom', 'Zoé']);
+    });
+
+    it('gives the slot of the participant of order N the color of the buzzer N (US-ANG-008 CA-70)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(attributesOf(fixture, 'participant-slot', 'data-buzzer')).toEqual(['1', '2', '3']);
     });
 
     it('shows next to each the buzzer of the same rank in the order of connection, not in the order of the usernames', async () => {
@@ -95,62 +113,123 @@ describe('Lobby', () => {
       expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_03', 'quiz_buzzer_01', 'quiz_buzzer_02']);
     });
 
-    it('says "Non connecté" next to the participants that have no buzzer yet', async () => {
+    it('shows in each connected slot the initial of its participant, on an avatar of the color of its buzzer', async () => {
       const fixture = render();
-      connect('quiz_buzzer_01');
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
 
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'Non connecté', 'Non connecté']);
+      const avatars = Array.from(element(fixture).querySelectorAll('[data-testid="participant-slot"] app-player-avatar'));
+      expect(avatars.map(avatar => [avatar.textContent?.trim(), avatar.getAttribute('data-buzzer')])).toEqual([['L', '1'], ['T', '2']]);
     });
 
-    it('greys only the participants that have no buzzer', async () => {
+    it('says "En attente" in the slots of the participants that have no buzzer yet (CA-10)', async () => {
       const fixture = render();
       connect('quiz_buzzer_01');
 
       await fixture.whenStable();
 
-      const greyed = Array.from(element(fixture).querySelectorAll('[data-testid="participant-buzzer"]'))
-        .map(node => node.classList.contains('absent'));
-      expect(greyed).toEqual([false, true, true]);
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'En attente', 'En attente']);
+    });
+
+    it('shows connected the slots of the participants that have a buzzer, waiting the others (CA-10)', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01');
+
+      await fixture.whenStable();
+
+      expect(attributesOf(fixture, 'participant-slot', 'data-state')).toEqual(['connected', 'waiting', 'waiting']);
+    });
+
+    it('says nothing of a badge to scan in a waiting slot, the buzzers having no NFC here (decision #277)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('.slots-grid')?.textContent).not.toMatch(/badge|NFC/i);
     });
   });
 
-  describe('the header', () => {
-    it('says how many participants the game expects', async () => {
+  describe('the counter of the header (CA-5, CA-6, CA-30)', () => {
+    const counterOf = (fixture: ComponentFixture<Lobby>) =>
+      ['readiness-status', 'connected-count', 'participant-count'].map(testId =>
+        element(fixture).querySelector(`.lobby-header [data-testid="readiness"] [data-testid="${testId}"]`)?.textContent?.trim());
+
+    it.each([
+      ['no buzzer', [], ['En attente', '0', '3']],
+      ['one buzzer missing', ['quiz_buzzer_01', 'quiz_buzzer_02'], ['En attente', '2', '3']],
+      ['as many buzzers as participants', ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03'], ['Prêt', '3', '3']],
+      ['more buzzers than participants', ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03', 'quiz_buzzer_04'], ['Prêt', '3', '3']],
+    ])('says, with %s, whether the lobby is ready and how many participants have a connected buzzer, never more than the participants', async (_case, usernames, expected) => {
+      const fixture = render();
+      connect(...usernames);
+
+      await fixture.whenStable();
+
+      expect(counterOf(fixture)).toEqual(expected);
+    });
+
+    it('names its count "Joueurs connectés", like the mockup', async () => {
       const fixture = render();
 
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'participant-count')).toEqual(['3 participants']);
+      const counter = element(fixture).querySelector('.lobby-header [data-testid="readiness"]');
+      expect([counter?.getAttribute('aria-label'), counter?.querySelector('[data-testid="counter-label"]')?.textContent?.trim()])
+        .toEqual(['Joueurs connectés', 'Joueurs connectés']);
     });
 
-    it('says "1 participant" in the singular, as a game may have a single one', async () => {
+    // Une cellule par participant, dans l'ordre : remplie à la couleur de son buzzer quand son buzzer est connecté (CA-30).
+    const cellsOf = (fixture: ComponentFixture<Lobby>) =>
+      Array.from(element(fixture).querySelectorAll('[data-testid="readiness"] [data-testid="progress-cell"]'))
+        .map(cell => [cell.getAttribute('data-buzzer'), cell.classList.contains('filled')]);
+
+    it('shows a progress cell per participant, filled in the color of its buzzer once its buzzer is connected', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+
+      await fixture.whenStable();
+
+      expect(cellsOf(fixture)).toEqual([['1', true], ['2', true], ['3', false]]);
+    });
+
+    it('fills no more cells than participants when buzzers have no seat', async () => {
       const fixture = render(['Léa']);
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
 
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'participant-count')).toEqual(['1 participant']);
+      expect(cellsOf(fixture)).toEqual([['1', true]]);
     });
 
-    it('shows the count in a span carrying the page count pill of the lists', async () => {
-      const fixture = render();
+    it('fills no cell while the list of the buzzers is unknown (CA-26)', async () => {
+      const fixture = render(['Léa', 'Tom']);
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+      connected.set(false);
 
       await fixture.whenStable();
 
-      const count = element(fixture).querySelector('[data-testid="participant-count"]');
-      expect(count?.tagName).toBe('SPAN');
-      expect(count?.classList.contains('page-count')).toBe(true);
+      expect(cellsOf(fixture)).toEqual([['1', false], ['2', false]]);
+    });
+
+    it('says "Inconnu" and "—" connected out of the participants while the list of the buzzers is unknown (CA-26)', async () => {
+      const fixture = render(undefined, undefined, false);
+
+      await fixture.whenStable();
+
+      expect(counterOf(fixture)).toEqual(['Inconnu', '—', '3']);
     });
   });
 
-  describe('the quiz name', () => {
-    it('shows the name of the quiz of the game', async () => {
+  describe('the title (CA-4, CA-29)', () => {
+    it('shows the name of the quiz of the game as the title of the page', async () => {
       const fixture = render();
 
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'quiz-name')).toEqual(['Géographie']);
+      const title = element(fixture).querySelector('[data-testid="lobby-title"]');
+      expect(title?.tagName).toBe('H1');
+      expect(title?.textContent?.trim()).toBe('Géographie');
     });
 
     it('reads the quiz whose id the game state gives, once', async () => {
@@ -161,77 +240,176 @@ describe('Lobby', () => {
       expect(getQuiz).toHaveBeenCalledExactlyOnceWith('quiz-1');
     });
 
-    it('shows nothing, no toast and no placeholder, when the quiz cannot be read', async () => {
+    it('shows "Lobby" as the title, and no toast, when the quiz cannot be read', async () => {
       const fixture = render(undefined, throwError(() => new Error('down')));
 
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'quiz-name')).toEqual([]);
+      expect(textsOf(fixture, 'lobby-title')).toEqual(['Lobby']);
       expect(TestBed.inject(ToastService).notifications()).toEqual([]);
     });
 
-    it('shows nothing as long as the quiz has not been read, then its name', async () => {
+    it('shows "Lobby" as the title as long as the quiz has not been read, then its name', async () => {
       const reading = new Subject<{ name: string; question_ids: string[] }>();
       const fixture = render(undefined, reading as Observable<{ name: string; question_ids: string[] }>);
       await fixture.whenStable();
-      expect(textsOf(fixture, 'quiz-name')).toEqual([]);
+      expect(textsOf(fixture, 'lobby-title')).toEqual(['Lobby']);
 
       reading.next({ name: 'Géographie', question_ids: [] });
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'quiz-name')).toEqual(['Géographie']);
+      expect(textsOf(fixture, 'lobby-title')).toEqual(['Géographie']);
     });
   });
 
-  describe('the connected buzzers', () => {
-    it('lists the username of each, in the order of their connection', async () => {
-      const fixture = render();
-      connect('quiz_buzzer_02', 'quiz_buzzer_01');
+  describe('the free slots (CA-12)', () => {
+    const tenNames = ['Léa', 'Tom', 'Zoé', 'Max', 'Inès', 'Hugo', 'Lina', 'Noé', 'Emma', 'Adam'];
+
+    it.each([
+      [1, 9],
+      [3, 7],
+      [9, 1],
+      [10, 0],
+    ])('completes the grid of %i participants with %i free slots, up to ten slots', async (participants, free) => {
+      const fixture = render(tenNames.slice(0, participants));
 
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_02', 'quiz_buzzer_01']);
+      expect(element(fixture).querySelectorAll('.slots-grid [data-testid="free-slot"]')).toHaveLength(free);
+      expect(element(fixture).querySelector('.slots-grid')?.children).toHaveLength(10);
     });
 
-    // Une ligne de buzzer porte la mention « Sans place » quand son rang dépasse le nombre de participants (CA-25).
+    it('puts the free slots after the participants, a free slot carrying no buzzer color', async () => {
+      const fixture = render(['Léa']);
+
+      await fixture.whenStable();
+
+      const slots = Array.from(element(fixture).querySelector('.slots-grid')?.children ?? []);
+      expect(slots.map(slot => slot.getAttribute('data-testid'))).toEqual(['participant-slot', ...Array(9).fill('free-slot')]);
+      expect(attributesOf(fixture, 'free-slot', 'data-buzzer')).toEqual(Array(9).fill(null));
+    });
+  });
+
+  describe('the header (CA-29)', () => {
+    it('shows the steps of a game, the setup done, the lobby current and the piloting to come', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const steps = Array.from(element(fixture).querySelectorAll('[data-testid="step"]'));
+      expect(steps.map(step => [step.querySelector('[data-testid="step-label"]')?.textContent?.trim(), step.getAttribute('data-state')])).toEqual([
+        ['Setup', 'done'],
+        ['Lobby & joueurs', 'current'],
+        ['Pilotage', 'future'],
+      ]);
+    });
+
+    it('says above the title that the lobby is open', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'lobby-eyebrow')).toEqual(['Lobby ouvert']);
+    });
+  });
+
+  describe('the number of questions (CA-29)', () => {
+    const quizOf = (count: number) => of({ name: 'Géographie', question_ids: Array.from({ length: count }, (_, index) => `question-${index + 1}`) });
+
+    it.each([
+      [12, '12 questions'],
+      [2, '2 questions'],
+      [1, '1 question'],
+      [0, '0 question'],
+    ])('says how many questions the quiz read has, 0 and 1 in the singular (%i)', async (count, expected) => {
+      const fixture = render(undefined, quizOf(count));
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'question-count')).toEqual([expected]);
+    });
+
+    it('says nothing of the questions as long as the quiz has not been read, then their number', async () => {
+      const reading = new Subject<{ name: string; question_ids: string[] }>();
+      const fixture = render(undefined, reading as Observable<{ name: string; question_ids: string[] }>);
+      await fixture.whenStable();
+      expect(textsOf(fixture, 'question-count')).toEqual([]);
+
+      reading.next({ name: 'Géographie', question_ids: ['question-1', 'question-2'] });
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'question-count')).toEqual(['2 questions']);
+    });
+
+    it('says nothing of the questions when the quiz cannot be read', async () => {
+      const fixture = render(undefined, throwError(() => new Error('down')));
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'question-count')).toEqual([]);
+    });
+  });
+
+  describe('the buzzers without a seat (CA-11, CA-25, CA-28)', () => {
+    // Une ligne de buzzer porte la mention « Sans place » ; seuls les buzzers dont le rang dépasse le nombre de participants sont listés (CA-25).
     const seatlessMarks = (fixture: ComponentFixture<Lobby>) =>
       Array.from(element(fixture).querySelectorAll('[data-testid="buzzer-row"]')).map(
         row => row.querySelector('[data-testid="buzzer-no-seat"]')?.textContent?.trim() ?? null,
       );
 
-    it('flags "Sans place" the buzzers whose rank is beyond the number of participants, and only them (CA-25)', async () => {
+    it('lists under the grid the username of the buzzers whose rank is beyond the number of participants, in the order of their connection', async () => {
+      const fixture = render(['Léa', 'Tom']);
+      connect('quiz_buzzer_04', 'quiz_buzzer_01', 'quiz_buzzer_03', 'quiz_buzzer_02');
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelectorAll('.slots-grid ~ [data-testid="seatless-buzzers"] [data-testid="buzzer-row"]')).toHaveLength(2);
+      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_03', 'quiz_buzzer_02']);
+    });
+
+    it('flags "Sans place" each buzzer it lists (CA-25)', async () => {
       const fixture = render(['Léa', 'Tom']);
       connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03', 'quiz_buzzer_04');
 
       await fixture.whenStable();
 
-      expect(seatlessMarks(fixture)).toEqual([null, null, 'Sans place', 'Sans place']);
+      expect(seatlessMarks(fixture)).toEqual(['Sans place', 'Sans place']);
     });
 
-    it('flags nothing while there are no more buzzers than participants, whatever the readiness (CA-25)', async () => {
+    it('no longer shows a panel of the connected buzzers, their usernames being in the slots (CA-11)', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01');
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="buzzers"]')).toBeNull();
+      expect(textsOf(fixture, 'buzzer-name')).toEqual([]);
+    });
+
+    it('lists nothing while there are no more buzzers than participants, whatever the readiness (CA-25)', async () => {
       const fixture = render(['Léa', 'Tom', 'Zoé']);
       await fixture.whenStable();
       expect(seatlessMarks(fixture)).toEqual([]);
 
       connect('quiz_buzzer_01', 'quiz_buzzer_02');
       await fixture.whenStable();
-      expect(seatlessMarks(fixture)).toEqual([null, null]);
+      expect(seatlessMarks(fixture)).toEqual([]);
 
       connect('quiz_buzzer_03');
       await fixture.whenStable();
-      expect(seatlessMarks(fixture)).toEqual([null, null, null]);
+      expect(seatlessMarks(fixture)).toEqual([]);
     });
 
-    it('stops flagging a buzzer as soon as the surplus disappears, without reload (CA-25, CA-13)', async () => {
+    it('stops listing a buzzer as soon as the surplus disappears, without reload (CA-25, CA-13)', async () => {
       const fixture = render(['Léa', 'Tom']);
       connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
       await fixture.whenStable();
-      expect(seatlessMarks(fixture)).toEqual([null, null, 'Sans place']);
+      expect(seatlessMarks(fixture)).toEqual(['Sans place']);
 
       incoming.next(JSON.stringify({ type: 'buzzer_disconnected', username: 'quiz_buzzer_03' }));
       await fixture.whenStable();
 
-      expect(seatlessMarks(fixture)).toEqual([null, null]);
+      expect(seatlessMarks(fixture)).toEqual([]);
     });
   });
 
@@ -253,7 +431,7 @@ describe('Lobby', () => {
 
       expect(readinessOf(fixture)).toBe('true');
       expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01']);
-      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
+      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_02']);
     });
 
     it('is not ready when one buzzer is missing', async () => {
@@ -342,7 +520,7 @@ describe('Lobby', () => {
       expect(textsOf(fixture, 'buzzer-no-seat')).toEqual([]);
     });
 
-    it.each(unknownCauses)('says "—" next to each participant instead of "Non connecté", and shows no stale buzzer, %s', async (_cause, cut, known) => {
+    it.each(unknownCauses)('says "—" in each slot instead of "En attente", and shows no stale buzzer, %s', async (_cause, cut, known) => {
       const fixture = render(['Léa', 'Tom'], undefined, known);
       connect('quiz_buzzer_01');
       cut(fixture);
@@ -350,6 +528,16 @@ describe('Lobby', () => {
       await fixture.whenStable();
 
       expect(textsOf(fixture, 'participant-buzzer')).toEqual(['—', '—']);
+    });
+
+    it.each(unknownCauses)('shows no slot connected, every buzzer being unknown, %s', async (_cause, cut, known) => {
+      const fixture = render(['Léa', 'Tom'], undefined, known);
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+      cut(fixture);
+
+      await fixture.whenStable();
+
+      expect(attributesOf(fixture, 'participant-slot', 'data-state')).toEqual(['unknown', 'unknown']);
     });
 
     it('comes back to the normal display, without reload, once a sync is accepted (CA-26)', async () => {
@@ -361,8 +549,7 @@ describe('Lobby', () => {
 
       expect(textsOf(fixture, 'readiness-subtitle')).toEqual(['1 buzzer connecté sur 2 attendus']);
       expect(readinessOf(fixture)).toBe('false');
-      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_01']);
-      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'Non connecté']);
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'En attente']);
     });
 
     it('comes back to the normal display, without reload, once the socket is back (CA-26)', async () => {
@@ -377,7 +564,7 @@ describe('Lobby', () => {
 
       expect(textsOf(fixture, 'readiness-subtitle')).toEqual(['2 buzzers connectés sur 2 attendus']);
       expect(readinessOf(fixture)).toBe('true');
-      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
     });
 
     describe('the start button (CA-26b)', () => {
@@ -448,8 +635,7 @@ describe('Lobby', () => {
       await fixture.whenStable();
 
       expect(readinessOf(fixture)).toBe('false');
-      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_03']);
-      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_03', 'Non connecté']);
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'quiz_buzzer_03', 'En attente']);
       expect(textsOf(fixture, 'readiness-subtitle')).toEqual(['2 buzzers connectés sur 3 attendus']);
     });
 
@@ -461,9 +647,44 @@ describe('Lobby', () => {
       incoming.next('{"type":"game_state_sync","connected_buzzers":["quiz_buzzer_02"]}');
       await fixture.whenStable();
 
-      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_02']);
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_02', 'En attente', 'En attente']);
       expect(textsOf(fixture, 'participant-name')).toEqual(['Léa', 'Tom', 'Zoé']);
       expect(readinessOf(fixture)).toBe('false');
+    });
+  });
+
+  describe('the footer (CA-7, CA-14, CA-19)', () => {
+    const iconsOf = (fixture: ComponentFixture<Lobby>, selector: string) =>
+      fixture.debugElement.queryAll(By.css(`${selector} app-icon`)).map(icon => (icon.componentInstance as IconStub).name());
+
+    it('holds the subtitle of the readiness and both buttons in the fixed footer of the actions', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const inFooter = (testId: string) => element(fixture).querySelector(`app-pilot-footer [data-testid="${testId}"]`);
+      expect(inFooter('readiness-subtitle')).toBeInstanceOf(HTMLElement);
+      expect(inFooter('cancel-game')).toBeInstanceOf(HTMLElement);
+      expect(inFooter('start-game')).toBeInstanceOf(HTMLElement);
+    });
+
+    it('draws the info icon before the subtitle, the cross on "Annuler la partie" and the play icon on "Démarrer la partie"', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(iconsOf(fixture, '.footer-summary')).toEqual(['info']);
+      expect(iconsOf(fixture, '[data-testid="cancel-game"]')).toEqual(['circle-x']);
+      expect(iconsOf(fixture, '[data-testid="start-game"]')).toEqual(['play']);
+    });
+
+    it('shows "Annuler la partie" as a danger ghost button and "Démarrer la partie" as the primary one', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(buttonOf(fixture, 'cancel-game')?.className).toBe('btn-danger-ghost');
+      expect(buttonOf(fixture, 'start-game')?.className).toBe('btn-primary');
     });
   });
 

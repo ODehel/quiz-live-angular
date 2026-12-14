@@ -1,41 +1,56 @@
-<header class="page-header">
-    <h1 class="page-title">Lobby</h1>
-    @if (quizName(); as name) {
-        <p class="quiz-name" data-testid="quiz-name">{{name}}</p>
-    }
-    <span class="page-count" data-testid="participant-count">{{participantCount()}}</span>
-</header>
-<section class="readiness" data-testid="readiness" [attr.data-ready]="readiness()">
-    <p class="readiness-subtitle" data-testid="readiness-subtitle">{{readinessSubtitle()}}</p>
-</section>
-<div class="panels">
-    <section class="panel" aria-labelledby="participants-title">
-        <h2 class="panel-title" id="participants-title">Participants</h2>
-        <ul class="list" data-testid="participants">
+<ol class="stepper" aria-label="Étapes de la partie">
+    <li class="stepper-item" data-testid="step" data-state="done"><span class="stepper-num"><app-icon name="check" [size]="10" /></span><span data-testid="step-label">Setup</span></li>
+    <li class="stepper-arrow" aria-hidden="true"><app-icon name="chevron-right" [size]="12" /></li>
+    <li class="stepper-item" data-testid="step" data-state="current" aria-current="step"><span class="stepper-num">2</span><span data-testid="step-label">Lobby &amp; joueurs</span></li>
+    <li class="stepper-arrow" aria-hidden="true"><app-icon name="chevron-right" [size]="12" /></li>
+    <li class="stepper-item" data-testid="step" data-state="future"><span class="stepper-num">3</span><span data-testid="step-label">Pilotage</span></li>
+</ol>
+<header class="lobby-header">
+    <div class="lobby-header-left">
+        <p class="lobby-eyebrow" data-testid="lobby-eyebrow"><app-icon name="door-open" [size]="12" />Lobby ouvert</p>
+        <h1 class="lobby-title" data-testid="lobby-title">{{title()}}</h1>
+        @if (questionCount(); as questions) {
+            <p class="lobby-quiz-info">
+                <span class="lobby-quiz-info-item" data-testid="question-count"><app-icon name="circle-help" [size]="12" /><b>{{questions.count}}</b> {{questions.unit}}</span>
+            </p>
+        }
+    </div>
+    <section class="lobby-counter" data-testid="readiness" [attr.data-ready]="readiness()" aria-label="Joueurs connectés">
+        <span class="lobby-counter-status" data-testid="readiness-status">{{readinessStatus()}}</span>
+        <p class="lobby-counter-numbers">
+            <span class="lobby-counter-current" data-testid="connected-count">{{connectedCount()}}</span>
+            <span class="lobby-counter-divider">/</span>
+            <span class="lobby-counter-max" data-testid="participant-count">{{participants().length}}</span>
+        </p>
+        <span class="lobby-counter-label" data-testid="counter-label">Joueurs connectés</span>
+        <div class="lobby-progress" aria-hidden="true">
             @for (participant of rows(); track participant.order) {
-                <li class="row" data-testid="participant-row">
-                    <span class="order" data-testid="participant-order">{{participant.order}}</span>
-                    <span class="name" data-testid="participant-name">{{participant.name}}</span>
-                    <span class="buzzer" data-testid="participant-buzzer" [class.absent]="participant.buzzer === undefined">{{participant.buzzer ?? (unknown() ? '—' : 'Non connecté')}}</span>
-                </li>
+                <span class="lobby-progress-cell" data-testid="progress-cell" [attr.data-buzzer]="participant.order" [class.filled]="participant.state === 'connected'"></span>
             }
-        </ul>
+        </div>
     </section>
-    <section class="panel" aria-labelledby="buzzers-title">
-        <h2 class="panel-title" id="buzzers-title">Buzzers connectés</h2>
-        <ul class="list" data-testid="buzzers">
-            @for (buzzer of buzzerRows(); track buzzer.username) {
-                <li class="row" data-testid="buzzer-row">
-                    <span class="name" data-testid="buzzer-name">{{buzzer.username}}</span>
-                    @if (buzzer.seatless) {
-                        <span class="seatless" data-testid="buzzer-no-seat">Sans place</span>
-                    }
-                </li>
-            }
-        </ul>
-    </section>
+</header>
+<div class="slots-grid" role="list" aria-label="Participants">
+    @for (participant of rows(); track participant.order) {
+        <app-lobby-slot [player]="participant" />
+    }
+    @for (slot of freeSlots(); track $index) {
+        <app-lobby-slot />
+    }
 </div>
-<footer class="page-footer">
-    <button type="button" class="btn-secondary" data-testid="cancel-game" [disabled]="busy()" (click)="onCancelClick()">Annuler la partie</button>
-    <button type="button" class="btn-primary" data-testid="start-game" [disabled]="busy()" (click)="onStartClick()">Démarrer la partie</button>
-</footer>
+@if (seatlessBuzzers().length > 0) {
+    <ul class="seatless-list" data-testid="seatless-buzzers" aria-label="Buzzers sans place">
+        @for (username of seatlessBuzzers(); track username) {
+            <li class="seatless-row" data-testid="buzzer-row">
+                <span class="seatless-name" data-testid="buzzer-name">{{username}}</span>
+                <span class="seatless" data-testid="buzzer-no-seat">Sans place</span>
+            </li>
+        }
+    </ul>
+}
+<!-- Le pied d'actions fixe (`.composer-footer` de la maquette) : à gauche le sous-titre de la disponibilité (CA-7), à droite les deux boutons (CA-14, CA-19). -->
+<app-pilot-footer>
+    <p footerLeft class="footer-summary" data-testid="readiness-subtitle"><app-icon name="info" [size]="12" />{{readinessSubtitle()}}</p>
+    <button type="button" class="btn-danger-ghost" data-testid="cancel-game" [disabled]="busy()" (click)="onCancelClick()"><app-icon name="circle-x" [size]="16" />Annuler la partie</button>
+    <button type="button" class="btn-primary" data-testid="start-game" [disabled]="busy()" (click)="onStartClick()"><app-icon name="play" [size]="16" />Démarrer la partie</button>
+</app-pilot-footer>

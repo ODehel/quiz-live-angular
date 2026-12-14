@@ -4,7 +4,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { ErrorService } from './core/error/error.service';
 import { AuthService } from './core/authentication/auth.service';
-import { AppWindow, House, LucideAngularModule, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, TrendingUp, Users, ArrowRight, BarChart3, Target } from 'lucide-angular';
+import { AppWindow, House, LucideAngularModule, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, TrendingUp, Users, ArrowRight, BarChart3, Target, ChevronRight, DoorOpen, CircleX, Info } from 'lucide-angular';
 import { ThemeService } from './features/themes/theme.service';
 import { QuestionService } from './features/questions/question.service';
 import { QuizService } from './features/quizzes/quiz.service';
@@ -38,7 +38,7 @@ describe('routes', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
-        importProvidersFrom(LucideAngularModule.pick({ AppWindow, House, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, TrendingUp, Users, ArrowRight, BarChart3, Target })),
+        importProvidersFrom(LucideAngularModule.pick({ AppWindow, House, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, TrendingUp, Users, ArrowRight, BarChart3, Target, ChevronRight, DoorOpen, CircleX, Info })),
         { provide: AuthService, useValue: fakeAuthService },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: hubMessages, send: () => {} }) },
         {
@@ -283,7 +283,7 @@ describe('routes', () => {
 
         expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
         expect(Array.from(root(harness).querySelectorAll('[data-testid="participant-name"]')).map(name => name.textContent?.trim())).toEqual(['Alice', 'Bob']);
-        expect(Array.from(root(harness).querySelectorAll('[data-testid="buzzer-name"]')).map(name => name.textContent?.trim())).toEqual(['quiz_buzzer_01']);
+        expect(Array.from(root(harness).querySelectorAll('[data-testid="participant-buzzer"]')).map(buzzer => buzzer.textContent?.trim())).toEqual(['quiz_buzzer_01', 'En attente']);
         expect(TestBed.inject(GameStateService).state()).toMatchObject({ gameId: 'game-1', quizId: 'quiz-1', status: 'PENDING' });
       });
 

@@ -1,7 +1,7 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners, importProvidersFrom, provideAppInitializer, provideEnvironmentInitializer, effect, inject } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
-import { CircleAlert, CirclePlay, LogOut, LucideAngularModule, Play, Trash2, TriangleAlert, X, Check, ArrowLeft, WifiOff, ServerCrash, MapPinOff, OctagonAlert, Zap, ShieldX, House, AppWindow, FolderTree, Plus, RefreshCw, List, Clock, Image, Music, Pencil, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, CheckCircle, Hourglass, TrendingUp, Users, ArrowRight, BarChart3, Target } from 'lucide-angular';
+import { CircleAlert, CirclePlay, LogOut, LucideAngularModule, Play, Trash2, TriangleAlert, X, Check, ArrowLeft, WifiOff, ServerCrash, MapPinOff, OctagonAlert, Zap, ShieldX, House, AppWindow, FolderTree, Plus, RefreshCw, List, Clock, Image, Music, Pencil, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, CheckCircle, Hourglass, TrendingUp, Users, ArrowRight, BarChart3, Target, ChevronRight, DoorOpen, CircleX, Info } from 'lucide-angular';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/authentication/auth.interceptor';
 import { AuthService } from './core/authentication/auth.service';
@@ -29,7 +29,8 @@ export const appConfig: ApplicationConfig = {
     importProvidersFrom(LucideAngularModule.pick({
       X, TriangleAlert, CircleAlert, CirclePlay, Play, Trash2, LogOut, Check, ArrowLeft, WifiOff, ServerCrash, MapPinOff, OctagonAlert,
       Zap, ShieldX, House, AppWindow, FolderTree, Plus, RefreshCw, List, Clock, Image, Music, Pencil,
-      LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, CheckCircle, Hourglass, TrendingUp, Users, ArrowRight, BarChart3, Target
+      LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, CheckCircle, Hourglass, TrendingUp, Users, ArrowRight, BarChart3, Target,
+      ChevronRight, DoorOpen, CircleX, Info
     })),
     provideEnvironmentInitializer(() => {
       const errorService = inject(ErrorService);

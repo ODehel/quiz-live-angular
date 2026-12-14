@@ -58,6 +58,8 @@
   --buzzer-8: #4ade80;
   --buzzer-9: #34d399;
   --buzzer-10: #7c5cf5;
+  /* Liseré de l'en-tête du lobby (`.lobby-header::before` de lobby-10p, décision #277) : ici, seule feuille qui nomme les jetons des buzzers. */
+  --buzzers-stripe: linear-gradient(90deg, var(--buzzer-1), var(--buzzer-3), var(--buzzer-4), var(--buzzer-6), var(--buzzer-8));
 
   /* Fonts */
   --font-ui: 'Geist', system-ui, sans-serif;

@@ -609,6 +609,24 @@ describe('global styles: the color of each buzzer (design system, Couleurs des 1
   });
 });
 
+describe('global styles: the stripe of the buzzer colors (lobby-10p, .lobby-header::before, decision #277)', () => {
+  // Le liseré de l'en-tête du lobby mêle cinq couleurs de buzzers : il vit dans la feuille globale, seule à nommer les jetons `--buzzer-N`.
+  it('blends the colors of the buzzers 1, 3, 4, 6 and 8 from left to right', () => {
+    // Le bloc `:root` suit l'`@import` de la feuille : son sélecteur lu commence par l'import.
+    const root = Object.entries(rulesFor(globalStyles, ':root')).find(([selector]) => selector.endsWith(':root'))?.[1];
+
+    expect(root?.['--buzzers-stripe']).toBe(
+      'linear-gradient(90deg, var(--buzzer-1), var(--buzzer-3), var(--buzzer-4), var(--buzzer-6), var(--buzzer-8))',
+    );
+  });
+
+  it('is read by the header of the lobby', () => {
+    const lobby = screenSheets.find(([path]) => path === 'features/lobby/lobby.scss')?.[1] ?? '';
+
+    expect(mentionsOf(lobby, 'var(--buzzers-stripe)')).toBe(1);
+  });
+});
+
 describe('screen styles: a screen reads the color of a buzzer, never maps it (CA-70)', () => {
   it.each(screenSheets)('%s names no buzzer token: it reads --player-color and --player-gradient', (_path, sheet) => {
     expect(mentionsOf(sheet, '--buzzer-')).toBe(0);
@@ -619,6 +637,7 @@ describe('screen styles: a screen reads the color of a buzzer, never maps it (CA
     'features/pilot/mcq-player-pill.scss',
     'features/pilot/mcq-control.scss',
     'features/pilot/speed-spotlight.scss',
+    'features/lobby/lobby-slot.scss',
   ])('%s draws its avatars on the gradient of the buzzer', (path) => {
     const sheet = screenSheets.find(([sheetPath]) => sheetPath === path)?.[1] ?? '';
 

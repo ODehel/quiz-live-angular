@@ -421,18 +421,16 @@ describe('SpeedControl', () => {
       expect(textOf(fixture, 'spotlight-score')?.replace(/\s+/g, ' ')).toBe(gain);
     });
 
-    it.each([
-      { moment: 'once the time is over while Tom holds the question', messages: [{ type: 'timer_end' }], hint: 'Temps écoulé — décidez maintenant' },
-      { moment: 'while there is time left', messages: [], hint: undefined },
-    ])('shows the hint of CA-31 $moment: $hint', async ({ messages, hint }) => {
+    it('shows no hint once the time is over while Tom holds the question: the hub waits for the master (CA-31 withdrawn)', async () => {
       const fixture = start();
       receive(questionOpen());
       receive(buzzLocked());
 
-      messages.forEach(receive);
+      receive({ type: 'timer_end' });
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'spotlight-hint')).toBe(hint);
+      expect(isAbsent(fixture, 'spotlight-hint')).toBe(true);
+      expect(isAbsent(fixture, 'validate')).toBe(false);
     });
 
     it('is not there while nobody holds the question', async () => {

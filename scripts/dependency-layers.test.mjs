@@ -462,14 +462,16 @@ describe('the known violations', () => {
   });
 });
 
-describe('where the check runs', () => {
-  it('is a step of the CI that runs only `npm run layers`, before the tests', () => {
-    const steps = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8')
-      .split(/\n\s*- name:/)
-      .map((step) => step.split('\n').map((line) => line.trim()).filter((line) => line !== ''));
-    const position = steps.findIndex((lines) => lines.includes('run: npm run layers'));
-    assert.notEqual(position, -1);
-    assert.equal(steps[position].length, 2);
-    assert.ok(position < steps.findIndex((lines) => lines.includes('run: npm test -- --no-watch --coverage')));
-  });
+describe('where the check and its proof run', () => {
+  for (const command of ['npm run layers', 'npm run test:layers']) {
+    it(`is a step of the CI that runs only \`${command}\`, before the tests`, () => {
+      const steps = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8')
+        .split(/\n\s*- name:/)
+        .map((step) => step.split('\n').map((line) => line.trim()).filter((line) => line !== ''));
+      const position = steps.findIndex((lines) => lines.includes(`run: ${command}`));
+      assert.notEqual(position, -1);
+      assert.equal(steps[position].length, 2);
+      assert.ok(position < steps.findIndex((lines) => lines.includes('run: npm test -- --no-watch --coverage')));
+    });
+  }
 });

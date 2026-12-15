@@ -67,6 +67,33 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
+  # Le protocole du hub : la copie de `docs/protocol/messages.json` doit être celle de `main` de quiz-live-server.
+  # Si le hub change un message, ce job rougit ; la spec `hub-protocol.spec.ts` dit ensuite ce que l'application doit en faire.
+  protocol:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/protocol
+
+      - name: Check out the protocol of the hub (main of quiz-live-server)
+        uses: actions/checkout@v7
+        with:
+          repository: ODehel/quiz-live-server
+          ref: main
+          path: quiz-live-server
+          persist-credentials: false
+          sparse-checkout: docs/protocol
+
+      - name: Compare the local copy with the file of the hub
+        run: |
+          if ! diff -u quiz-live-server/docs/protocol/messages.json docs/protocol/messages.json; then
+            echo "::error title=The protocol drifted from the hub::docs/protocol/messages.json differs from main of quiz-live-server. Copy the hub file over it, then run the tests (src/app/core/websocket/hub-protocol.spec.ts)."
+            exit 1
+          fi
+
   # Parcours de bout en bout (Playwright, Chromium) : l'application de développement contre le vrai hub, `main` de
   # quiz-live-server cloné à chaque run, seedé sur une base SQLite jetable ; les buzzers sont simulés par les tests.
   e2e:

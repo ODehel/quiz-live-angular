@@ -134,7 +134,13 @@ describe('the reference messages of the hub (hub docs/protocol/messages.json), r
     const service = new WebSocketService(
       FakeSocket,
       'ws://hub',
-      { getToken: () => 'jwt', refresh: () => Promise.resolve().then(() => void refreshes++) },
+      {
+        getToken: () => 'jwt',
+        refresh: () => {
+          refreshes++;
+          return Promise.resolve();
+        },
+      },
       { goToError: () => {} },
     );
     service.connect();

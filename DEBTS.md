@@ -1111,3 +1111,10 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 ## Mesurées pendant `fix(game-create): show an error when the quiz list fails to load`
 
 - **Rendu du message d'échec du chargement des quiz non vu dans un navigateur** 🟡 : `.field-error` (12 px, rouge) sous le select, DOM seulement (jsdom) ; aucune maquette ne le montre. Réouverture : le smoke de `/games/new` ; pas séparé : l'arrêter hub éteint et regarder.
+
+## Mesurées pendant `fix(ui): align the toasts with the mockup`
+
+- **Éléments de la maquette des toasts écartés par Olivier** 🟡 : titre et description séparés, meta « Tentative 2/5 », `code`, avatar joueur, second bouton « Détails », icône sur l'action, empilement atténué des anciens, fondu de sortie, persistance des erreurs (design system § 16). Le CDC fixe un message unique et 4 s. Réouverture : un CDC qui ajoute un titre, une description ou une persistance ; pas séparé : une US toasts.
+- **Le message est écrit au style du titre de la maquette (14 px, 600)** 🟡 : choix non listé à la porte 1, la maquette n'ayant pas de toast à message seul. Réouverture : Olivier préfère le style de la description (12 px) ; pas séparé : une règle `.toast-message` à changer.
+- **Le toast qui arrive sur une pile pleine entre avec un retard de 0,32 s** 🟡 : le délai suit la position (`:host(:nth-child(n))`, 0 à 0,32 s, REPRIS 9), pas la nouveauté ; la barre de progression est linéaire (la maquette n'anime pas, le design system dit `ease-in`). Réouverture : un retard gênant au smoke ; pas séparé : ne retarder que la première entrée.
+- **Rendu des toasts vu une fois, par le banc hors dépôt** 🟡 : capture 1440 × 900 sur un `playground` temporaire (non commité) ; pas de smoke sur les vrais toasts de l'application. Réouverture : le smoke de la PR ; pas séparé : regarder les toasts du dashboard et de `/games/new`.

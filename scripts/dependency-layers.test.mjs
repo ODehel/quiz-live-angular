@@ -359,6 +359,35 @@ const layerCases = [
     files: { 'src/app/core/error/a.spec.ts': VALUE('not-installed-package') },
     violations: ['error not-to-unresolvable: src/app/core/error/a.spec.ts -> not-installed-package'],
   },
+  {
+    name: 'a file imports a package and a subpath that only its exports map reaches, as @angular/common/http',
+    files: {
+      'node_modules/@scope/framework/package.json': JSON.stringify({
+        name: '@scope/framework',
+        module: './fesm/framework.mjs',
+        exports: {
+          '.': { types: './types/framework.d.ts', default: './fesm/framework.mjs' },
+          './http': { types: './types/http.d.ts', default: './fesm/http.mjs' },
+        },
+      }),
+      'node_modules/@scope/framework/fesm/framework.mjs': LEAF,
+      'node_modules/@scope/framework/fesm/http.mjs': LEAF,
+      'src/app/core/hub/a.ts': VALUE('@scope/framework') + VALUE('@scope/framework/http', 'second'),
+    },
+    violations: [],
+  },
+  {
+    name: 'a file imports a package whose exports map nests `default` under `import`',
+    files: {
+      'node_modules/nested-package/package.json': JSON.stringify({
+        name: 'nested-package',
+        exports: { '.': { import: { types: './dist/entry.d.mts', default: './dist/entry.mjs' } } },
+      }),
+      'node_modules/nested-package/dist/entry.mjs': LEAF,
+      'src/app/core/hub/a.ts': VALUE('nested-package'),
+    },
+    violations: [],
+  },
 ];
 
 describe('the layers of src/app', () => {

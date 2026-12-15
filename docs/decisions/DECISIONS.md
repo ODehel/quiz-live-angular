@@ -917,3 +917,7 @@ Classement intermédiaire repris de `docs/quiz-buzzer-pilotage-ranking.html` (US
 
 ## #279 — refactor: write the game in progress rule once
 La règle « partie en cours » (`isPiloting() && !isDisconnected()`, US-ANG-002 CA-21 et CA-29, US-ANG-006 CA-11 et CA-12) est écrite une seule fois, dans le service racine `GameInProgress` (`core/game-state/game-in-progress.ts`, `computed` `isActive`). `Sidebar`, `NewGameOpener` et `noActiveGameGuard` le lisent. Comportement inchangé, assertions des specs existantes inchangées. **Écartés** : un `computed` de `GameStateService` (il ne lit pas la socket, dépendance nouvelle) ; toucher `dashboard.ts`, `game-create.ts` et `game-results.ts`, qui lisent `isPiloting()` seul volontairement. (refactor: write the game in progress rule once)
+
+
+## #280 — fix(games): list homonymous players in the final results
+Les trois `@for` de `game-results.html` qui suivaient `entry.participant_name` (podium, classement complet, en-têtes du « Détail par question ») suivent `$index` : le hub ne garantit pas des noms uniques et deux homonymes levaient NG0955. Le classement final est une liste figée (remplacée d'un bloc par `game_completed`), la position est donc une clé stable. Rendu inchangé. **Écartés** : une clé composite nom + rang (deux ex æquo homonymes la dupliqueraient encore) ; un `participant_order` dans `game_completed` (contrat hub, voir `DEBTS.md`). Le rapprochement par nom (cellules du détail, `withScoresOf`) reste en dette. (fix(games): list homonymous players in the final results)

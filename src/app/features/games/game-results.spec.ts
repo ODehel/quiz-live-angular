@@ -176,6 +176,32 @@ describe('GameResults', () => {
     });
   });
 
+  // Le hub ne garantit pas des noms uniques : deux homonymes ne doivent pas donner deux fois la même clé de suivi (NG0955).
+  describe('two participants of the same name', () => {
+    const homonyms = [
+      { rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 },
+      { rank: 2, participant_name: 'Tom', cumulative_score: 150, total_time_ms: 21000 },
+      { rank: 3, participant_name: 'Léa', cumulative_score: 90, total_time_ms: 25000 },
+    ];
+
+    it('are listed on the podium, in the full ranking and as columns of the detail, without a duplicated tracking key', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const fixture = render(ranking, [questionTitle({ question_index: 0, title: 'Capitale de la France ?' }), questionResultSummary()]);
+      await fixture.whenStable();
+      // Angular ne contrôle les clés dupliquées que lorsqu'une liste déjà affichée change : on remplace le classement.
+      incoming.next(JSON.stringify(gameCompleted({ ranking: homonyms })));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'podium-name')).toEqual(['Tom', 'Tom', 'Léa']);
+      expect(textsOf(fixture, 'ranking-name')).toEqual(['Tom', 'Tom', 'Léa']);
+      expect(textsOf(fixture, 'detail-column')).toEqual(['Tom', 'Tom', 'Léa']);
+      expect([...warn.mock.calls, ...error.mock.calls].flat().join(' ')).not.toContain('NG0955');
+      warn.mockRestore();
+      error.mockRestore();
+    });
+  });
+
   describe('the per-question detail: the rows (CA-45)', () => {
     const mcq = (index: number, title: string) => [questionTitle({ question_index: index, title }), questionResultSummary()];
     const speed = (index: number, title: string) => [questionOpen({ question_index: index, title }), speedResultSummary()];

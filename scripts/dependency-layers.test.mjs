@@ -100,6 +100,46 @@ const layerCases = [
     },
     violations: [],
   },
+  {
+    name: 'core imports a feature',
+    files: {
+      'src/app/core/layout/a.ts': VALUE('../../features/themes/theme.service'),
+      'src/app/features/themes/theme.service.ts': LEAF,
+    },
+    violations: [
+      'error core-imports-only-core-shared-and-environments: src/app/core/layout/a.ts -> src/app/features/themes/theme.service.ts',
+    ],
+  },
+  {
+    name: 'core imports a feature through a type-only import',
+    files: {
+      'src/app/core/game-state/a.ts': TYPE_ONLY('../../features/games/game'),
+      'src/app/features/games/game.ts': INTERFACE,
+    },
+    violations: [
+      'error core-imports-only-core-shared-and-environments: src/app/core/game-state/a.ts -> src/app/features/games/game.ts',
+    ],
+  },
+  {
+    name: 'core imports the composition root',
+    files: { 'src/app/core/layout/a.ts': VALUE('../../app.routes'), 'src/app/app.routes.ts': LEAF },
+    violations: [
+      'error core-imports-only-core-shared-and-environments: src/app/core/layout/a.ts -> src/app/app.routes.ts',
+    ],
+  },
+  {
+    name: 'core imports core, shared and the environment',
+    files: {
+      'src/app/core/authentication/a.ts':
+        VALUE('../error/leaf') +
+        VALUE('../../shared/format/leaf', 'second') +
+        VALUE('../../../environments/environment', 'third'),
+      'src/app/core/error/leaf.ts': LEAF,
+      'src/app/shared/format/leaf.ts': LEAF,
+      'src/environments/environment.ts': LEAF,
+    },
+    violations: [],
+  },
 ];
 
 describe('the layers of src/app', () => {

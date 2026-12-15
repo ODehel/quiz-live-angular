@@ -120,6 +120,8 @@ jobs:
           SEED_PASSWORD_BUZZER_09: buzz-09-pass
           SEED_PASSWORD_BUZZER_10: buzz-10-pass
           SQLITE_DB_PATH: ${{ runner.temp }}/e2e-quiz.db
+          # Plusieurs scénarios dans la minute : la limite par défaut (100 requêtes par minute) n'est pas ce que l'e2e teste.
+          MAX_REQUESTS_PER_MINUTE: 1000
           NODE_NO_WARNINGS: 1
         run: |
           npx tsx src/seed.ts

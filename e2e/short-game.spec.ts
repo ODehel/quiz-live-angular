@@ -1,6 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { FakeBuzzer } from './fake-buzzer';
-import { createShortGame } from './hub';
+import { createShortGame, deleteGame } from './hub';
 import { connectInSeatOrder } from './lobby';
 
 // Une partie courte de bout en bout contre le vrai hub : lobby, une MCQ, une SPEED, les MCQ de remplissage (le hub exige
@@ -148,6 +148,7 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
         });
     } finally {
         buzzers.forEach(buzzer => buzzer.close());
+        await deleteGame(game.id);
     }
 });
 

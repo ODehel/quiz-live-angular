@@ -1,6 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { FakeBuzzer } from './fake-buzzer';
-import { createShortGame } from './hub';
+import { createShortGame, deleteGame } from './hub';
 import { connectInSeatOrder } from './lobby';
 
 // Un buzzer qui tombe puis revient en pleine question, contre le vrai hub : sur la MCQ ouverte (Alice), puis sur la SPEED
@@ -39,8 +39,10 @@ test('follows a buzzer that drops and comes back in the middle of a question', a
 
         await test.step('US-019 CA-27, CA-30: back, the buzzer of Alice is told the game, then the question title and its choices', async () => {
             buzzers[0] = await FakeBuzzer.connect('01');
-            await buzzers[0].waitFor('question_choices');
+            const choices = await buzzers[0].waitFor('question_choices');
             expect(buzzers[0].receivedTypes()).toEqual(['auth_success', 'game_resumed', 'question_title', 'question_choices']);
+            expect(await buzzers[0].waitFor('question_title')).toMatchObject({ question_type: 'MCQ', title: game.mcq.title });
+            expect(choices).toMatchObject({ choices: game.mcq.choices });
         });
 
         await test.step('US-ANG-008 CA-13, CA-59: Alice is awaited again', async () => {
@@ -48,11 +50,14 @@ test('follows a buzzer that drops and comes back in the middle of a question', a
             await expect(page.getByTestId('pending-player')).toHaveText([initialOf(alice), initialOf(bob)]);
         });
 
-        await test.step('US-ANG-008 CA-13, CA-14: the vote of Alice counts, then "Corriger" is enabled', async () => {
+        await test.step('US-ANG-008 CA-13, CA-14: the vote of Alice counts, then the one of Bob, then "Corriger" is enabled', async () => {
             const [first, second] = buzzers;
             first.answer(game.mcq.correctLetter);
+            await first.waitFor('answer_received');
+            await expect(page.getByTestId('answer-count')).toHaveText('1 / 2 ont voté');
+            await expect(page.getByTestId('pending-player')).toHaveText([initialOf(bob)]);
             second.answer(game.mcq.wrongLetter);
-            await Promise.all([first.waitFor('answer_received'), second.waitFor('answer_received')]);
+            await second.waitFor('answer_received');
             await expect(page.getByTestId('answer-count')).toHaveText('2 / 2 ont voté');
             await expect(page.getByTestId('correct')).toBeEnabled();
         });
@@ -76,8 +81,9 @@ test('follows a buzzer that drops and comes back in the middle of a question', a
 
         await test.step('US-019 CA-27, CA-31: back, the buzzer of Bob is told the game, then the open SPEED question', async () => {
             buzzers[1] = await FakeBuzzer.connect('02');
-            await buzzers[1].waitFor('question_open');
+            const open = await buzzers[1].waitFor('question_open');
             expect(buzzers[1].receivedTypes()).toEqual(['auth_success', 'game_resumed', 'question_open']);
+            expect(open).toMatchObject({ question_type: 'SPEED', title: game.speed.title });
         });
 
         await test.step('US-ANG-008 CA-64, CA-65: Bob is ready again, both players are armed', async () => {
@@ -85,10 +91,12 @@ test('follows a buzzer that drops and comes back in the middle of a question', a
             await expect(page.getByTestId('players-counter')).toHaveText('2 / 2 armés');
         });
 
-        await test.step('US-ANG-008 CA-26: the buzz of Bob is shown', async () => {
+        await test.step('US-ANG-008 CA-26: the buzz of Bob is shown with the decision buttons', async () => {
             buzzers[1].buzz();
             await buzzers[1].waitFor('buzz_accepted');
             await expect(page.getByTestId('current-buzzer')).toHaveText(bob);
+            await expect(page.getByTestId('validate')).toBeEnabled();
+            await expect(page.getByTestId('invalidate')).toBeEnabled();
         });
 
         await test.step('the game is abandoned, which frees the hub', async () => {
@@ -98,6 +106,7 @@ test('follows a buzzer that drops and comes back in the middle of a question', a
         });
     } finally {
         buzzers.forEach(buzzer => buzzer.close());
+        await deleteGame(game.id);
     }
 });
 

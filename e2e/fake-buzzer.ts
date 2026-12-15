@@ -8,6 +8,7 @@ interface HubMessage {
 interface Waiter {
     type: string;
     resolve: (message: HubMessage) => void;
+    reject: (error: Error) => void;
 }
 
 // Un buzzer simulé : un compte seedé du hub (`quiz_buzzer_NN`) sur la WebSocket globale de Node. Il ne fait que ce que le test
@@ -15,11 +16,16 @@ interface Waiter {
 export class FakeBuzzer {
     private readonly received: HubMessage[] = [];
     private readonly waiters: Waiter[] = [];
-    // Les messages d'avant ce rang ont déjà été rendus à une attente : chaque attente lit la suite.
-    private cursor = 0;
+    // Par type : les messages de ce type d'avant ce rang ont déjà été rendus à une attente. Un message d'un autre type reste
+    // disponible pour la prochaine attente de son type.
+    private readonly cursors = new Map<string, number>();
+    // Pourquoi la socket ne recevra plus rien (fermée ou en erreur) ; `undefined` tant qu'elle vit.
+    private ended: string | undefined;
 
-    private constructor(private readonly socket: WebSocket) {
+    private constructor(private readonly username: string, private readonly socket: WebSocket) {
         socket.addEventListener('message', event => this.receive(JSON.parse(String(event.data)) as HubMessage));
+        socket.addEventListener('close', ({ code }) => this.end(`socket closed (code ${code})`));
+        socket.addEventListener('error', () => this.end('socket error'));
     }
 
     // Connecte et authentifie le buzzer NN seedé (`buzzerAccount`), résolu à `auth_success`.
@@ -29,22 +35,27 @@ export class FakeBuzzer {
         const socket = new WebSocket(HUB_WS_URL);
         await new Promise((resolve, reject) => {
             socket.addEventListener('open', resolve, { once: true });
-            socket.addEventListener('error', reject, { once: true });
+            socket.addEventListener('error', () => reject(new Error(`${username}: the WebSocket did not open`)), { once: true });
         });
-        const buzzer = new FakeBuzzer(socket);
+        const buzzer = new FakeBuzzer(username, socket);
         socket.send(JSON.stringify({ type: 'auth', token }));
         await buzzer.waitFor('auth_success');
         return buzzer;
     }
 
-    // Le prochain message de ce type, reçu depuis la dernière attente satisfaite (même s'il est arrivé avant l'appel).
+    // Le prochain message de ce type pas encore rendu à une attente (même s'il est arrivé avant l'appel). Rejeté si la socket
+    // se ferme ou tombe en erreur avant de l'avoir reçu.
     waitFor(type: string): Promise<HubMessage> {
-        const index = this.received.findIndex((message, position) => position >= this.cursor && message.type === type);
+        const from = this.cursors.get(type) ?? 0;
+        const index = this.received.findIndex((message, position) => position >= from && message.type === type);
         if (index >= 0) {
-            this.cursor = index + 1;
+            this.cursors.set(type, index + 1);
             return Promise.resolve(this.received[index]);
         }
-        return new Promise(resolve => this.waiters.push({ type, resolve }));
+        if (this.ended !== undefined) {
+            return Promise.reject(this.endedError(type));
+        }
+        return new Promise((resolve, reject) => this.waiters.push({ type, resolve, reject }));
     }
 
     answer(letter: string): void {
@@ -67,8 +78,17 @@ export class FakeBuzzer {
         this.received.push(message);
         const waiter = this.waiters.findIndex(({ type }) => type === message.type);
         if (waiter >= 0) {
-            this.cursor = this.received.length;
+            this.cursors.set(message.type, this.received.length);
             this.waiters.splice(waiter, 1)[0].resolve(message);
         }
+    }
+
+    private end(reason: string): void {
+        this.ended ??= reason;
+        this.waiters.splice(0).forEach(({ type, reject }) => reject(this.endedError(type)));
+    }
+
+    private endedError(type: string): Error {
+        return new Error(`${this.username}: ${this.ended} while waiting for '${type}'`);
     }
 }

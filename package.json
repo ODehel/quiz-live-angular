@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "knip": "knip",
     "e2e": "playwright test",
+    "layers": "depcruise --config .dependency-cruiser.cjs --ignore-known .dependency-cruiser-known-violations.json src",
     "test:layers": "node --test scripts/dependency-layers.test.mjs"
   },
   "prettier": {

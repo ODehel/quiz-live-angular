@@ -30,6 +30,10 @@ module.exports = {
     rule('not-to-unresolvable', {}, { couldNotResolve: true }),
   ],
   options: {
+    // A known violation that no longer occurs fails the check: the session that removes it shrinks the baseline
+    // (`npx depcruise --config .dependency-cruiser.cjs --output-type baseline src > .dependency-cruiser-known-violations.json`),
+    // so that the violation cannot come back unseen.
+    baseline: { staleEntriesSeverity: 'error' },
     doNotFollow: { path: 'node_modules' },
     // Without it, an `import type` is dropped before the check and a layer can be crossed through a type unseen.
     tsPreCompilationDeps: true,

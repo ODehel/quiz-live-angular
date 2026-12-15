@@ -782,4 +782,25 @@ describe('screen styles: a toast takes the mockup look (toasts, design system §
       'box-shadow': '0 0 0 1px rgba(239, 68, 68, 0.15), 0 12px 32px -8px rgba(0, 0, 0, 0.6), 0 0 28px rgba(239, 68, 68, 0.12)',
     });
   });
+
+  it('draws the type icon in a 32 pixel box tinted with the soft color of the type (REPRIS 3)', () => {
+    expect(ruleOf('.toast-icon')).toEqual({
+      width: '32px',
+      height: '32px',
+      'border-radius': '9px',
+      background: 'var(--variant-soft)',
+      color: 'var(--variant-color)',
+      display: 'flex',
+      'align-items': 'center',
+      'justify-content': 'center',
+      'flex-shrink': '0',
+    });
+  });
+
+  it('pulses the icon of an error toast with the keyframes of the mockup (REPRIS 9)', () => {
+    expect(ruleOf(':host.toast-error .toast-icon')).toEqual({ animation: 'pulse-error-icon 2s ease-in-out infinite' });
+    expect(withoutComments(globalStyles).replace(/\s+/g, ' ')).toContain(
+      '@keyframes pulse-error-icon { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); } }',
+    );
+  });
 });

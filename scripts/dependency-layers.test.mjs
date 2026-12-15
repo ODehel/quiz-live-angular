@@ -288,6 +288,42 @@ const layerCases = [
     },
     violations: [],
   },
+  {
+    name: 'a file of a directory that no layer names imports something',
+    files: { 'src/app/helpers/a.ts': VALUE('../core/error/leaf'), 'src/app/core/error/leaf.ts': LEAF },
+    violations: [
+      'error file-outside-every-layer-imports: src/app/helpers/a.ts -> src/app/core/error/leaf.ts',
+    ],
+  },
+  {
+    name: 'a file put directly in src/app/features, outside any feature, imports something',
+    files: { 'src/app/features/a.ts': VALUE('../shared/ui/leaf'), 'src/app/shared/ui/leaf.ts': LEAF },
+    violations: [
+      'error file-outside-every-layer-imports: src/app/features/a.ts -> src/app/shared/ui/leaf.ts',
+    ],
+  },
+  {
+    name: 'a file of src/app named like a composition file imports something',
+    files: { 'src/app/app.helpers.ts': VALUE('./core/error/leaf'), 'src/app/core/error/leaf.ts': LEAF },
+    violations: [
+      'error file-outside-every-layer-imports: src/app/app.helpers.ts -> src/app/core/error/leaf.ts',
+    ],
+  },
+  {
+    name: 'the composition imports a file of a directory that no layer names',
+    files: { 'src/app/app.ts': VALUE('./helpers/leaf'), 'src/app/helpers/leaf.ts': LEAF },
+    violations: [
+      'error import-of-a-file-outside-every-layer: src/app/app.ts -> src/app/helpers/leaf.ts',
+    ],
+  },
+  {
+    name: 'a spec reads a stylesheet',
+    files: {
+      'src/styles.spec.ts': "import globalStyles from './styles.scss' with { loader: 'text' };\nexport const css = globalStyles;\n",
+      'src/styles.scss': 'body { margin: 0; }\n',
+    },
+    violations: [],
+  },
 ];
 
 describe('the layers of src/app', () => {

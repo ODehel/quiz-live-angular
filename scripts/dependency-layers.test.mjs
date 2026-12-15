@@ -317,6 +317,20 @@ const layerCases = [
     ],
   },
   {
+    name: 'a feature imports a file outside src that re-exports the service of another feature',
+    files: {
+      'bridge.ts': "export { leaf } from './src/app/features/quizzes/quiz.service';\n",
+      'src/app/features/pilot/a.ts': VALUE('../../../../bridge'),
+      'src/app/features/quizzes/quiz.service.ts': LEAF,
+    },
+    violations: ['error production-imports-only-src-and-packages: src/app/features/pilot/a.ts -> bridge.ts'],
+  },
+  {
+    name: 'a spec imports a file outside src',
+    files: { 'scripts/helper.ts': LEAF, 'src/app/features/pilot/a.spec.ts': VALUE('../../../../scripts/helper') },
+    violations: [],
+  },
+  {
     name: 'a spec reads a stylesheet',
     files: {
       'src/styles.spec.ts': "import globalStyles from './styles.scss' with { loader: 'text' };\nexport const css = globalStyles;\n",

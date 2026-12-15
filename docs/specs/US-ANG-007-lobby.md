@@ -98,7 +98,7 @@ Maquette : `docs/quiz-buzzer-lobby-10p.html` (zone de contenu), reprise par la d
 |---|---|---|
 | CA-19 | Le bouton "Annuler la partie" est visible dans le lobby | Toujours présent |
 | CA-20 | Un clic ouvre `ConfirmDialogComponent` avec le message "Supprimer la partie en attente ?" | La confirmation est requise |
-| CA-21 | Après confirmation, `DELETE /api/v1/games/:id` est appelé | En cas de `204` : `GameStateService.reset()` est appelé, navigation vers `/games` avec toast "Partie annulée" |
+| CA-21 | Après confirmation, `DELETE /api/v1/games/:id` est appelé | En cas de `204` : `GameStateService.reset()` est appelé, navigation vers `/dashboard` avec toast "Partie annulée", même destination que « Abandonner la partie » du pilotage (US-ANG-008) *(réécrit le 2026-12-15, décision #288 ; confirme #146 : le texte d'origine, `/games`, est périmé)* |
 | CA-22 | En cas d'erreur réseau ou `5xx` : toast d'erreur générique | Le dialog se ferme — pas de navigation |
 
 ---
@@ -188,7 +188,7 @@ export class LobbyComponent {
     try {
       await this.gameService.delete(gameId);
       this.gs.reset();
-      this.router.navigate(['/games']);
+      this.router.navigate(['/dashboard']);
     } catch {
       this.isDeleting.set(false);
     }
@@ -269,5 +269,5 @@ L'association entre le N-ième participant et le N-ième buzzer est une conventi
 ---
 
 **Dernière mise à jour** : 2026-12-14
-**Statut** : Partiellement implémentée par `feat(lobby): see the connected buzzers and start the game`. Livrés : CA-1, CA-2 (`startedGameGuard`, décision #254), CA-3, CA-4 (nom du quiz, décision #255, en titre depuis #277), CA-5 à CA-11, CA-13 à CA-15, CA-18 à CA-20 et CA-22 ; CA-16, CA-17 et CA-21 selon le jalon (la réponse `200` de `/start` pose `OPEN` et la navigation, le retour va au dashboard) ; CA-23 par `GameStateService` et la réactivité du lobby. CA-25 (« Sans place », `feat(lobby): flag the buzzers without a seat`, décision #263). CA-26 et CA-26b (liste des buzzers inconnue ou socket non authentifiée : compteur neutre, « — », démarrage par la confirmation ; `fix(lobby): read the unknown buzzer list`, décision #264). Lobby aligné sur la maquette `quiz-buzzer-lobby-10p.html` par `feat(lobby): align the lobby with the mockup` (décision #277) : CA-27 à CA-30 ajoutés, CA-6, CA-9 à CA-11 et CA-25 réécrits, CA-26 adapté, CA-12 livré (places libres) ; vu dans Chromium à 1440 × 900. Non implémenté (décision #148) : CA-24. Le code est dans `src/app/features/lobby/`, `core/game-state/active-game.guard.ts`, `GameService.start()` et `delete()`, `GameStateService.applyStart()` et `reset()`. Les textes et comportements que ce document ne fixe pas sont dans les décisions #152 à #155. CA-21 (retour au dashboard plutôt qu'à `/games`) : décision #146 ; l'annulation est partagée avec l'abandon du pilotage par `GameCancellation` (décisions #165 et #166).
+**Statut** : Partiellement implémentée par `feat(lobby): see the connected buzzers and start the game`. Livrés : CA-1, CA-2 (`startedGameGuard`, décision #254), CA-3, CA-4 (nom du quiz, décision #255, en titre depuis #277), CA-5 à CA-11, CA-13 à CA-15, CA-18 à CA-20 et CA-22 ; CA-16, CA-17 et CA-21 selon le jalon (la réponse `200` de `/start` pose `OPEN` et la navigation, le retour va au dashboard) ; CA-23 par `GameStateService` et la réactivité du lobby. CA-25 (« Sans place », `feat(lobby): flag the buzzers without a seat`, décision #263). CA-26 et CA-26b (liste des buzzers inconnue ou socket non authentifiée : compteur neutre, « — », démarrage par la confirmation ; `fix(lobby): read the unknown buzzer list`, décision #264). Lobby aligné sur la maquette `quiz-buzzer-lobby-10p.html` par `feat(lobby): align the lobby with the mockup` (décision #277) : CA-27 à CA-30 ajoutés, CA-6, CA-9 à CA-11 et CA-25 réécrits, CA-26 adapté, CA-12 livré (places libres) ; vu dans Chromium à 1440 × 900. Non implémenté (décision #148) : CA-24. Le code est dans `src/app/features/lobby/`, `core/game-state/active-game.guard.ts`, `GameService.start()` et `delete()`, `GameStateService.applyStart()` et `reset()`. Les textes et comportements que ce document ne fixe pas sont dans les décisions #152 à #155. CA-21 (retour au dashboard plutôt qu'à `/games`) : décisions #146 et #288 ; l'annulation est partagée avec l'abandon du pilotage par `GameCancellation` (décisions #165 et #166).
 **Sprint** : 5

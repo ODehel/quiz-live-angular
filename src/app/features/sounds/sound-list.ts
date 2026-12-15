@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { catchError, EMPTY, Observable } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
-import { ToastService } from '../../core/toast/toast.service';
+import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
@@ -12,7 +12,6 @@ import { Sound, SoundService } from './sound.service';
 import { SOUND_UPLOAD_DIALOG_TITLE_ID, SoundUploadDialog } from './sound-upload-dialog';
 
 const PAGE_SIZE = 20;
-const TOAST_DURATION = 4000;
 
 @Component({
     selector: 'app-sound-list',

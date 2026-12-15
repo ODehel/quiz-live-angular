@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { LucideAngularModule, Plus, X } from 'lucide-angular';
 import { provideRouter, Router } from '@angular/router';
-import { config as rxjsConfig, NEVER, Observable, of, throwError } from 'rxjs';
+import { NEVER, Observable, of, throwError } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';

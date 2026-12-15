@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { LucideAngularModule, Plus, X } from 'lucide-angular';
 import { provideRouter, Router } from '@angular/router';
-import { config as rxjsConfig, NEVER, Observable, of, throwError } from 'rxjs';
+import { NEVER, Observable, of, throwError } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
@@ -139,21 +139,35 @@ describe('GameCreate', () => {
       expect(fieldOf('[data-testid="no-quiz"]')).toBe(field);
     });
 
-    it('does not claim there is no quiz when the list fails to load, the failure being left to RxJS like the other lists', async () => {
-      const reported: unknown[] = [];
-      const previous = rxjsConfig.onUnhandledError;
-      rxjsConfig.onUnhandledError = error => reported.push(error);
-      try {
-        const fixture = render(throwError(() => new Error('hub unreachable')));
+    it('says the quizzes could not be loaded, under the select in its field, when the list fails to load (CA-31)', async () => {
+      const fixture = render(throwError(() => new Error('hub unreachable')));
+
+      await fixture.whenStable();
+
+      const error = element(fixture).querySelector('[data-testid="quizzes-error"]');
+      expect(error?.textContent?.trim()).toBe('Impossible de charger les quiz. Rechargez la page pour réessayer.');
+      expect(error?.getAttribute('role')).toBe('alert');
+      expect(error?.closest('.field')).toBe(element(fixture).querySelector('[data-testid="quiz-select"]')?.closest('.field'));
+    });
+
+    it('does not claim there is no quiz when the list fails to load, the list being unknown and not empty (CA-31)', async () => {
+      const fixture = render(throwError(() => new Error('hub unreachable')));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="no-quiz"]')).toBeNull();
+      expect(optionsOf(fixture).map(option => option.textContent?.trim())).toEqual(['— Sélectionner un quiz —']);
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="create-game"]')?.disabled).toBe(true);
+    });
+
+    it('shows no load error when the list loads, empty or not (CA-31)', async () => {
+      for (const answer of [of(quizzes), of([])]) {
+        TestBed.resetTestingModule();
+        const fixture = render(answer);
 
         await fixture.whenStable();
-        await new Promise(resolve => setTimeout(resolve));
 
-        expect(reported).toHaveLength(1);
-        expect(element(fixture).querySelector('[data-testid="no-quiz"]')).toBeNull();
-        expect(optionsOf(fixture).map(option => option.textContent?.trim())).toEqual(['— Sélectionner un quiz —']);
-      } finally {
-        rxjsConfig.onUnhandledError = previous;
+        expect(element(fixture).querySelector('[data-testid="quizzes-error"]')).toBeNull();
       }
     });
 
@@ -639,6 +653,32 @@ describe('GameCreate', () => {
       await refusedWith(fixture, 404, 'QUIZ_NOT_FOUND');
 
       expect(list).toHaveBeenCalledTimes(2);
+      expect(optionsOf(fixture).map(option => option.textContent?.trim()))
+        .toEqual(['— Sélectionner un quiz —', 'Géographie']);
+    });
+
+    it('shows the load error and keeps the previous list when the reload after a 404 QUIZ_NOT_FOUND fails (CA-31)', async () => {
+      const fixture = render();
+      list.mockReturnValue(throwError(() => new Error('hub unreachable')));
+
+      await refusedWith(fixture, 404, 'QUIZ_NOT_FOUND');
+
+      expect(textOf(fixture, 'quizzes-error')).toBe('Impossible de charger les quiz. Rechargez la page pour réessayer.');
+      expect(optionsOf(fixture).map(option => option.textContent?.trim()))
+        .toEqual(['— Sélectionner un quiz —', 'Géographie', 'Cinéma']);
+    });
+
+    it('clears the load error when a later reload succeeds (CA-31)', async () => {
+      const fixture = render();
+      list.mockReturnValue(throwError(() => new Error('hub unreachable')));
+      await refusedWith(fixture, 404, 'QUIZ_NOT_FOUND');
+      expect(element(fixture).querySelector('[data-testid="quizzes-error"]')).not.toBeNull();
+      list.mockReturnValue(of([{ id: 'quiz-1', name: 'Géographie' }]));
+      await chooseQuiz(fixture, 'quiz-2');
+
+      await clickCreate(fixture);
+
+      expect(element(fixture).querySelector('[data-testid="quizzes-error"]')).toBeNull();
       expect(optionsOf(fixture).map(option => option.textContent?.trim()))
         .toEqual(['— Sélectionner un quiz —', 'Géographie']);
     });

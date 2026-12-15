@@ -39,6 +39,7 @@ export class GameCreate {
 
     protected readonly maxParticipants = MAX_PARTICIPANTS;
     protected readonly quizzes = signal<QuizSummary[] | null>(null);
+    protected readonly quizzesFailed = signal(false);
     protected readonly selectedQuizId = signal<string | null>(null);
     protected readonly rows = signal<ParticipantRow[]>([{ name: '', touched: false }]);
     private readonly submitting = signal(false);
@@ -64,7 +65,13 @@ export class GameCreate {
     private loadQuizzes(): void {
         this.quizService.list()
             .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe(quizzes => this.quizzes.set(quizzes));
+            .subscribe({
+                next: quizzes => {
+                    this.quizzes.set(quizzes);
+                    this.quizzesFailed.set(false);
+                },
+                error: () => this.quizzesFailed.set(true)
+            });
     }
 
     protected async onCreateClick(): Promise<void> {

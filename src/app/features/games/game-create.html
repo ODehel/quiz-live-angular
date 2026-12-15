@@ -10,6 +10,9 @@
                 <option [value]="quiz.id">{{quiz.name}}</option>
             }
         </select>
+        @if (quizzesFailed()) {
+            <p class="field-error" role="alert" data-testid="quizzes-error">Impossible de charger les quiz. Rechargez la page pour réessayer.</p>
+        }
         @if (quizzes()?.length === 0) {
             <p class="hint" data-testid="no-quiz">Aucun quiz disponible — <a routerLink="/content/quizzes/new" data-testid="no-quiz-link">créez d'abord un quiz</a></p>
         }

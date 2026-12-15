@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-13 (`feat(pilot): show the SPEED spotlight and the player strip like the mockup`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-15 (`feat(pilot): show the SPEED spotlight and the player strip like the mockup`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -577,7 +577,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `feat(games): create a game for a chosen quiz and its participants`
 
-- **Échec du chargement de la liste des quiz : l'écran reste muet** 🟡 : `GameCreate` n'écoute pas l'erreur de `QuizService.list()` (RxJS la signale comme non gérée), comme `ThemeList` ; le select ne porte que « — Sélectionner un quiz — », ni message ni « Aucun quiz disponible » (liste inconnue, pas vide), et le rechargement après `404 QUIZ_NOT_FOUND` garde l'ancienne liste. CA-13 est muet sur l'échec. Réouverture : un maître bloqué sans explication au smoke test ; pas séparé : un toast d'échec et un bouton « Réessayer ».
 - **Variable CSS `--accent-primary-hover` jamais définie** 🟡 : `theme-list.scss` l'utilise pour le survol de `.btn-primary`, `styles.scss` ne la définit pas : fond de survol transparent. La définir changerait ce survol (hors refactor, #176). Réouverture : une session qui touche `theme-list.scss` ou `styles.scss` pour un changement visible ; pas séparé : la définir (`#8a52ff`, maquette).
 
 ## Mesurées pendant `feat(lobby): see the connected buzzers and start the game`
@@ -1108,3 +1107,7 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **`ranking.scss` au-dessus du budget d'avertissement** 🟡 : 7,66 kB pour 4 kB (erreur à 8 kB), la feuille entière de la maquette. Réouverture : un ajout qui franchit 8 kB ; pas séparé : extraire la ligne du classement en composant.
 - **Budget du bundle initial alourdi par `Ranking`** 🟡 : `Ranking` et sa feuille sont dans le bundle initial, `Play` n'étant pas chargé à la demande : +6,34 kB à `feat(pilot): show the intermediate ranking` (515,04 kB pour 500 kB), +9,60 kB ici (633,42 kB contre 623,82 kB sur `main`). Même cause que l'entrée de `feat(quizzes): compose a new quiz`.
 - **`pulse-soft` a une cinquième copie** 🟡 : `ranking.scss` redéfinit l'animation d'opacité de la maquette (Angular en limite le nom à la feuille, #272 f). Réouverture : une sixième copie ; pas séparé : une animation globale nommée autrement que le `pulse-soft` de `styles.scss`.
+
+## Mesurées pendant `fix(game-create): show an error when the quiz list fails to load`
+
+- **Rendu du message d'échec du chargement des quiz non vu dans un navigateur** 🟡 : `.field-error` (12 px, rouge) sous le select, DOM seulement (jsdom) ; aucune maquette ne le montre. Réouverture : le smoke de `/games/new` ; pas séparé : l'arrêter hub éteint et regarder.

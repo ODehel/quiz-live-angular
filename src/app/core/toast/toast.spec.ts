@@ -118,6 +118,69 @@ describe('Toast', () => {
             return host.querySelector('[data-testid="progressBar"]');
         }
     });
+    describe('type icon', () => {
+        it.each([
+            ['success', 'check-circle-2'],
+            ['info', 'info'],
+            ['warning', 'alert-circle'],
+            ['error', 'x-circle'],
+        ] as const)('draws, at the left of a %s toast, the %s icon', async (type, icon) => {
+            await renderToast("Une notification", type);
+
+            const iconDebugEl = fixture.debugElement.query(By.css('[data-testid="toast-icon"]')).query(By.directive(IconStub));
+            const iconInstance: IconStub = iconDebugEl.componentInstance;
+            expect(iconInstance.name()).toBe(icon);
+            expect(iconInstance.size()).toBe(16);
+        });
+    });
+
+    describe('layout', () => {
+        it('lays out the icon, the body, the dismiss button then the progress track, in that order', async () => {
+            await renderToast("Une notification", 'info', 80);
+
+            const children = Array.from((fixture.nativeElement as HTMLElement).children).map(child => child.getAttribute('data-testid'));
+            expect(children).toEqual(['toast-icon', 'toast-body', 'dismissed', 'toast-progress']);
+        });
+        it('places the message then the action in the body', async () => {
+            await renderToast("Une partie est déjà en cours", 'error', undefined, { label: 'Reprendre la partie', run: () => { } });
+
+            const body = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="toast-body"]') as HTMLElement;
+            expect(body.textContent).toContain('Une partie est déjà en cours');
+            expect(Array.from(body.children).map(child => child.getAttribute('data-testid'))).toEqual(['toast-message', 'toast-action']);
+        });
+        it('puts the progress bar inside the progress track', async () => {
+            await renderToast("Une notification", 'info', 80);
+
+            const bar = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="progressBar"]') as HTMLElement;
+            expect(bar.parentElement?.getAttribute('data-testid')).toBe('toast-progress');
+        });
+        it('labels the dismiss button Fermer for assistive technologies', async () => {
+            await renderToast("Une notification", 'info');
+
+            const button = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="dismissed"]');
+            expect(button?.getAttribute('aria-label')).toBe('Fermer');
+        });
+        it('draws the dismiss icon at 12 pixels', async () => {
+            await renderToast("Une notification", 'info');
+
+            const dismissIcon = fixture.debugElement.query(By.css('[data-testid="dismissed"]')).query(By.directive(IconStub));
+            expect((dismissIcon.componentInstance as IconStub).size()).toBe(12);
+        });
+    });
+
+    describe('announcement role', () => {
+        it.each([
+            ['success', 'status'],
+            ['info', 'status'],
+            ['warning', 'status'],
+            ['error', 'alert'],
+        ] as const)('gives a %s toast the %s role', async (type, role) => {
+            await renderToast("Une notification", type);
+
+            expect((fixture.nativeElement as HTMLElement).getAttribute('role')).toBe(role);
+        });
+    });
+
     function getActionButton(): HTMLButtonElement | null {
         return (fixture.nativeElement as HTMLElement).querySelector('[data-testid="toast-action"]');
     }

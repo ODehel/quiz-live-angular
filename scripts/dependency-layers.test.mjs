@@ -1,0 +1,111 @@
+// The layer check (`npm run layers`) is proved here on throwaway trees: every rule of .dependency-cruiser.cjs must fire on
+// a file that breaks it, and stay silent on the imports it allows. Each tree is written under the temporary directory and
+// cruised by the same CLI and the same configuration file as the CI step, so a rule removed, emptied, softened or mistyped
+// turns a test red. Run by `npm run test:layers` (node:test, no Angular builder: dependency-cruiser runs in Node).
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { afterEach, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const CLI = join(ROOT, 'node_modules/dependency-cruiser/bin/dependency-cruiser.mjs');
+const CONFIGURATION = join(ROOT, '.dependency-cruiser.cjs');
+
+const trees = [];
+
+afterEach(() => {
+  for (const tree of trees.splice(0)) rmSync(tree, { recursive: true, force: true });
+});
+
+function writeTree(files) {
+  const tree = mkdtempSync(join(tmpdir(), 'dependency-layers-'));
+  trees.push(tree);
+  copyFileSync(join(ROOT, 'tsconfig.json'), join(tree, 'tsconfig.json'));
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(dirname(join(tree, path)), { recursive: true });
+    writeFileSync(join(tree, path), content);
+  }
+  return tree;
+}
+
+function cruise(tree, outputType, ...options) {
+  const run = spawnSync(
+    process.execPath,
+    [CLI, '--config', CONFIGURATION, '--output-type', outputType, ...options, 'src'],
+    { cwd: tree, encoding: 'utf8' },
+  );
+  return { status: run.status, stdout: run.stdout, stderr: run.stderr };
+}
+
+function reportOf(files) {
+  const run = cruise(writeTree(files), 'json');
+  if (run.status !== 0) {
+    throw new Error(`dependency-cruiser did not run (status ${run.status}): ${run.stderr}${run.stdout}`);
+  }
+  return JSON.parse(run.stdout);
+}
+
+function violationsOf(files) {
+  return reportOf(files)
+    .summary.violations.map(({ rule, from, to }) => `${rule.severity} ${rule.name}: ${from} -> ${to}`)
+    .sort();
+}
+
+const LEAF = 'export const leaf = 1;\n';
+const TYPE_ONLY = (path) => `import type { T } from '${path}';\nexport type Copy = T;\n`;
+const VALUE = (path, exported = 'copy') => `import { leaf } from '${path}';\nexport const ${exported} = leaf;\n`;
+const INTERFACE = 'export interface T {}\n';
+
+const layerCases = [
+  {
+    name: 'shared imports core, even through a type-only import that TypeScript erases',
+    files: {
+      'src/app/shared/ui/a.ts': TYPE_ONLY('../../core/error/error'),
+      'src/app/core/error/error.ts': INTERFACE,
+    },
+    violations: ['error shared-imports-only-shared: src/app/shared/ui/a.ts -> src/app/core/error/error.ts'],
+  },
+  {
+    name: 'shared imports a feature',
+    files: {
+      'src/app/shared/format/a.ts': VALUE('../../features/themes/leaf'),
+      'src/app/features/themes/leaf.ts': LEAF,
+    },
+    violations: [
+      'error shared-imports-only-shared: src/app/shared/format/a.ts -> src/app/features/themes/leaf.ts',
+    ],
+  },
+  {
+    name: 'shared imports the composition root',
+    files: { 'src/app/shared/ui/a.ts': VALUE('../../app.config'), 'src/app/app.config.ts': LEAF },
+    violations: ['error shared-imports-only-shared: src/app/shared/ui/a.ts -> src/app/app.config.ts'],
+  },
+  {
+    name: 'shared imports the environment',
+    files: {
+      'src/app/shared/ui/a.ts': VALUE('../../../environments/environment'),
+      'src/environments/environment.ts': LEAF,
+    },
+    violations: [
+      'error shared-imports-only-shared: src/app/shared/ui/a.ts -> src/environments/environment.ts',
+    ],
+  },
+  {
+    name: 'shared imports shared',
+    files: {
+      'src/app/shared/ui/a.ts': VALUE('../format/leaf'),
+      'src/app/shared/format/leaf.ts': LEAF,
+    },
+    violations: [],
+  },
+];
+
+describe('the layers of src/app', () => {
+  for (const { name, files, violations } of layerCases) {
+    it(name, () => {
+      assert.deepEqual(violationsOf(files), violations);
+    });
+  }
+});

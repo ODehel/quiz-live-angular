@@ -9,7 +9,8 @@
     "test": "ng test",
     "lint": "eslint .",
     "knip": "knip",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "test:layers": "node --test scripts/dependency-layers.test.mjs"
   },
   "prettier": {
     "printWidth": 100,
@@ -48,6 +49,7 @@
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "angular-eslint": "~22.8.0",
+    "dependency-cruiser": "^18.9.1",
     "eslint": "^10.17.0",
     "jsdom": "^31.2.0",
     "knip": "^6.55.0",

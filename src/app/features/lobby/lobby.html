@@ -40,7 +40,7 @@
 </div>
 @if (seatlessBuzzers().length > 0) {
     <ul class="seatless-list" data-testid="seatless-buzzers" aria-label="Buzzers sans place">
-        @for (username of seatlessBuzzers(); track username) {
+        @for (username of seatlessBuzzers(); track $index) {
             <li class="seatless-row" data-testid="buzzer-row">
                 <span class="seatless-name" data-testid="buzzer-name">{{username}}</span>
                 <span class="seatless" data-testid="buzzer-no-seat">Sans place</span>

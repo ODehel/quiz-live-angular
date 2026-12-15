@@ -400,6 +400,25 @@ describe('Lobby', () => {
       expect(seatlessMarks(fixture)).toEqual([]);
     });
 
+    // Un game_state_sync porte la liste « telle quelle » (US-ANG-001 CA-30) : deux buzzers sans place de même username ne doivent pas donner deux fois la même clé de suivi (NG0955).
+    it('lists the seatless buzzers of a sync sharing a username, without a duplicated tracking key', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const fixture = render(['Léa', 'Tom']);
+      const sync = (...usernames: string[]) =>
+        incoming.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: usernames }));
+      sync('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03', 'quiz_buzzer_04');
+      await fixture.whenStable();
+      // Angular ne contrôle les clés dupliquées que lorsqu'une liste déjà affichée change, et seulement si un élément change de place : on remplace la liste.
+      sync('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03', 'quiz_buzzer_03', 'quiz_buzzer_04');
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_03', 'quiz_buzzer_03', 'quiz_buzzer_04']);
+      expect([...warn.mock.calls, ...error.mock.calls].flat().join(' ')).not.toContain('NG0955');
+      warn.mockRestore();
+      error.mockRestore();
+    });
+
     it('stops listing a buzzer as soon as the surplus disappears, without reload (CA-25, CA-13)', async () => {
       const fixture = render(['Léa', 'Tom']);
       connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');

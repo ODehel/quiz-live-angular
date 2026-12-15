@@ -98,7 +98,7 @@ Maquette : `docs/quiz-buzzer-lobby-10p.html` (zone de contenu), reprise par la d
 |---|---|---|
 | CA-19 | Le bouton "Annuler la partie" est visible dans le lobby | Toujours présent |
 | CA-20 | Un clic ouvre `ConfirmDialogComponent` avec le message "Supprimer la partie en attente ?" | La confirmation est requise |
-| CA-21 | Après confirmation, `DELETE /api/v1/games/:id` est appelé | En cas de `204` : `GameStateService.reset()` est appelé, navigation vers `/games` avec toast "Partie annulée" |
+| CA-21 | Après confirmation, `DELETE /api/v1/games/:id` est appelé | En cas de `204` : `GameStateService.reset()` est appelé, navigation vers `/dashboard` avec toast "Partie annulée", même destination que « Abandonner la partie » du pilotage (US-ANG-008) *(réécrit le 2026-12-15, décision #288 ; confirme #146 : le texte d'origine, `/games`, est périmé)* |
 | CA-22 | En cas d'erreur réseau ou `5xx` : toast d'erreur générique | Le dialog se ferme — pas de navigation |
 
 ---
@@ -188,7 +188,7 @@ export class LobbyComponent {
     try {
       await this.gameService.delete(gameId);
       this.gs.reset();
-      this.router.navigate(['/games']);
+      this.router.navigate(['/dashboard']);
     } catch {
       this.isDeleting.set(false);
     }

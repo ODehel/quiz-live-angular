@@ -497,6 +497,24 @@ describe('appConfig WebSocket wiring', () => {
       expect(TestBed.inject(GameStateService).connectedBuzzers()).toEqual(['quiz_buzzer_03', 'quiz_buzzer_01']);
     });
 
+    it('lists a username once when a game_state_sync that carries no game repeats it (CA-30, decision #282)', async () => {
+      const socket = await startAndOpenSocket();
+
+      receive(socket, { type: 'game_state_sync', connected_buzzers: ['quiz_buzzer_03', 'quiz_buzzer_01', 'quiz_buzzer_03'] });
+
+      expect(TestBed.inject(GameStateService).connectedBuzzers()).toEqual(['quiz_buzzer_03', 'quiz_buzzer_01']);
+    });
+
+    it('lists a username once when a full game_state_sync repeats it, and still applies its game', async () => {
+      const socket = await startAndOpenSocket();
+
+      receive(socket, fullSyncMessage({ connected_buzzers: ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_01'] }));
+
+      const gameState = TestBed.inject(GameStateService);
+      expect(gameState.connectedBuzzers()).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
+      expect(gameState.state().gameId).toBe('game-1');
+    });
+
     it('keeps the game state when a game_state_sync that carries no game changes the connected buzzers', async () => {
       const socket = await startAndOpenSocket();
       receive(socket, fullSync());

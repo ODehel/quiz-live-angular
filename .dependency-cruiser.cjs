@@ -24,6 +24,11 @@ module.exports = {
     rule('feature-imports-only-core-shared-and-itself', production('^src/app/features/([^/]+)/'), { path: '^src/', pathNot: [CORE, SHARED, '^src/app/features/$1/'] }),
     rule('environment-imports-only-environments', production(ENVIRONMENTS), { path: '^src/', pathNot: ENVIRONMENTS }),
     rule('production-does-not-import-test', production('^src/'), { path: TESTS }),
+    // A file outside src escapes every layer: through it, a feature could reach another one unseen. Packages stay allowed.
+    rule('production-imports-only-src-and-packages', production('^src/'), {
+      pathNot: ['^src/', '(^|/)node_modules/'],
+      couldNotResolve: false,
+    }),
     rule('file-outside-every-layer-imports', { path: '^src/', pathNot: LAYERS }, {}),
     rule('import-of-a-file-outside-every-layer', { path: '^src/' }, { path: '^src/', pathNot: LAYERS }),
     rule('no-circular', {}, { circular: true }),

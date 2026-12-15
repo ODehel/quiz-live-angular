@@ -270,6 +270,22 @@ describe('Dashboard', () => {
     error.mockRestore();
   });
 
+  // Les usernames sont uniques (CA-28, CA-30) : chaque ligne est suivie par son username, donc le départ d'un buzzer ne réutilise pas la ligne d'un autre.
+  it('keeps the row of a buzzer that stays when the buzzer before it disconnects', async () => {
+    const fixture = render();
+    sync(['alice', 'bob']);
+    await fixture.whenStable();
+    const bobRow = element(fixture).querySelectorAll('[data-testid="buzzers-card"] [data-testid="buzzer-row"]')[1];
+
+    disconnect('alice');
+    await fixture.whenStable();
+
+    const rows = element(fixture).querySelectorAll('[data-testid="buzzers-card"] [data-testid="buzzer-row"]');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toBe(bobRow);
+    expect(rows[0].textContent?.trim()).toBe('bob');
+  });
+
   it('keeps showing the last list, never a dash, once the list is known', async () => {
     const fixture = render();
     sync(['alice']);

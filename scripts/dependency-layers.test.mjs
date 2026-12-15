@@ -324,6 +324,31 @@ const layerCases = [
     },
     violations: [],
   },
+  {
+    name: 'an abstract class and its browser implementation import each other',
+    files: {
+      'src/app/core/clock/clock.ts':
+        "import { BrowserClock } from './browser-clock';\nexport abstract class Clock {}\nexport const implementation = () => BrowserClock;\n",
+      'src/app/core/clock/browser-clock.ts': "import { Clock } from './clock';\nexport class BrowserClock extends Clock {}\n",
+    },
+    violations: ['error no-circular: src/app/core/clock/browser-clock.ts -> src/app/core/clock/clock.ts'],
+  },
+  {
+    name: 'two files import each other, one of them only through a type',
+    files: {
+      'src/app/shared/ui/a.ts': "import type { T } from './b';\nexport const leaf = 1;\nexport type U = T;\n",
+      'src/app/shared/ui/b.ts': VALUE('./a') + 'export type T = 1;\n',
+    },
+    violations: ['error no-circular: src/app/shared/ui/a.ts -> src/app/shared/ui/b.ts'],
+  },
+  {
+    name: 'two specs import each other',
+    files: {
+      'src/app/features/themes/a.spec.ts': VALUE('./b.spec') + LEAF,
+      'src/app/features/themes/b.spec.ts': VALUE('./a.spec') + LEAF,
+    },
+    violations: ['error no-circular: src/app/features/themes/a.spec.ts -> src/app/features/themes/b.spec.ts'],
+  },
 ];
 
 describe('the layers of src/app', () => {

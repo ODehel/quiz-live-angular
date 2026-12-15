@@ -1,10 +1,13 @@
-<div>
-    @if (notification().duration !== undefined) {
-    <div data-testid="progressBar" [style.animation-duration.ms]="notification().duration"></div>
-    }
-    <button data-testid="dismissed" (click)="dismissed.emit()"><app-icon name="x" /></button>
-    {{ notification().message }}
+<div class="toast-icon" data-testid="toast-icon"><app-icon [name]="iconName()" [size]="16" /></div>
+<div class="toast-body" data-testid="toast-body">
+    <div class="toast-message" data-testid="toast-message">{{ notification().message }}</div>
     @if (notification().action; as action) {
-    <button data-testid="toast-action" type="button" (click)="runAction(action)">{{ action.label }}</button>
+    <button class="toast-action" data-testid="toast-action" type="button" (click)="runAction(action)">{{ action.label }}</button>
     }
 </div>
+<button class="toast-close" data-testid="dismissed" type="button" aria-label="Fermer" (click)="dismissed.emit()"><app-icon name="x" [size]="12" /></button>
+@if (notification().duration !== undefined) {
+<div class="toast-progress" data-testid="toast-progress">
+    <div data-testid="progressBar" [style.animation-duration.ms]="notification().duration"></div>
+</div>
+}

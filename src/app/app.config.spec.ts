@@ -16,6 +16,7 @@ import { InertSocket } from './core/websocket/websocket.test-helpers';
 import { SERVER_ADDRESS, WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websocket.providers';
 import { serverAddress } from './core/websocket/server-address';
 import { environment } from '../environments/environment';
+import { Icon } from './shared/ui/icon/icon';
 
 describe('appConfig', () => {
   let initStatus: ApplicationInitStatus;
@@ -272,5 +273,16 @@ describe('appConfig', () => {
     TestBed.overrideProvider(GameStateService, { useValue: { isPiloting: signal(true), status: signal('OPEN'), initFromGame: () => {} } });
 
     expect(await sidebarIcons()).toEqual(Array(12).fill(true));
+  });
+
+  describe('toast icons', () => {
+    it.each(['check-circle-2', 'info', 'alert-circle', 'x-circle'])('registers the %s icon the toasts draw', async (name) => {
+      const fixture = TestBed.createComponent(Icon);
+      fixture.componentRef.setInput('name', name);
+
+      await fixture.whenStable();
+
+      expect((fixture.nativeElement as HTMLElement).querySelector('svg')).not.toBeNull();
+    });
   });
 });

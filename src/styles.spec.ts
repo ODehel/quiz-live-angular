@@ -720,3 +720,199 @@ describe('screen styles: the intermediate ranking covers the whole screen (pilot
     });
   });
 });
+
+// Maquette `quiz-buzzer-toasts.html` et design system § 16 : les règles du rendu d'un toast. jsdom ne calcule pas les styles : on lit les feuilles.
+describe('screen styles: a toast takes the mockup look (toasts, design system § 16)', () => {
+  const toastSheet = screenSheets.find(([path]) => path === 'core/toast/toast.scss')?.[1] ?? '';
+  const containerSheet = screenSheets.find(([path]) => path === 'core/toast/toast-container.scss')?.[1] ?? '';
+  const ruleOf = (selector: string, sheet = toastSheet): Declarations =>
+    Object.fromEntries(
+      Object.entries(rulesFor(sheet, selector)[selector] ?? {}).map(([name, value]) => [name, value.replace(/\s+/g, ' ')]),
+    );
+
+  it('reads the toast stylesheet, not an empty one', () => {
+    expect(toastSheet).not.toBe('');
+  });
+
+  it('draws the card on the dark surface with the primary text, the double shadow and the mockup slide-in (REPRIS 1)', () => {
+    expect(ruleOf(':host')).toEqual({
+      display: 'flex',
+      'align-items': 'flex-start',
+      gap: '12px',
+      position: 'relative',
+      overflow: 'hidden',
+      padding: '14px 16px 14px 18px',
+      'border-radius': '12px',
+      background: 'var(--bg-surface)',
+      border: '1px solid var(--border-default)',
+      color: 'var(--text-primary)',
+      'box-shadow': '0 0 0 1px rgba(255, 255, 255, 0.04), 0 12px 32px -8px rgba(0, 0, 0, 0.6)',
+      'pointer-events': 'auto',
+      animation: 'toast-slide-in 350ms cubic-bezier(0.16, 1, 0.3, 1) backwards',
+    });
+  });
+
+  it('draws a 3 pixel stripe in the color of the type along the left edge (REPRIS 2)', () => {
+    expect(ruleOf(':host::before')).toEqual({
+      content: '""',
+      position: 'absolute',
+      top: '0',
+      left: '0',
+      bottom: '0',
+      width: '3px',
+      background: 'var(--variant-color)',
+      'border-radius': '12px 0 0 12px',
+    });
+  });
+
+  it.each([
+    ['success', '--semantic-success'],
+    ['info', '--accent-secondary'],
+    ['warning', '--semantic-warning'],
+  ])('gives a %s toast its color and its soft tint, with no halo (REPRIS 2)', (type, token) => {
+    expect(ruleOf(`:host.toast-${type}`)).toEqual({
+      '--variant-color': `var(${token})`,
+      '--variant-soft': `var(${token}-soft)`,
+    });
+  });
+
+  it('gives an error toast its color and its soft tint, with a discreet red halo (REPRIS 2)', () => {
+    expect(ruleOf(':host.toast-error')).toEqual({
+      '--variant-color': 'var(--semantic-danger)',
+      '--variant-soft': 'var(--semantic-danger-soft)',
+      'box-shadow': '0 0 0 1px rgba(239, 68, 68, 0.15), 0 12px 32px -8px rgba(0, 0, 0, 0.6), 0 0 28px rgba(239, 68, 68, 0.12)',
+    });
+  });
+
+  it('draws the type icon in a 32 pixel box tinted with the soft color of the type (REPRIS 3)', () => {
+    expect(ruleOf('.toast-icon')).toEqual({
+      width: '32px',
+      height: '32px',
+      'border-radius': '9px',
+      background: 'var(--variant-soft)',
+      color: 'var(--variant-color)',
+      display: 'flex',
+      'align-items': 'center',
+      'justify-content': 'center',
+      'flex-shrink': '0',
+    });
+  });
+
+  it('pulses the icon of an error toast with the keyframes of the mockup (REPRIS 9)', () => {
+    expect(ruleOf(':host.toast-error .toast-icon')).toEqual({ animation: 'pulse-error-icon 2s ease-in-out infinite' });
+    expect(withoutComments(globalStyles).replace(/\s+/g, ' ')).toContain(
+      '@keyframes pulse-error-icon { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); } }',
+    );
+  });
+
+  it('lets the body take the remaining width and stack the message over the action (REPRIS 4, 6)', () => {
+    expect(ruleOf('.toast-body')).toEqual({
+      flex: '1',
+      display: 'flex',
+      'flex-direction': 'column',
+      gap: '3px',
+      'min-width': '0',
+    });
+  });
+
+  it('writes the message in the primary text, in the title weight of the mockup', () => {
+    expect(ruleOf('.toast-message')).toEqual({
+      'font-size': '14px',
+      'font-weight': '600',
+      color: 'var(--text-primary)',
+      'letter-spacing': '-0.01em',
+      'line-height': '1.3',
+    });
+  });
+
+  it('draws the dismiss button as a muted 22 pixel square at the right, lit by surface-2 on hover (REPRIS 4)', () => {
+    expect(ruleOf('.toast-close')).toEqual({
+      width: '22px',
+      height: '22px',
+      padding: '0',
+      'border-radius': '6px',
+      background: 'transparent',
+      border: 'none',
+      color: 'var(--text-muted)',
+      cursor: 'pointer',
+      display: 'flex',
+      'align-items': 'center',
+      'justify-content': 'center',
+      'flex-shrink': '0',
+      transition: 'all 0.15s ease',
+      'margin-top': '-1px',
+    });
+    expect(ruleOf('.toast-close:hover')).toEqual({ background: 'var(--bg-surface-2)', color: 'var(--text-primary)' });
+  });
+
+  it('lays a 2 pixel track of surface-2 along the bottom edge, with a glowing bar that shrinks over the duration (REPRIS 5)', () => {
+    expect(ruleOf('.toast-progress')).toEqual({
+      position: 'absolute',
+      bottom: '0',
+      left: '0',
+      right: '0',
+      height: '2px',
+      background: 'var(--bg-surface-2)',
+      overflow: 'hidden',
+      'pointer-events': 'none',
+    });
+    expect(ruleOf('[data-testid="progressBar"]')).toEqual({
+      height: '100%',
+      background: 'var(--variant-color)',
+      'box-shadow': '0 0 8px var(--variant-color)',
+      'transform-origin': 'left center',
+      animation: 'progress-shrink linear forwards',
+    });
+  });
+
+  it('draws the action as a bordered pill tinted with the color of the type (REPRIS 6)', () => {
+    expect(ruleOf('.toast-action')).toEqual({
+      'align-self': 'flex-start',
+      'margin-top': '8px',
+      display: 'inline-flex',
+      'align-items': 'center',
+      gap: '5px',
+      padding: '5px 10px',
+      border: '1px solid color-mix(in srgb, var(--variant-color) 30%, transparent)',
+      'border-radius': '6px',
+      background: 'var(--variant-soft)',
+      color: 'var(--variant-color)',
+      'font-family': 'var(--font-ui)',
+      'font-size': '12px',
+      'font-weight': '600',
+      cursor: 'pointer',
+      transition: 'all 0.15s ease',
+    });
+    expect(ruleOf('.toast-action:hover')).toEqual({ background: 'color-mix(in srgb, var(--variant-color) 18%, transparent)' });
+  });
+
+  it('keeps no trace of the former underlined link action', () => {
+    expect(mentionsOf(toastSheet, '[data-testid="toast-action"]')).toBe(0);
+    expect(mentionsOf(toastSheet, 'text-decoration')).toBe(0);
+  });
+
+  it('stacks the toasts from the top down in order of arrival, so the newest sits at the bottom of the container (REPRIS 7)', () => {
+    expect(ruleOf(':host', containerSheet)).toEqual({
+      position: 'fixed',
+      bottom: '20px',
+      right: '20px',
+      display: 'flex',
+      'flex-direction': 'column',
+      gap: '10px',
+      width: '380px',
+      'max-width': 'calc(100vw - 40px)',
+      'z-index': '100',
+      'pointer-events': 'none',
+    });
+  });
+
+  it.each([
+    [1, '0s'],
+    [2, '0.08s'],
+    [3, '0.16s'],
+    [4, '0.24s'],
+    [5, '0.32s'],
+  ])('enters the toast in position %s with a delay of %s, one step per toast above it (REPRIS 9)', (position, delay) => {
+    expect(ruleOf(`:host(:nth-child(${position}))`)).toEqual({ 'animation-delay': delay });
+  });
+});

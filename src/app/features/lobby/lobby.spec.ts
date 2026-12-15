@@ -419,6 +419,22 @@ describe('Lobby', () => {
       error.mockRestore();
     });
 
+    // Les usernames sont uniques (CA-28, CA-30) : chaque ligne est suivie par son username, donc le départ d'un buzzer sans place ne réutilise pas la ligne d'un autre.
+    it('keeps the row of a seatless buzzer that stays when the seatless buzzer before it disconnects', async () => {
+      const fixture = render(['Léa', 'Tom']);
+      connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03', 'quiz_buzzer_04');
+      await fixture.whenStable();
+      const lastRow = element(fixture).querySelectorAll('[data-testid="buzzer-row"]')[1];
+
+      incoming.next(JSON.stringify({ type: 'buzzer_disconnected', username: 'quiz_buzzer_03' }));
+      await fixture.whenStable();
+
+      const rows = element(fixture).querySelectorAll('[data-testid="buzzer-row"]');
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toBe(lastRow);
+      expect(textsOf(fixture, 'buzzer-name')).toEqual(['quiz_buzzer_04']);
+    });
+
     it('stops listing a buzzer as soon as the surplus disappears, without reload (CA-25, CA-13)', async () => {
       const fixture = render(['Léa', 'Tom']);
       connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');

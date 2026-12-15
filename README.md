@@ -58,8 +58,8 @@ To run them locally:
    Chrome or Chromium.
 3. Run `npm run e2e`. Playwright starts `ng serve` on port 4200, or reuses the one already running.
 
-A failed run can leave its game in progress, and the hub refuses a new game while one is active: restart the hub on a new
-database.
+Each scenario deletes its game at the end, even when it fails. A run stopped midway can leave its game in progress, and
+the hub refuses a new game while one is active: restart the hub on a new database.
 
 ## Additional Resources
 

@@ -48,6 +48,22 @@
   border-radius: 12px 0 0 12px;
 }
 
+.toast-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--variant-soft);
+  color: var(--variant-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+:host.toast-error .toast-icon {
+  animation: pulse-error-icon 2s ease-in-out infinite;
+}
+
 [data-testid="progressBar"] {
   position: absolute;
   bottom: 0;

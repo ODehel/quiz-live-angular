@@ -349,6 +349,16 @@ const layerCases = [
     },
     violations: ['error no-circular: src/app/features/themes/a.spec.ts -> src/app/features/themes/b.spec.ts'],
   },
+  {
+    name: 'a file imports a file that does not exist',
+    files: { 'src/app/features/themes/a.ts': VALUE('./does-not-exist') },
+    violations: ['error not-to-unresolvable: src/app/features/themes/a.ts -> ./does-not-exist'],
+  },
+  {
+    name: 'a spec imports a package that is not installed',
+    files: { 'src/app/core/error/a.spec.ts': VALUE('not-installed-package') },
+    violations: ['error not-to-unresolvable: src/app/core/error/a.spec.ts -> not-installed-package'],
+  },
 ];
 
 describe('the layers of src/app', () => {

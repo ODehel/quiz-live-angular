@@ -26,6 +26,7 @@ module.exports = {
     rule('production-does-not-import-test', production('^src/'), { path: TESTS }),
     rule('file-outside-every-layer-imports', { path: '^src/', pathNot: LAYERS }, {}),
     rule('import-of-a-file-outside-every-layer', { path: '^src/' }, { path: '^src/', pathNot: LAYERS }),
+    rule('no-circular', {}, { circular: true }),
   ],
   options: {
     doNotFollow: { path: 'node_modules' },

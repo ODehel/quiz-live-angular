@@ -1,13 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
-import { ToastService } from '../../core/toast/toast.service';
+import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { SystemSoundId, WebSocketService } from '../../core/websocket/websocket.service';
 import { SoundService } from '../sounds/sound.service';
 
 // Une seule page, lue au montage : au-delà de 100 jingles, les suivants ne sont pas proposés (US-ANG-005 CA-15, voir DEBTS).
 const JINGLE_LIMIT = 100;
-const TOAST_DURATION = 4000;
 
 // Les sons système et les jingles, déclenchables à tout moment pendant le pilotage : un broadcast, sans `targets` (US-ANG-005 CA-11 à CA-19, CA-16 repoussé).
 // Après un envoi, le jingle choisi reste et rien n'est affiché, comme pour les sons système ; un refus du hub est dit par `Play` (`hubErrors$`).

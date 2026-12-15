@@ -5,7 +5,7 @@ import { QuizService, QuizSummary } from '../quizzes/quiz.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { CreatedGame, GameStateService } from '../../core/game-state/game-state.service';
 import { hubCodeOf } from '../../core/hub/hub-code';
-import { ToastService } from '../../core/toast/toast.service';
+import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { GameService } from './game.service';
 import { cleanedName, MAX_PARTICIPANTS, MIN_PARTICIPANTS, ParticipantNameProblem, participantNameProblems } from './participant-names';
 
@@ -14,8 +14,6 @@ const PROBLEM_MESSAGES: Record<ParticipantNameProblem, string> = {
     TOO_LONG: '50 caractères maximum',
     DUPLICATE: 'Ce nom est déjà utilisé',
 };
-
-const TOAST_DURATION = 4000;
 
 interface ParticipantRow {
     name: string;

@@ -58,6 +58,11 @@ export class FakeBuzzer {
         return new Promise((resolve, reject) => this.waiters.push({ type, resolve, reject }));
     }
 
+    // Les types des messages reçus depuis la connexion, dans leur ordre d'arrivée (`auth_success` compris).
+    receivedTypes(): string[] {
+        return this.received.map(({ type }) => type);
+    }
+
     answer(letter: string): void {
         this.send({ type: 'answer', value: letter });
     }

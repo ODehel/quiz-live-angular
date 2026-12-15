@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { TIMER, Timer } from '../timer/timer';
-import { ToastService, ToastNotification } from './toast.service';
+import { ToastService, ToastNotification, TOAST_DURATION } from './toast.service';
 import { Mocked } from 'vitest';
 
 describe('ToastService', () => {
@@ -15,6 +15,9 @@ describe('ToastService', () => {
             ]
         });
         toastService = TestBed.inject(ToastService);
+    });
+    it('shares a toast duration of 4000 ms', () => {
+        expect(TOAST_DURATION).toBe(4000);
     });
     it('starts with no notification', () => {
         expect(toastService.notifications().length).toBe(0);

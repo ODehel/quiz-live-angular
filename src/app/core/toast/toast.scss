@@ -102,26 +102,43 @@
   color: var(--text-primary);
 }
 
-[data-testid="progressBar"] {
+.toast-progress {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
   height: 2px;
-  background-color: var(--variant-color);
+  background: var(--bg-surface-2);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+[data-testid="progressBar"] {
+  height: 100%;
+  background: var(--variant-color);
+  box-shadow: 0 0 8px var(--variant-color);
   transform-origin: left center;
   animation: progress-shrink linear forwards;
 }
 
-[data-testid="toast-action"] {
-  display: block;
+.toast-action {
+  align-self: flex-start;
   margin-top: 8px;
-  padding: 0;
-  background: none;
-  border: none;
-  color: inherit;
-  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--variant-color) 30%, transparent);
+  border-radius: 6px;
+  background: var(--variant-soft);
+  color: var(--variant-color);
+  font-family: var(--font-ui);
+  font-size: 12px;
   font-weight: 600;
-  text-decoration: underline;
   cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.toast-action:hover {
+  background: color-mix(in srgb, var(--variant-color) 18%, transparent);
 }

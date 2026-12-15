@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-15 (`test(protocol): detect hub drift`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-15 (`chore(ci): keep imports inside their app layers`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -1142,3 +1142,12 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Champs du `game_state_sync` d'une partie active non lus** 🟡 : #182 et #191 ignorent ces syncs ; la spec n'en prouve que la forme (buzzers repris), pas les champs de partie.
 - **Faux positif possible du `diff`** 🟡 : octet pour octet ; une fin de ligne différente (copie faite sous Windows) rougit le job sans écart de protocole. Réouverture : un rouge dû à cela.
 
+## Mesurées pendant `chore(ci): keep imports inside their app layers`
+
+Les 41 violations de couches de ce jour sont les violations connues de `npm run layers` (`.dependency-cruiser-known-violations.json`, décision #290). Résorption visée : les services clients du hub (`QuizService`, `QuestionService`, `ThemeService`, `GameService`, `SoundService`) vont dans `core`, par sessions `refactor` ; chaque session qui solde une violation régénère la liste (une entrée périmée rougit la CI) et raccourcit l'entrée ci-dessous.
+
+- **Une feature importe une autre feature (28)** 🟠 : vers `quizzes/quiz.service` (8), `questions/question.service` (5), `games/game.service` (3), `themes/theme.service` (3), `sounds/sound.service` (1), `quizzes/quiz-fields` (2), `games/game-cancellation` (2), `questions/level-dots`, `questions/question-type-icon`, `games/new-game-opener`, `pilot/pilot-footer` (1 chacun) ; depuis `pilot`, `lobby`, `dashboard`, `quizzes`, `games`, `sounds`, `questions`. Pas séparé : un service ou un composant par session `refactor` (services vers `core`, composants partagés vers `shared`).
+- **`core/layout/sidebar` importe quatre services de features (4)** 🟠 : `theme`, `question`, `quiz`, `sound` (compteurs de la sidebar). Soldé avec le déplacement de ces services vers `core`.
+- **`shared/ui` importe `core` (5)** 🟠 : `error-page` (`AuthService`, `ErrorService`, `PageReloader`), `variant-configuration.service` (`ErrorService`), `status-badge` (`GameStateService`). Recoupe l'entrée « `ErrorPage` (`shared/ui`) dépend d'`AuthService` (`core`) ». Pas séparé : `ErrorPage` vers `core/error`, ou ses dépendances injectées par la composition ; `status-badge` reçoit le statut en `input()`.
+- **Quatre cycles d'imports (4)** 🟡 : `core/clock`, `core/timer`, `core/page` (le fichier de l'interface et de son `InjectionToken` crée l'implémentation navigateur dans la `factory`, l'implémentation importe l'interface) et `shared/ui/error-page` (`error-page` ↔ `variant-configuration.service`, par le type `ErrorVariantConfig`). Pas séparé : l'implémentation fournie par la composition (`app.config.ts`) plutôt que par la `factory` du jeton, `ErrorVariantConfig` déplacé dans son propre fichier.
+- **Les règles sont prouvées hors de `ng test`** 🟡 : `scripts/dependency-layers.test.mjs` tourne sous `node --test` (étape CI `npm run test:layers`), hors couverture et hors SonarQube. Réouverture : un besoin de couverture de `scripts/`.

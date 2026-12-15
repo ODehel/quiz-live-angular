@@ -242,6 +242,52 @@ const layerCases = [
     },
     violations: [],
   },
+  {
+    name: 'a production file imports a spec',
+    files: { 'src/app/features/themes/a.ts': VALUE('./b.spec'), 'src/app/features/themes/b.spec.ts': LEAF },
+    violations: [
+      'error production-does-not-import-test: src/app/features/themes/a.ts -> src/app/features/themes/b.spec.ts',
+    ],
+  },
+  {
+    name: 'a production file imports test helpers',
+    files: {
+      'src/app/core/websocket/a.ts': VALUE('./websocket.test-helpers'),
+      'src/app/core/websocket/websocket.test-helpers.ts': LEAF,
+    },
+    violations: [
+      'error production-does-not-import-test: src/app/core/websocket/a.ts -> src/app/core/websocket/websocket.test-helpers.ts',
+    ],
+  },
+  {
+    name: 'a production file imports a stub',
+    files: { 'src/app/shared/ui/icon/a.ts': VALUE('./icon.stub'), 'src/app/shared/ui/icon/icon.stub.ts': LEAF },
+    violations: [
+      'error production-does-not-import-test: src/app/shared/ui/icon/a.ts -> src/app/shared/ui/icon/icon.stub.ts',
+    ],
+  },
+  {
+    name: 'a composition file imports test helpers',
+    files: { 'src/app/app.config.ts': VALUE('./app.config.test-helpers'), 'src/app/app.config.test-helpers.ts': LEAF },
+    violations: [
+      'error production-does-not-import-test: src/app/app.config.ts -> src/app/app.config.test-helpers.ts',
+    ],
+  },
+  {
+    name: 'specs, test helpers and stubs cross the layers and import each other',
+    files: {
+      'src/app/shared/ui/a.spec.ts': VALUE('../../core/error/leaf') + VALUE('./icon.stub', 'second'),
+      'src/app/shared/ui/icon.stub.ts': VALUE('../../features/themes/leaf'),
+      'src/app/core/error/b.test-helpers.ts': VALUE('../../features/themes/leaf'),
+      'src/app/features/pilot/c.spec.ts':
+        VALUE('../themes/leaf') + VALUE('../../core/error/b.test-helpers', 'second') + VALUE('../../app.config', 'third'),
+      'src/environments/d.spec.ts': VALUE('../app/core/error/leaf'),
+      'src/app/core/error/leaf.ts': LEAF,
+      'src/app/features/themes/leaf.ts': LEAF,
+      'src/app/app.config.ts': LEAF,
+    },
+    violations: [],
+  },
 ];
 
 describe('the layers of src/app', () => {

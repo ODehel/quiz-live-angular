@@ -720,3 +720,66 @@ describe('screen styles: the intermediate ranking covers the whole screen (pilot
     });
   });
 });
+
+// Maquette `quiz-buzzer-toasts.html` et design system § 16 : les règles du rendu d'un toast. jsdom ne calcule pas les styles : on lit les feuilles.
+describe('screen styles: a toast takes the mockup look (toasts, design system § 16)', () => {
+  const toastSheet = screenSheets.find(([path]) => path === 'core/toast/toast.scss')?.[1] ?? '';
+  const ruleOf = (selector: string, sheet = toastSheet): Declarations =>
+    Object.fromEntries(
+      Object.entries(rulesFor(sheet, selector)[selector] ?? {}).map(([name, value]) => [name, value.replace(/\s+/g, ' ')]),
+    );
+
+  it('reads the toast stylesheet, not an empty one', () => {
+    expect(toastSheet).not.toBe('');
+  });
+
+  it('draws the card on the dark surface with the primary text, the double shadow and the mockup slide-in (REPRIS 1)', () => {
+    expect(ruleOf(':host')).toEqual({
+      display: 'flex',
+      'align-items': 'flex-start',
+      gap: '12px',
+      position: 'relative',
+      overflow: 'hidden',
+      padding: '14px 16px 14px 18px',
+      'border-radius': '12px',
+      background: 'var(--bg-surface)',
+      border: '1px solid var(--border-default)',
+      color: 'var(--text-primary)',
+      'box-shadow': '0 0 0 1px rgba(255, 255, 255, 0.04), 0 12px 32px -8px rgba(0, 0, 0, 0.6)',
+      'pointer-events': 'auto',
+      animation: 'toast-slide-in 350ms cubic-bezier(0.16, 1, 0.3, 1) backwards',
+    });
+  });
+
+  it('draws a 3 pixel stripe in the color of the type along the left edge (REPRIS 2)', () => {
+    expect(ruleOf(':host::before')).toEqual({
+      content: '""',
+      position: 'absolute',
+      top: '0',
+      left: '0',
+      bottom: '0',
+      width: '3px',
+      background: 'var(--variant-color)',
+      'border-radius': '12px 0 0 12px',
+    });
+  });
+
+  it.each([
+    ['success', '--semantic-success'],
+    ['info', '--accent-secondary'],
+    ['warning', '--semantic-warning'],
+  ])('gives a %s toast its color and its soft tint, with no halo (REPRIS 2)', (type, token) => {
+    expect(ruleOf(`:host.toast-${type}`)).toEqual({
+      '--variant-color': `var(${token})`,
+      '--variant-soft': `var(${token}-soft)`,
+    });
+  });
+
+  it('gives an error toast its color and its soft tint, with a discreet red halo (REPRIS 2)', () => {
+    expect(ruleOf(':host.toast-error')).toEqual({
+      '--variant-color': 'var(--semantic-danger)',
+      '--variant-soft': 'var(--semantic-danger-soft)',
+      'box-shadow': '0 0 0 1px rgba(239, 68, 68, 0.15), 0 12px 32px -8px rgba(0, 0, 0, 0.6), 0 0 28px rgba(239, 68, 68, 0.12)',
+    });
+  });
+});

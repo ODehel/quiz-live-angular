@@ -198,6 +198,50 @@ const layerCases = [
     },
     violations: [],
   },
+  {
+    name: 'the environment imports core',
+    files: {
+      'src/environments/environment.ts': VALUE('../app/core/error/leaf'),
+      'src/app/core/error/leaf.ts': LEAF,
+    },
+    violations: [
+      'error environment-imports-only-environments: src/environments/environment.ts -> src/app/core/error/leaf.ts',
+    ],
+  },
+  {
+    name: 'the environment imports the composition root',
+    files: {
+      'src/environments/environment.development.ts': VALUE('../app/app.config'),
+      'src/app/app.config.ts': LEAF,
+    },
+    violations: [
+      'error environment-imports-only-environments: src/environments/environment.development.ts -> src/app/app.config.ts',
+    ],
+  },
+  {
+    name: 'an environment imports another environment',
+    files: {
+      'src/environments/environment.development.ts': VALUE('./environment'),
+      'src/environments/environment.ts': LEAF,
+    },
+    violations: [],
+  },
+  {
+    name: 'the composition files import every layer and each other',
+    files: {
+      'src/main.ts': VALUE('./app/app') + VALUE('./app/app.config', 'second'),
+      'src/app/app.ts': VALUE('./core/layout/leaf') + VALUE('./shared/ui/leaf', 'second'),
+      'src/app/app.config.ts':
+        VALUE('./app.routes') + VALUE('../environments/environment', 'second') + VALUE('./core/error/leaf', 'third'),
+      'src/app/app.routes.ts': "export const routes = [() => import('./features/themes/leaf')];\n",
+      'src/app/core/layout/leaf.ts': LEAF,
+      'src/app/core/error/leaf.ts': LEAF,
+      'src/app/shared/ui/leaf.ts': LEAF,
+      'src/app/features/themes/leaf.ts': LEAF,
+      'src/environments/environment.ts': LEAF,
+    },
+    violations: [],
+  },
 ];
 
 describe('the layers of src/app', () => {

@@ -657,6 +657,32 @@ describe('GameCreate', () => {
         .toEqual(['— Sélectionner un quiz —', 'Géographie']);
     });
 
+    it('shows the load error and keeps the previous list when the reload after a 404 QUIZ_NOT_FOUND fails (CA-31)', async () => {
+      const fixture = render();
+      list.mockReturnValue(throwError(() => new Error('hub unreachable')));
+
+      await refusedWith(fixture, 404, 'QUIZ_NOT_FOUND');
+
+      expect(textOf(fixture, 'quizzes-error')).toBe('Impossible de charger les quiz. Rechargez la page pour réessayer.');
+      expect(optionsOf(fixture).map(option => option.textContent?.trim()))
+        .toEqual(['— Sélectionner un quiz —', 'Géographie', 'Cinéma']);
+    });
+
+    it('clears the load error when a later reload succeeds (CA-31)', async () => {
+      const fixture = render();
+      list.mockReturnValue(throwError(() => new Error('hub unreachable')));
+      await refusedWith(fixture, 404, 'QUIZ_NOT_FOUND');
+      expect(element(fixture).querySelector('[data-testid="quizzes-error"]')).not.toBeNull();
+      list.mockReturnValue(of([{ id: 'quiz-1', name: 'Géographie' }]));
+      await chooseQuiz(fixture, 'quiz-2');
+
+      await clickCreate(fixture);
+
+      expect(element(fixture).querySelector('[data-testid="quizzes-error"]')).toBeNull();
+      expect(optionsOf(fixture).map(option => option.textContent?.trim()))
+        .toEqual(['— Sélectionner un quiz —', 'Géographie']);
+    });
+
     it('forgets the quiz that no longer exists: the placeholder is back and nothing can be created until another is chosen', async () => {
       const fixture = render();
       list.mockReturnValue(of([{ id: 'quiz-1', name: 'Géographie' }]));

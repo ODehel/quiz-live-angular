@@ -41,7 +41,7 @@
 <section class="dash-card" data-testid="buzzers-card">
     <h2 class="dash-card-title">Buzzers</h2>
     <ul class="buzzer-list">
-        @for (username of buzzers(); track username) {
+        @for (username of buzzers(); track $index) {
             <li class="buzzer-row" data-testid="buzzer-row">{{username}}</li>
         }
     </ul>

@@ -3,7 +3,7 @@
 // cruised by the same CLI and the same configuration file as the CI step, so a rule removed, emptied, softened or mistyped
 // turns a test red. Run by `npm run test:layers` (node:test, no Angular builder: dependency-cruiser runs in Node).
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
@@ -396,4 +396,57 @@ describe('the layers of src/app', () => {
       assert.deepEqual(violationsOf(files), violations);
     });
   }
+});
+
+// The script `layers` of package.json, run in a tree that holds a copy of the configuration and of its known violations.
+function runLayersScript(files, knownFiles = files) {
+  const script = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts.layers ?? '';
+  const [command, ...options] = script.split(/\s+/);
+  assert.equal(command, 'depcruise');
+  const known = cruise(writeTree(knownFiles), 'baseline');
+  const tree = writeTree(files);
+  copyFileSync(CONFIGURATION, join(tree, '.dependency-cruiser.cjs'));
+  writeFileSync(join(tree, '.dependency-cruiser-known-violations.json'), known.stdout);
+  const run = spawnSync(process.execPath, [CLI, ...options], { cwd: tree, encoding: 'utf8' });
+  return { status: run.status, output: run.stdout + run.stderr };
+}
+
+const KNOWN = {
+  'src/app/features/pilot/a.ts': VALUE('../questions/leaf'),
+  'src/app/features/questions/leaf.ts': LEAF,
+};
+
+describe('the known violations', () => {
+  it('lets the command succeed when every violation is known', () => {
+    assert.equal(runLayersScript(KNOWN).status, 0);
+  });
+
+  it('fails the command on a new violation, and names it alone', () => {
+    const run = runLayersScript({ ...KNOWN, 'src/app/features/lobby/b.ts': VALUE('../questions/leaf') }, KNOWN);
+    assert.notEqual(run.status, 0);
+    assert.match(run.output, /src\/app\/features\/lobby\/b\.ts/);
+    assert.doesNotMatch(run.output, /src\/app\/features\/pilot\/a\.ts/);
+  });
+
+  it('fails the command when a known violation is gone, until the baseline shrinks', () => {
+    const run = runLayersScript({ ...KNOWN, 'src/app/features/pilot/a.ts': LEAF }, KNOWN);
+    assert.notEqual(run.status, 0);
+    assert.match(run.output, /1 stale known violations in the baseline/);
+  });
+
+  it('lets the command succeed on a tree without violation and an empty baseline', () => {
+    assert.equal(runLayersScript({ 'src/app/features/pilot/a.ts': LEAF }).status, 0);
+  });
+});
+
+describe('where the check runs', () => {
+  it('is a step of the CI that runs only `npm run layers`, before the tests', () => {
+    const steps = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8')
+      .split(/\n\s*- name:/)
+      .map((step) => step.split('\n').map((line) => line.trim()).filter((line) => line !== ''));
+    const position = steps.findIndex((lines) => lines.includes('run: npm run layers'));
+    assert.notEqual(position, -1);
+    assert.equal(steps[position].length, 2);
+    assert.ok(position < steps.findIndex((lines) => lines.includes('run: npm test -- --no-watch --coverage')));
+  });
 });

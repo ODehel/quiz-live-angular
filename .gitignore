@@ -44,3 +44,7 @@ __screenshots__/
 Thumbs.db
 # Smoke test output (scripts/smoke-*.ps1)
 smoke-test-summary.txt
+
+# End-to-end tests (Playwright)
+/playwright-report
+/test-results

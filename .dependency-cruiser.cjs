@@ -10,6 +10,7 @@ module.exports = {
   forbidden: [
     rule('shared-imports-only-shared', { path: SHARED }, { path: '^src/', pathNot: SHARED }),
     rule('core-imports-only-core-shared-and-environments', { path: CORE }, { path: '^src/', pathNot: [CORE, SHARED, ENVIRONMENTS] }),
+    rule('feature-imports-only-core-shared-and-itself', { path: '^src/app/features/([^/]+)/' }, { path: '^src/', pathNot: [CORE, SHARED, '^src/app/features/$1/'] }),
   ],
   options: {
     doNotFollow: { path: 'node_modules' },

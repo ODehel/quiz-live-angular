@@ -140,6 +140,64 @@ const layerCases = [
     },
     violations: [],
   },
+  {
+    name: 'a feature imports the service of another feature',
+    files: {
+      'src/app/features/pilot/a.ts': VALUE('../questions/question.service'),
+      'src/app/features/questions/question.service.ts': LEAF,
+    },
+    violations: [
+      'error feature-imports-only-core-shared-and-itself: src/app/features/pilot/a.ts -> src/app/features/questions/question.service.ts',
+    ],
+  },
+  {
+    name: 'a feature imports a type of another feature',
+    files: {
+      'src/app/features/lobby/a.ts': TYPE_ONLY('../games/game'),
+      'src/app/features/games/game.ts': INTERFACE,
+    },
+    violations: [
+      'error feature-imports-only-core-shared-and-itself: src/app/features/lobby/a.ts -> src/app/features/games/game.ts',
+    ],
+  },
+  {
+    name: 'a feature imports a feature whose name starts with its own',
+    files: {
+      'src/app/features/game/a.ts': VALUE('../games/leaf'),
+      'src/app/features/games/leaf.ts': LEAF,
+    },
+    violations: [
+      'error feature-imports-only-core-shared-and-itself: src/app/features/game/a.ts -> src/app/features/games/leaf.ts',
+    ],
+  },
+  {
+    name: 'a feature imports the composition root',
+    files: { 'src/app/features/themes/a.ts': VALUE('../../app'), 'src/app/app.ts': LEAF },
+    violations: [
+      'error feature-imports-only-core-shared-and-itself: src/app/features/themes/a.ts -> src/app/app.ts',
+    ],
+  },
+  {
+    name: 'a feature imports the environment',
+    files: {
+      'src/app/features/themes/a.ts': VALUE('../../../environments/environment'),
+      'src/environments/environment.ts': LEAF,
+    },
+    violations: [
+      'error feature-imports-only-core-shared-and-itself: src/app/features/themes/a.ts -> src/environments/environment.ts',
+    ],
+  },
+  {
+    name: 'a feature imports itself, core and shared',
+    files: {
+      'src/app/features/quizzes/a.ts':
+        VALUE('./leaf') + VALUE('../../core/toast/leaf', 'second') + VALUE('../../shared/ui/leaf', 'third'),
+      'src/app/features/quizzes/leaf.ts': LEAF,
+      'src/app/core/toast/leaf.ts': LEAF,
+      'src/app/shared/ui/leaf.ts': LEAF,
+    },
+    violations: [],
+  },
 ];
 
 describe('the layers of src/app', () => {

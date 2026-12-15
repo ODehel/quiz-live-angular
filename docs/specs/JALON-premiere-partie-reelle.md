@@ -37,7 +37,7 @@ Les six CA repoussés par lecture stricte du jalon (006 CA-14 et CA-16, 007 CA-2
 | 006 CA-27 et 28 | `400`, `422` et `404 NOT_FOUND` ne sont couverts par aucun CA : comportement non spécifié (voir section 4). |
 | 007 CA-16 et 17 (et 24) | La réponse `200` de `POST /start` pose `OPEN` localement et range le `buzzer_username` de chaque participant ; la navigation vers `/pilot/play` suit cette réponse, pas un `game_state_sync` (décision #130). |
 | 007 CA-14 et 15 | Si les buzzers connectés sont moins nombreux que les participants, un `ConfirmDialog` demande confirmation avant l'appel (décision #143). Sinon le démarrage est immédiat. |
-| 007 CA-21 | Après `204`, `reset()`, toast « Partie annulée », puis retour au dashboard, même destination que l'abandon (décision #146). `/games` n'est pas visé : la liste est repoussée. |
+| 007 CA-21 | Après `204`, `reset()`, toast « Partie annulée », puis retour au dashboard, même destination que l'abandon (décision #146). `/games` n'était pas visé, la liste étant repoussée ; elle existe depuis et le dashboard est confirmé (décision #288). |
 | 007 périmètre | « Annulation depuis l'écran de pilotage » (exclu) est levé : un bouton « Abandonner la partie » existe dans `/pilot/play` (décision #137). |
 | 008 CA-5 et 21 | Au clic sur `trigger_next_question`, passage local à `OPEN` ; retour à `QUESTION_CLOSED` si `error INVALID_STATE` revient (décision #135). |
 | 008 CA-6 et 22 (et 010 CA-18) | La fin vient de `game_completed { ranking }` : `COMPLETED` est posé localement, navigation vers `/pilot/results` (décision #136). |

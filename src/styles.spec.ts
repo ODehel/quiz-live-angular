@@ -843,4 +843,50 @@ describe('screen styles: a toast takes the mockup look (toasts, design system §
     });
     expect(ruleOf('.toast-close:hover')).toEqual({ background: 'var(--bg-surface-2)', color: 'var(--text-primary)' });
   });
+
+  it('lays a 2 pixel track of surface-2 along the bottom edge, with a glowing bar that shrinks over the duration (REPRIS 5)', () => {
+    expect(ruleOf('.toast-progress')).toEqual({
+      position: 'absolute',
+      bottom: '0',
+      left: '0',
+      right: '0',
+      height: '2px',
+      background: 'var(--bg-surface-2)',
+      overflow: 'hidden',
+      'pointer-events': 'none',
+    });
+    expect(ruleOf('[data-testid="progressBar"]')).toEqual({
+      height: '100%',
+      background: 'var(--variant-color)',
+      'box-shadow': '0 0 8px var(--variant-color)',
+      'transform-origin': 'left center',
+      animation: 'progress-shrink linear forwards',
+    });
+  });
+
+  it('draws the action as a bordered pill tinted with the color of the type (REPRIS 6)', () => {
+    expect(ruleOf('.toast-action')).toEqual({
+      'align-self': 'flex-start',
+      'margin-top': '8px',
+      display: 'inline-flex',
+      'align-items': 'center',
+      gap: '5px',
+      padding: '5px 10px',
+      border: '1px solid color-mix(in srgb, var(--variant-color) 30%, transparent)',
+      'border-radius': '6px',
+      background: 'var(--variant-soft)',
+      color: 'var(--variant-color)',
+      'font-family': 'var(--font-ui)',
+      'font-size': '12px',
+      'font-weight': '600',
+      cursor: 'pointer',
+      transition: 'all 0.15s ease',
+    });
+    expect(ruleOf('.toast-action:hover')).toEqual({ background: 'color-mix(in srgb, var(--variant-color) 18%, transparent)' });
+  });
+
+  it('keeps no trace of the former underlined link action', () => {
+    expect(mentionsOf(toastSheet, '[data-testid="toast-action"]')).toBe(0);
+    expect(mentionsOf(toastSheet, 'text-decoration')).toBe(0);
+  });
 });

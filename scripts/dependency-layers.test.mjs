@@ -396,6 +396,15 @@ describe('the layers of src/app', () => {
       assert.deepEqual(violationsOf(files), violations);
     });
   }
+
+  it('has no rule that no case above fires', () => {
+    const rules = reportOf({ 'src/app/core/leaf.ts': LEAF }).summary.ruleSetUsed.forbidden.map(({ name }) => name);
+    const fired = new Set(
+      layerCases.flatMap(({ violations }) => violations.map((violation) => violation.replace(/^error ([^:]+):.*$/, '$1'))),
+    );
+    assert.ok(rules.length > 0);
+    assert.deepEqual(rules.filter((name) => !fired.has(name)), []);
+  });
 });
 
 // The script `layers` of package.json, run in a tree that holds a copy of the configuration and of its known violations.

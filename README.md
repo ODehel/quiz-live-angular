@@ -51,15 +51,15 @@ The end-to-end tests ([Playwright](https://playwright.dev/), `e2e/`) play a game
 To run them locally:
 
 1. Start the hub (Node 26) on port 3000 with a throwaway database. From the hub folder, with `JWT_SECRET` (32 characters
-   or more), `SEED_PASSWORD_ADMIN=dev-password`, `SEED_PASSWORD_BUZZER_01` to `_10` set to `buzz-01-pass` to `buzz-10-pass`
-   and `SQLITE_DB_PATH` pointing to a new file: `npx tsx src/seed.ts`, then `npx tsx src/index.ts`.
+   or more), `SEED_PASSWORD_ADMIN=dev-password`, `SEED_PASSWORD_BUZZER_01` to `_10` set to `buzz-01-pass` to `buzz-10-pass`,
+   `SQLITE_DB_PATH` pointing to a new file and `MAX_REQUESTS_PER_MINUTE=1000` (the scenarios send more than the default
+   limit of 100 requests per minute): `npx tsx src/seed.ts`, then `npx tsx src/index.ts`.
 2. Install Chromium once (`npx playwright install chromium`), or point `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed
    Chrome or Chromium.
 3. Run `npm run e2e`. Playwright starts `ng serve` on port 4200, or reuses the one already running.
 
-A run sends about 60 requests to the hub, whose default limit is 100 per minute: wait a minute between two runs, or start
-the hub with `MAX_REQUESTS_PER_MINUTE=1000`. A failed run can leave its game in progress, and the hub refuses a new game
-while one is active: restart the hub on a new database.
+Each scenario deletes its game at the end, even when it fails. A run stopped midway can leave its game in progress, and
+the hub refuses a new game while one is active: restart the hub on a new database.
 
 ## Additional Resources
 

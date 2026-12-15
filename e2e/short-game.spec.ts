@@ -1,6 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 import { FakeBuzzer } from './fake-buzzer';
-import { buzzerAccount, createShortGame } from './hub';
+import { createShortGame, deleteGame } from './hub';
+import { connectInSeatOrder } from './lobby';
 
 // Une partie courte de bout en bout contre le vrai hub : lobby, une MCQ, une SPEED, les MCQ de remplissage (le hub exige
 // 10 questions par quiz), résultats finaux.
@@ -25,13 +26,7 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
         });
 
         await test.step('US-ANG-007 CA-9, CA-11: each buzzer takes the seat of the participant of its connection rank', async () => {
-            // Connectés un par un, chacun attendu au lobby avant le suivant : l'ordre de connexion fixe le participant (CA-9).
-            for (const [rank, number] of ['01', '02'].entries()) {
-                buzzers.push(await FakeBuzzer.connect(number));
-                const seat = page.getByRole('listitem').filter({ has: page.getByTestId('participant-name') }).nth(rank);
-                await expect(seat.getByTestId('participant-name')).toHaveText(game.participants[rank]);
-                await expect(seat.getByTestId('participant-buzzer')).toHaveText(buzzerAccount(number).username);
-            }
+            buzzers.push(...await connectInSeatOrder(page, game, ['01', '02']));
         });
 
         await test.step('US-ANG-007 CA-6, CA-7, CA-30: the lobby is ready with two buzzers for two participants', async () => {
@@ -153,6 +148,7 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
         });
     } finally {
         buzzers.forEach(buzzer => buzzer.close());
+        await deleteGame(game.id);
     }
 });
 

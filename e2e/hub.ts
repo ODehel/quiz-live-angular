@@ -34,6 +34,7 @@ async function post<T>(path: string, body: unknown, token?: string): Promise<T> 
 }
 
 export interface ShortGame {
+    id: string;
     quizName: string;
     participants: [string, string];
     // `correctAnswer` est le choix de `correctLetter`, déduit une fois ici.
@@ -53,7 +54,7 @@ export async function createShortGame(): Promise<ShortGame> {
     const token = await tokenOf(environment.username, environment.password);
     const choices = ['Milan', 'Rome', 'Naples', 'Turin'];
     const correctLetter = 'B';
-    const game: ShortGame = {
+    const game: Omit<ShortGame, 'id'> = {
         quizName: `E2E quiz ${run}`,
         participants: ['Alice', 'Bob'],
         mcq: {
@@ -85,6 +86,16 @@ export async function createShortGame(): Promise<ShortGame> {
     }
     const questionIds = [mcq, speed, ...fillers].map(({ id }) => id);
     const quiz = await post<{ id: string }>('/quizzes', { name: game.quizName, question_ids: questionIds }, token);
-    await post('/games', { quiz_id: quiz.id, participants: game.participants }, token);
-    return game;
+    const { id } = await post<{ id: string }>('/games', { quiz_id: quiz.id, participants: game.participants }, token);
+    return { id, ...game };
+}
+
+// Supprime la partie (DELETE /api/v1/games/:id), qu'elle soit encore active ou non : un scénario rouge ne laisse pas au
+// suivant une partie active que le hub opposerait à sa création (409). `404` (déjà supprimée, par l'abandon) est attendu.
+export async function deleteGame(id: string): Promise<void> {
+    const token = await tokenOf(environment.username, environment.password);
+    const response = await fetch(`${HUB_API_URL}/games/${id}`, { method: 'DELETE', headers: { authorization: `Bearer ${token}` } });
+    if (response.status !== 204 && response.status !== 404) {
+        throw new Error(`DELETE /games/${id} answered ${response.status}: ${await response.text()}`);
+    }
 }

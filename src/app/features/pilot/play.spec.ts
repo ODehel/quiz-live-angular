@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { importProvidersFrom } from '@angular/core';
-import { ArrowRight, BarChart3, Check, CheckCircle, Hourglass, List, Lock, LucideAngularModule, Pause, Target, Timer, TimerOff, TrendingUp, Trophy, Users, X, Zap } from 'lucide-angular';
+import { ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, Hourglass, List, Lock, LucideAngularModule, Pause, Target, Timer, TimerOff, TrendingUp, Trophy, Users, X, Zap } from 'lucide-angular';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, Subject, throwError } from 'rxjs';
@@ -54,7 +54,7 @@ describe('Play', () => {
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ ArrowRight, BarChart3, Check, CheckCircle, Hourglass, List, Lock, Pause, Target, Timer, TimerOff, TrendingUp, Trophy, Users, X, Zap })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, Hourglass, List, Lock, Pause, Target, Timer, TimerOff, TrendingUp, Trophy, Users, X, Zap })),
         provideRouter([{ path: 'pilot/play', component: Play }, { path: 'pilot/results', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
         { provide: GameService, useValue: { delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
@@ -1093,6 +1093,15 @@ describe('Play', () => {
         expect(textsOf(fixture, 'ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
         expect(TestBed.inject(GameStateService).status()).toBe('QUESTION_CLOSED');
         expect(rankingButton(fixture)).not.toBeNull();
+      });
+
+      it('names the quiz and its progress, from the quiz read at the start of the game (#278)', async () => {
+        const fixture = render();
+
+        await receive(fixture, ...closedMcq, intermediateRanking());
+
+        expect(textsOf(fixture, 'ranking-quiz')).toEqual(['Géographie']);
+        expect(textsOf(fixture, 'ranking-played')).toEqual(['Après 1 question sur 3']);
       });
 
       it('goes away when the master closes it', async () => {

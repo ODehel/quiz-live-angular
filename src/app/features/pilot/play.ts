@@ -64,6 +64,8 @@ export class Play {
   );
   private readonly questionIds = computed(() => this.quiz()?.question_ids ?? null);
   protected readonly total = computed(() => this.questionIds()?.length ?? null);
+  // Le nom du quiz pour la barre du classement intermédiaire (#278) ; `null` sans lecture.
+  protected readonly quizName = computed(() => this.quiz()?.name ?? null);
   // Aucune question jouée : le bouton lance la première (CA-5), le résumé dit ce que le maître lance.
   protected readonly beforeFirstQuestion = computed(() => this.gameState.state().questionIndex === null);
   protected readonly quizSummary = computed(() => {

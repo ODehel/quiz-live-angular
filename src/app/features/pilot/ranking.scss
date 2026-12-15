@@ -1,37 +1,108 @@
-// Fenêtre compacte ancrée en haut à droite, sans fond ni voile : le pilotage reste cliquable derrière (US-ANG-008 CA-3, #219, #220).
-// Contenu de la maquette docs/quiz-buzzer-pilotage-ranking.html (barre, carte), pas son plein écran.
-.window {
+// Plein écran de la maquette docs/quiz-buzzer-pilotage-ranking.html (`.ranking-overlay`), par-dessus la barre du haut, la barre latérale
+// et le pied d'actions fixe du pilotage (US-ANG-008 CA-3, décision #278, qui remplace la fenêtre compacte de #220).
+// `pulse-soft` est celui de la maquette (opacité seule), redéfini ici comme au pilotage (#272, f).
+@keyframes pulse-soft {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+
+@keyframes ranking-row-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.overlay {
   position: fixed;
-  top: calc(var(--topbar-height) + 16px);
-  right: 16px;
+  inset: 0;
   z-index: 100;
   display: flex;
   flex-direction: column;
-  width: min(380px, calc(100vw - 32px));
-  max-height: calc(100vh - var(--topbar-height) - 32px);
-  overflow: hidden;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
-  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.6);
+  overflow-y: auto;
+  // Fond ambiant accentué de la maquette.
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 0%, rgba(157, 107, 255, 0.18), transparent 65%),
+    radial-gradient(ellipse 80% 50% at 50% 100%, rgba(255, 77, 143, 0.10), transparent 70%),
+    var(--bg-base);
 }
 
+// Mini-barre supérieure.
 .bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
+  padding: 16px 28px;
   border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-surface-2);
+  background: rgba(11, 10, 16, 0.7);
+  backdrop-filter: blur(12px);
+}
+
+.bar-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bar-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-vivid));
+  box-shadow: 0 4px 12px var(--accent-primary-glow);
+  color: white;
+}
+
+.bar-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .bar-title {
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--text-primary);
+  line-height: 1.1;
+}
+
+.bar-subtitle {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.bar-broadcast {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid rgba(77, 212, 232, 0.3);
+  border-radius: 999px;
+  background: var(--accent-secondary-soft);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-secondary);
+}
+
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-secondary);
+  box-shadow: 0 0 6px var(--accent-secondary);
+  animation: pulse-soft 1.2s ease-in-out infinite;
 }
 
 .close {
@@ -39,9 +110,9 @@
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  background: var(--bg-surface);
   border: 1px solid var(--border-default);
   border-radius: 8px;
+  background: var(--bg-surface);
   color: var(--text-primary);
   font-family: var(--font-ui);
   font-size: 13px;
@@ -50,55 +121,151 @@
   transition: all 0.15s ease;
 
   &:hover {
-    background: var(--bg-surface-2);
     border-color: var(--border-strong);
+    background: var(--bg-surface-2);
   }
 }
 
 .close-shortcut {
+  margin-left: 4px;
   padding: 1px 6px;
-  background: var(--bg-base);
   border: 1px solid var(--border-subtle);
   border-radius: 4px;
+  background: var(--bg-base);
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--text-muted);
 }
 
+// Contenu central.
 .content {
-  min-height: 0;
-  overflow-y: auto;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  padding: 36px 28px 56px;
 }
 
+.headline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 720px;
+  text-align: center;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent-primary);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 42px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+
+  em {
+    font-style: normal;
+    background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-vivid) 100%);
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.meta-sep {
+  opacity: 0.4;
+}
+
+// Carte du classement : la colonne « Temps » du CA-38 s'ajoute aux quatre de la maquette.
 .card {
-  margin: 0;
-  padding: 0;
+  overflow: hidden;
+  width: 100%;
+  max-width: 880px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  background: var(--bg-surface);
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.6);
+}
+
+.card-header,
+.row {
+  display: grid;
+  grid-template-columns: 56px 1fr 100px 110px 80px;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.card-header {
+  background: var(--bg-surface-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+
+  .cell-rank,
+  .cell-delta {
+    text-align: center;
+  }
+
+  .cell-score,
+  .cell-time {
+    text-align: right;
+  }
+}
+
+.table {
+  display: flex;
+  flex-direction: column;
   list-style: none;
 }
 
 .row {
   position: relative;
-  display: grid;
-  grid-template-columns: 36px 1fr 76px 56px;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--border-subtle);
-  color: var(--text-primary);
+  transition: background 0.15s ease;
+  animation: ranking-row-enter 0.4s ease-out backwards;
 
   &:last-child {
     border-bottom: none;
   }
+
+  &:hover {
+    background: var(--bg-surface-2);
+  }
 }
 
-.head {
-  background: var(--bg-surface-2);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--text-muted);
+// Entrée séquencée des lignes, 50 ms d'écart comme la maquette.
+@for $index from 1 through 10 {
+  .row:nth-child(#{$index}) {
+    animation-delay: $index * 0.05s;
+  }
 }
 
 // Barre verticale du podium, par rang : des ex æquo en portent plusieurs de la même couleur.
@@ -107,55 +274,162 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 3px;
-  background: var(--podium-color);
 }
 
-.row[data-podium='1'] { --podium-color: #fbbf24; }
-.row[data-podium='2'] { --podium-color: #cbd5e1; }
-.row[data-podium='3'] { --podium-color: #d97706; }
+.row[data-podium='1'] {
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.06) 0%, transparent 60%);
 
-.cell-rank {
-  text-align: center;
+  &::before { background: linear-gradient(180deg, #fbbf24, #f59e0b); }
+}
+
+.row[data-podium='2']::before { background: linear-gradient(180deg, #cbd5e1, #94a3b8); }
+.row[data-podium='3']::before { background: linear-gradient(180deg, #d97706, #92400e); }
+
+.row .cell-rank {
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;
+  text-align: center;
   color: var(--text-secondary);
 }
 
-.head .cell-rank {
-  font-family: inherit;
-  font-size: inherit;
-  letter-spacing: inherit;
-  color: inherit;
+.row[data-podium='1'] .cell-rank {
+  font-size: 26px;
+  color: #fbbf24;
+  text-shadow: 0 0 14px rgba(251, 191, 36, 0.5);
+}
+
+.row[data-podium='2'] .cell-rank { font-size: 24px; color: #cbd5e1; }
+.row[data-podium='3'] .cell-rank { font-size: 24px; color: #d97706; }
+
+.cell-player {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+// `.ranking-avatar` : la couleur du buzzer vient de `[data-buzzer='N']` (styles.scss, CA-70) ; neutre sans buzzer de 1 à 10.
+.avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--player-color, var(--bg-surface-3));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 14px color-mix(in srgb, var(--player-color, transparent) 40%, transparent);
+  color: white;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.row[data-podium] .avatar {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 14px color-mix(in srgb, var(--player-color, transparent) 50%, transparent);
 }
 
 .cell-name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.cell-score {
-  text-align: right;
+  overflow: hidden;
   font-family: var(--font-display);
   font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-primary);
 }
 
-.head .cell-score {
-  font-family: inherit;
-  font-size: inherit;
-  letter-spacing: inherit;
+.row[data-podium='1'] .cell-name {
+  font-size: 18px;
 }
 
-.cell-time {
-  text-align: right;
+.row .cell-delta {
   font-family: var(--font-mono);
   font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.cell-delta[data-gain='positive'] { color: var(--semantic-success); }
+.cell-delta[data-gain='zero'] { color: var(--text-muted); }
+
+.row .cell-score {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: right;
+  color: var(--text-primary);
+}
+
+.row[data-podium='1'] .cell-score {
+  font-size: 26px;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.score-suffix {
+  margin-left: 2px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+// Le temps cumulé (CA-38), hors maquette : la police des petites valeurs de la carte.
+.row .cell-time {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: right;
   color: var(--text-secondary);
+}
+
+// Pied : « Retour au pilotage » ferme comme « Fermer » (#278, 5).
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px 28px 32px;
+}
+
+.return {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 24px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-vivid));
+  color: white;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+    transform: translateX(-100%);
+    transition: transform 0.6s;
+  }
+
+  &:hover {
+    box-shadow: 0 0 32px var(--accent-primary-glow);
+    transform: translateY(-1px);
+  }
+
+  &:hover::before {
+    transform: translateX(100%);
+  }
 }

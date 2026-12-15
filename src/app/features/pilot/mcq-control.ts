@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { GameStateService, McqResult, McqSummary, PlayerAnswer } from '../../core/game-state/game-state.service';
 import { initialOf } from '../../shared/domain/player-avatar/initial';
+import { byCount, unitOf } from '../../shared/format/plural';
 import { timeOf } from '../../shared/format/seconds';
 import { Icon } from '../../shared/ui/icon/icon';
 import { injectBuzzersKnown } from './buzzers-known';
@@ -17,10 +18,6 @@ type Vote = PlayerAnswer | McqResult;
 
 // Un joueur comme la scène le montre : son initiale et son nom (pastilles des votants, des joueurs attendus et des non-votants).
 const playerOf = (order: number, name: string): PlayerBadge => ({ order, initial: initialOf(name), name });
-
-// « vote » ou « votes », « a » ou « ont »… : le singulier jusqu'à 1 (CA-57, CA-60).
-const byCount = (count: number, one: string, many: string): string => (count < 2 ? one : many);
-const unitOf = (count: number, noun: string): string => byCount(count, noun, `${noun}s`);
 
 // Une réponse reçue pendant le vote n'est ni gagnante ni perdante ; corrigée, `correct` désigne le gagnant et ses points (CA-58).
 function outcomeOf(vote: Vote): PillPlayer['outcome'] {

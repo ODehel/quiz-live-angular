@@ -47,7 +47,7 @@ export interface GameState {
     // Le classement final de `game_completed` : tous les participants, sans `participant_order` ; `null` tant que la partie n'est pas finie (décision #136).
     finalRanking: RankingEntry[] | null;
     // Le dernier `intermediate_ranking` du hub, tant que le maître ne l'a pas fermé : `null` sinon (US-ANG-008 CA-37 à CA-39).
-    ranking: RankingEntry[] | null;
+    ranking: IntermediateRankingEntry[] | null;
     // Le détail de chaque question jouée, des `question_result_summary` reçus : en mémoire seulement, trié par `questionIndex` (US-ANG-008 CA-45, décision #256).
     questionDetails: QuestionDetail[];
 }
@@ -106,6 +106,11 @@ interface RankingEntry {
     participant_name: string;
     cumulative_score: number;
     total_time_ms: number;
+}
+
+// Une ligne d'`intermediate_ranking` : seul ce message porte l'ordre du participant (hub US-014 CA-3, décision hub #186), qui donne la couleur de son buzzer (CA-70).
+export interface IntermediateRankingEntry extends RankingEntry {
+    participant_order?: number;
 }
 
 export interface CreatedGame {
@@ -194,7 +199,7 @@ export class GameStateService {
         ['timer_end', () => this.state.update(state => ({ ...state, timerEnded: true }))],
         ['question_result_summary', data => this.onResultSummary(data)],
         ['game_completed', data => this.when(data, hasRanking, message => this.complete(message))],
-        ['intermediate_ranking', data => this.when(data, hasRanking, message => this.showRanking(message))],
+        ['intermediate_ranking', data => this.when(data, hasIntermediateRanking, message => this.showRanking(message))],
         ['error', data => this.when(data, isHubError, message => this.onHubError(message))],
     ]);
 
@@ -336,7 +341,7 @@ export class GameStateService {
         this.state.update(state => ({ ...state, status: 'COMPLETED', finalRanking: message.ranking, nextQuestionRequested: false }));
     }
 
-    private showRanking(message: { ranking: RankingEntry[] }): void {
+    private showRanking(message: { ranking: IntermediateRankingEntry[] }): void {
         this.state.update(state => ({ ...state, ranking: message.ranking }));
     }
 
@@ -549,9 +554,18 @@ function isPlayerAnswer(message: unknown): message is PlayerAnswer {
     return hasFieldsOf(message, { participant_order: 'number', participant_name: 'string', answer: 'string', time_ms: 'number' });
 }
 
-// Le classement complet que portent `game_completed` et `intermediate_ranking` : un seul garde pour les deux messages.
+// Le classement complet de `game_completed`.
 function hasRanking(message: unknown): message is { ranking: RankingEntry[] } {
     return isRecord(message) && isListOf(message['ranking'], isRankingEntry);
+}
+
+// `participant_order` peut manquer (avatar neutre, CA-70) ; présent, il est un nombre, sinon le message est ignoré.
+function hasIntermediateRanking(message: unknown): message is { ranking: IntermediateRankingEntry[] } {
+    return isRecord(message) && isListOf(message['ranking'], isIntermediateRankingEntry);
+}
+
+function isIntermediateRankingEntry(value: unknown): value is IntermediateRankingEntry {
+    return isRecord(value) && isRankingEntry(value) && (value['participant_order'] === undefined || typeof value['participant_order'] === 'number');
 }
 
 function isMcqCorrection(message: unknown): message is McqSummary & { ranking: RankingEntry[] } {

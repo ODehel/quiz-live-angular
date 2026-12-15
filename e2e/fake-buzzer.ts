@@ -1,4 +1,4 @@
-import { HUB_WS_URL, tokenOf } from './hub';
+import { buzzerAccount, HUB_WS_URL, tokenOf } from './hub';
 
 interface HubMessage {
     type: string;
@@ -22,9 +22,10 @@ export class FakeBuzzer {
         socket.addEventListener('message', event => this.receive(JSON.parse(String(event.data)) as HubMessage));
     }
 
-    // Connecte et authentifie le buzzer NN (mot de passe du seed : `buzz-NN-pass`), résolu à `auth_success`.
+    // Connecte et authentifie le buzzer NN seedé (`buzzerAccount`), résolu à `auth_success`.
     static async connect(number: string): Promise<FakeBuzzer> {
-        const token = await tokenOf(`quiz_buzzer_${number}`, `buzz-${number}-pass`);
+        const { username, password } = buzzerAccount(number);
+        const token = await tokenOf(username, password);
         const socket = new WebSocket(HUB_WS_URL);
         await new Promise((resolve, reject) => {
             socket.addEventListener('open', resolve, { once: true });

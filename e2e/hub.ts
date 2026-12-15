@@ -1,14 +1,19 @@
 import { randomUUID } from 'node:crypto';
+import { environment } from '../src/environments/environment.development';
 
 // Le vrai hub (quiz-live-server) que l'application de développement joint : REST par le proxy de `ng serve`,
-// WebSocket en direct (`environment.development.ts`). Les tests y créent leurs données et y branchent leurs faux buzzers.
+// WebSocket en direct (`environment.development.ts`, dont les tests reprennent l'adresse et le compte administrateur).
+// Les tests y créent leurs données et y branchent leurs faux buzzers.
 const HUB_API_URL = 'http://localhost:3000/api/v1';
-export const HUB_WS_URL = 'ws://localhost:3000/ws';
+export const HUB_WS_URL = environment.wsUrl;
 
 const LETTERS = 'ABCD';
 
-// Le compte administrateur seedé, celui de `environment.development.ts`.
-const ADMIN = { username: 'admin', password: 'dev-password' };
+// Le compte d'un buzzer seedé du hub : `quiz_buzzer_NN`, mot de passe `buzz-NN-pass` (le seul endroit d'`e2e/` qui porte cette
+// convention ; le job `e2e` et le README la recopient pour seeder le hub). L'administrateur est celui d'`environment.development.ts`.
+export function buzzerAccount(number: string): { username: string; password: string } {
+    return { username: `quiz_buzzer_${number}`, password: `buzz-${number}-pass` };
+}
 
 // Le jeton d'un compte seedé du hub (POST /api/v1/token).
 export async function tokenOf(username: string, password: string): Promise<string> {
@@ -31,7 +36,8 @@ async function post<T>(path: string, body: unknown, token?: string): Promise<T> 
 export interface ShortGame {
     quizName: string;
     participants: [string, string];
-    mcq: { title: string; choices: string[]; correctLetter: string; wrongLetter: string; points: number; timeLimit: number };
+    // `correctAnswer` est le choix de `correctLetter`, déduit une fois ici.
+    mcq: { title: string; choices: string[]; correctLetter: string; correctAnswer: string; wrongLetter: string; points: number; timeLimit: number };
     speed: { title: string; answer: string; points: number };
     // Les MCQ qui complètent le quiz jusqu'au minimum du hub, mêmes choix et même bonne réponse que la première.
     fillerTitles: string[];
@@ -44,14 +50,17 @@ const MIN_QUIZ_QUESTIONS = 10;
 // passage : le hub refuse les thèmes, titres de question et noms de quiz en double, et peut déjà contenir des données.
 export async function createShortGame(): Promise<ShortGame> {
     const run = randomUUID().slice(0, 8);
-    const token = await tokenOf(ADMIN.username, ADMIN.password);
+    const token = await tokenOf(environment.username, environment.password);
+    const choices = ['Milan', 'Rome', 'Naples', 'Turin'];
+    const correctLetter = 'B';
     const game: ShortGame = {
         quizName: `E2E quiz ${run}`,
         participants: ['Alice', 'Bob'],
         mcq: {
             title: `Quelle est la capitale de l'Italie ? (${run})`,
-            choices: ['Milan', 'Rome', 'Naples', 'Turin'],
-            correctLetter: 'B',
+            choices,
+            correctLetter,
+            correctAnswer: choices[LETTERS.indexOf(correctLetter)],
             wrongLetter: 'C',
             points: 30,
             timeLimit: 20,
@@ -62,7 +71,7 @@ export async function createShortGame(): Promise<ShortGame> {
     const theme = await post<{ id: string }>('/themes', { name: `E2E ${run}` }, token);
     const createMcq = (title: string) => post<{ id: string }>('/questions', {
         type: 'MCQ', theme_id: theme.id, title, choices: game.mcq.choices,
-        correct_answer: game.mcq.choices[LETTERS.indexOf(game.mcq.correctLetter)],
+        correct_answer: game.mcq.correctAnswer,
         level: 3, time_limit: game.mcq.timeLimit, points: game.mcq.points,
     }, token);
     const mcq = await createMcq(game.mcq.title);

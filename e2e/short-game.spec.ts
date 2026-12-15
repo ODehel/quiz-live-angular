@@ -1,6 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { FakeBuzzer } from './fake-buzzer';
-import { createShortGame } from './hub';
+import { buzzerAccount, createShortGame } from './hub';
 
 // Une partie courte de bout en bout contre le vrai hub : lobby, une MCQ, une SPEED, les MCQ de remplissage (le hub exige
 // 10 questions par quiz), résultats finaux.
@@ -30,7 +30,7 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
                 buzzers.push(await FakeBuzzer.connect(number));
                 const seat = page.getByRole('listitem').filter({ has: page.getByTestId('participant-name') }).nth(rank);
                 await expect(seat.getByTestId('participant-name')).toHaveText(game.participants[rank]);
-                await expect(seat.getByTestId('participant-buzzer')).toHaveText(`quiz_buzzer_${number}`);
+                await expect(seat.getByTestId('participant-buzzer')).toHaveText(buzzerAccount(number).username);
             }
         });
 
@@ -79,7 +79,7 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
         await test.step('US-ANG-008 CA-16, CA-18, CA-58, CA-60: the correction shows the right answer and who found it', async () => {
             await page.getByTestId('correct').click();
             const correctCard = page.getByTestId('choice').filter({ has: page.getByTestId('correct-banner') });
-            await expect(correctCard.getByTestId('choice-text')).toHaveText(game.mcq.choices[1]);
+            await expect(correctCard.getByTestId('choice-text')).toHaveText(game.mcq.correctAnswer);
             await expect(page.getByTestId('stat-detail').first()).toHaveText('1 joueur sur 2 a trouvé la bonne réponse');
         });
 

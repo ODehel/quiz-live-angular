@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { catchError, EMPTY, firstValueFrom, Observable } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { hubCodeOf } from '../../core/hub/hub-code';
-import { ToastService } from '../../core/toast/toast.service';
+import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { dayLabel } from '../../shared/format/day-label';
 import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
@@ -14,7 +14,6 @@ import { PagedResponse, Quiz, QuizService } from './quiz.service';
 const PAGE_SIZE = 20;
 // Une seule page de parties est lue pour compter celles du quiz (US-ANG-004 CA-11) : au-delà, N est sous-estimé.
 const GAMES_PAGE_LIMIT = 100;
-const TOAST_DURATION = 4000;
 const DELETE_FAILED = 'Le quiz n\'a pas pu être supprimé';
 
 // Un refus du hub qui dit pourquoi (`error` du corps) ; tout autre échec garde le message générique.

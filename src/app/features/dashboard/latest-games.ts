@@ -4,13 +4,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
-import { ToastService } from '../../core/toast/toast.service';
+import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
 import { GameService } from '../games/game.service';
 import { QuizService } from '../quizzes/quiz.service';
 
 const LATEST_GAMES_COUNT = 4;
-const TOAST_DURATION = 4000;
 
 interface LatestGame {
     id: string;

@@ -1,6 +1,8 @@
 import { inject, Injectable, signal } from "@angular/core";
 import { TIMER } from "../timer/timer";
 
+export const TOAST_DURATION = 4000;
+
 export type ToastNotification = {
     message: string;
     type: 'success' | 'error' | 'info' | 'warning';

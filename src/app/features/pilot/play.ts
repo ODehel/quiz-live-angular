@@ -4,7 +4,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { Router } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { ToastService } from '../../core/toast/toast.service';
+import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { GameCancellation } from '../games/game-cancellation';
@@ -19,8 +19,6 @@ import { isQuestionStatus } from './question-status';
 import { Ranking } from './ranking';
 import { SoundPanel } from './sound-panel';
 import { SpeedControl } from './speed-control';
-
-const TOAST_DURATION = 4000;
 
 // Les refus qui répondent à un son du panneau, jamais à une commande de partie (US-ANG-005 CA-14, CA-19).
 const SOUND_REFUSALS = new Map([

@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { forkJoin, map, Observable, shareReplay } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { hubCodeOf } from '../../core/hub/hub-code';
-import { ToastService } from '../../core/toast/toast.service';
+import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
@@ -12,7 +12,6 @@ import { levelDots } from './level-dots';
 import { Question, QuestionList as QuestionListData, QuestionService } from './question.service';
 import { QUESTION_TYPE_ICONS } from './question-type-icon';
 
-const TOAST_DURATION = 4000;
 const DELETE_FAILED = 'La question n\'a pas pu être supprimée';
 // Les refus du hub qui disent pourquoi (`error` du corps) ; tout autre échec garde le message générique.
 const DELETE_REFUSALS = new Map<unknown, string>([

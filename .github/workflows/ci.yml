@@ -71,6 +71,8 @@ jobs:
   # quiz-live-server cloné à chaque run, seedé sur une base SQLite jetable ; les buzzers sont simulés par les tests.
   e2e:
     runs-on: ubuntu-24.04
+    # Un passage vert dure environ 1 min 30 ; la borne coupe un hub ou un `ng serve` bloqué bien avant les 6 h par défaut.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:

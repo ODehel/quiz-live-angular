@@ -803,4 +803,44 @@ describe('screen styles: a toast takes the mockup look (toasts, design system §
       '@keyframes pulse-error-icon { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); } }',
     );
   });
+
+  it('lets the body take the remaining width and stack the message over the action (REPRIS 4, 6)', () => {
+    expect(ruleOf('.toast-body')).toEqual({
+      flex: '1',
+      display: 'flex',
+      'flex-direction': 'column',
+      gap: '3px',
+      'min-width': '0',
+    });
+  });
+
+  it('writes the message in the primary text, in the title weight of the mockup', () => {
+    expect(ruleOf('.toast-message')).toEqual({
+      'font-size': '14px',
+      'font-weight': '600',
+      color: 'var(--text-primary)',
+      'letter-spacing': '-0.01em',
+      'line-height': '1.3',
+    });
+  });
+
+  it('draws the dismiss button as a muted 22 pixel square at the right, lit by surface-2 on hover (REPRIS 4)', () => {
+    expect(ruleOf('.toast-close')).toEqual({
+      width: '22px',
+      height: '22px',
+      padding: '0',
+      'border-radius': '6px',
+      background: 'transparent',
+      border: 'none',
+      color: 'var(--text-muted)',
+      cursor: 'pointer',
+      display: 'flex',
+      'align-items': 'center',
+      'justify-content': 'center',
+      'flex-shrink': '0',
+      transition: 'all 0.15s ease',
+      'margin-top': '-1px',
+    });
+    expect(ruleOf('.toast-close:hover')).toEqual({ background: 'var(--bg-surface-2)', color: 'var(--text-primary)' });
+  });
 });

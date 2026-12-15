@@ -38,7 +38,7 @@ export interface ShortGame {
     participants: [string, string];
     // `correctAnswer` est le choix de `correctLetter`, déduit une fois ici.
     mcq: { title: string; choices: string[]; correctLetter: string; correctAnswer: string; wrongLetter: string; points: number; timeLimit: number };
-    speed: { title: string; answer: string; points: number };
+    speed: { title: string; answer: string; points: number; timeLimit: number };
     // Les MCQ qui complètent le quiz jusqu'au minimum du hub, mêmes choix et même bonne réponse que la première.
     fillerTitles: string[];
 }
@@ -65,7 +65,7 @@ export async function createShortGame(): Promise<ShortGame> {
             points: 30,
             timeLimit: 20,
         },
-        speed: { title: `Quelle planète est surnommée la planète rouge ? (${run})`, answer: 'Mars', points: 40 },
+        speed: { title: `Quelle planète est surnommée la planète rouge ? (${run})`, answer: 'Mars', points: 40, timeLimit: 30 },
         fillerTitles: Array.from({ length: MIN_QUIZ_QUESTIONS - 2 }, (_, index) => `Question de remplissage ${index + 3} (${run})`),
     };
     const theme = await post<{ id: string }>('/themes', { name: `E2E ${run}` }, token);
@@ -77,7 +77,7 @@ export async function createShortGame(): Promise<ShortGame> {
     const mcq = await createMcq(game.mcq.title);
     const speed = await post<{ id: string }>('/questions', {
         type: 'SPEED', theme_id: theme.id, title: game.speed.title, correct_answer: game.speed.answer,
-        level: 2, time_limit: 30, points: game.speed.points,
+        level: 2, time_limit: game.speed.timeLimit, points: game.speed.points,
     }, token);
     const fillers = [];
     for (const title of game.fillerTitles) {

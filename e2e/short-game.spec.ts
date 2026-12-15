@@ -24,7 +24,7 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
             await expect(page.getByTestId('question-count')).toHaveText(`${questionCount} questions`);
         });
 
-        await test.step('US-ANG-007 CA-9, CA-11, CA-13: each buzzer takes the seat of the participant of its connection rank', async () => {
+        await test.step('US-ANG-007 CA-9, CA-11: each buzzer takes the seat of the participant of its connection rank', async () => {
             // Connectés un par un, chacun attendu au lobby avant le suivant : l'ordre de connexion fixe le participant (CA-9).
             for (const [rank, number] of ['01', '02'].entries()) {
                 buzzers.push(await FakeBuzzer.connect(number));
@@ -41,7 +41,7 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
             await expect(page.getByTestId('readiness-subtitle')).toHaveText('2 buzzers connectés sur 2 attendus');
         });
 
-        await test.step('US-ANG-007 CA-14 to CA-17: starting the game from the lobby opens the piloting', async () => {
+        await test.step('US-ANG-007 CA-17: starting the game from the lobby opens the piloting', async () => {
             await page.getByTestId('start-game').click();
             await expect(page).toHaveURL(/\/pilot\/play$/);
         });
@@ -68,7 +68,7 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
             await expect(page.getByTestId('choice-text')).toHaveText(game.mcq.choices);
         });
 
-        await test.step('US-ANG-008 CA-13, CA-14: the buzzers vote, then "Corriger" is enabled', async () => {
+        await test.step('US-ANG-008 CA-13, CA-59, CA-14: the buzzers vote, then "Corriger" is enabled', async () => {
             first.answer(game.mcq.correctLetter);
             second.answer(game.mcq.wrongLetter);
             await Promise.all([first.waitFor('answer_received'), second.waitFor('answer_received')]);
@@ -80,6 +80,10 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
             await page.getByTestId('correct').click();
             const correctCard = page.getByTestId('choice').filter({ has: page.getByTestId('correct-banner') });
             await expect(correctCard.getByTestId('choice-text')).toHaveText(game.mcq.correctAnswer);
+            // « Les mauvaises grisées » (CA-18) : lu sur le rendu du navigateur, une opacité réduite, sans en fixer la valeur.
+            const wrongCards = page.getByTestId('choice').filter({ hasNot: page.getByTestId('correct-banner') });
+            await expect(wrongCards).toHaveCount(game.mcq.choices.length - 1);
+            await expect.poll(() => wrongCards.evaluateAll(cards => cards.every(card => Number(getComputedStyle(card).opacity) < 1))).toBe(true);
             await expect(page.getByTestId('stat-detail').first()).toHaveText('1 joueur sur 2 a trouvé la bonne réponse');
         });
 
@@ -88,13 +92,15 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
             await expect(page.getByTestId('trigger-title')).toHaveText('Déclencher la question');
         });
 
-        await test.step('US-ANG-008 CA-23, CA-24, CA-66: the SPEED question opens with its expected answer and no decision buttons', async () => {
+        await test.step('US-ANG-008 CA-23, CA-24, CA-66: the SPEED question opens with its title, its running chrono, its expected answer and no decision buttons', async () => {
             await page.getByTestId('trigger-title').click();
             await first.waitFor('question_open');
             await expect(page.getByTestId('question-title')).toHaveText(game.speed.title);
             await expect(page.getByTestId('type-tag')).toHaveText('SPEED');
             await expect(page.getByTestId('expected-answer')).toHaveText(game.speed.answer);
             await expect(page.getByTestId('validate')).toHaveCount(0);
+            // « Chrono démarré » (CA-23) : le temps restant passe sous la limite sans action du maître du jeu.
+            await expect.poll(async () => parseInt(await page.getByTestId('chrono').innerText(), 10)).toBeLessThan(game.speed.timeLimit);
         });
 
         await test.step('US-ANG-008 CA-26: the buzz of Bob is shown with the decision buttons', async () => {
@@ -116,7 +122,7 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
             await expect(page.getByTestId('trigger-title')).toHaveText('Déclencher la question');
         });
 
-        await test.step('the filler MCQs are played, both buzzers answering wrong', async () => {
+        await test.step('US-ANG-008 CA-8, CA-58: each filler MCQ shows its title, then the « Réponse correcte » banner once both buzzers answered wrong', async () => {
             for (const [index, title] of game.fillerTitles.entries()) {
                 await playMcqNobodyFinds(page, buzzers, title, game.mcq.wrongLetter);
                 if (index < game.fillerTitles.length - 1) {
@@ -132,13 +138,13 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
 
         await test.step('US-ANG-008 CA-42, CA-44: the podium ranks Bob then Alice with their final scores', async () => {
             // Le CDC dit « les 3 premiers » sans dire ce que montre un podium de deux joueurs : seuls les deux premiers rangs sont lus.
-            // Le CDC ne fixe pas non plus le format du score : seul le nombre est lu.
+            // Le CDC ne fixe pas non plus le format du score : seul le nombre est lu, entier (« 140 » ne passe pas pour 40).
             const names = page.getByTestId('podium-name');
             const scores = page.getByTestId('podium-score');
             await expect(names.nth(0)).toHaveText(bob);
-            await expect(scores.nth(0)).toContainText(String(game.speed.points));
+            await expect(scores.nth(0)).toHaveText(wholeNumber(game.speed.points));
             await expect(names.nth(1)).toHaveText(alice);
-            await expect(scores.nth(1)).toContainText(String(game.mcq.points));
+            await expect(scores.nth(1)).toHaveText(wholeNumber(game.mcq.points));
         });
 
         await test.step('US-ANG-008 CA-45: one detail row per question played, in order, with its type', async () => {
@@ -150,7 +156,8 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
     }
 });
 
-// Une MCQ jouée jusqu'à sa correction : titre, choix, deux votes faux, correction. Chaque clic attend l'état qu'il produit.
+// Une MCQ jouée jusqu'à sa correction : titre (US-ANG-008 CA-8), choix, deux votes faux, correction et sa carte « Réponse
+// correcte » (CA-58). Chaque clic attend l'état qu'il produit.
 async function playMcqNobodyFinds(page: Page, buzzers: FakeBuzzer[], title: string, wrongLetter: string): Promise<void> {
     await page.getByTestId('trigger-title').click();
     await expect(page.getByTestId('question-title')).toHaveText(title);
@@ -160,4 +167,9 @@ async function playMcqNobodyFinds(page: Page, buzzers: FakeBuzzer[], title: stri
     await Promise.all(buzzers.map(buzzer => buzzer.waitFor('answer_received')));
     await page.getByTestId('correct').click();
     await expect(page.getByTestId('correct-banner')).toBeVisible();
+}
+
+// Le nombre seul, à frontière de mot : le texte qui l'entoure est libre.
+function wholeNumber(value: number): RegExp {
+    return new RegExp(String.raw`(^|\D)${value}(\D|$)`);
 }

@@ -50,7 +50,7 @@ describe('Toast', () => {
             await renderToast("Juste une notification", 'info');
         });
         it('renders an icon in the dismiss button', () => {
-            const iconDebugEl = fixture.debugElement.query(By.directive(IconStub));
+            const iconDebugEl = fixture.debugElement.query(By.css('[data-testid="dismissed"]')).query(By.directive(IconStub));
             const iconInstance: IconStub = iconDebugEl.componentInstance;
             expect(iconInstance.name()).toBe('x');
         });

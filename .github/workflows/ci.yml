@@ -66,3 +66,87 @@ jobs:
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  # Parcours de bout en bout (Playwright, Chromium) : l'application de développement contre le vrai hub, `main` de
+  # quiz-live-server cloné à chaque run, seedé sur une base SQLite jetable ; les buzzers sont simulés par les tests.
+  e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check out the hub (main of quiz-live-server)
+        uses: actions/checkout@v7
+        with:
+          repository: ODehel/quiz-live-server
+          ref: main
+          path: quiz-live-server
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Show toolchain versions and the hub commit
+        run: |
+          node -v
+          npm -v
+          git -C quiz-live-server log -1 --oneline
+
+      - run: npm ci
+
+      - name: Install the hub dependencies
+        working-directory: quiz-live-server
+        run: npm ci
+
+      # Comptes et secret d'un hub jetable, non secrets ; l'admin est celui d'`environment.development.ts`.
+      - name: Start the hub on a throwaway database
+        working-directory: quiz-live-server
+        env:
+          JWT_SECRET: e2e-only-secret-of-a-throwaway-hub-0123456789
+          SEED_PASSWORD_ADMIN: dev-password
+          SEED_PASSWORD_BUZZER_01: buzz-01-pass
+          SEED_PASSWORD_BUZZER_02: buzz-02-pass
+          SEED_PASSWORD_BUZZER_03: buzz-03-pass
+          SEED_PASSWORD_BUZZER_04: buzz-04-pass
+          SEED_PASSWORD_BUZZER_05: buzz-05-pass
+          SEED_PASSWORD_BUZZER_06: buzz-06-pass
+          SEED_PASSWORD_BUZZER_07: buzz-07-pass
+          SEED_PASSWORD_BUZZER_08: buzz-08-pass
+          SEED_PASSWORD_BUZZER_09: buzz-09-pass
+          SEED_PASSWORD_BUZZER_10: buzz-10-pass
+          SQLITE_DB_PATH: ${{ runner.temp }}/e2e-quiz.db
+          NODE_NO_WARNINGS: 1
+        run: |
+          npx tsx src/seed.ts
+          nohup npx tsx src/index.ts > "$GITHUB_WORKSPACE/hub.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://localhost:3000/api/v1/health > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$GITHUB_WORKSPACE/hub.log"
+          exit 1
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Type-check the end-to-end tests
+        run: npx tsc -p e2e/tsconfig.json --noEmit
+
+      - name: Run the end-to-end tests
+        run: npm run e2e
+
+      - name: Upload the report, the traces and the hub log of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: |
+            playwright-report/
+            test-results/
+            hub.log
+          retention-days: 7

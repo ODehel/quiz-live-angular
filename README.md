@@ -46,13 +46,20 @@ ng test
 
 ## Running end-to-end tests
 
-For end-to-end (e2e) testing, run:
+The end-to-end tests ([Playwright](https://playwright.dev/), `e2e/`) play a game in Chromium against a real hub
+([quiz-live-server](https://github.com/ODehel/quiz-live-server)) and fake WebSocket buzzers. The CI runs them in the `e2e` job.
+To run them locally:
 
-```bash
-ng e2e
-```
+1. Start the hub (Node 26) on port 3000 with a throwaway database. From the hub folder, with `JWT_SECRET` (32 characters
+   or more), `SEED_PASSWORD_ADMIN=dev-password`, `SEED_PASSWORD_BUZZER_01` to `_10` set to `buzz-01-pass` to `buzz-10-pass`
+   and `SQLITE_DB_PATH` pointing to a new file: `npx tsx src/seed.ts`, then `npx tsx src/index.ts`.
+2. Install Chromium once (`npx playwright install chromium`), or point `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed
+   Chrome or Chromium.
+3. Run `npm run e2e`. Playwright starts `ng serve` on port 4200, or reuses the one already running.
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+A run sends about 60 requests to the hub, whose default limit is 100 per minute: wait a minute between two runs, or start
+the hub with `MAX_REQUESTS_PER_MINUTE=1000`. A failed run can leave its game in progress, and the hub refuses a new game
+while one is active: restart the hub on a new database.
 
 ## Additional Resources
 

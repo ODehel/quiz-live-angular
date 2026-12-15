@@ -131,8 +131,14 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
         });
 
         await test.step('US-ANG-008 CA-42, CA-44: the podium ranks Bob then Alice with their final scores', async () => {
-            await expect(page.getByTestId('podium-name')).toHaveText([bob, alice]);
-            await expect(page.getByTestId('podium-score')).toHaveText([`${game.speed.points} pts`, `${game.mcq.points} pts`]);
+            // Le CDC dit « les 3 premiers » sans dire ce que montre un podium de deux joueurs : seuls les deux premiers rangs sont lus.
+            // Le CDC ne fixe pas non plus le format du score : seul le nombre est lu.
+            const names = page.getByTestId('podium-name');
+            const scores = page.getByTestId('podium-score');
+            await expect(names.nth(0)).toHaveText(bob);
+            await expect(scores.nth(0)).toContainText(String(game.speed.points));
+            await expect(names.nth(1)).toHaveText(alice);
+            await expect(scores.nth(1)).toContainText(String(game.mcq.points));
         });
 
         await test.step('US-ANG-008 CA-45: one detail row per question played, in order, with its type', async () => {

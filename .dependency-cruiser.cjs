@@ -1,12 +1,15 @@
 // Layers of src/app (decision #290). Run by `npm run layers` and by the CI.
 // scripts/dependency-layers.test.mjs proves that every rule below fires, and stays silent on what it allows.
+const CORE = '^src/app/core/';
 const SHARED = '^src/app/shared/';
+const ENVIRONMENTS = '^src/environments/';
 
 const rule = (name, from, to) => ({ name, severity: 'error', from, to });
 
 module.exports = {
   forbidden: [
     rule('shared-imports-only-shared', { path: SHARED }, { path: '^src/', pathNot: SHARED }),
+    rule('core-imports-only-core-shared-and-environments', { path: CORE }, { path: '^src/', pathNot: [CORE, SHARED, ENVIRONMENTS] }),
   ],
   options: {
     doNotFollow: { path: 'node_modules' },

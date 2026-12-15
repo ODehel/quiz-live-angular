@@ -34,5 +34,8 @@ module.exports = {
     // Without it, an `import type` is dropped before the check and a layer can be crossed through a type unseen.
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },
+    // dependency-cruiser ignores the `exports` map of a package unless told to, and the Angular packages have no `main`.
+    // `import` (and `default`, which always applies) lead to the code the browser bundle runs; `types` is left out.
+    enhancedResolveOptions: { exportsFields: ['exports'], conditionNames: ['import'] },
   },
 };

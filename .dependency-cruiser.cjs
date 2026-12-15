@@ -27,6 +27,7 @@ module.exports = {
     rule('file-outside-every-layer-imports', { path: '^src/', pathNot: LAYERS }, {}),
     rule('import-of-a-file-outside-every-layer', { path: '^src/' }, { path: '^src/', pathNot: LAYERS }),
     rule('no-circular', {}, { circular: true }),
+    rule('not-to-unresolvable', {}, { couldNotResolve: true }),
   ],
   options: {
     doNotFollow: { path: 'node_modules' },

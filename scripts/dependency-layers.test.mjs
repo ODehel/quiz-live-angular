@@ -30,10 +30,10 @@ function writeTree(files) {
   return tree;
 }
 
-function cruise(tree, outputType, ...options) {
+function cruise(tree, outputType) {
   const run = spawnSync(
     process.execPath,
-    [CLI, '--config', CONFIGURATION, '--output-type', outputType, ...options, 'src'],
+    [CLI, '--config', CONFIGURATION, '--output-type', outputType, 'src'],
     { cwd: tree, encoding: 'utf8' },
   );
   return { status: run.status, stdout: run.stdout, stderr: run.stderr };

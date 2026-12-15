@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-15 (`test(e2e): reconnect a buzzer in the middle of a question`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-15 (`test(protocol): detect hub drift`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -1135,3 +1135,12 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Le lobby, le démarrage et l'abandon du scénario de reconnexion ne citent aucun CA** 🟡 : lobby et démarrage sont prouvés par `e2e/short-game.spec.ts` (US-ANG-006 CA-5, US-ANG-007) ; l'abandon final n'est lu que par son toast « Partie annulée ». Réouverture : une session qui touche l'abandon ; pas séparé : une étape qui lit la destination après l'abandon.
 - **Destination de l'abandon contradictoire dans le CDC** 🟡 : US-ANG-007 CA-21 dit `/games`, la décision #146 et le code disent le dashboard ; non asserté en e2e. Réouverture : une session docs(specs) sur l'annulation ; pas séparé : réaligner CA-21 sur #146.
 - **Rejeu du hub prouvé sur les types, le titre et les choix seulement** 🟡 : le scénario lit l'ordre des messages rejoués (US-019 CA-27), le titre et les choix (CA-30) ou le titre et le type (CA-31), mais ni `question_index`, ni `started_at`, ni `time_limit`, ni `remaining_seconds` (CA-33), ni l'ordre « rejeu puis `buzzer_connected` à l'admin » (CA-27, décision #220 du hub) ; les tests du hub les prouvent. Réouverture : un écart de rejeu vu sur un vrai buzzer ; pas séparé : un `toMatchObject` de plus par message.
+
+## Mesurées pendant `test(protocol): detect hub drift`
+
+- **Sens admin vers hub non relu** 🟠 : les 13 messages que le hub reçoit de l'admin ne sont pas comparés à `OutboundMessage` (choix d'Olivier : hub vers admin seulement). Réouverture : un message sortant refusé par le hub (`INVALID_MESSAGE`) que la copie aurait montré ; pas séparé : un test de plus sur la même table.
+- **Chaque message rejoué seul** 🟡 : la spec envoie un message à un service neuf ; les enchaînements (un sync après une question, l'ordre des messages) restent prouvés par les specs du service et l'e2e. Un message dont le seul défaut serait l'enchaînement n'est pas vu.
+- **Un hub qui change `messages.json` rougit les PR ouvertes** 🟡 : le job `protocol` compare à `main` du hub, pas à une version épinglée (choix d'Olivier) ; toute PR Angular ouverte devient rouge jusqu'à la mise à jour de la copie. Voulu ; le job n'est pas listé dans les protections de branche (réglage GitHub non relu d'ici).
+- **Champs du `game_state_sync` d'une partie active non lus** 🟡 : #182 et #191 ignorent ces syncs ; la spec n'en prouve que la forme (buzzers repris), pas les champs de partie.
+- **Faux positif possible du `diff`** 🟡 : octet pour octet ; une fin de ligne différente (copie faite sous Windows) rougit le job sans écart de protocole. Réouverture : un rouge dû à cela.
+

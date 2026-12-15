@@ -4,15 +4,13 @@ import { Router } from '@angular/router';
 import { catchError, forkJoin, map, Observable, of } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { GameStateService, isInProgressStatus } from '../../core/game-state/game-state.service';
-import { ToastService } from '../../core/toast/toast.service';
+import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
 import { QuizService } from '../quizzes/quiz.service';
 import { GameListPage, GameService } from './game.service';
 import { NewGameOpener } from './new-game-opener';
-
-const TOAST_DURATION = 4000;
 
 interface LoadedGames {
     page: GameListPage;

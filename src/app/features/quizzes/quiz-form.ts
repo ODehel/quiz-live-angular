@@ -3,13 +3,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, combineLatest, EMPTY, of, OperatorFunction } from 'rxjs';
 import { hubCodeOf } from '../../core/hub/hub-code';
-import { ToastService } from '../../core/toast/toast.service';
+import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { levelDots } from '../questions/level-dots';
 import { QUIZ_BANK_PAGE_SIZE, QuestionService, QuizBankQuestion } from '../questions/question.service';
 import { CreateQuizDto, QuizService } from './quiz.service';
 import { cleanedName, MIN_QUESTIONS, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NameProblem, nameProblem } from './quiz-fields';
 
-const TOAST_DURATION = 4000;
 const OUTSIDE_BANK_TITLE = 'Question hors des 100 plus récentes';
 const NAME_TAKEN_MESSAGE = 'Ce nom existe déjà';
 

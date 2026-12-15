@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
-import { ToastService } from '../../core/toast/toast.service';
+import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { GameCancellation } from '../games/game-cancellation';
@@ -15,8 +15,6 @@ import { LobbySlot, SlotPlayer } from './lobby-slot';
 
 // En français, 0 et 1 sont au singulier.
 const plural = (count: number): string => (count > 1 ? 's' : '');
-
-const TOAST_DURATION = 4000;
 
 // Une partie compte au plus dix participants (US-010 CA-8 du hub) : la grille du lobby a dix places.
 const SLOTS = 10;

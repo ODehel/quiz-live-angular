@@ -724,6 +724,7 @@ describe('screen styles: the intermediate ranking covers the whole screen (pilot
 // Maquette `quiz-buzzer-toasts.html` et design system § 16 : les règles du rendu d'un toast. jsdom ne calcule pas les styles : on lit les feuilles.
 describe('screen styles: a toast takes the mockup look (toasts, design system § 16)', () => {
   const toastSheet = screenSheets.find(([path]) => path === 'core/toast/toast.scss')?.[1] ?? '';
+  const containerSheet = screenSheets.find(([path]) => path === 'core/toast/toast-container.scss')?.[1] ?? '';
   const ruleOf = (selector: string, sheet = toastSheet): Declarations =>
     Object.fromEntries(
       Object.entries(rulesFor(sheet, selector)[selector] ?? {}).map(([name, value]) => [name, value.replace(/\s+/g, ' ')]),
@@ -888,5 +889,30 @@ describe('screen styles: a toast takes the mockup look (toasts, design system §
   it('keeps no trace of the former underlined link action', () => {
     expect(mentionsOf(toastSheet, '[data-testid="toast-action"]')).toBe(0);
     expect(mentionsOf(toastSheet, 'text-decoration')).toBe(0);
+  });
+
+  it('stacks the toasts from the top down in order of arrival, so the newest sits at the bottom of the container (REPRIS 7)', () => {
+    expect(ruleOf(':host', containerSheet)).toEqual({
+      position: 'fixed',
+      bottom: '20px',
+      right: '20px',
+      display: 'flex',
+      'flex-direction': 'column',
+      gap: '10px',
+      width: '380px',
+      'max-width': 'calc(100vw - 40px)',
+      'z-index': '100',
+      'pointer-events': 'none',
+    });
+  });
+
+  it.each([
+    [1, '0s'],
+    [2, '0.08s'],
+    [3, '0.16s'],
+    [4, '0.24s'],
+    [5, '0.32s'],
+  ])('enters the toast in position %s with a delay of %s, one step per toast above it (REPRIS 9)', (position, delay) => {
+    expect(ruleOf(`:host(:nth-child(${position}))`)).toEqual({ 'animation-delay': delay });
   });
 });

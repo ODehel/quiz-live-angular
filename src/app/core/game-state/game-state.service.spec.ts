@@ -131,6 +131,26 @@ describe('GameStateService', () => {
 
         expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_03', 'quiz_buzzer_01']);
     });
+    it('should list a username once, at its first occurrence, when a game_state_sync repeats it (CA-30, decision #282)', () => {
+        incoming.next('{"type":"game_state_sync","connected_buzzers":["quiz_buzzer_03","quiz_buzzer_01","quiz_buzzer_03","quiz_buzzer_02","quiz_buzzer_01"]}');
+
+        expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_03', 'quiz_buzzer_01', 'quiz_buzzer_02']);
+    });
+    it('should list a username once when a full game_state_sync repeats it, and still apply the game of the sync', () => {
+        incoming.next(fullSyncJson({ connected_buzzers: ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_01'] }));
+
+        expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_01', 'quiz_buzzer_02']);
+        expect(service.state().gameId).toBe('game-1');
+    });
+    it('should not notify anyone when a game_state_sync lists, with a repeat, the buzzers already connected', () => {
+        incoming.next('{"type":"buzzer_connected","username":"quiz_buzzer_01"}');
+        incoming.next('{"type":"buzzer_connected","username":"quiz_buzzer_02"}');
+        const before = service.connectedBuzzers();
+
+        incoming.next('{"type":"game_state_sync","connected_buzzers":["quiz_buzzer_01","quiz_buzzer_02","quiz_buzzer_01"]}');
+
+        expect(service.connectedBuzzers()).toBe(before);
+    });
     it('should empty the connected buzzers when a game_state_sync lists none', () => {
         incoming.next('{"type":"buzzer_connected","username":"quiz_buzzer_01"}');
 

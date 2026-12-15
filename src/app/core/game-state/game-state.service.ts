@@ -365,7 +365,8 @@ export class GameStateService {
     private replaceBuzzers(usernames: unknown): void {
         if (!isStringList(usernames)) return;
         this.known.set(true);
-        this.buzzers.update(list => (sameList(list, usernames) ? list : usernames));
+        const unique = [...new Set(usernames)];
+        this.buzzers.update(list => (sameList(list, unique) ? list : unique));
     }
 
     requestSync(): void {

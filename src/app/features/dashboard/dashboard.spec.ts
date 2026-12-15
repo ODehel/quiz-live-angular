@@ -253,8 +253,8 @@ describe('Dashboard', () => {
     });
   });
 
-  // Un game_state_sync porte la liste « telle quelle » (US-ANG-001 CA-30) : deux buzzers de même username ne doivent pas donner deux fois la même clé de suivi (NG0955).
-  it('lists the buzzers of a sync sharing a username, without a duplicated tracking key', async () => {
+  // Un username répété dans un game_state_sync n'est gardé qu'une fois (US-ANG-001 CA-30, décision #282) : la liste affichée n'a pas de doublon et aucune clé de suivi dupliquée (NG0955).
+  it('lists once a buzzer that a sync repeats, without a duplicated tracking key', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const fixture = render();
@@ -264,7 +264,7 @@ describe('Dashboard', () => {
     sync(['alice', 'alice', 'bob']);
     await fixture.whenStable();
 
-    expect(rowsOf(fixture)).toEqual(['alice', 'alice', 'bob']);
+    expect(rowsOf(fixture)).toEqual(['alice', 'bob']);
     expect([...warn.mock.calls, ...error.mock.calls].flat().join(' ')).not.toContain('NG0955');
     warn.mockRestore();
     error.mockRestore();

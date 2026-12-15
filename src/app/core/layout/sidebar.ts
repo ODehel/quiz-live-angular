@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, Signal, computed, inject } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, isActive } from '@angular/router';
 import { Observable, catchError, filter, map, of, startWith, switchMap } from 'rxjs';
+import { GameInProgress } from '../game-state/game-in-progress';
 import { GameStateService } from '../game-state/game-state.service';
 import { activeGameRoute } from '../game-state/active-game-route';
-import { WebSocketService } from '../websocket/websocket.service';
 import { ThemeService } from '../../features/themes/theme.service';
 import { QuestionService } from '../../features/questions/question.service';
 import { QuizService } from '../../features/quizzes/quiz.service';
@@ -23,7 +23,7 @@ const totalOfPage = map((page: { total: number }) => page.total);
 })
 export class Sidebar {
     private readonly gameState = inject(GameStateService);
-    private readonly webSocket = inject(WebSocketService);
+    private readonly gameInProgressRule = inject(GameInProgress);
     private readonly router = inject(Router);
     private readonly themes = inject(ThemeService);
     private readonly questions = inject(QuestionService);
@@ -32,7 +32,7 @@ export class Sidebar {
     private readonly navigationEnds = this.router.events.pipe(filter(event => event instanceof NavigationEnd));
     protected readonly lockedTooltip = 'Indisponible pendant une partie';
     // Une partie est en cours, sauf en état « Déconnecté » (aucune partie connue, CA-29) : les liens du groupe Contenu sont coupés (CA-21).
-    protected readonly gameInProgress = computed(() => this.gameState.isPiloting() && !this.webSocket.isDisconnected());
+    protected readonly gameInProgress = this.gameInProgressRule.isActive;
     // Pendant une partie, « Pilotage » remplace « Nouvelle partie » : il mène où mène la bannière (CA-8, décision #262)
     // et reste mis en évidence sur toute page `/pilot/*`, celle de sa cible ou non.
     protected readonly pilotRoute = computed(() => activeGameRoute(this.gameState.status()));

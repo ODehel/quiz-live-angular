@@ -70,11 +70,17 @@ const EXPECTATIONS: Record<string, Expectation> = {
 
 // Ce que l'application ne lit pas du tout, avec la raison : un type du hub absent des deux listes fait échouer la spec.
 const NOT_READ: Record<string, string> = {
-  buzzer_disconnected: 'rejoué à part : il retire un buzzer, il faut d’abord l’avoir connecté',
   question_media: 'le média se voit sur les buzzers, l’admin ne l’affiche pas',
-  token_expiring_soon: 'lu par WebSocketService, pas par GameStateService : rejoué à part',
   token_expired: 'le hub ferme ensuite la socket en 4002, l’application se reconnecte sur ce code',
 };
+
+// Lus, mais pas par un service neuf qui reçoit le message seul : rejoués à part, plus bas.
+const REPLAYED_APART: Record<string, string> = {
+  buzzer_disconnected: 'il retire un buzzer, il faut d’abord l’avoir connecté',
+  token_expiring_soon: 'lu par WebSocketService, pas par GameStateService',
+};
+
+const ofType = (type: string) => toAdmin.filter(message => message.type === type).map(message => [label(message), message] as const);
 
 function openSession(): Session & { receive(example: Record<string, unknown>): void } {
   const incoming = new Subject<string>();
@@ -92,8 +98,8 @@ describe('the reference messages of the hub (hub docs/protocol/messages.json), r
     expect(toAdmin.length).toBeGreaterThan(0);
   });
 
-  it('knows every type the hub sends to the admin, either read or declared not read', () => {
-    const known = new Set([...Object.keys(EXPECTATIONS), ...Object.keys(NOT_READ)]);
+  it('knows every type the hub sends to the admin, either read, replayed apart or declared not read', () => {
+    const known = new Set([...Object.keys(EXPECTATIONS), ...Object.keys(NOT_READ), ...Object.keys(REPLAYED_APART)]);
 
     expect([...new Set(toAdmin.map(({ type }) => type))].filter(type => !known.has(type))).toEqual([]);
   });
@@ -106,7 +112,7 @@ describe('the reference messages of the hub (hub docs/protocol/messages.json), r
     EXPECTATIONS[type](session, example);
   });
 
-  it.each(toAdmin.filter(({ type }) => type in NOT_READ && type !== 'token_expiring_soon' && type !== 'buzzer_disconnected').map(message => [label(message), message] as const))(
+  it.each(toAdmin.filter(({ type }) => type in NOT_READ).map(message => [label(message), message] as const))(
     'leaves the game as it is on %s',
     (_, { example }) => {
       const session = openSession();
@@ -119,7 +125,7 @@ describe('the reference messages of the hub (hub docs/protocol/messages.json), r
     },
   );
 
-  it.each(toAdmin.filter(({ type }) => type === 'buzzer_disconnected').map(message => [label(message), message] as const))('removes the buzzer on %s', (_, { example }) => {
+  it.each(ofType('buzzer_disconnected'))('removes the buzzer on %s', (_, { example }) => {
     const session = openSession();
     session.receive({ type: 'buzzer_connected', username: example['username'] });
 
@@ -128,7 +134,7 @@ describe('the reference messages of the hub (hub docs/protocol/messages.json), r
     expect(session.service.connectedBuzzers()).toEqual([]);
   });
 
-  it.each(toAdmin.filter(({ type }) => type === 'token_expiring_soon').map(message => [label(message), message] as const))('refreshes the token on %s', (_, { example }) => {
+  it.each(ofType('token_expiring_soon'))('refreshes the token on %s', (_, { example }) => {
     FakeSocket.instances = [];
     let refreshes = 0;
     const service = new WebSocketService(

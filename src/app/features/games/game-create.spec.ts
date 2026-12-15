@@ -139,21 +139,35 @@ describe('GameCreate', () => {
       expect(fieldOf('[data-testid="no-quiz"]')).toBe(field);
     });
 
-    it('does not claim there is no quiz when the list fails to load, the failure being left to RxJS like the other lists', async () => {
-      const reported: unknown[] = [];
-      const previous = rxjsConfig.onUnhandledError;
-      rxjsConfig.onUnhandledError = error => reported.push(error);
-      try {
-        const fixture = render(throwError(() => new Error('hub unreachable')));
+    it('says the quizzes could not be loaded, under the select in its field, when the list fails to load (CA-31)', async () => {
+      const fixture = render(throwError(() => new Error('hub unreachable')));
+
+      await fixture.whenStable();
+
+      const error = element(fixture).querySelector('[data-testid="quizzes-error"]');
+      expect(error?.textContent?.trim()).toBe('Impossible de charger les quiz. Rechargez la page pour réessayer.');
+      expect(error?.getAttribute('role')).toBe('alert');
+      expect(error?.closest('.field')).toBe(element(fixture).querySelector('[data-testid="quiz-select"]')?.closest('.field'));
+    });
+
+    it('does not claim there is no quiz when the list fails to load, the list being unknown and not empty (CA-31)', async () => {
+      const fixture = render(throwError(() => new Error('hub unreachable')));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="no-quiz"]')).toBeNull();
+      expect(optionsOf(fixture).map(option => option.textContent?.trim())).toEqual(['— Sélectionner un quiz —']);
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="create-game"]')?.disabled).toBe(true);
+    });
+
+    it('shows no load error when the list loads, empty or not (CA-31)', async () => {
+      for (const answer of [of(quizzes), of([])]) {
+        TestBed.resetTestingModule();
+        const fixture = render(answer);
 
         await fixture.whenStable();
-        await new Promise(resolve => setTimeout(resolve));
 
-        expect(reported).toHaveLength(1);
-        expect(element(fixture).querySelector('[data-testid="no-quiz"]')).toBeNull();
-        expect(optionsOf(fixture).map(option => option.textContent?.trim())).toEqual(['— Sélectionner un quiz —']);
-      } finally {
-        rxjsConfig.onUnhandledError = previous;
+        expect(element(fixture).querySelector('[data-testid="quizzes-error"]')).toBeNull();
       }
     });
 

@@ -72,4 +72,13 @@ describe('authInterceptor', () => {
 
     req.flush(null);
   });
+
+  it('does not send the token when the URL cannot be read', () => {
+    httpClient.get('http://').subscribe();
+
+    const req = httpMock.expectOne('http://');
+    expect(req.request.headers.has('Authorization')).toBe(false);
+
+    req.flush(null);
+  });
 });

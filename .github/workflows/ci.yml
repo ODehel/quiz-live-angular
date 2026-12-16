@@ -106,7 +106,7 @@ jobs:
   # défaut ; le hub jetable relève donc `MAX_WS_CONNECTIONS_PER_MINUTE` (hub PR #400).
   e2e:
     runs-on: ubuntu-24.04
-    # Un passage vert dure environ 1 min 30 ; la borne coupe un hub ou un `ng serve` bloqué bien avant les 6 h par défaut.
+    # Un passage vert dure quelques minutes ; la borne coupe un hub ou un `ng serve` bloqué bien avant les 6 h par défaut.
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7

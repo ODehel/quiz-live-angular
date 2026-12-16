@@ -10,70 +10,45 @@
   /* Le fond ambiant est défini par variante */
 }
 
+/* Fond ambiant par variante : deux halos (couleur, opacité) sur --bg-base, et les trois teintes de la variante */
+@mixin variant-background($halo-top, $halo-bottom, $halo-bottom-position, $tone) {
+  background:
+    radial-gradient(ellipse 70% 40% at 50% 30%, $halo-top, transparent 70%),
+    radial-gradient(ellipse $halo-bottom-position, $halo-bottom, transparent 70%),
+    var(--bg-base);
+  --variant-color: var(--#{$tone});
+  --variant-soft: var(--#{$tone}-soft);
+  --variant-glow: var(--#{$tone}-glow);
+}
+
 /* Fond ambiant — 404 (violet neutre) */
 [data-testid="error-screen"][data-variant="not-found"] {
-  background:
-    radial-gradient(ellipse 70% 40% at 50% 30%, rgba(157, 107, 255, 0.10), transparent 70%),
-    radial-gradient(ellipse 60% 30% at 50% 70%, rgba(77, 212, 232, 0.06), transparent 70%),
-    var(--bg-base);
-  --variant-color: var(--accent-primary);
-  --variant-soft: var(--accent-primary-soft);
-  --variant-glow: var(--accent-primary-glow);
+  @include variant-background(rgba(157, 107, 255, 0.10), rgba(77, 212, 232, 0.06), 60% 30% at 50% 70%, accent-primary);
 }
 
 /* Fond ambiant — connection-lost (ambre, ton avertissement) */
 [data-testid="error-screen"][data-variant="connection-lost"] {
-  background:
-    radial-gradient(ellipse 70% 40% at 50% 30%, rgba(251, 191, 36, 0.10), transparent 70%),
-    radial-gradient(ellipse 60% 30% at 50% 70%, rgba(251, 191, 36, 0.04), transparent 70%),
-    var(--bg-base);
-  --variant-color: var(--semantic-warning);
-  --variant-soft: var(--semantic-warning-soft);
-  --variant-glow: var(--semantic-warning-glow);
+  @include variant-background(rgba(251, 191, 36, 0.10), rgba(251, 191, 36, 0.04), 60% 30% at 50% 70%, semantic-warning);
 }
 
 /* Fond ambiant — session-replaced (ambre, avertissement : un autre onglet a repris la session) */
 [data-testid="error-screen"][data-variant="session-replaced"] {
-  background:
-    radial-gradient(ellipse 70% 40% at 50% 30%, rgba(251, 191, 36, 0.10), transparent 70%),
-    radial-gradient(ellipse 60% 30% at 50% 70%, rgba(251, 191, 36, 0.04), transparent 70%),
-    var(--bg-base);
-  --variant-color: var(--semantic-warning);
-  --variant-soft: var(--semantic-warning-soft);
-  --variant-glow: var(--semantic-warning-glow);
+  @include variant-background(rgba(251, 191, 36, 0.10), rgba(251, 191, 36, 0.04), 60% 30% at 50% 70%, semantic-warning);
 }
 
 /* Fond ambiant — server-error (rouge, sérieux) */
 [data-testid="error-screen"][data-variant="server-error"] {
-  background:
-    radial-gradient(ellipse 70% 40% at 50% 30%, rgba(239, 68, 68, 0.10), transparent 70%),
-    radial-gradient(ellipse 60% 30% at 50% 70%, rgba(239, 68, 68, 0.04), transparent 70%),
-    var(--bg-base);
-  --variant-color: var(--semantic-danger);
-  --variant-soft: var(--semantic-danger-soft);
-  --variant-glow: var(--semantic-danger-glow);
+  @include variant-background(rgba(239, 68, 68, 0.10), rgba(239, 68, 68, 0.04), 60% 30% at 50% 70%, semantic-danger);
 }
 
 /* Fond ambiant — invalid-credentials (rouge, refus d'authentification) */
 [data-testid="error-screen"][data-variant="invalid-credentials"] {
-  background:
-    radial-gradient(ellipse 70% 40% at 50% 30%, rgba(239, 68, 68, 0.10), transparent 70%),
-    radial-gradient(ellipse 60% 30% at 50% 70%, rgba(239, 68, 68, 0.04), transparent 70%),
-    var(--bg-base);
-  --variant-color: var(--semantic-danger);
-  --variant-soft: var(--semantic-danger-soft);
-  --variant-glow: var(--semantic-danger-glow);
+  @include variant-background(rgba(239, 68, 68, 0.10), rgba(239, 68, 68, 0.04), 60% 30% at 50% 70%, semantic-danger);
 }
 
 /* Fond ambiant — game-corrupted (rouge profond + magenta, critique) */
 [data-testid="error-screen"][data-variant="game-corrupted"] {
-  background:
-    radial-gradient(ellipse 70% 40% at 50% 30%, rgba(220, 38, 38, 0.14), transparent 70%),
-    radial-gradient(ellipse 60% 40% at 30% 70%, rgba(255, 77, 143, 0.10), transparent 70%),
-    var(--bg-base);
-  --variant-color: var(--semantic-critical);
-  --variant-soft: var(--semantic-critical-soft);
-  --variant-glow: var(--semantic-critical-glow);
+  @include variant-background(rgba(220, 38, 38, 0.14), rgba(255, 77, 143, 0.10), 60% 40% at 30% 70%, semantic-critical);
 }
 
 /* ─── Mini-barre supérieure (logo + retour accueil) ─── */

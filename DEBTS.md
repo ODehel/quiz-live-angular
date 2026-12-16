@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-16 (`test(e2e): show the intermediate ranking of a game against the real hub`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-16 (`test(e2e): replay ranking ties, times and plurals against the real hub`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -1135,10 +1135,12 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 ## Mesurées pendant `test(e2e): show the intermediate ranking of a game against the real hub`
 
 - **Le toast de CA-40 n'est pas rejoué en e2e** 🟡 : le hub refuse le classement hors `OPEN` et `QUESTION_CLOSED` (US-014 CA-2) mais l'application ne propose pas le bouton dans ces états (CA-35) ; provoquer `INVALID_STATE` exige d'envoyer le message par un autre client WebSocket que l'application. Réouverture : un rouge de CA-40 vu au smoke ; pas séparé : un faux administrateur dans `e2e/`.
-- **Temps cumulé, départage et ex æquo non assertés** 🟡 : `ranking-time` est lu renseigné, jamais en valeur (le temps d'un buzz dépend de la vitesse du test) ; le départage par le temps (US-014 CA-6) et les rangs ex æquo ne sont pas joués (Alice et Bob n'ont jamais le même score). Réouverture : une régression d'ordre vue au smoke ; pas séparé : une partie où deux joueurs ont le même score, jouée avec des temps fixés.
-- **Singuliers du classement non joués** 🟡 : seuls « Après 1 question sur 10 » (méta) et les pluriels « restantes » sont lus ; « 1 question restante » (avant-dernière question) ne l'est pas. Le classement à zéro point avant toute question (US-014 CA-5, `Q.0`) n'est pas atteignable depuis l'application : CA-35 interdit le bouton avant la première question. Réouverture : une régression de méta vue au smoke ; pas séparé : un classement demandé à l'avant-dernière question, derrière les huit MCQ de remplissage.
-- **CA-36 prouvé par sa conséquence** 🟡 : le test lit la réception de `intermediate_ranking` par les deux buzzers, non le message `trigger_intermediate_ranking` émis par l'application (la WebSocket de la page n'est pas écoutée). Réouverture : un envoi de message superflu ou répété ; pas séparé : écouter la socket de la page (`page.on('websocket')`).
 - **Ouverture du lobby dupliquée dans `e2e/short-game.spec.ts`** 🟡 : les étapes CA-5 (« Voir » ouvre le lobby) et CA-29 (en-tête) refont à la main ce que fait `startGameWithBuzzers` (`e2e/lobby.ts`), pour garder une étape par critère. Réouverture : un troisième spec qui copie ces lignes ; pas séparé : découper `startGameWithBuzzers` en `openLobby` et le reste.
+
+## Mesurées pendant `test(e2e): replay ranking ties, times and plurals against the real hub`
+
+- **Le temps cumulé d'un joueur qui répond n'est lu qu'en intervalle** 🟡 : `e2e/ranking-ties.spec.ts` lit en valeur les temps des joueurs muets (le hub leur donne le temps limite entier) mais celui de Bob, qui vote, dépend de la vitesse du test : borné entre 5 et 10 s. Le temps d'un gagnant de SPEED n'est lu nulle part. Réouverture : une régression de temps d'un joueur qui répond vue au smoke ; pas séparé : une horloge pilotée côté hub, hors de portée d'un test e2e.
+- **Le classement à zéro point avant toute question reste hors de l'e2e** 🟡 : US-014 CA-5 (`Q.0`) n'est pas atteignable depuis l'application, CA-35 interdit le bouton avant la première question ; seul un client WebSocket autre que l'application l'obtiendrait, et un second administrateur remplace le premier. Réouverture : un classement `Q.0` demandé par l'écran ; pas séparé : aucun.
 
 ## Mesurées pendant `test(protocol): detect hub drift`
 

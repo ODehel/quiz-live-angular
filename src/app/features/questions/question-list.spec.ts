@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
-import { config as rxjsConfig, Observable, of, Subject, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
@@ -345,27 +345,126 @@ describe('QuestionList', () => {
 
       expect(element(fixture).querySelector('[data-testid="question-total"]')).toBeNull();
     });
+  });
+
+  describe('when the list cannot be loaded', () => {
+    const down = () => throwError(() => new Error('hub unreachable'));
+    const errorOf = (fixture: ComponentFixture<QuestionList>) =>
+      element(fixture).querySelector('[data-testid="questions-error"]');
+    const total = (fixture: ComponentFixture<QuestionList>) =>
+      element(fixture).querySelector('[data-testid="question-total"]');
+    const control = (fixture: ComponentFixture<QuestionList>, testId: string) =>
+      element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
+    const twoPages = (page: number) => of(page === 1
+      ? questionsOf([mcq], 22, { page: 1, totalPages: 2 })
+      : questionsOf([speed], 22, { page: 2, totalPages: 2 }));
 
     it.each([
-      ['the questions fail to load', () => render(throwError(() => new Error('hub unreachable')))],
-      ['the themes fail to load', () => render(of(questionsOf([mcq])), throwError(() => new Error('hub unreachable')))],
-    ])('shows no question and no total when %s', async (_case, build) => {
-      // QuestionList does not handle the error yet (see DEBTS.md): RxJS reports it as unhandled, which this test expects.
-      const reported: unknown[] = [];
-      const previous = rxjsConfig.onUnhandledError;
-      rxjsConfig.onUnhandledError = error => reported.push(error);
-      try {
-        const fixture = build();
+      ['the questions', () => render(down())],
+      ['the themes', () => render(of(questionsOf([mcq])), down())],
+      ['both', () => render(down(), down())],
+    ])('replaces the whole page with a fixed alert when %s cannot be loaded', async (_case, build) => {
+      const fixture = build();
 
+      await fixture.whenStable();
+
+      expect(errorOf(fixture)?.textContent?.trim()).toBe('Impossible de charger les questions. Rechargez la page pour réessayer.');
+      expect(errorOf(fixture)?.getAttribute('role')).toBe('alert');
+      expect(errorOf(fixture)?.classList.contains('error-state')).toBe(true);
+      expect(cards(fixture)).toHaveLength(0);
+      // Jamais « 0 au total » sur un échec : la liste est inconnue, pas vide.
+      expect(total(fixture)).toBeNull();
+      expect(element(fixture).querySelector('app-paginator')).toBeNull();
+    });
+
+    it('keeps the title and the "Nouvelle question" button, and offers no retry', async () => {
+      const fixture = render(down());
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="questions-title"]')?.textContent?.trim()).toBe('Questions');
+      expect(Array.from(element(fixture).querySelectorAll('button')).map(button => button.textContent?.trim()))
+        .toEqual(['Nouvelle question']);
+    });
+
+    it('shows no message when everything loads, nor while the hub has not answered', async () => {
+      const loaded = render(of(questionsOf([mcq])));
+      await loaded.whenStable();
+      TestBed.resetTestingModule();
+      const waiting = render(new Subject<QuestionListData>());
+      await waiting.whenStable();
+
+      expect(errorOf(loaded)).toBeNull();
+      expect(errorOf(waiting)).toBeNull();
+    });
+
+    describe('on a page change', () => {
+      const failOnSecondPage = (page: number) => (page === 1 ? twoPages(1) : down());
+
+      it('replaces the list of the page left with the message, without the stale cards nor total', async () => {
+        const fixture = render(failOnSecondPage);
         await fixture.whenStable();
-        await new Promise(resolve => setTimeout(resolve));
 
-        expect(reported).toHaveLength(1);
+        control(fixture, 'paginator-next')?.click();
+        await fixture.whenStable();
+
+        expect(errorOf(fixture)).not.toBeNull();
         expect(cards(fixture)).toHaveLength(0);
-        expect(element(fixture).querySelector('[data-testid="question-total"]')).toBeNull();
-      } finally {
-        rxjsConfig.onUnhandledError = previous;
-      }
+        expect(total(fixture)).toBeNull();
+      });
+
+      it('still loads the page asked for next, and the message goes away', async () => {
+        let secondPageFails = true;
+        const fixture = render(page => (page === 2 && secondPageFails ? down() : twoPages(page)));
+        await fixture.whenStable();
+        control(fixture, 'paginator-next')?.click();
+        await fixture.whenStable();
+        secondPageFails = false;
+
+        control(fixture, 'paginator-next')?.click();
+        await fixture.whenStable();
+
+        expect(list).toHaveBeenLastCalledWith(2);
+        expect(errorOf(fixture)).toBeNull();
+        expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([speed.title]);
+        expect(total(fixture)?.textContent?.trim()).toBe('22 au total');
+      });
+
+      it('still loads the previous page when the next one failed', async () => {
+        const fixture = render(failOnSecondPage);
+        await fixture.whenStable();
+        control(fixture, 'paginator-next')?.click();
+        await fixture.whenStable();
+
+        control(fixture, 'paginator-previous')?.click();
+        await fixture.whenStable();
+
+        expect(list).toHaveBeenCalledTimes(3);
+        expect(list).toHaveBeenLastCalledWith(1);
+        expect(errorOf(fixture)).toBeNull();
+        expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([mcq.title]);
+      });
+    });
+
+    describe('when the reload after a deletion fails', () => {
+      it('shows the message, then loads the next page asked for', async () => {
+        let reloadFails = false;
+        const fixture = render(page => (reloadFails ? down() : twoPages(page)));
+        ask.mockResolvedValue(true);
+        deleteQuestion.mockImplementation(async () => { reloadFails = true; });
+        await fixture.whenStable();
+
+        element(fixture).querySelector<HTMLButtonElement>('[data-testid="question-delete"]')?.click();
+        await fixture.whenStable();
+        expect(errorOf(fixture)).not.toBeNull();
+        expect(cards(fixture)).toHaveLength(0);
+        reloadFails = false;
+        control(fixture, 'paginator-next')?.click();
+        await fixture.whenStable();
+
+        expect(errorOf(fixture)).toBeNull();
+        expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([speed.title]);
+      });
     });
   });
 

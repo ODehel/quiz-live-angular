@@ -8,9 +8,9 @@ import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { ThemeService } from '../../core/themes/theme.service';
-import { levelDots } from './level-dots';
+import { levelDots } from '../../shared/domain/level-dots/level-dots';
 import { Question, QuestionList as QuestionListData, QuestionService } from '../../core/questions/question.service';
-import { QUESTION_TYPE_ICONS } from './question-type-icon';
+import { QUESTION_TYPE_ICONS } from '../../core/questions/question-type-icon';
 
 const DELETE_FAILED = 'La question n\'a pas pu être supprimée';
 // Les refus du hub qui disent pourquoi (`error` du corps) ; tout autre échec garde le message générique.

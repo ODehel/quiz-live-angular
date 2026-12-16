@@ -5,7 +5,7 @@ import { forkJoin } from 'rxjs';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { ThemeList, ThemeService } from '../../core/themes/theme.service';
-import { LEVEL_BOUNDS, levelDots } from './level-dots';
+import { LEVEL_BOUNDS, levelDots } from '../../shared/domain/level-dots/level-dots';
 import { rangeFill } from './range-fill';
 import { ANSWER_MAX_LENGTH, AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, cleanedTitle, TITLE_MAX_LENGTH, TITLE_MIN_LENGTH, TitleProblem, titleProblem } from './question-fields';
 import { CreateQuestionDto, QuestionContent, QuestionService, QuestionType } from '../../core/questions/question.service';

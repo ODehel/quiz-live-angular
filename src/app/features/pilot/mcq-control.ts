@@ -9,7 +9,7 @@ import { ChoiceCard, McqChoice } from './mcq-choice';
 import { CorrectionStats, McqCorrectionStats } from './mcq-correction-stats';
 import { McqNonVoters } from './mcq-non-voters';
 import { PillPlayer, PlayerBadge } from './mcq-player-pill';
-import { PilotFooter } from './pilot-footer';
+import { PilotFooter } from '../../shared/ui/pilot-footer/pilot-footer';
 
 // Le hub envoie les propositions dans l'ordre A, B, C, D (`choices` de la question).
 const LETTERS = ['A', 'B', 'C', 'D'];

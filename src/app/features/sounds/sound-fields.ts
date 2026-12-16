@@ -1,4 +1,4 @@
-import { cleanedName } from '../quizzes/quiz-fields';
+import { cleanedName } from '../../shared/domain/quiz-name/quiz-name';
 
 // Ce que le hub refuserait, jugé avant l'envoi (US-ANG-005 CA-5) ; mêmes codes que ses refus (CA-8).
 export type UploadRefusal = 'VALIDATION_ERROR' | 'INVALID_MEDIA_TYPE' | 'FILE_TOO_LARGE';

@@ -8,7 +8,7 @@ import { questionProgress } from "../../core/game-state/question-progress";
 import { WebSocketService } from "../../core/websocket/websocket.service";
 import { Button } from "../../shared/ui/button/button";
 import { Icon } from "../../shared/ui/icon/icon";
-import { NewGameOpener } from "../games/new-game-opener";
+import { NewGameOpener } from "../../core/games/new-game-opener";
 import { QuestionService } from "../../core/questions/question.service";
 import { QuizService } from "../../core/quizzes/quiz.service";
 import { LatestGames } from "./latest-games";

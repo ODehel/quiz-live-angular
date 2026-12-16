@@ -1,10 +1,10 @@
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { ConfirmationService } from '../../core/confirmation/confirmation.service';
-import { ConfirmOptions } from '../../core/confirmation/confirm-dialog';
-import { GameStateService } from '../../core/game-state/game-state.service';
-import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
-import { GameService } from '../../core/games/game.service';
+import { ConfirmationService } from '../confirmation/confirmation.service';
+import { ConfirmOptions } from '../confirmation/confirm-dialog';
+import { GameStateService } from '../game-state/game-state.service';
+import { TOAST_DURATION, ToastService } from '../toast/toast.service';
+import { GameService } from './game.service';
 
 // L'annulation d'une partie, du lobby comme du pilotage : une seule règle (#146, #165).
 @Injectable({ providedIn: 'root' })

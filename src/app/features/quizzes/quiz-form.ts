@@ -4,10 +4,10 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, combineLatest, EMPTY, of, OperatorFunction } from 'rxjs';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
-import { levelDots } from '../questions/level-dots';
+import { levelDots } from '../../shared/domain/level-dots/level-dots';
 import { QUIZ_BANK_PAGE_SIZE, QuestionService, QuizBankQuestion } from '../../core/questions/question.service';
 import { CreateQuizDto, QuizService } from '../../core/quizzes/quiz.service';
-import { cleanedName, MIN_QUESTIONS, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NameProblem, nameProblem } from './quiz-fields';
+import { cleanedName, MIN_QUESTIONS, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NameProblem, nameProblem } from '../../shared/domain/quiz-name/quiz-name';
 
 const OUTSIDE_BANK_TITLE = 'Question hors des 100 plus récentes';
 const NAME_TAKEN_MESSAGE = 'Ce nom existe déjà';

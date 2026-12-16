@@ -5,51 +5,55 @@
     }
     <button type="button" class="btn-primary" data-testid="new-question-button" (click)="onNewQuestionClick()">Nouvelle question</button>
 </header>
-<div class="cards-grid">
-    @for (question of cards(); track question.id) {
-        <article class="q-card" [class.speed]="question.type === 'SPEED'" data-testid="question-card">
-            <div class="q-card-header">
-                <div class="q-card-tags">
-                    <span class="tag" [class.tag-mcq]="question.type === 'MCQ'" [class.tag-speed]="question.type === 'SPEED'" data-testid="question-type">
-                        <app-icon [name]="question.typeIcon" [size]="10" />{{question.type}}
-                    </span>
-                    @if (question.themeName !== undefined) {
-                        <span class="tag tag-theme" data-testid="question-theme">{{question.themeName}}</span>
-                    }
+@if (failed()) {
+    <p class="error-state" role="alert" data-testid="questions-error">Impossible de charger les questions. Rechargez la page pour réessayer.</p>
+} @else {
+    <div class="cards-grid">
+        @for (question of cards(); track question.id) {
+            <article class="q-card" [class.speed]="question.type === 'SPEED'" data-testid="question-card">
+                <div class="q-card-header">
+                    <div class="q-card-tags">
+                        <span class="tag" [class.tag-mcq]="question.type === 'MCQ'" [class.tag-speed]="question.type === 'SPEED'" data-testid="question-type">
+                            <app-icon [name]="question.typeIcon" [size]="10" />{{question.type}}
+                        </span>
+                        @if (question.themeName !== undefined) {
+                            <span class="tag tag-theme" data-testid="question-theme">{{question.themeName}}</span>
+                        }
+                    </div>
+                    <span class="q-card-points" data-testid="question-points">+{{question.points}}</span>
                 </div>
-                <span class="q-card-points" data-testid="question-points">+{{question.points}}</span>
-            </div>
-            <h2 class="q-card-title" data-testid="question-title">{{question.title}}</h2>
-            <div class="q-card-level">
-                <div class="level-dots">
-                    @for (filled of question.levelDots; track $index) {
-                        <span class="level-dot" [class.filled]="filled" data-testid="level-dot"></span>
-                    }
+                <h2 class="q-card-title" data-testid="question-title">{{question.title}}</h2>
+                <div class="q-card-level">
+                    <div class="level-dots">
+                        @for (filled of question.levelDots; track $index) {
+                            <span class="level-dot" [class.filled]="filled" data-testid="level-dot"></span>
+                        }
+                    </div>
+                    <span class="level-label" data-testid="question-level">Niveau {{question.level}}</span>
                 </div>
-                <span class="level-label" data-testid="question-level">Niveau {{question.level}}</span>
-            </div>
-            <div class="q-card-footer">
-                <div class="q-card-meta">
-                    <span class="q-card-meta-item" data-testid="question-duration"><app-icon name="clock" [size]="13" />{{question.timeLimit}}s</span>
-                    @if (question.imagePath !== null) {
-                        <span class="q-card-meta-item has-media" data-testid="question-image"><app-icon name="image" [size]="13" /></span>
-                    }
-                    @if (question.audioPath !== null) {
-                        <span class="q-card-meta-item has-media" data-testid="question-audio"><app-icon name="music" [size]="13" /></span>
-                    }
+                <div class="q-card-footer">
+                    <div class="q-card-meta">
+                        <span class="q-card-meta-item" data-testid="question-duration"><app-icon name="clock" [size]="13" />{{question.timeLimit}}s</span>
+                        @if (question.imagePath !== null) {
+                            <span class="q-card-meta-item has-media" data-testid="question-image"><app-icon name="image" [size]="13" /></span>
+                        }
+                        @if (question.audioPath !== null) {
+                            <span class="q-card-meta-item has-media" data-testid="question-audio"><app-icon name="music" [size]="13" /></span>
+                        }
+                    </div>
+                    <div class="q-card-actions">
+                        <button type="button" class="q-card-action" data-testid="question-edit" aria-label="Modifier la question" (click)="onEditClick(question.id)">
+                            <app-icon name="pencil" [size]="14" />
+                        </button>
+                        <button type="button" class="q-card-action" data-testid="question-delete" aria-label="Supprimer la question" (click)="onDeleteClick(question)">
+                            <app-icon name="trash-2" [size]="14" />
+                        </button>
+                    </div>
                 </div>
-                <div class="q-card-actions">
-                    <button type="button" class="q-card-action" data-testid="question-edit" aria-label="Modifier la question" (click)="onEditClick(question.id)">
-                        <app-icon name="pencil" [size]="14" />
-                    </button>
-                    <button type="button" class="q-card-action" data-testid="question-delete" aria-label="Supprimer la question" (click)="onDeleteClick(question)">
-                        <app-icon name="trash-2" [size]="14" />
-                    </button>
-                </div>
-            </div>
-        </article>
-    }
-</div>
+            </article>
+        }
+    </div>
+}
 @if (paging(); as paging) {
     <app-paginator [page]="paging.page" [totalPages]="paging.totalPages" (pageChange)="onPageChange($event)" />
 }

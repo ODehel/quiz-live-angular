@@ -431,15 +431,21 @@ describe('QuestionList', () => {
       });
 
       it('still loads the previous page when the next one failed', async () => {
-        const fixture = render(failOnSecondPage);
+        const threePages = (page: number) => (page === 3
+          ? down()
+          : of(questionsOf([page === 1 ? mcq : speed], 50, { page, totalPages: 3 })));
+        const fixture = render(threePages);
         await fixture.whenStable();
         control(fixture, 'paginator-next')?.click();
         await fixture.whenStable();
+        control(fixture, 'paginator-next')?.click();
+        await fixture.whenStable();
+        expect(errorOf(fixture)).not.toBeNull();
 
         control(fixture, 'paginator-previous')?.click();
         await fixture.whenStable();
 
-        expect(list).toHaveBeenCalledTimes(3);
+        expect(list).toHaveBeenCalledTimes(4);
         expect(list).toHaveBeenLastCalledWith(1);
         expect(errorOf(fixture)).toBeNull();
         expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([mcq.title]);

@@ -7,7 +7,7 @@ export interface TokenProvider {
   refresh(): Promise<void>;
 }
 
-type ErrorCause = 'session-replaced' | 'connection-lost';
+type ErrorCause = 'session-replaced' | 'connection-lost' | 'invalid-token';
 
 export interface ErrorNavigator {
   goToError(cause: ErrorCause): void;
@@ -96,6 +96,11 @@ export class WebSocketService {
       if (event.code === 4004) {
         this._isReconnecting.set(false);
         this.errorNavigator.goToError('session-replaced');
+        return;
+      }
+      if (event.code === 4001) {
+        this._isReconnecting.set(false);
+        this.errorNavigator.goToError('invalid-token');
         return;
       }
       this._isReconnecting.set(true);

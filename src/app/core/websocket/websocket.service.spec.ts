@@ -485,6 +485,23 @@ describe("WebSocket service", () => {
 
             expect(fakeTokenProvider.refresh).not.toHaveBeenCalled();
         });
+        it("should report 4004 as a replaced session only, once", () => {
+            service.connect();
+            capturedSocket!.simulateClose(4004);
+
+            vi.advanceTimersByTime(60000);
+
+            expect(fakeErrorNavigator.goToError.mock.calls).toEqual([['session-replaced']]);
+        });
+        it("should not navigate to the error page when the server closes with 4002", async () => {
+            service.connect();
+            capturedSocket!.simulateClose(4002);
+
+            await vi.advanceTimersByTimeAsync(60000);
+
+            expect(fakeErrorNavigator.goToError).not.toHaveBeenCalled();
+            expect(callCount).toBe(2);
+        });
         describe("when the hub rejects the token with 4001", () => {
             it("should navigate to the error page without reconnecting, however long it waits", () => {
                 service.connect();
@@ -506,6 +523,22 @@ describe("WebSocket service", () => {
                 expect(callCount).toBe(1);
                 expect(fakeErrorNavigator.goToError).toHaveBeenCalledTimes(1);
                 expect(fakeErrorNavigator.goToError).toHaveBeenCalledWith('invalid-token');
+            });
+            it("should not close the socket itself", () => {
+                service.connect();
+                capturedSocket!.simulateClose(4001);
+
+                vi.advanceTimersByTime(60000);
+
+                expect(capturedSocket!.closeCalls).toBe(0);
+            });
+            it("should not ask for a new token", async () => {
+                service.connect();
+                capturedSocket!.simulateClose(4001);
+
+                await vi.advanceTimersByTimeAsync(60000);
+
+                expect(fakeTokenProvider.refresh).not.toHaveBeenCalled();
             });
         });
     });

@@ -351,6 +351,37 @@ describe('appConfig WebSocket wiring', () => {
 
       expect(TestBed.inject(ErrorService).currentError()).toEqual({ variant: 'invalid-credentials' });
     });
+
+    it('navigates to the error page', async () => {
+      await startAndCloseWith4001();
+      await TestBed.inject(ApplicationRef).whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/error');
+    });
+
+    it('does not reconnect to the hub', async () => {
+      vi.useFakeTimers();
+      const socket = await startAndCloseWith4001();
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(FakeSocket.instances).toEqual([socket]);
+    });
+
+    it('does not close the socket itself', async () => {
+      vi.useFakeTimers();
+      const socket = await startAndCloseWith4001();
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(socket.closes).toEqual([]);
+    });
+
+    it('does not ask for a new token', async () => {
+      vi.useFakeTimers();
+      await startAndCloseWith4001();
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      httpMock().expectNone('/api/v1/token');
+    });
   });
 
   describe('when opening the socket throws', () => {

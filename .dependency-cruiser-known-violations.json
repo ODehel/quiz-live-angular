@@ -1,0 +1,642 @@
+[
+  {
+    "type": "dependency",
+    "from": "src/app/core/layout/sidebar.ts",
+    "to": "src/app/features/questions/question.service.ts",
+    "unresolvedTo": "../../features/questions/question.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "core-imports-only-core-shared-and-environments"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/core/layout/sidebar.ts",
+    "to": "src/app/features/quizzes/quiz.service.ts",
+    "unresolvedTo": "../../features/quizzes/quiz.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "core-imports-only-core-shared-and-environments"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/core/layout/sidebar.ts",
+    "to": "src/app/features/sounds/sound.service.ts",
+    "unresolvedTo": "../../features/sounds/sound.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "core-imports-only-core-shared-and-environments"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/core/layout/sidebar.ts",
+    "to": "src/app/features/themes/theme.service.ts",
+    "unresolvedTo": "../../features/themes/theme.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "core-imports-only-core-shared-and-environments"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/dashboard/dashboard.ts",
+    "to": "src/app/features/games/new-game-opener.ts",
+    "unresolvedTo": "../games/new-game-opener",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/dashboard/dashboard.ts",
+    "to": "src/app/features/questions/question.service.ts",
+    "unresolvedTo": "../questions/question.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/dashboard/dashboard.ts",
+    "to": "src/app/features/quizzes/quiz.service.ts",
+    "unresolvedTo": "../quizzes/quiz.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/dashboard/latest-games.ts",
+    "to": "src/app/features/games/game.service.ts",
+    "unresolvedTo": "../games/game.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/dashboard/latest-games.ts",
+    "to": "src/app/features/quizzes/quiz.service.ts",
+    "unresolvedTo": "../quizzes/quiz.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/games/game-create.ts",
+    "to": "src/app/features/quizzes/quiz.service.ts",
+    "unresolvedTo": "../quizzes/quiz.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/games/game-list.ts",
+    "to": "src/app/features/quizzes/quiz.service.ts",
+    "unresolvedTo": "../quizzes/quiz.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/lobby/lobby.ts",
+    "to": "src/app/features/games/game-cancellation.ts",
+    "unresolvedTo": "../games/game-cancellation",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/lobby/lobby.ts",
+    "to": "src/app/features/games/game.service.ts",
+    "unresolvedTo": "../games/game.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/lobby/lobby.ts",
+    "to": "src/app/features/pilot/pilot-footer.ts",
+    "unresolvedTo": "../pilot/pilot-footer",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/lobby/lobby.ts",
+    "to": "src/app/features/quizzes/quiz.service.ts",
+    "unresolvedTo": "../quizzes/quiz.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/pilot/chrono.ts",
+    "to": "src/app/features/questions/question.service.ts",
+    "unresolvedTo": "../questions/question.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/pilot/pilot-header.ts",
+    "to": "src/app/features/questions/question-type-icon.ts",
+    "unresolvedTo": "../questions/question-type-icon",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/pilot/pilot-header.ts",
+    "to": "src/app/features/questions/question.service.ts",
+    "unresolvedTo": "../questions/question.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/pilot/play.ts",
+    "to": "src/app/features/games/game-cancellation.ts",
+    "unresolvedTo": "../games/game-cancellation",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/pilot/play.ts",
+    "to": "src/app/features/questions/question.service.ts",
+    "unresolvedTo": "../questions/question.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/pilot/play.ts",
+    "to": "src/app/features/quizzes/quiz.service.ts",
+    "unresolvedTo": "../quizzes/quiz.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/pilot/play.ts",
+    "to": "src/app/features/themes/theme.service.ts",
+    "unresolvedTo": "../themes/theme.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/pilot/sound-panel.ts",
+    "to": "src/app/features/sounds/sound.service.ts",
+    "unresolvedTo": "../sounds/sound.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/questions/question-form.ts",
+    "to": "src/app/features/themes/theme.service.ts",
+    "unresolvedTo": "../themes/theme.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/questions/question-list.ts",
+    "to": "src/app/features/themes/theme.service.ts",
+    "unresolvedTo": "../themes/theme.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/quizzes/quiz-form.ts",
+    "to": "src/app/features/questions/level-dots.ts",
+    "unresolvedTo": "../questions/level-dots",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/quizzes/quiz-form.ts",
+    "to": "src/app/features/questions/question.service.ts",
+    "unresolvedTo": "../questions/question.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/quizzes/quiz-list.ts",
+    "to": "src/app/features/games/game.service.ts",
+    "unresolvedTo": "../games/game.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/sounds/sound-fields.ts",
+    "to": "src/app/features/quizzes/quiz-fields.ts",
+    "unresolvedTo": "../quizzes/quiz-fields",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/sounds/sound-list.ts",
+    "to": "src/app/features/quizzes/quiz.service.ts",
+    "unresolvedTo": "../quizzes/quiz.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/sounds/sound-upload-dialog.ts",
+    "to": "src/app/features/quizzes/quiz-fields.ts",
+    "unresolvedTo": "../quizzes/quiz-fields",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/features/sounds/sound.service.ts",
+    "to": "src/app/features/quizzes/quiz.service.ts",
+    "unresolvedTo": "../quizzes/quiz.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "feature-imports-only-core-shared-and-itself"
+    }
+  },
+  {
+    "type": "cycle",
+    "from": "src/app/core/clock/browser-monotonic-clock.ts",
+    "to": "src/app/core/clock/monotonic-clock.ts",
+    "unresolvedTo": "./monotonic-clock",
+    "dependencyTypes": [
+      "local",
+      "type-only",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "src/app/core/clock/monotonic-clock.ts",
+        "dependencyTypes": [
+          "local",
+          "type-only",
+          "import"
+        ]
+      },
+      {
+        "name": "src/app/core/clock/browser-monotonic-clock.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/app/core/page/browser-page-reloader.ts",
+    "to": "src/app/core/page/page-reloader.ts",
+    "unresolvedTo": "./page-reloader",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "src/app/core/page/page-reloader.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/app/core/page/browser-page-reloader.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/app/core/timer/browser-timer.ts",
+    "to": "src/app/core/timer/timer.ts",
+    "unresolvedTo": "./timer",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "src/app/core/timer/timer.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/app/core/timer/browser-timer.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
+    "from": "src/app/shared/ui/error-page/error-page.ts",
+    "to": "src/app/shared/ui/error-page/variant-configuration.service.ts",
+    "unresolvedTo": "./variant-configuration.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "src/app/shared/ui/error-page/variant-configuration.service.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/app/shared/ui/error-page/error-page.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/shared/ui/error-page/error-page.ts",
+    "to": "src/app/core/authentication/auth.service.ts",
+    "unresolvedTo": "../../../core/authentication/auth.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-imports-only-shared"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/shared/ui/error-page/error-page.ts",
+    "to": "src/app/core/error/error.service.ts",
+    "unresolvedTo": "../../../core/error/error.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-imports-only-shared"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/shared/ui/error-page/error-page.ts",
+    "to": "src/app/core/page/page-reloader.ts",
+    "unresolvedTo": "../../../core/page/page-reloader",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-imports-only-shared"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/shared/ui/error-page/variant-configuration.service.ts",
+    "to": "src/app/core/error/error.service.ts",
+    "unresolvedTo": "../../../core/error/error.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-imports-only-shared"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "src/app/shared/ui/status-badge/status-badge.ts",
+    "to": "src/app/core/game-state/game-state.service.ts",
+    "unresolvedTo": "../../../core/game-state/game-state.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "shared-imports-only-shared"
+    }
+  }
+]

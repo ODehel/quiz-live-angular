@@ -16,11 +16,16 @@ import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/them
 export class ThemeList {
     private readonly dialog = inject(Dialog);
     protected readonly page = signal<ThemeListData | null>(null);
+    // Un échec laisse la page sans rien à montrer : ni cartes, ni « Aucun thème » (la liste est inconnue, pas vide).
+    protected readonly failed = signal(false);
 
     constructor() {
         inject(ThemeService).list()
             .pipe(takeUntilDestroyed())
-            .subscribe(page => this.page.set(page));
+            .subscribe({
+                next: page => this.page.set(page),
+                error: () => this.failed.set(true)
+            });
     }
 
     protected openNewThemeDialog(): void {

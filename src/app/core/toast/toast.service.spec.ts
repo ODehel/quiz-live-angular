@@ -80,4 +80,21 @@ describe('ToastService', () => {
             expect(fakeTimer.schedule).toHaveBeenCalledWith(expect.any(Function), 30);
         });
     })
+    describe('error', () => {
+        it('adds an error notification that disappears after the shared duration', () => {
+            toastService.error('Oups');
+            expect(toastService.notifications()).toEqual([{ message: 'Oups', type: 'error', duration: TOAST_DURATION }]);
+            expect(fakeTimer.schedule).toHaveBeenCalledWith(expect.any(Function), TOAST_DURATION);
+        });
+        it('keeps an error with an action on screen until it is acted on', () => {
+            const action = { label: 'Reprendre', run: vi.fn() };
+            toastService.error('Oups', { action });
+            expect(toastService.notifications()).toEqual([{ message: 'Oups', type: 'error', action }]);
+            expect(fakeTimer.schedule).not.toHaveBeenCalled();
+        });
+        it('returns false when the capacity is reached', () => {
+            for (let i = 0; i < 5; i++) toastService.error('x');
+            expect(toastService.error('x')).toBe(false);
+        });
+    });
 });

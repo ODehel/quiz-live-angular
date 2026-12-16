@@ -325,6 +325,34 @@ describe('appConfig WebSocket wiring', () => {
     });
   });
 
+  describe('when the hub closes the socket because it rejects the token', () => {
+    afterEach(() => vi.useRealTimers());
+
+    // La fermeture `4001` est décidée par le hub : la socket enchaîne `onclose` sans `close()` du service.
+    const startAndCloseWith4001 = async (options: { afterAuthSuccess: boolean } = { afterAuthSuccess: false }) => {
+      TestBed.overrideProvider(WEB_SOCKET_CONSTRUCTOR, { useValue: ClosingFakeSocket });
+      startApplication();
+      await flushStartup(httpMock());
+      await initStatus().donePromise;
+      const socket = FakeSocket.instances[0];
+      if (options.afterAuthSuccess) socket.simulateMessage('{"type":"auth_success"}');
+      hubClosesWith(socket, 4001);
+      return socket;
+    };
+
+    it('reports invalid credentials, not a replaced session', async () => {
+      await startAndCloseWith4001();
+
+      expect(TestBed.inject(ErrorService).currentError()).toEqual({ variant: 'invalid-credentials' });
+    });
+
+    it('reports invalid credentials when the hub rejects the token after auth_success', async () => {
+      await startAndCloseWith4001({ afterAuthSuccess: true });
+
+      expect(TestBed.inject(ErrorService).currentError()).toEqual({ variant: 'invalid-credentials' });
+    });
+  });
+
   describe('when opening the socket throws', () => {
     afterEach(() => vi.useRealTimers());
 

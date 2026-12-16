@@ -121,7 +121,7 @@ puis supprime le fichier.
   - `fix` : correction d'un comportement incorrect.
   - `chore` : code dormant (pas encore atteignable) ou outillage.
   - `refactor` : comportement inchangé.
-  - `test` : test seul, sans changement de code de production (verrouille un comportement existant).
+  - `test` : tests ou références de test seuls, aucun code de production touché (verrouille un comportement existant). Un commit qui modifie ou déplace du code de production n'est jamais `test` : comportement inchangé = `refactor`, modifié = `feat` ou `fix`.
   - `docs` : documentation seule.
 - **Description** : à l'impératif, décrit la capacité observable, jamais le mécanisme.
 - **Test né vert** = spec test : mutation obligatoire avant commit.

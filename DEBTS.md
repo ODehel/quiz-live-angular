@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-16 (`test(e2e): replay ranking ties, times and plurals against the real hub`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-16 (`test(e2e): show the ranking refusal toast against the real hub`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -1134,13 +1134,22 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `test(e2e): show the intermediate ranking of a game against the real hub`
 
-- **Le toast de CA-40 n'est pas rejoué en e2e** 🟡 : le hub refuse le classement hors `OPEN` et `QUESTION_CLOSED` (US-014 CA-2) mais l'application ne propose pas le bouton dans ces états (CA-35) ; provoquer `INVALID_STATE` exige d'envoyer le message par un autre client WebSocket que l'application. Réouverture : un rouge de CA-40 vu au smoke ; pas séparé : un faux administrateur dans `e2e/`.
 - **Ouverture du lobby dupliquée dans `e2e/short-game.spec.ts`** 🟡 : les étapes CA-5 (« Voir » ouvre le lobby) et CA-29 (en-tête) refont à la main ce que fait `startGameWithBuzzers` (`e2e/lobby.ts`), pour garder une étape par critère. Réouverture : un troisième spec qui copie ces lignes ; pas séparé : découper `startGameWithBuzzers` en `openLobby` et le reste.
 
 ## Mesurées pendant `test(e2e): replay ranking ties, times and plurals against the real hub`
 
 - **Le temps cumulé d'un joueur qui répond n'est lu qu'en intervalle** 🟡 : `e2e/ranking-ties.spec.ts` lit en valeur les temps des joueurs muets (le hub leur donne le temps limite entier) mais celui de Bob, qui vote, dépend de la vitesse du test : borné entre 5 et 10 s. Le temps d'un gagnant de SPEED n'est lu nulle part. Réouverture : une régression de temps d'un joueur qui répond vue au smoke ; pas séparé : une horloge pilotée côté hub, hors de portée d'un test e2e.
-- **Le classement à zéro point avant toute question reste hors de l'e2e** 🟡 : US-014 CA-5 (`Q.0`) n'est pas atteignable depuis l'application, CA-35 interdit le bouton avant la première question ; seul un client WebSocket autre que l'application l'obtiendrait, et un second administrateur remplace le premier. Réouverture : un classement `Q.0` demandé par l'écran ; pas séparé : aucun.
+- **Le classement à zéro point avant toute question reste hors de l'e2e** 🟡 : US-014 CA-5 (`Q.0`) n'est pas atteignable depuis l'application, CA-35 interdit le bouton avant la première question. Réouverture : un classement `Q.0` demandé par l'écran ; pas séparé : envoyer `trigger_intermediate_ranking` par `HubSocketProxy.sendToHub` (`e2e/hub-socket.ts`, depuis `test(e2e): show the ranking refusal toast against the real hub`) avant la première question.
+
+## Mesurées pendant `test(e2e): show the ranking refusal toast against the real hub`
+
+- **Le refus du classement n'est rejoué qu'en `QUESTION_TITLE`** 🟡 : US-014 CA-2 refuse aussi `QUESTION_OPEN` et `QUESTION_BUZZED` ; `e2e/ranking-refusal.spec.ts` ne rejoue que le premier (le refus est le même code, `INVALID_STATE`). Réouverture : un refus vu au smoke dans un autre état ; pas séparé : un second passage du même helper, `trigger_title` d'une SPEED (`QUESTION_OPEN`).
+- **Le test déplace le hub sans l'application** 🟡 : `HubSocketProxy.sendToHub` fait annoncer un titre que l'application n'a pas demandé ; le test dépend de l'ordre du quiz court (une MCQ de remplissage en troisième) et de la règle du hub (US-014 CA-2). Un hub qui accepterait le classement en `QUESTION_TITLE` rougit le test pour une bonne raison, mais le message d'échec ne le dit pas. Réouverture : ce rouge ; pas séparé : aucun.
+- **L'absence de classement chez les buzzers est lue juste après le toast** 🟡 : le toast arrive par la socket de l'administrateur, les buzzers par la leur ; un classement diffusé en retard pourrait passer entre les deux lectures. Aucun mutant ne l'éprouve (le hub est celui de `main`). Réouverture : un classement reçu par un buzzer après un refus ; pas séparé : relire `receivedTypes()` après un aller-retour d'un buzzer (`answer`, `buzz`).
+- **La suite e2e frôle la limite de connexions WebSocket du hub** 🟡 : le hub refuse (4006) plus de 15 connexions par IP et par minute (`WsConnectionPolicy`, codée en dur) ; 16 connexions en cinq scénarios ont fait rougir `short-game` en CI (39,9 s). Le job `e2e` est coupé en deux tranches (`--shard`), chacune sur son hub : environ 8 connexions par tranche. Réouverture : un 4006 en CI ou une tranche à plus de 12 connexions ; pas séparé : une limite réglable côté hub (session du hub).
+
+- **Séquence MCQ puis SPEED recopiée de `e2e/intermediate-ranking.spec.ts`** 🟡 : `ranking-refusal.spec.ts` rejoue les mêmes étapes jusqu'avant la 3e question. Réouverture : un troisième spec qui la copie ; pas séparé : une fonction de `e2e/pilot.ts`.
+- **« Aucun autre titre annoncé » est lu sans attente** 🟡 : le nombre de `question_title` reçus par buzzer (2) est compté juste après le toast, qui vient d'une autre socket ; il peut passer à vide, comme l'absence de classement. Réouverture : un faux vert vu ; pas séparé : un aller-retour d'un buzzer avant les deux lectures.
 
 ## Mesurées pendant `test(protocol): detect hub drift`
 

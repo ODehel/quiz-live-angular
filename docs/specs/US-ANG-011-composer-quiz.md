@@ -171,8 +171,8 @@ export interface CreateQuizDto {
 | `src/app/features/quizzes/quiz-form.ts` (`.html`, `.scss`) | Composant du formulaire (nom indicatif, convention de `features/`) |
 | `src/app/features/quizzes/quiz-form.spec.ts` | Tests du composant |
 | `src/app/features/quizzes/quiz-fields.ts` (`.spec.ts`) | Fonctions pures : nom normalisé et sa validation (CA-13, CA-14), sur le modèle de `question-fields.ts` |
-| `src/app/features/quizzes/quiz.service.ts` (`.spec.ts`) | `create`, `update`, `getById` (nom) |
-| `src/app/features/questions/question.service.ts` (`.spec.ts`) | `listForQuiz` |
+| `src/app/core/quizzes/quiz.service.ts` (`.spec.ts`) | `create`, `update`, `getById` (nom) |
+| `src/app/core/questions/question.service.ts` (`.spec.ts`) | `listForQuiz` |
 | `src/app/app.routes.ts` | Routes `quizzes/new` et `quizzes/:id` (CA-26) |
 | `src/app/features/quizzes/quiz-list.*` | Bouton « Nouveau quiz » (tranche 6) et crayon (tranche 7) |
 

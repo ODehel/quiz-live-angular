@@ -49,7 +49,9 @@ const MIN_QUIZ_QUESTIONS = 10;
 
 // Une partie PENDING pour deux participants : une MCQ, une SPEED, puis des MCQ de remplissage jusqu'au minimum du hub. Les noms portent un suffixe propre au
 // passage : le hub refuse les thèmes, titres de question et noms de quiz en double, et peut déjà contenir des données.
-export async function createShortGame(): Promise<ShortGame> {
+// `mcqTimeLimit` : le temps des MCQ en secondes (5 au moins pour le hub) ; un scénario où un joueur ne vote pas attend la fin de ce temps
+// avant de pouvoir corriger.
+export async function createShortGame(mcqTimeLimit = 20): Promise<ShortGame> {
     const run = randomUUID().slice(0, 8);
     const token = await tokenOf(environment.username, environment.password);
     const choices = ['Milan', 'Rome', 'Naples', 'Turin'];
@@ -64,7 +66,7 @@ export async function createShortGame(): Promise<ShortGame> {
             correctAnswer: choices[LETTERS.indexOf(correctLetter)],
             wrongLetter: 'C',
             points: 30,
-            timeLimit: 20,
+            timeLimit: mcqTimeLimit,
         },
         speed: { title: `Quelle planète est surnommée la planète rouge ? (${run})`, answer: 'Mars', points: 40, timeLimit: 30 },
         fillerTitles: Array.from({ length: MIN_QUIZ_QUESTIONS - 2 }, (_, index) => `Question de remplissage ${index + 3} (${run})`),

@@ -1,8 +1,9 @@
-import { expect, Locator, Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { FakeBuzzer } from './fake-buzzer';
 import { createShortGame, deleteGame } from './hub';
 import { startGameWithBuzzers } from './lobby';
 import { playMcqToCorrection } from './pilot';
+import { expectRows, showRanking } from './ranking';
 
 // Le classement intermédiaire demandé deux fois dans une partie courte contre le vrai hub, puis une troisième pour la dernière
 // fermeture : après la MCQ corrigée (Alice juste, Bob faux), puis après la SPEED (Bob buzze et est validé). Chaque ouverture est
@@ -107,39 +108,3 @@ test('shows the intermediate ranking twice in a game and closes it three ways', 
         await deleteGame(game.id);
     }
 });
-
-interface ExpectedRow {
-    rank: string;
-    name: string;
-    // Le `data-buzzer` de l'avatar : l'ordre du participant (US-ANG-008 CA-70).
-    buzzer: string;
-    delta: string;
-    score: string;
-}
-
-// Le clic sur « Afficher le classement » : les deux buzzers reçoivent `intermediate_ranking` (US-014 CA-10) et l'écran s'ouvre.
-// L'ordre de l'écran est celui du message du hub, lu ici une fois pour toutes les ouvertures. Rend les noms dans cet ordre.
-async function showRanking(page: Page, buzzers: FakeBuzzer[]): Promise<string[]> {
-    await page.getByTestId('show-ranking').click();
-    const messages = await Promise.all(buzzers.map(buzzer => buzzer.waitFor('intermediate_ranking')));
-    await expect(page.getByTestId('ranking-title')).toBeVisible();
-    const [names, ...others] = messages.map(message => (message['ranking'] as { participant_name: string }[]).map(entry => entry.participant_name));
-    others.forEach(other => expect(other).toEqual(names));
-    await expect(page.getByTestId('ranking-name')).toHaveText(names);
-    return names;
-}
-
-// Les lignes du classement à l'écran, dans l'ordre. Le temps cumulé n'est pas lu en valeur (il dépend de la vitesse du test) :
-// seulement renseigné.
-async function expectRows(rows: Locator, expected: ExpectedRow[]): Promise<void> {
-    await expect(rows).toHaveCount(expected.length);
-    for (const [index, row] of expected.entries()) {
-        const line = rows.nth(index);
-        await expect(line.getByTestId('ranking-rank')).toHaveText(row.rank);
-        await expect(line.getByTestId('ranking-name')).toHaveText(row.name);
-        await expect(line.getByTestId('ranking-avatar')).toHaveAttribute('data-buzzer', row.buzzer);
-        await expect(line.getByTestId('ranking-delta')).toHaveText(row.delta);
-        await expect(line.getByTestId('ranking-score')).toHaveText(row.score);
-        await expect(line.getByTestId('ranking-time')).toHaveText(/\S/);
-    }
-}

@@ -1,8 +1,8 @@
 import { ErrorContext, ErrorService } from './error.service';
 
-export type ErrorVariant = ErrorContext['variant'];
+type ErrorVariant = ErrorContext['variant'];
 
-export interface ErrorCase {
+interface ErrorCase {
     variant: ErrorVariant;
     call: (s: ErrorService) => void;
 }

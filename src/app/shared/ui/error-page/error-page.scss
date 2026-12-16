@@ -11,10 +11,10 @@
 }
 
 /* Fond ambiant par variante : deux halos (couleur, opacité) sur --bg-base, et les trois teintes de la variante */
-@mixin variant-background($halo-top, $halo-bottom, $halo-bottom-position, $tone) {
+@mixin variant-background($halo-top, $halo-bottom, $halo-bottom-ellipse, $tone) {
   background:
     radial-gradient(ellipse 70% 40% at 50% 30%, $halo-top, transparent 70%),
-    radial-gradient(ellipse $halo-bottom-position, $halo-bottom, transparent 70%),
+    radial-gradient(ellipse $halo-bottom-ellipse, $halo-bottom, transparent 70%),
     var(--bg-base);
   --variant-color: var(--#{$tone});
   --variant-soft: var(--#{$tone}-soft);

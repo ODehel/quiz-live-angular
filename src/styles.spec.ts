@@ -441,6 +441,32 @@ describe('screen styles: the field error is the global one', () => {
   );
 });
 
+describe('global styles: the error state of a list that cannot be loaded', () => {
+  it('shows every load failure as a dashed box with a centred danger message', () => {
+    expect(rulesFor(globalStyles, '.error-state')).toEqual({
+      '.error-state': {
+        margin: '0',
+        padding: '40px 24px',
+        background: 'var(--bg-surface)',
+        border: '1px dashed var(--border-default)',
+        'border-radius': '12px',
+        'font-size': '14px',
+        'text-align': 'center',
+        color: 'var(--semantic-danger)',
+      },
+    });
+  });
+});
+
+describe('screen styles: the error state is never redefined by a screen', () => {
+  it.each(screenSheets)(
+    '%s names the error state nowhere, nested rules included',
+    (_path, sheet) => {
+      expect(mentionsOf(sheet, '.error-state')).toBe(0);
+    },
+  );
+});
+
 describe('global styles: the page title (design system § 3)', () => {
   it('sets every page title in the 32px bold display font', () => {
     expect(rulesFor(globalStyles, '.page-title')).toEqual({

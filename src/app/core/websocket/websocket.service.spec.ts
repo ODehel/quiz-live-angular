@@ -485,6 +485,29 @@ describe("WebSocket service", () => {
 
             expect(fakeTokenProvider.refresh).not.toHaveBeenCalled();
         });
+        describe("when the hub rejects the token with 4001", () => {
+            it("should navigate to the error page without reconnecting, however long it waits", () => {
+                service.connect();
+                capturedSocket!.simulateClose(4001);
+
+                vi.advanceTimersByTime(60000);
+
+                expect(callCount).toBe(1);
+                expect(fakeErrorNavigator.goToError).toHaveBeenCalledTimes(1);
+                expect(fakeErrorNavigator.goToError).toHaveBeenCalledWith('invalid-token');
+            });
+            it("should navigate and not reconnect either when 4001 follows an auth_success", () => {
+                service.connect();
+                capturedSocket!.simulateMessage('{"type":"auth_success"}');
+                capturedSocket!.simulateClose(4001);
+
+                vi.advanceTimersByTime(60000);
+
+                expect(callCount).toBe(1);
+                expect(fakeErrorNavigator.goToError).toHaveBeenCalledTimes(1);
+                expect(fakeErrorNavigator.goToError).toHaveBeenCalledWith('invalid-token');
+            });
+        });
     });
 
     describe("connection state", () => {
@@ -579,6 +602,24 @@ describe("WebSocket service", () => {
         it("should be none of the three states when the hub closes with 4004 before auth_success", () => {
             service.connect();
             capturedSocket!.simulateClose(4004);
+
+            expect(service.isConnected()).toBe(false);
+            expect(service.isReconnecting()).toBe(false);
+            expect(service.isDisconnected()).toBe(false);
+        });
+        it("should be none of the three states when the hub closes with 4001", () => {
+            service.connect();
+            capturedSocket!.simulateMessage('{"type":"auth_success"}');
+            capturedSocket!.simulateClose(4001);
+            vi.advanceTimersByTime(120000);
+
+            expect(service.isConnected()).toBe(false);
+            expect(service.isReconnecting()).toBe(false);
+            expect(service.isDisconnected()).toBe(false);
+        });
+        it("should be none of the three states when the hub closes with 4001 before auth_success", () => {
+            service.connect();
+            capturedSocket!.simulateClose(4001);
 
             expect(service.isConnected()).toBe(false);
             expect(service.isReconnecting()).toBe(false);

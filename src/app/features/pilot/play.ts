@@ -7,7 +7,7 @@ import { GameStateService } from '../../core/game-state/game-state.service';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
 import { Icon } from '../../shared/ui/icon/icon';
-import { GameCancellation } from '../games/game-cancellation';
+import { GameCancellation } from '../../core/games/game-cancellation';
 import { QuestionService } from '../../core/questions/question.service';
 import { QuizService } from '../../core/quizzes/quiz.service';
 import { ThemeService } from '../../core/themes/theme.service';

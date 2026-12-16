@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { questionPosition } from '../../core/game-state/question-progress';
 import { Icon } from '../../shared/ui/icon/icon';
 import { QuestionType } from '../../core/questions/question.service';
-import { QUESTION_TYPE_ICONS } from '../questions/question-type-icon';
+import { QUESTION_TYPE_ICONS } from '../../core/questions/question-type-icon';
 import { QuestionStatus } from './question-status';
 
 type DotState = 'completed' | 'current' | 'future';

@@ -4,7 +4,7 @@ import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { Icon } from '../../shared/ui/icon/icon';
 import { armedCount } from './armed-count';
 import { injectBuzzersKnown } from './buzzers-known';
-import { PilotFooter } from './pilot-footer';
+import { PilotFooter } from '../../shared/ui/pilot-footer/pilot-footer';
 import { rankLabel } from './rank-label';
 import { SpeedAnswerPanel } from './speed-answer-panel';
 import { SpeedSpotlight, Spotlight } from './speed-spotlight';

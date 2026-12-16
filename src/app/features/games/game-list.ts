@@ -10,7 +10,7 @@ import { Paginator } from '../../shared/ui/paginator/paginator';
 import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
 import { QuizService } from '../../core/quizzes/quiz.service';
 import { GameListPage, GameService } from '../../core/games/game.service';
-import { NewGameOpener } from './new-game-opener';
+import { NewGameOpener } from '../../core/games/new-game-opener';
 
 interface LoadedGames {
     page: GameListPage;

@@ -6,11 +6,11 @@ import { ConfirmationService } from '../../core/confirmation/confirmation.servic
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
-import { GameCancellation } from '../games/game-cancellation';
+import { GameCancellation } from '../../core/games/game-cancellation';
 import { GameService } from '../../core/games/game.service';
 import { QuizService } from '../../core/quizzes/quiz.service';
 import { Icon } from '../../shared/ui/icon/icon';
-import { PilotFooter } from '../pilot/pilot-footer';
+import { PilotFooter } from '../../shared/ui/pilot-footer/pilot-footer';
 import { LobbySlot, SlotPlayer } from './lobby-slot';
 
 // En français, 0 et 1 sont au singulier.

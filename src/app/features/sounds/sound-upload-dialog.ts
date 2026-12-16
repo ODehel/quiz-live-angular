@@ -2,7 +2,7 @@ import { DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { Icon } from '../../shared/ui/icon/icon';
-import { cleanedName } from '../quizzes/quiz-fields';
+import { cleanedName } from '../../shared/domain/quiz-name/quiz-name';
 import { nameOf, UploadRefusal, uploadRefusal } from './sound-fields';
 import { Sound, SoundService } from '../../core/sounds/sound.service';
 

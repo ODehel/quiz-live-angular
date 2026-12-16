@@ -9,7 +9,7 @@ import { ErrorService } from './core/error/error.service';
 import { SERVER_ADDRESS, WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websocket.providers';
 import { serverAddress } from './core/websocket/server-address';
 import { GameStateService } from './core/game-state/game-state.service';
-import { WebSocketService } from './core/websocket/websocket.service';
+import { ErrorCause, WebSocketService } from './core/websocket/websocket.service';
 import { GameService } from './core/games/game.service';
 import { environment } from '../environments/environment';
 
@@ -45,14 +45,17 @@ export const appConfig: ApplicationConfig = {
       provide: WebSocketService,
       useFactory: () => {
         const errorService = inject(ErrorService);
+        const errorByCause: Record<ErrorCause, () => void> = {
+          'connection-lost': () => errorService.connectionLost(),
+          'session-replaced': () => errorService.sessionReplaced(),
+          'invalid-token': () => errorService.invalidCredentials()
+        };
         return new WebSocketService(
           inject(WEB_SOCKET_CONSTRUCTOR),
           environment.wsUrl,
           inject(AuthService),
           {
-            goToError: cause => cause === 'connection-lost'
-              ? errorService.connectionLost()
-              : errorService.sessionReplaced()
+            goToError: cause => errorByCause[cause]()
           }
         );
       }

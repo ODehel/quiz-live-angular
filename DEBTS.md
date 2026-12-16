@@ -72,7 +72,6 @@ Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure
 
 ## Mesurées pendant `fix(error): redirect to the home when the error page opens without an error`
 
-- **Le F5 sur `/error` n'a pas été rejoué au navigateur** 🟡 : la redirection est prouvée par `RouterTestingHarness` (jsdom, `AuthService` doublé) seulement. À constater au smoke test : F5 sur la page `session-replaced` puis URL `/error` saisie à la main, avec le hub réel, doivent mener à `/dashboard`.
 - **Le test de non-redirection (session non prête, sans erreur) fige un comportement non spécifié** 🟡 : `stays on /error without redirecting when no error is set and the session is not ready` (`app.routes.spec.ts`) existe pour interdire la boucle (décision #48 D2), pas parce que la page vide est voulue. Les mutants « le guard ignore `isReady()` » et « le guard redirige vers `/error` » ne rendent pas ce test rouge : ils bouclent et le run ne se termine pas (tués par le délai, pas par une assertion). À remplacer quand D2 sera tranchée (dette « `/error` sans erreur posée et session non prête »).
 
 ## Reportées du récap du 2026-10-31 (non revérifiées)

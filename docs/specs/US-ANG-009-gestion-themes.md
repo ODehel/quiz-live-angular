@@ -30,6 +30,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-2 | Chaque carte affiche : une icône générique, le nom du thème, sa date de création et, si `last_updated_at` n'est pas `null`, sa date de dernière modification | Cartes en grille (maquette `docs/quiz-buzzer-themes-list.html`) ; tri par date décroissante — garanti par le serveur |
 | CA-3 | Le total de thèmes est affiché en en-tête dès que la liste en contient au moins un | Issu du champ `total` de la réponse serveur ; masqué quand la liste est vide (CA-4) et tant que le hub n'a pas répondu |
 | CA-4 | Si la liste est vide, un message d'invitation "Aucun thème — créez votre premier thème" est affiché, avec un bouton « Nouveau thème » qui ouvre la même modale que celui de l'en-tête | Pas de tableau vide ; jamais affiché tant que le hub n'a pas répondu ni quand le chargement échoue |
+| CA-21 | Si `GET /api/v1/themes?page=1&limit=100` échoue (hub éteint, `401`, `500`), un message fixe « Impossible de charger les thèmes. Rechargez la page pour réessayer. » remplace la grille, la pastille de total et l'invitation (`role="alert"`, `data-testid="themes-error"`) | L'invitation de CA-4 ne s'affiche jamais sur un échec : la liste est inconnue, pas vide. Le titre et le bouton « Nouveau thème » restent. Ni bouton « Réessayer » ni toast (YAGNI). Constat reporté d'office : le CDC est muet sur l'échec, hors partie jouée. **Ajouté le 2026-12-16** (choix d'Olivier). **Implémenté le 2026-12-16** (`fix(themes): show a message when the list cannot be loaded`, décision #302) : `theme-list.spec.ts`, prouvé en jsdom, non vu dans un navigateur (message sans maquette) |
 
 ---
 
@@ -213,6 +214,6 @@ Après une suppression réussie (`204`), la liste est mise à jour localement vi
 
 ---
 
-**Dernière mise à jour** : 2026-11-09
+**Dernière mise à jour** : 2026-12-16 (`fix(themes): show a message when the list cannot be loaded`, CA-21)
 **Statut** : Implémentée
 **Sprint** : 2

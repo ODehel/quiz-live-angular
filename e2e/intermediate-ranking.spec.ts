@@ -36,7 +36,6 @@ test('shows the intermediate ranking twice in a game and closes it three ways', 
             const names = await showRanking(page, buzzers);
             expect(names).toEqual([alice, bob]);
             await expect(page.getByTestId('ranking-title')).toHaveText('Classement intermédiaire');
-            await expect(page.getByTestId('ranking-name')).toHaveText(names);
         });
 
         await test.step('US-ANG-008 CA-38, CA-70: the first ranking shows the quiz, the progress, then Alice with her points and Bob with none', async () => {
@@ -73,9 +72,9 @@ test('shows the intermediate ranking twice in a game and closes it three ways', 
         });
 
         await test.step('US-ANG-008 CA-35, CA-37, CA-38, CA-70, US-014 CA-6: the second ranking, after two questions, puts Bob ahead', async () => {
+            await expect(page.getByTestId('show-ranking')).toBeVisible();
             const names = await showRanking(page, buzzers);
             expect(names).toEqual([bob, alice]);
-            await expect(page.getByTestId('ranking-name')).toHaveText(names);
             await expect(page.getByTestId('ranking-played')).toHaveText(`Après 2 questions sur ${questionCount}`);
             await expect(page.getByTestId('ranking-remaining')).toHaveText(`${questionCount - 2} questions restantes`);
             await expect(page.getByTestId('ranking-question-head')).toHaveText('Q.2');
@@ -119,13 +118,14 @@ interface ExpectedRow {
 }
 
 // Le clic sur « Afficher le classement » : les deux buzzers reçoivent `intermediate_ranking` (US-014 CA-10) et l'écran s'ouvre.
-// Rend les noms des participants dans l'ordre du message du hub, que le test compare à celui de l'écran.
+// L'ordre de l'écran est celui du message du hub, lu ici une fois pour toutes les ouvertures. Rend les noms dans cet ordre.
 async function showRanking(page: Page, buzzers: FakeBuzzer[]): Promise<string[]> {
     await page.getByTestId('show-ranking').click();
     const messages = await Promise.all(buzzers.map(buzzer => buzzer.waitFor('intermediate_ranking')));
     await expect(page.getByTestId('ranking-title')).toBeVisible();
     const [names, ...others] = messages.map(message => (message['ranking'] as { participant_name: string }[]).map(entry => entry.participant_name));
     others.forEach(other => expect(other).toEqual(names));
+    await expect(page.getByTestId('ranking-name')).toHaveText(names);
     return names;
 }
 

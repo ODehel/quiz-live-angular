@@ -5,7 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { appConfig } from './app.config';
 import { ErrorService } from './core/error/error.service';
-import { ErrorPage } from './shared/ui/error-page/error-page';
+import { ErrorPage } from './core/error/error-page';
 import { ThemeList } from './features/themes/theme-list';
 import { QuestionList } from './features/questions/question-list';
 import { Sidebar } from './core/layout/sidebar';

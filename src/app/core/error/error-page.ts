@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
-import { ErrorContext, ErrorService } from "../../../core/error/error.service";
-import { Icon } from "../icon/icon";
+import { ErrorContext, ErrorService } from "./error.service";
+import { Icon } from "../../shared/ui/icon/icon";
 import { Router } from "@angular/router";
 import { VariantConfigurationService } from "./variant-configuration.service";
-import { AuthService } from "../../../core/authentication/auth.service";
-import { PAGE_RELOADER } from "../../../core/page/page-reloader";
+import { AuthService } from "../authentication/auth.service";
+import { PAGE_RELOADER } from "../page/page-reloader";
 
 interface TitleSegment {
     content: string;

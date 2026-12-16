@@ -19,7 +19,7 @@ import { startedGameGuard } from './core/game-state/started-game.guard';
 import { noActiveGameGuard } from './core/game-state/no-active-game.guard';
 import { completedGameGuard } from './core/game-state/completed-game.guard';
 import { errorPageGuard } from './core/error/error-page.guard';
-import { ErrorPage } from './shared/ui/error-page/error-page';
+import { ErrorPage } from './core/error/error-page';
 
 export const routes: Routes = [
     { path: '', pathMatch: 'full', redirectTo: 'dashboard' },

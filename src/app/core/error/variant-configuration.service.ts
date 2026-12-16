@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { ErrorContext } from "../../../core/error/error.service";
+import { ErrorContext } from "./error.service";
 import { ErrorVariantConfig } from "./error-page";
 
 const VARIANT_CONFIGS: Record<ErrorContext['variant'], ErrorVariantConfig> = {

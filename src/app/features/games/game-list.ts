@@ -7,7 +7,7 @@ import { GameStateService, isInProgressStatus } from '../../core/game-state/game
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Paginator } from '../../shared/ui/paginator/paginator';
-import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
+import { StatusBadge } from '../../core/game-state/status-badge';
 import { QuizService } from '../../core/quizzes/quiz.service';
 import { GameListPage, GameService } from '../../core/games/game.service';
 import { NewGameOpener } from '../../core/games/new-game-opener';

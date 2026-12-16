@@ -58,6 +58,16 @@ export class FakeBuzzer {
         return new Promise((resolve, reject) => this.waiters.push({ type, resolve, reject }));
     }
 
+    // Un aller-retour avec le hub : tout ce que le hub avait déjà envoyé à ce buzzer est arrivé quand il rend la main (les messages
+    // d'une socket arrivent dans l'ordre). À lancer avant de lire `receivedTypes()` pour prouver qu'un message n'est PAS venu.
+    async roundTrip(): Promise<void> {
+        // Le `game_state_sync` de la réponse, pas un plus ancien.
+        this.cursors.set('game_state_sync', this.received.length);
+        const sync = this.waitFor('game_state_sync');
+        this.send({ type: 'request_game_state' });
+        await sync;
+    }
+
     // Les types des messages reçus depuis la connexion, dans leur ordre d'arrivée (`auth_success` compris).
     receivedTypes(): string[] {
         return this.received.map(({ type }) => type);

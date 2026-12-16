@@ -21,3 +21,18 @@ export async function playMcqToCorrection(
     await page.getByTestId('correct').click();
     await expect(page.getByTestId('correct-banner')).toBeVisible();
 }
+
+// Une SPEED jouée jusqu'à son gagnant puis la question suivante : « Question suivante », titre, le buzzer de cet indice buzze (le hub
+// l'accepte), l'écran le nomme, le maître valide (US-ANG-008 CA-26, CA-28) et la suite est proposée. Chaque clic attend l'état qu'il produit.
+export async function playSpeedToWinner(page: Page, buzzers: FakeBuzzer[], winner: { buzzerIndex: number; name: string }): Promise<void> {
+    await page.getByTestId('next-question').click();
+    await page.getByTestId('trigger-title').click();
+    await Promise.all(buzzers.map(buzzer => buzzer.waitFor('question_open')));
+    buzzers[winner.buzzerIndex].buzz();
+    await buzzers[winner.buzzerIndex].waitFor('buzz_accepted');
+    await expect(page.getByTestId('current-buzzer')).toHaveText(winner.name);
+    await page.getByTestId('validate').click();
+    await expect(page.getByTestId('winner')).toHaveText(winner.name);
+    await page.getByTestId('next-question').click();
+    await expect(page.getByTestId('trigger-title')).toHaveText('Déclencher la question');
+}

@@ -3,7 +3,7 @@ import { FakeBuzzer } from './fake-buzzer';
 import { createShortGame, deleteGame } from './hub';
 import { HeldCommand, HubSocketProxy } from './hub-socket';
 import { startGameWithBuzzers } from './lobby';
-import { playMcqToCorrection } from './pilot';
+import { playMcqToCorrection, playSpeedToWinner } from './pilot';
 
 // Le refus du classement contre le vrai hub (US-ANG-008 CA-40). L'application ne propose « Afficher le classement » qu'entre deux
 // questions (CA-35), états que le hub accepte (US-014 CA-2) : pour qu'il le refuse, le test proxifie la WebSocket de la page,
@@ -23,15 +23,7 @@ test('shows a discreet toast and no ranking when the hub refuses the ranking', a
 
         await test.step('US-ANG-008 CA-35: the MCQ and the SPEED are played, the ranking button is offered before the third question', async () => {
             await playMcqToCorrection(page, buzzers, game.mcq.title, [game.mcq.correctLetter, game.mcq.wrongLetter]);
-            await page.getByTestId('next-question').click();
-            await page.getByTestId('trigger-title').click();
-            await Promise.all(buzzers.map(buzzer => buzzer.waitFor('question_open')));
-            buzzers[1].buzz();
-            await buzzers[1].waitFor('buzz_accepted');
-            await page.getByTestId('validate').click();
-            await expect(page.getByTestId('winner')).toBeVisible();
-            await page.getByTestId('next-question').click();
-            await expect(page.getByTestId('trigger-title')).toHaveText('Déclencher la question');
+            await playSpeedToWinner(page, buzzers, { buzzerIndex: 1, name: game.participants[1] });
             await expect(page.getByTestId('show-ranking')).toBeVisible();
         });
 
@@ -55,11 +47,13 @@ test('shows a discreet toast and no ranking when the hub refuses the ranking', a
         });
 
         await test.step('US-014 CA-2: the refusal broadcast no ranking to the buzzers', async () => {
+            await Promise.all(buzzers.map(buzzer => buzzer.roundTrip()));
             buzzers.forEach(buzzer => expect(buzzer.receivedTypes()).not.toContain('intermediate_ranking'));
         });
 
         await test.step('the question goes on: its title is still shown and no other title was announced', async () => {
             await expect(page.getByTestId('question-title')).toHaveText(game.fillerTitles[0]);
+            await Promise.all(buzzers.map(buzzer => buzzer.roundTrip()));
             buzzers.forEach(buzzer => expect(titlesReceivedBy(buzzer)).toBe(2));
         });
 

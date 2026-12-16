@@ -1070,10 +1070,6 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 - **Le refus du classement n'est rejoué qu'en `QUESTION_TITLE`** 🟡 : US-014 CA-2 refuse aussi `QUESTION_OPEN` et `QUESTION_BUZZED` ; `e2e/ranking-refusal.spec.ts` ne rejoue que le premier (le refus est le même code, `INVALID_STATE`). Réouverture : un refus vu au smoke dans un autre état ; pas séparé : un second passage du même helper, `trigger_title` d'une SPEED (`QUESTION_OPEN`).
 - **Le test déplace le hub sans l'application** 🟡 : `HubSocketProxy.sendToHub` fait annoncer un titre que l'application n'a pas demandé ; le test dépend de l'ordre du quiz court (une MCQ de remplissage en troisième) et de la règle du hub (US-014 CA-2). Un hub qui accepterait le classement en `QUESTION_TITLE` rougit le test pour une bonne raison, mais le message d'échec ne le dit pas. Réouverture : ce rouge ; pas séparé : aucun.
-- **L'absence de classement chez les buzzers est lue juste après le toast** 🟡 : le toast arrive par la socket de l'administrateur, les buzzers par la leur ; un classement diffusé en retard pourrait passer entre les deux lectures. Aucun mutant ne l'éprouve (le hub est celui de `main`). Réouverture : un classement reçu par un buzzer après un refus ; pas séparé : relire `receivedTypes()` après un aller-retour d'un buzzer (`answer`, `buzz`).
-
-- **Séquence MCQ puis SPEED recopiée de `e2e/intermediate-ranking.spec.ts`** 🟡 : `ranking-refusal.spec.ts` rejoue les mêmes étapes jusqu'avant la 3e question. Réouverture : un troisième spec qui la copie ; pas séparé : une fonction de `e2e/pilot.ts`.
-- **« Aucun autre titre annoncé » est lu sans attente** 🟡 : le nombre de `question_title` reçus par buzzer (2) est compté juste après le toast, qui vient d'une autre socket ; il peut passer à vide, comme l'absence de classement. Réouverture : un faux vert vu ; pas séparé : un aller-retour d'un buzzer avant les deux lectures.
 
 ## Mesurées pendant `test(protocol): detect hub drift`
 

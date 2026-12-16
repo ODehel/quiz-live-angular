@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { FakeBuzzer } from './fake-buzzer';
 import { createShortGame, deleteGame } from './hub';
 import { startGameWithBuzzers } from './lobby';
-import { playMcqToCorrection } from './pilot';
+import { playMcqToCorrection, playSpeedToWinner } from './pilot';
 import { expectRows, showRanking } from './ranking';
 
 // Le classement intermédiaire demandé deux fois dans une partie courte contre le vrai hub, puis une troisième pour la dernière
@@ -59,17 +59,7 @@ test('shows the intermediate ranking twice in a game and closes it three ways', 
         });
 
         await test.step('US-ANG-008 CA-26, CA-28: the SPEED is played, Bob buzzes and the game master validates', async () => {
-            const [first, second] = buzzers;
-            await page.getByTestId('next-question').click();
-            await page.getByTestId('trigger-title').click();
-            await Promise.all([first.waitFor('question_open'), second.waitFor('question_open')]);
-            second.buzz();
-            await second.waitFor('buzz_accepted');
-            await expect(page.getByTestId('current-buzzer')).toHaveText(bob);
-            await page.getByTestId('validate').click();
-            await expect(page.getByTestId('winner')).toHaveText(bob);
-            await page.getByTestId('next-question').click();
-            await expect(page.getByTestId('trigger-title')).toHaveText('Déclencher la question');
+            await playSpeedToWinner(page, buzzers, { buzzerIndex: 1, name: bob });
         });
 
         await test.step('US-ANG-008 CA-35, CA-37, CA-38, CA-70, US-014 CA-6: the second ranking, after two questions, puts Bob ahead', async () => {

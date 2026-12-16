@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
-import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { GameCancellation } from '../../core/games/game-cancellation';
@@ -134,6 +134,6 @@ export class Lobby {
     }
 
     private showError(message: string): void {
-        this.toast.add({ message, type: 'error', duration: TOAST_DURATION });
+        this.toast.error(message);
     }
 }

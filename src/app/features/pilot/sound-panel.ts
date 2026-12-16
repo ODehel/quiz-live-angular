@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
-import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { SystemSoundId, WebSocketService } from '../../core/websocket/websocket.service';
 import { SoundService } from '../../core/sounds/sound.service';
 
@@ -23,7 +23,7 @@ export class SoundPanel {
     inject(SoundService).getAll({ limit: JINGLE_LIMIT }).pipe(
       map(({ data }) => data),
       catchError(() => {
-        this.toast.add({ message: 'Erreur lors du chargement', type: 'error', duration: TOAST_DURATION });
+        this.toast.error('Erreur lors du chargement');
         return of([]);
       }),
     ),

@@ -122,7 +122,7 @@ export class QuestionForm {
     }
 
     private onReadFailed(): void {
-        this.toast.add({ message: 'La question n\'a pas pu être ouverte', type: 'error', duration: TOAST_DURATION });
+        this.toast.error('La question n\'a pas pu être ouverte');
         void this.router.navigate(['/content/questions']);
     }
 
@@ -203,7 +203,7 @@ export class QuestionForm {
         if (hubCodeOf(error) === 'QUESTION_ALREADY_EXISTS') {
             this.titleTaken.set(true);
         } else {
-            this.toast.add({ message: 'Erreur serveur, réessayez', type: 'error', duration: TOAST_DURATION });
+            this.toast.error('Erreur serveur, réessayez');
         }
     }
 

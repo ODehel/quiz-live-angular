@@ -93,7 +93,7 @@ export class QuizForm {
     // Sans l'une des deux lectures il n'y a rien à composer : retour à la liste, avec le message de la lecture qui a échoué, plutôt qu'un formulaire vide ou inutilisable (CA-3, CA-4).
     private abortOnFailure<T>(message: string): OperatorFunction<T, T> {
         return catchError(() => {
-            this.toast.add({ message, type: 'error', duration: TOAST_DURATION });
+            this.toast.error(message);
             void this.router.navigate(['/content/quizzes']);
             return EMPTY;
         });
@@ -155,9 +155,9 @@ export class QuizForm {
         if (code === 'QUIZ_ALREADY_EXISTS') {
             this.nameTaken.set(true);
         } else if (code === 'QUESTION_NOT_FOUND') {
-            this.toast.add({ message: 'Une question du quiz n\'existe plus, rechargez la page', type: 'error', duration: TOAST_DURATION });
+            this.toast.error('Une question du quiz n\'existe plus, rechargez la page');
         } else {
-            this.toast.add({ message: 'Erreur serveur, réessayez', type: 'error', duration: TOAST_DURATION });
+            this.toast.error('Erreur serveur, réessayez');
         }
     }
 }

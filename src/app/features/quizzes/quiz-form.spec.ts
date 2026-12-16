@@ -1,8 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import type { MockInstance } from 'vitest';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
+import { TIMER } from '../../core/timer/timer';
 import { QuestionService, QuizBankQuestion } from '../../core/questions/question.service';
 import { QuizForm } from './quiz-form';
 import { QuizDetail, QuizService } from '../../core/quizzes/quiz.service';
@@ -25,7 +27,7 @@ describe('QuizForm', () => {
   let update: ReturnType<typeof vi.fn<QuizService['update']>>;
   let getById: ReturnType<typeof vi.fn<QuizService['getById']>>;
   let navigate: ReturnType<typeof vi.fn>;
-  let addToast: ReturnType<typeof vi.fn>;
+  let addToast: MockInstance<ToastService['add']>;
 
   // `edit` ouvre le formulaire sur `/content/quizzes/:id` ; sans lui, c'est la création.
   const render = (bank: Observable<Bank> = of(bankOf(12)), edit?: { id: string; quiz: Observable<QuizDetail> }) => {
@@ -33,16 +35,16 @@ describe('QuizForm', () => {
     create = vi.fn<QuizService['create']>(() => new Promise<never>(() => {}));
     update = vi.fn<QuizService['update']>(() => new Promise<never>(() => {}));
     getById = vi.fn<QuizService['getById']>(() => edit?.quiz ?? NEVER);
-    addToast = vi.fn(() => true);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: QuestionService, useValue: { listForQuiz } },
         { provide: QuizService, useValue: { create, update, getById } },
-        { provide: ToastService, useValue: { add: addToast } },
+        { provide: TIMER, useValue: { schedule: vi.fn() } },
         ...(edit ? [{ provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: edit.id }) } } }] : []),
       ],
     });
+    addToast = vi.spyOn(TestBed.inject(ToastService), 'add');
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     return TestBed.createComponent(QuizForm);
   };

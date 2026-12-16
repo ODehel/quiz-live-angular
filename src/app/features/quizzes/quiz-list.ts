@@ -60,7 +60,7 @@ export class QuizList {
         return this.quizzes.getAll({ page, limit: PAGE_SIZE }).pipe(
             catchError(() => {
                 this.failed.set(true);
-                this.toast.add({ message: 'Erreur lors du chargement', type: 'error', duration: TOAST_DURATION });
+                this.toast.error('Erreur lors du chargement');
                 return EMPTY;
             })
         );
@@ -84,7 +84,7 @@ export class QuizList {
             const { games } = await firstValueFrom(this.games.getAll(1, GAMES_PAGE_LIMIT));
             gameCount = games.filter(game => game.quizId === id).length;
         } catch {
-            this.toast.add({ message: DELETE_FAILED, type: 'error', duration: TOAST_DURATION });
+            this.toast.error(DELETE_FAILED);
             return;
         }
         const confirmed = await this.confirmation.ask({
@@ -99,7 +99,7 @@ export class QuizList {
             await this.quizzes.delete(id);
         } catch (error) {
             const message = hubCodeOf(error) === QUIZ_IN_USE_CODE ? QUIZ_IN_USE_MESSAGE : DELETE_FAILED;
-            this.toast.add({ message, type: 'error', duration: TOAST_DURATION });
+            this.toast.error(message);
             return;
         }
         this.toast.add({ message: 'Quiz supprimé', type: 'success', duration: TOAST_DURATION });

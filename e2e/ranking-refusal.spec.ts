@@ -41,6 +41,13 @@ test('shows a discreet toast and no ranking when the hub refuses the ranking', a
             command = await held;
         });
 
+        await test.step('US-014 CA-2: while it is held, the hub is moved to QUESTION_TITLE by the title of the third question', async () => {
+            proxy.sendToHub({ type: 'trigger_title' });
+            await expect(page.getByTestId('question-title')).toHaveText(game.fillerTitles[0]);
+            // Le titre de la MCQ jouée, puis celui de la troisième question.
+            await Promise.all(buzzers.map(buzzer => expect.poll(() => titlesReceivedBy(buzzer)).toBe(2)));
+        });
+
         await test.step('US-ANG-008 CA-40, US-014 CA-2: the hub refuses the ranking, the toast says so and no ranking opens', async () => {
             command.release();
             await expect(page.getByTestId('toast-message')).toHaveText('Classement indisponible dans cet état');
@@ -51,13 +58,23 @@ test('shows a discreet toast and no ranking when the hub refuses the ranking', a
             buzzers.forEach(buzzer => expect(buzzer.receivedTypes()).not.toContain('intermediate_ranking'));
         });
 
+        await test.step('the question goes on: its title is still shown and no other title was announced', async () => {
+            await expect(page.getByTestId('question-title')).toHaveText(game.fillerTitles[0]);
+            buzzers.forEach(buzzer => expect(titlesReceivedBy(buzzer)).toBe(2));
+        });
+
         await test.step('the game is abandoned, which frees the hub', async () => {
             await page.getByTestId('abandon-game').click();
             await page.getByTestId('confirm').click();
-            await expect(page.getByTestId('toast-message')).toHaveText('Partie annulée');
+            // Le toast du refus peut encore être à l'écran : on cherche celui de l'annulation parmi les toasts.
+            await expect(page.getByTestId('toast-message').filter({ hasText: 'Partie annulée' })).toBeVisible();
         });
     } finally {
         buzzers.forEach(buzzer => buzzer.close());
         await deleteGame(game.id);
     }
 });
+
+function titlesReceivedBy(buzzer: FakeBuzzer): number {
+    return buzzer.receivedTypes().filter(type => type === 'question_title').length;
+}

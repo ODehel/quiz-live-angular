@@ -15,6 +15,8 @@ import { expectRows, showRanking } from './ranking';
 const TIME_LIMIT = 5;
 
 test('ranks players with the same score by their total time and shows the singular before the last question', async ({ page }) => {
+    // Neuf questions dont deux attendent la fin de leur temps : la marge du délai par défaut (30 s) serait trop mince sur un runner lent.
+    test.setTimeout(90_000);
     const game = await createShortGame(TIME_LIMIT);
     const [alice, bob] = game.participants;
     const questionCount = 2 + game.fillerTitles.length;
@@ -40,7 +42,6 @@ test('ranks players with the same score by their total time and shows the singul
         });
 
         await test.step('US-014 CA-6, US-ANG-008 CA-36, CA-70: same score and same time, both players are first, the click sends one request', async () => {
-            expect(rankingRequests()).toHaveLength(0);
             const names = await showRanking(page, buzzers);
             expect(names).toEqual([alice, bob]);
             expect(rankingRequests().map(payload => JSON.parse(payload))).toEqual([{ type: 'trigger_intermediate_ranking' }]);
@@ -76,6 +77,7 @@ test('ranks players with the same score by their total time and shows the singul
         await test.step('US-014 CA-6: same score, the shorter total time of Bob puts him ahead of Alice', async () => {
             const names = await showRanking(page, buzzers);
             expect(names).toEqual([bob, alice]);
+            expect(rankingRequests()).toHaveLength(2);
             await expectRows(page.getByTestId('ranking-row'), [
                 { rank: '1', name: bob, buzzer: '2', delta: '—', score: '0' },
                 { rank: '2', name: alice, buzzer: '1', delta: '—', score: '0', time: '10,0 s' },
@@ -96,10 +98,10 @@ test('ranks players with the same score by their total time and shows the singul
 
         await test.step('US-ANG-008 CA-38: before the last question, the ranking says "1 question restante"', async () => {
             await showRanking(page, buzzers);
+            expect(rankingRequests()).toHaveLength(3);
             await expect(page.getByTestId('ranking-played')).toHaveText(`Après ${questionCount - 1} questions sur ${questionCount}`);
             await expect(page.getByTestId('ranking-remaining')).toHaveText('1 question restante');
             await expect(page.getByTestId('ranking-question-head')).toHaveText(`Q.${questionCount - 1}`);
-            expect(rankingRequests()).toHaveLength(3);
             expect(buzzers[0].receivedTypes().filter(type => type === 'intermediate_ranking')).toHaveLength(3);
             await page.getByTestId('close').click();
         });

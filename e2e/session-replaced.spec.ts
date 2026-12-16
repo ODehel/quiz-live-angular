@@ -14,6 +14,12 @@ test('shows the session-replaced page when a second administrator takes over, th
     page.on('websocket', socket => {
         if (socket.url() === HUB_WS_URL) sockets.push(socket.url());
     });
+    // Les demandes de jeton de la page (POST /api/v1/token) : aucune ne doit suivre l'éviction.
+    let tokenRequests = 0;
+    page.on('request', request => {
+        if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/v1/token') tokenRequests++;
+    });
+    let tokenRequestsBeforeEviction = 0;
     let second: SecondAdmin | undefined;
 
     try {
@@ -24,6 +30,7 @@ test('shows the session-replaced page when a second administrator takes over, th
         });
 
         await test.step('US-009 CA-17: a second administrator authenticates and the hub accepts it', async () => {
+            tokenRequestsBeforeEviction = tokenRequests;
             second = await SecondAdmin.connect();
             expect(second.closedWith()).toBeUndefined();
         });
@@ -36,11 +43,12 @@ test('shows the session-replaced page when a second administrator takes over, th
             await expect(page.getByTestId('home-button')).toHaveText('Recharger la page');
         });
 
-        await test.step('US-ANG-001 CA-26: the page does not try to reconnect, so the second administrator keeps its session', async () => {
+        await test.step('US-ANG-001 CA-26: the page does not try to reconnect nor ask for a new token, so the second administrator keeps its session', async () => {
             await page.clock.fastForward('01:00');
             // Un aller-retour avec la page : les événements de socket qu'une reprise aurait ouverts sont arrivés avant sa réponse.
             await page.evaluate(() => undefined);
             expect(sockets).toHaveLength(1);
+            expect(tokenRequests).toBe(tokenRequestsBeforeEviction);
             expect(second?.closedWith()).toBeUndefined();
         });
 

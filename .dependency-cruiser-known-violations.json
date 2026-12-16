@@ -33,6 +33,36 @@
   },
   {
     "type": "cycle",
+    "from": "src/app/core/error/error-page.ts",
+    "to": "src/app/core/error/variant-configuration.service.ts",
+    "unresolvedTo": "./variant-configuration.service",
+    "dependencyTypes": [
+      "local",
+      "import"
+    ],
+    "rule": {
+      "severity": "error",
+      "name": "no-circular"
+    },
+    "cycle": [
+      {
+        "name": "src/app/core/error/variant-configuration.service.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      },
+      {
+        "name": "src/app/core/error/error-page.ts",
+        "dependencyTypes": [
+          "local",
+          "import"
+        ]
+      }
+    ]
+  },
+  {
+    "type": "cycle",
     "from": "src/app/core/page/browser-page-reloader.ts",
     "to": "src/app/core/page/page-reloader.ts",
     "unresolvedTo": "./page-reloader",
@@ -90,105 +120,5 @@
         ]
       }
     ]
-  },
-  {
-    "type": "cycle",
-    "from": "src/app/shared/ui/error-page/error-page.ts",
-    "to": "src/app/shared/ui/error-page/variant-configuration.service.ts",
-    "unresolvedTo": "./variant-configuration.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "src/app/shared/ui/error-page/variant-configuration.service.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/app/shared/ui/error-page/error-page.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/shared/ui/error-page/error-page.ts",
-    "to": "src/app/core/authentication/auth.service.ts",
-    "unresolvedTo": "../../../core/authentication/auth.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-imports-only-shared"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/shared/ui/error-page/error-page.ts",
-    "to": "src/app/core/error/error.service.ts",
-    "unresolvedTo": "../../../core/error/error.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-imports-only-shared"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/shared/ui/error-page/error-page.ts",
-    "to": "src/app/core/page/page-reloader.ts",
-    "unresolvedTo": "../../../core/page/page-reloader",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-imports-only-shared"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/shared/ui/error-page/variant-configuration.service.ts",
-    "to": "src/app/core/error/error.service.ts",
-    "unresolvedTo": "../../../core/error/error.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-imports-only-shared"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/shared/ui/status-badge/status-badge.ts",
-    "to": "src/app/core/game-state/game-state.service.ts",
-    "unresolvedTo": "../../../core/game-state/game-state.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "shared-imports-only-shared"
-    }
   }
 ]

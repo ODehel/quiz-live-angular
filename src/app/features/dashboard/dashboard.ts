@@ -16,7 +16,7 @@ import { LatestGames } from "./latest-games";
 const SUBTITLE_NAMES = 3;
 
 // Libellé français du statut dans la bannière (CA-6, décision #95). Copie locale des libellés de `StatusBadge`
-// (`shared/ui/status-badge`), gardée même depuis le widget « Dernières parties » (`StatusBadge`, tranche 7) : dette dans `DEBTS.md`.
+// (`core/game-state/status-badge`), gardée même depuis le widget « Dernières parties » (`StatusBadge`, tranche 7) : dette dans `DEBTS.md`.
 // Seuls les statuts de pilotage ont un libellé : `COMPLETED`, `IN_ERROR` et `null` n'affichent pas la bannière.
 function bannerStatusLabel(status: GameStatus | null): string {
     switch (status) {

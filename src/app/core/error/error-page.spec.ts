@@ -1,15 +1,15 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { ErrorPage, ErrorVariantConfig } from "./error-page";
-import { ErrorContext, ErrorService } from "../../../core/error/error.service";
-import { ERROR_CASES, errorCasesExcept, errorCasesWith } from "../../../core/error/error.test-helpers";
-import { stubIconIn } from "../icon/icon.test-helpers";
+import { ErrorContext, ErrorService } from "./error.service";
+import { ERROR_CASES, errorCasesExcept, errorCasesWith } from "./error.test-helpers";
+import { stubIconIn } from "../../shared/ui/icon/icon.test-helpers";
 import { By } from "@angular/platform-browser";
-import { IconStub } from "../icon/icon.stub";
+import { IconStub } from "../../shared/ui/icon/icon.stub";
 import { Router } from "@angular/router";
 import { Mock } from "vitest";
 import { VariantConfigurationService } from "./variant-configuration.service";
-import { AuthService } from "../../../core/authentication/auth.service";
-import { PAGE_RELOADER } from "../../../core/page/page-reloader";
+import { AuthService } from "../authentication/auth.service";
+import { PAGE_RELOADER } from "../page/page-reloader";
 
 const VARIANT_SOURCE_TOKENS = [
     '--accent-primary',

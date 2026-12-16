@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { GameStatus } from '../../../core/game-state/game-state.service';
+import { GameStatus } from './game-state.service';
 
 // Exhaustif par le type : un nouveau statut ne compile pas sans libellé ni couleur.
 const STATUS_APPEARANCES: Record<GameStatus, { label: string; tone: string }> = {

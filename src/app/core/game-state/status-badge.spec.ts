@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { GameStatus } from '../../../core/game-state/game-state.service';
+import { GameStatus } from './game-state.service';
 import { StatusBadge } from './status-badge';
 
 describe('StatusBadge', () => {

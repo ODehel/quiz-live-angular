@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
-import { ErrorPage } from './shared/ui/error-page/error-page';
+import { ErrorPage } from './core/error/error-page';
 import { ErrorService } from './core/error/error.service';
 import { stubIconIn } from './shared/ui/icon/icon.test-helpers';
 

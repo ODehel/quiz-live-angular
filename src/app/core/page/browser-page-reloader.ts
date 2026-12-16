@@ -1,4 +1,4 @@
-import { PageReloader } from "./page-reloader";
+import { PageReloader } from "./page-reloader.interface";
 
 export class BrowserPageReloader implements PageReloader {
     reloadFromRoot(): void {

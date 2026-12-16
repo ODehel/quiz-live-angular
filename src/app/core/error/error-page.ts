@@ -5,18 +5,7 @@ import { Router } from "@angular/router";
 import { VariantConfigurationService } from "./variant-configuration.service";
 import { AuthService } from "../authentication/auth.service";
 import { PAGE_RELOADER } from "../page/page-reloader";
-
-interface TitleSegment {
-    content: string;
-    colored?: boolean;
-}
-
-export interface ErrorVariantConfig {
-    icon: string;
-    eyebrow: string;
-    titleSegments: TitleSegment[];
-    message: string;
-}
+import { ErrorVariantConfig } from "./error-variant-config";
 
 @Component({
     selector: 'app-error-page',

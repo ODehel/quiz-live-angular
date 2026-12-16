@@ -1161,7 +1161,6 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `chore(ci): keep imports inside their app layers`
 
-Les 4 violations de couches restantes sont les violations connues de `npm run layers` (`.dependency-cruiser-known-violations.json`, décision #290 ; 41 au départ, 24 soldées par `refactor(core): move the hub client services into core`, décision #291, 8 par `refactor(core): move shared components out of features`, décision #292, 5 par `refactor(core): move the error page and the status badge into core`, décision #295). Résorption visée : chaque session qui solde une violation régénère la liste (une entrée périmée rougit la CI) et raccourcit l'entrée ci-dessous.
+La liste des violations connues de `npm run layers` (`.dependency-cruiser-known-violations.json`, décision #290) est vide : les 41 du départ sont soldées par les décisions #291, #292, #295 et #299. Toute nouvelle violation rougit la CI.
 
-- **Quatre cycles d'imports (4)** 🟡 : `core/clock`, `core/timer`, `core/page` (le fichier de l'interface et de son `InjectionToken` crée l'implémentation navigateur dans la `factory`, l'implémentation importe l'interface) et `core/error/error-page` (`error-page` ↔ `variant-configuration.service`, par le type `ErrorVariantConfig`). Pas séparé : l'implémentation fournie par la composition (`app.config.ts`) plutôt que par la `factory` du jeton, `ErrorVariantConfig` déplacé dans son propre fichier.
 - **Les règles sont prouvées hors de `ng test`** 🟡 : `scripts/dependency-layers.test.mjs` tourne sous `node --test` (étape CI `npm run test:layers`), hors couverture et hors SonarQube. Réouverture : un besoin de couverture de `scripts/`.

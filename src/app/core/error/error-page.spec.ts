@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { ErrorPage, ErrorVariantConfig } from "./error-page";
+import { ErrorPage } from "./error-page";
+import { ErrorVariantConfig } from "./error-variant-config";
 import { ErrorContext, ErrorService } from "./error.service";
 import { ERROR_CASES, errorCasesExcept, errorCasesWith } from "./error.test-helpers";
 import { stubIconIn } from "../../shared/ui/icon/icon.test-helpers";

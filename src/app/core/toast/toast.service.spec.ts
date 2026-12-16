@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { TIMER, Timer } from '../timer/timer';
+import { TIMER } from '../timer/timer';
+import { Timer } from '../timer/timer.interface';
 import { ToastService, ToastNotification, TOAST_DURATION } from './toast.service';
 import { Mocked } from 'vitest';
 

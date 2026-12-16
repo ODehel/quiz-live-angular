@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { questionPosition } from '../../core/game-state/question-progress';
 import { Icon } from '../../shared/ui/icon/icon';
-import { QuestionType } from '../questions/question.service';
+import { QuestionType } from '../../core/questions/question.service';
 import { QUESTION_TYPE_ICONS } from '../questions/question-type-icon';
 import { QuestionStatus } from './question-status';
 

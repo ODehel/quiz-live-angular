@@ -6,8 +6,8 @@ import { config as rxjsConfig, Observable, of, Subject, throwError } from 'rxjs'
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
-import { ThemeList as ThemeListData, ThemeService } from '../themes/theme.service';
-import { Question, QuestionList as QuestionListData, QuestionService } from './question.service';
+import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
+import { Question, QuestionList as QuestionListData, QuestionService } from '../../core/questions/question.service';
 import { QuestionList } from './question-list';
 
 describe('QuestionList', () => {

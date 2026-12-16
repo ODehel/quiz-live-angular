@@ -3,8 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
-import { PagedResponse } from '../quizzes/quiz.service';
-import { Sound, SoundService } from '../sounds/sound.service';
+import { PagedResponse } from '../../core/quizzes/quiz.service';
+import { Sound, SoundService } from '../../core/sounds/sound.service';
 import { SoundPanel } from './sound-panel';
 
 describe('SoundPanel', () => {

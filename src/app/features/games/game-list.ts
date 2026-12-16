@@ -8,8 +8,8 @@ import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
-import { QuizService } from '../quizzes/quiz.service';
-import { GameListPage, GameService } from './game.service';
+import { QuizService } from '../../core/quizzes/quiz.service';
+import { GameListPage, GameService } from '../../core/games/game.service';
 import { NewGameOpener } from './new-game-opener';
 
 interface LoadedGames {

@@ -1,62 +1,6 @@
 [
   {
     "type": "dependency",
-    "from": "src/app/core/layout/sidebar.ts",
-    "to": "src/app/features/questions/question.service.ts",
-    "unresolvedTo": "../../features/questions/question.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "core-imports-only-core-shared-and-environments"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/core/layout/sidebar.ts",
-    "to": "src/app/features/quizzes/quiz.service.ts",
-    "unresolvedTo": "../../features/quizzes/quiz.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "core-imports-only-core-shared-and-environments"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/core/layout/sidebar.ts",
-    "to": "src/app/features/sounds/sound.service.ts",
-    "unresolvedTo": "../../features/sounds/sound.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "core-imports-only-core-shared-and-environments"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/core/layout/sidebar.ts",
-    "to": "src/app/features/themes/theme.service.ts",
-    "unresolvedTo": "../../features/themes/theme.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "core-imports-only-core-shared-and-environments"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/features/dashboard/dashboard.ts",
     "to": "src/app/features/games/new-game-opener.ts",
     "unresolvedTo": "../games/new-game-opener",
@@ -71,107 +15,9 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/features/dashboard/dashboard.ts",
-    "to": "src/app/features/questions/question.service.ts",
-    "unresolvedTo": "../questions/question.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/features/dashboard/dashboard.ts",
-    "to": "src/app/features/quizzes/quiz.service.ts",
-    "unresolvedTo": "../quizzes/quiz.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/features/dashboard/latest-games.ts",
-    "to": "src/app/features/games/game.service.ts",
-    "unresolvedTo": "../games/game.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/features/dashboard/latest-games.ts",
-    "to": "src/app/features/quizzes/quiz.service.ts",
-    "unresolvedTo": "../quizzes/quiz.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/features/games/game-create.ts",
-    "to": "src/app/features/quizzes/quiz.service.ts",
-    "unresolvedTo": "../quizzes/quiz.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/features/games/game-list.ts",
-    "to": "src/app/features/quizzes/quiz.service.ts",
-    "unresolvedTo": "../quizzes/quiz.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/features/lobby/lobby.ts",
     "to": "src/app/features/games/game-cancellation.ts",
     "unresolvedTo": "../games/game-cancellation",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/features/lobby/lobby.ts",
-    "to": "src/app/features/games/game.service.ts",
-    "unresolvedTo": "../games/game.service",
     "dependencyTypes": [
       "local",
       "import"
@@ -197,51 +43,9 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/features/lobby/lobby.ts",
-    "to": "src/app/features/quizzes/quiz.service.ts",
-    "unresolvedTo": "../quizzes/quiz.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/features/pilot/chrono.ts",
-    "to": "src/app/features/questions/question.service.ts",
-    "unresolvedTo": "../questions/question.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/features/pilot/pilot-header.ts",
     "to": "src/app/features/questions/question-type-icon.ts",
     "unresolvedTo": "../questions/question-type-icon",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/features/pilot/pilot-header.ts",
-    "to": "src/app/features/questions/question.service.ts",
-    "unresolvedTo": "../questions/question.service",
     "dependencyTypes": [
       "local",
       "import"
@@ -267,121 +71,9 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/features/pilot/play.ts",
-    "to": "src/app/features/questions/question.service.ts",
-    "unresolvedTo": "../questions/question.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/features/pilot/play.ts",
-    "to": "src/app/features/quizzes/quiz.service.ts",
-    "unresolvedTo": "../quizzes/quiz.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/features/pilot/play.ts",
-    "to": "src/app/features/themes/theme.service.ts",
-    "unresolvedTo": "../themes/theme.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/features/pilot/sound-panel.ts",
-    "to": "src/app/features/sounds/sound.service.ts",
-    "unresolvedTo": "../sounds/sound.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/features/questions/question-form.ts",
-    "to": "src/app/features/themes/theme.service.ts",
-    "unresolvedTo": "../themes/theme.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/features/questions/question-list.ts",
-    "to": "src/app/features/themes/theme.service.ts",
-    "unresolvedTo": "../themes/theme.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/features/quizzes/quiz-form.ts",
     "to": "src/app/features/questions/level-dots.ts",
     "unresolvedTo": "../questions/level-dots",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/features/quizzes/quiz-form.ts",
-    "to": "src/app/features/questions/question.service.ts",
-    "unresolvedTo": "../questions/question.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/features/quizzes/quiz-list.ts",
-    "to": "src/app/features/games/game.service.ts",
-    "unresolvedTo": "../games/game.service",
     "dependencyTypes": [
       "local",
       "import"
@@ -407,37 +99,9 @@
   },
   {
     "type": "dependency",
-    "from": "src/app/features/sounds/sound-list.ts",
-    "to": "src/app/features/quizzes/quiz.service.ts",
-    "unresolvedTo": "../quizzes/quiz.service",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "src/app/features/sounds/sound-upload-dialog.ts",
     "to": "src/app/features/quizzes/quiz-fields.ts",
     "unresolvedTo": "../quizzes/quiz-fields",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "feature-imports-only-core-shared-and-itself"
-    }
-  },
-  {
-    "type": "dependency",
-    "from": "src/app/features/sounds/sound.service.ts",
-    "to": "src/app/features/quizzes/quiz.service.ts",
-    "unresolvedTo": "../quizzes/quiz.service",
     "dependencyTypes": [
       "local",
       "import"

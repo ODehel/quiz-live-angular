@@ -5,10 +5,10 @@ import { Observable, catchError, filter, map, of, startWith, switchMap } from 'r
 import { GameInProgress } from '../game-state/game-in-progress';
 import { GameStateService } from '../game-state/game-state.service';
 import { activeGameRoute } from '../game-state/active-game-route';
-import { ThemeService } from '../../features/themes/theme.service';
-import { QuestionService } from '../../features/questions/question.service';
-import { QuizService } from '../../features/quizzes/quiz.service';
-import { SoundService } from '../../features/sounds/sound.service';
+import { ThemeService } from '../themes/theme.service';
+import { QuestionService } from '../questions/question.service';
+import { QuizService } from '../quizzes/quiz.service';
+import { SoundService } from '../sounds/sound.service';
 import { Icon } from '../../shared/ui/icon/icon';
 
 // Le total d'une réponse paginée du hub (Quiz et Jingles, lus à `limit=1`).

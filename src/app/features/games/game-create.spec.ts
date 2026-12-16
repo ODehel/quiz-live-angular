@@ -7,9 +7,9 @@ import { NEVER, Observable, of, throwError } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
-import { QuizService, QuizSummary } from '../quizzes/quiz.service';
+import { QuizService, QuizSummary } from '../../core/quizzes/quiz.service';
 import { GameCreate } from './game-create';
-import { GameService } from './game.service';
+import { GameService } from '../../core/games/game.service';
 
 type Game = NonNullable<Awaited<ReturnType<GameService['getLatest']>>>;
 

@@ -5,8 +5,8 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { provideRouter, Router } from '@angular/router';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
-import { GameListPage, GameService } from '../games/game.service';
-import { QuizService, QuizSummary } from '../quizzes/quiz.service';
+import { GameListPage, GameService } from '../../core/games/game.service';
+import { QuizService, QuizSummary } from '../../core/quizzes/quiz.service';
 import { LatestGames } from './latest-games';
 
 @Component({ template: '' })

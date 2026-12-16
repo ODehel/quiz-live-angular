@@ -4,7 +4,7 @@ import { hubCodeOf } from '../../core/hub/hub-code';
 import { Icon } from '../../shared/ui/icon/icon';
 import { cleanedName } from '../quizzes/quiz-fields';
 import { nameOf, UploadRefusal, uploadRefusal } from './sound-fields';
-import { Sound, SoundService } from './sound.service';
+import { Sound, SoundService } from '../../core/sounds/sound.service';
 
 export const SOUND_UPLOAD_DIALOG_TITLE_ID = 'sound-upload-dialog-title';
 

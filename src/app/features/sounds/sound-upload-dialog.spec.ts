@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Mock } from 'vitest';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
-import { Sound, SoundService } from './sound.service';
+import { Sound, SoundService } from '../../core/sounds/sound.service';
 import { SoundUploadDialog } from './sound-upload-dialog';
 
 describe('SoundUploadDialog', () => {

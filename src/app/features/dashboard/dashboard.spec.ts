@@ -12,9 +12,9 @@ import { ToastService } from '../../core/toast/toast.service';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
 import { gameAt } from '../../core/game-state/game-state.test-helpers';
 import { WebSocketService } from '../../core/websocket/websocket.service';
-import { GameListPage, GameService } from '../games/game.service';
-import { QuestionService } from '../questions/question.service';
-import { QuizDetail, QuizService, QuizSummary } from '../quizzes/quiz.service';
+import { GameListPage, GameService } from '../../core/games/game.service';
+import { QuestionService } from '../../core/questions/question.service';
+import { QuizDetail, QuizService, QuizSummary } from '../../core/quizzes/quiz.service';
 import { Dashboard } from './dashboard';
 
 @Component({ template: '' })

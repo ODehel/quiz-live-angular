@@ -8,8 +8,8 @@ import { dayLabel } from '../../shared/format/day-label';
 import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
-import { GameService } from '../games/game.service';
-import { PagedResponse, Quiz, QuizService } from './quiz.service';
+import { GameService } from '../../core/games/game.service';
+import { PagedResponse, Quiz, QuizService } from '../../core/quizzes/quiz.service';
 
 const PAGE_SIZE = 20;
 // Une seule page de parties est lue pour compter celles du quiz (US-ANG-004 CA-11) : au-delà, N est sous-estimé.

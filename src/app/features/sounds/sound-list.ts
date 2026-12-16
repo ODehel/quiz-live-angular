@@ -7,8 +7,8 @@ import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
-import { PagedResponse } from '../quizzes/quiz.service';
-import { Sound, SoundService } from './sound.service';
+import { PagedResponse } from '../../core/quizzes/quiz.service';
+import { Sound, SoundService } from '../../core/sounds/sound.service';
 import { SOUND_UPLOAD_DIALOG_TITLE_ID, SoundUploadDialog } from './sound-upload-dialog';
 
 const PAGE_SIZE = 20;

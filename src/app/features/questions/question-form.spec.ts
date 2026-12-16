@@ -3,8 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
-import { ThemeList as ThemeListData, ThemeService } from '../themes/theme.service';
-import { QuestionContent, QuestionService } from './question.service';
+import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
+import { QuestionContent, QuestionService } from '../../core/questions/question.service';
 import { QuestionForm } from './question-form';
 
 describe('QuestionForm', () => {

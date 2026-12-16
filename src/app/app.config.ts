@@ -10,7 +10,7 @@ import { SERVER_ADDRESS, WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websock
 import { serverAddress } from './core/websocket/server-address';
 import { GameStateService } from './core/game-state/game-state.service';
 import { WebSocketService } from './core/websocket/websocket.service';
-import { GameService } from './features/games/game.service';
+import { GameService } from './core/games/game.service';
 import { environment } from '../environments/environment';
 
 // Une partie en attente est reprise par le lobby (US-ANG-001 CA-18). Tout autre cas, échec de la lecture ou délai dépassé compris, laisse l'état initial.

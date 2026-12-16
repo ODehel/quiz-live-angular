@@ -1,7 +1,8 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { FakeBuzzer } from './fake-buzzer';
 import { createShortGame, deleteGame } from './hub';
 import { connectInSeatOrder } from './lobby';
+import { playMcqToCorrection } from './pilot';
 
 // Une partie courte de bout en bout contre le vrai hub : lobby, une MCQ, une SPEED, les MCQ de remplissage (le hub exige
 // 10 questions par quiz), résultats finaux.
@@ -119,7 +120,7 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
 
         await test.step('US-ANG-008 CA-8, CA-58: each filler MCQ shows its title, then the « Réponse correcte » banner once both buzzers answered wrong', async () => {
             for (const [index, title] of game.fillerTitles.entries()) {
-                await playMcqNobodyFinds(page, buzzers, title, game.mcq.wrongLetter);
+                await playMcqToCorrection(page, buzzers, title, buzzers.map(() => game.mcq.wrongLetter));
                 if (index < game.fillerTitles.length - 1) {
                     await page.getByTestId('next-question').click();
                 }
@@ -151,19 +152,6 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
         await deleteGame(game.id);
     }
 });
-
-// Une MCQ jouée jusqu'à sa correction : titre (US-ANG-008 CA-8), choix, deux votes faux, correction et sa carte « Réponse
-// correcte » (CA-58). Chaque clic attend l'état qu'il produit.
-async function playMcqNobodyFinds(page: Page, buzzers: FakeBuzzer[], title: string, wrongLetter: string): Promise<void> {
-    await page.getByTestId('trigger-title').click();
-    await expect(page.getByTestId('question-title')).toHaveText(title);
-    await page.getByTestId('show-choices').click();
-    await Promise.all(buzzers.map(buzzer => buzzer.waitFor('question_choices')));
-    buzzers.forEach(buzzer => buzzer.answer(wrongLetter));
-    await Promise.all(buzzers.map(buzzer => buzzer.waitFor('answer_received')));
-    await page.getByTestId('correct').click();
-    await expect(page.getByTestId('correct-banner')).toBeVisible();
-}
 
 // Le nombre seul, à frontière de mot : le texte qui l'entoure est libre.
 function wholeNumber(value: number): RegExp {

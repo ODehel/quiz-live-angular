@@ -20,3 +20,20 @@ export async function connectInSeatOrder(page: Page, game: ShortGame, numbers: s
     }
     return buzzers;
 }
+
+// Ouvre le lobby de la partie depuis la liste (US-ANG-006 CA-5), y connecte les buzzers dans l'ordre donné puis démarre la
+// partie (US-ANG-007 CA-17) : le pilotage est ouvert au retour.
+export async function startGameWithBuzzers(page: Page, game: ShortGame, numbers: string[]): Promise<FakeBuzzer[]> {
+    await page.goto('/games');
+    await page.getByTestId('game-row').filter({ hasText: game.quizName }).getByTestId('game-view').click();
+    await expect(page).toHaveURL(/\/pilot\/lobby$/);
+    const buzzers = await connectInSeatOrder(page, game, numbers);
+    try {
+        await page.getByTestId('start-game').click();
+        await expect(page).toHaveURL(/\/pilot\/play$/);
+    } catch (error) {
+        buzzers.forEach(buzzer => buzzer.close());
+        throw error;
+    }
+    return buzzers;
+}

@@ -75,7 +75,7 @@ export class GameList {
         // Une lecture en échec, ou une partie qui n'est plus en attente depuis la liste : même message, rien n'est hydraté (`initFromGame` fige `PENDING`).
         const game = await this.games.getById(id).catch(() => null);
         if (game?.status !== 'PENDING') {
-            this.toast.add({ message: 'La partie n\'a pas pu être ouverte', type: 'error', duration: TOAST_DURATION });
+            this.toast.error('La partie n\'a pas pu être ouverte');
             return;
         }
         this.gameState.initFromGame(game);
@@ -95,7 +95,7 @@ export class GameList {
         try {
             await this.games.delete(id);
         } catch {
-            this.toast.add({ message: 'La partie n\'a pas pu être supprimée', type: 'error', duration: TOAST_DURATION });
+            this.toast.error('La partie n\'a pas pu être supprimée');
             return;
         }
         if (this.gameState.state().gameId === id) this.gameState.reset();

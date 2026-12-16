@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { forkJoin, map, Observable, shareReplay } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { hubCodeOf } from '../../core/hub/hub-code';
-import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
@@ -99,7 +99,7 @@ export class QuestionList {
         try {
             await this.questions.delete(id);
         } catch (error) {
-            this.toast.add({ message: DELETE_REFUSALS.get(hubCodeOf(error)) ?? DELETE_FAILED, type: 'error', duration: TOAST_DURATION });
+            this.toast.error(DELETE_REFUSALS.get(hubCodeOf(error)) ?? DELETE_FAILED);
             return;
         }
         this.pages.reloadAfterDeletion(this.list()?.page.page ?? 1);

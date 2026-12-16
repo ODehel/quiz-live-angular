@@ -1,8 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import type { MockInstance } from 'vitest';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
+import { TIMER } from '../../core/timer/timer';
 import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
 import { QuestionContent, QuestionService } from '../../core/questions/question.service';
 import { QuestionForm } from './question-form';
@@ -21,7 +23,7 @@ describe('QuestionForm', () => {
   let read: ReturnType<typeof vi.fn<QuestionService['read']>>;
   let update: ReturnType<typeof vi.fn<QuestionService['update']>>;
   let navigate: ReturnType<typeof vi.fn>;
-  let addToast: ReturnType<typeof vi.fn>;
+  let addToast: MockInstance<ToastService['add']>;
 
   // `id` : la question ouverte en édition (`/content/questions/:id`) ; sans lui, la création (`/content/questions/new`).
   const render = (themeList: Observable<ThemeListData> = of(themes), { id, content = NEVER }: { id?: string; content?: Observable<QuestionContent> } = {}) => {
@@ -30,16 +32,16 @@ describe('QuestionForm', () => {
     update = vi.fn<QuestionService['update']>(() => new Promise<never>(() => {}));
     create = vi.fn<QuestionService['create']>(() => new Promise<never>(() => {}));
     navigate = vi.fn(() => Promise.resolve(true));
-    addToast = vi.fn(() => true);
     TestBed.configureTestingModule({
       providers: [
         { provide: ThemeService, useValue: { list: listThemes } },
         { provide: QuestionService, useValue: { create, read, update } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id === undefined ? {} : { id }) } } },
         { provide: Router, useValue: { navigate } },
-        { provide: ToastService, useValue: { add: addToast } },
+        { provide: TIMER, useValue: { schedule: vi.fn() } },
       ],
     });
+    addToast = vi.spyOn(TestBed.inject(ToastService), 'add');
     return TestBed.createComponent(QuestionForm);
   };
 

@@ -36,7 +36,7 @@ export class SoundList {
     private load(page: number): Observable<PagedResponse<Sound>> {
         return this.sounds.getAll({ page, limit: PAGE_SIZE }).pipe(
             catchError(() => {
-                this.toast.add({ message: 'Erreur lors du chargement', type: 'error', duration: TOAST_DURATION });
+                this.toast.error('Erreur lors du chargement');
                 return EMPTY;
             })
         );
@@ -65,7 +65,7 @@ export class SoundList {
         try {
             await this.sounds.delete(id);
         } catch {
-            this.toast.add({ message: 'Le jingle n\'a pas pu être supprimé', type: 'error', duration: TOAST_DURATION });
+            this.toast.error('Le jingle n\'a pas pu être supprimé');
             return;
         }
         this.toast.add({ message: 'Jingle supprimé', type: 'success', duration: TOAST_DURATION });

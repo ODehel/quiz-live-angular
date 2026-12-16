@@ -21,7 +21,7 @@ export class GameCancellation {
         try {
             await this.games.delete(gameId);
         } catch {
-            this.toast.add({ message: 'La partie n\'a pas pu être annulée', type: 'error', duration: TOAST_DURATION });
+            this.toast.error('La partie n\'a pas pu être annulée');
             return false;
         }
         this.gameState.reset();

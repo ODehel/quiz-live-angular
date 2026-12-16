@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
-import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { StatusBadge } from '../../core/game-state/status-badge';
 import { GameService } from '../../core/games/game.service';
 import { QuizService } from '../../core/quizzes/quiz.service';
@@ -55,7 +55,7 @@ export class LatestGames {
         // Une lecture en échec, ou une partie qui n'est plus en attente depuis l'affichage : même message, rien n'est hydraté (`initFromGame` fige `PENDING`).
         const game = await this.games.getById(id).catch(() => null);
         if (game?.status !== 'PENDING') {
-            this.toast.add({ message: 'La partie n\'a pas pu être ouverte', type: 'error', duration: TOAST_DURATION });
+            this.toast.error('La partie n\'a pas pu être ouverte');
             return;
         }
         this.gameState.initFromGame(game);

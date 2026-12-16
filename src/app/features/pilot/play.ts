@@ -4,7 +4,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { Router } from '@angular/router';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { GameCancellation } from '../../core/games/game-cancellation';
@@ -153,7 +153,7 @@ export class Play {
     this.gameState.hubErrors$.pipe(takeUntilDestroyed()).subscribe(code => {
       // Le refus d'un son répond au son : une commande de partie en attente le reste.
       if (!SOUND_REFUSALS.has(code)) this.waiting.set(false);
-      this.toast.add({ message: this.refusalText(code), type: 'error', duration: TOAST_DURATION });
+      this.toast.error(this.refusalText(code));
     });
   }
 

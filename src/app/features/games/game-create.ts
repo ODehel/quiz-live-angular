@@ -5,7 +5,7 @@ import { QuizService, QuizSummary } from '../../core/quizzes/quiz.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { CreatedGame, GameStateService } from '../../core/game-state/game-state.service';
 import { hubCodeOf } from '../../core/hub/hub-code';
-import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { GameService } from '../../core/games/game.service';
 import { cleanedName, MAX_PARTICIPANTS, MIN_PARTICIPANTS, ParticipantNameProblem, participantNameProblems } from './participant-names';
 
@@ -105,7 +105,7 @@ export class GameCreate {
         const message = 'Une partie est déjà en cours';
         const game = await this.games.getLatest().catch(() => null);
         if (game?.status === 'PENDING') {
-            this.toast.add({ message, type: 'error', action: { label: 'Reprendre la partie', run: () => this.resume(game) } });
+            this.toast.error(message, { action: { label: 'Reprendre la partie', run: () => this.resume(game) } });
         } else {
             this.showError(message);
         }
@@ -119,7 +119,7 @@ export class GameCreate {
     }
 
     private showError(message: string): void {
-        this.toast.add({ message, type: 'error', duration: TOAST_DURATION });
+        this.toast.error(message);
     }
 
     protected onQuizChange(event: Event): void {

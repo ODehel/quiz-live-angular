@@ -110,7 +110,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `feat(websocket): connect to the hub once the session is ready`
 
-- **Le code de fermeture `4002` n'a jamais été observé sur un vrai hub** 🟡 : le smoke test du 2026-11-07 a couvert l'ouverture, la coupure et la reprise, pas l'expiration du token (le hub n'émet `4002` qu'à l'authentification initiale, voir « Le hub n'implémente pas US-021 »). `4004` : observé le 2026-11-08 (voir « Levées »).
+- **Le code de fermeture `4002` n'a jamais été observé sur un vrai hub** 🟡 : le smoke test du 2026-11-07 a couvert l'ouverture, la coupure et la reprise, pas l'expiration du token (le hub n'émet `4002` qu'à l'authentification initiale, voir « Le hub n'implémente pas US-021 »). `4004` : observé le 2026-11-08 au navigateur sur le hub réel (un second onglet fait afficher `session-replaced` sur le premier, sans reconnexion).
 - **La valeur de production de `wsUrl` n'est pas vérifiée par le build** 🟡 : la CI compile désormais le build de production, mais rien n'asserte la valeur de `environment.ts` (`wss://set-by-ci.invalid/ws`) ; elle reste neutre tant que la CI/CD n'injecte pas les valeurs réelles.
 
 ## Mesurées pendant `docs(websocket): specify what happens when the hub address is invalid`

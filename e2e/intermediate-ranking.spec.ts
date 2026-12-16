@@ -59,7 +59,7 @@ test('shows the intermediate ranking twice in a game and closes it three ways', 
         });
 
         await test.step('US-ANG-008 CA-26, CA-28: the SPEED is played, Bob buzzes and the game master validates', async () => {
-            await playSpeedToWinner(page, buzzers, { rank: 1, name: bob });
+            await playSpeedToWinner(page, buzzers, { buzzerIndex: 1, name: bob });
         });
 
         await test.step('US-ANG-008 CA-35, CA-37, CA-38, CA-70, US-014 CA-6: the second ranking, after two questions, puts Bob ahead', async () => {

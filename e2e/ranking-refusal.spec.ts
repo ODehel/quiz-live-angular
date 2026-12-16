@@ -23,7 +23,7 @@ test('shows a discreet toast and no ranking when the hub refuses the ranking', a
 
         await test.step('US-ANG-008 CA-35: the MCQ and the SPEED are played, the ranking button is offered before the third question', async () => {
             await playMcqToCorrection(page, buzzers, game.mcq.title, [game.mcq.correctLetter, game.mcq.wrongLetter]);
-            await playSpeedToWinner(page, buzzers, { rank: 1, name: game.participants[1] });
+            await playSpeedToWinner(page, buzzers, { buzzerIndex: 1, name: game.participants[1] });
             await expect(page.getByTestId('show-ranking')).toBeVisible();
         });
 

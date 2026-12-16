@@ -1,7 +1,7 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { config as rxjsConfig, Observable, of, Subject, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { ThemeNameDialog } from './theme-name-dialog';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
@@ -129,21 +129,59 @@ describe('ThemeList', () => {
     });
 
     it('does not claim there is no theme when the list fails to load', async () => {
-      // ThemeList does not handle the error yet (see DEBTS.md): RxJS reports it as unhandled, which this test expects.
-      const reported: unknown[] = [];
-      const previous = rxjsConfig.onUnhandledError;
-      rxjsConfig.onUnhandledError = error => reported.push(error);
-      try {
-        const fixture = render(throwError(() => new Error('hub unreachable')));
+      const fixture = render(throwError(() => new Error('hub unreachable')));
 
-        await fixture.whenStable();
-        await new Promise(resolve => setTimeout(resolve));
+      await fixture.whenStable();
 
-        expect(reported).toHaveLength(1);
-        expect(invitation(fixture)).toBeNull();
-      } finally {
-        rxjsConfig.onUnhandledError = previous;
-      }
+      expect(invitation(fixture)).toBeNull();
+    });
+  });
+
+  describe('when the list cannot be loaded', () => {
+    const failing = () => render(throwError(() => new Error('hub unreachable')));
+
+    it('says so with a fixed message, announced as an alert', async () => {
+      const fixture = failing();
+
+      await fixture.whenStable();
+
+      const error = element(fixture).querySelector('[data-testid="themes-error"]');
+      expect(error?.textContent?.trim()).toBe('Impossible de charger les thèmes. Rechargez la page pour réessayer.');
+      expect(error?.getAttribute('role')).toBe('alert');
+      expect(error?.classList.contains('error-state')).toBe(true);
+    });
+
+    it('shows no card, no total and no invitation, the title and the header button stay', async () => {
+      const fixture = failing();
+
+      await fixture.whenStable();
+
+      expect(cards(fixture)).toHaveLength(0);
+      expect(element(fixture).querySelector('[data-testid="empty-state"]')).toBeNull();
+      expect(textOf(fixture, 'theme-total')).toBeUndefined();
+      expect(textOf(fixture, 'themes-title')).toBe('Thèmes');
+      expect(textOf(fixture, 'new-theme')).toBe('Nouveau thème');
+    });
+
+    it('offers no retry button: the only button is the one of the header', async () => {
+      const fixture = failing();
+
+      await fixture.whenStable();
+
+      expect(Array.from(element(fixture).querySelectorAll('button')).map(button => button.textContent?.trim()))
+        .toEqual(['Nouveau thème']);
+    });
+
+    it.each([
+      ['the list', of({ themes, total: 3 })],
+      ['an empty list', of({ themes: [], total: 0 })],
+      ['a list not yet answered', new Subject<ThemeListData>()],
+    ])('shows no message for %s', async (_case, answer) => {
+      const fixture = render(answer);
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="themes-error"]')).toBeNull();
     });
   });
 

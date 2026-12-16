@@ -56,8 +56,7 @@ app-paginator {
   margin-top: 16px;
 }
 
-.empty-state,
-.error-state {
+.empty-state {
   margin: 0;
   padding: 40px 24px;
   background: var(--bg-surface);
@@ -65,12 +64,5 @@ app-paginator {
   border-radius: 12px;
   font-size: 14px;
   text-align: center;
-}
-
-.empty-state {
   color: var(--text-secondary);
-}
-
-.error-state {
-  color: var(--semantic-danger);
 }

@@ -209,6 +209,18 @@
   color: var(--accent-primary);
 }
 
+/* Message d'une liste qui ne se charge pas (décisions #188 et #302) : une seule définition, partagée par les listes. */
+.error-state {
+  margin: 0;
+  padding: 40px 24px;
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-default);
+  border-radius: 12px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--semantic-danger);
+}
+
 /* Carte de section des formulaires : design system « Section card », une seule définition (décision #241).
    `min-width: 0` et `margin: 0` retirent les valeurs par défaut d'un <fieldset>. */
 .form-section {

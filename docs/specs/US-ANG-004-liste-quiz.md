@@ -97,7 +97,7 @@ export class QuizService {
 }
 ```
 
-### Types — dans `features/quizzes/quiz.service.ts` (pas de `core/models/`)
+### Types — dans `core/quizzes/quiz.service.ts` (pas de `core/models/`)
 
 ```typescript
 // `by_level` n'est pas lu (CA-3 repoussé, #205)
@@ -146,12 +146,12 @@ export interface CreateQuizDto {
 
 | Fichier | Rôle |
 |---|---|
-| `src/app/features/quizzes/quiz.service.ts` | Service HTTP et ses types (existe : `list()` et `getById()`) |
+| `src/app/core/quizzes/quiz.service.ts` | Service HTTP et ses types (existe : `list()` et `getById()`) |
 | `src/app/features/quizzes/quiz-list.ts` (`.html`, `.scss`) | Composant liste des quiz (nom indicatif, convention de `features/`) |
-| `src/app/features/quizzes/quiz.service.spec.ts` | Tests du service |
+| `src/app/core/quizzes/quiz.service.spec.ts` | Tests du service |
 | `src/app/features/quizzes/quiz-list.spec.ts` | Tests du composant |
 
-Chemins corrigés le 2026-12-05 (#206 point 13) : l'ancienne version citait `src/app/content/quizzes/*` et `core/models/quiz.models.ts`, qui n'existent pas.
+Chemins corrigés le 2026-12-05 (#206 point 13) : l'ancienne version citait `src/app/content/quizzes/*` et `core/models/quiz.models.ts`, qui n'existent pas. `quiz.service` et son spec sont déplacés vers `core/quizzes/` par `refactor(core): move the hub client services into core` (#291).
 
 ---
 

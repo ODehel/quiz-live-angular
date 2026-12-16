@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { ErrorPage, ErrorVariantConfig } from "./error-page";
 import { ErrorContext, ErrorService } from "./error.service";
+import { ERROR_CASES, errorCasesExcept, errorCasesWith } from "./error.test-helpers";
 import { stubIconIn } from "../../shared/ui/icon/icon.test-helpers";
 import { By } from "@angular/platform-browser";
 import { IconStub } from "../../shared/ui/icon/icon.stub";
@@ -58,14 +59,7 @@ describe("ErrorPage", () => {
         expect(nativeEl.querySelector('[data-testid="error-screen"]')).not.toBeNull();
     });
 
-    it.each<{ variant: ErrorContext['variant'], call: (s: ErrorService) => void }>([
-        { variant: 'not-found', call: s => s.notFound() },
-        { variant: 'connection-lost', call: s => s.connectionLost() },
-        { variant: 'server-error', call: s => s.serverError() },
-        { variant: 'game-corrupted', call: s => s.gameCorrupted() },
-        { variant: 'invalid-credentials', call: s => s.invalidCredentials() },
-        { variant: 'session-replaced', call: s => s.sessionReplaced() }
-    ])("sets data-variant to '$variant' when error is $variant", async ({ variant, call }) => {
+    it.each(ERROR_CASES)("sets data-variant to '$variant' when error is $variant", async ({ variant, call }) => {
         const service = TestBed.inject(ErrorService)
         call(service);
         await fixture.whenStable();
@@ -73,14 +67,7 @@ describe("ErrorPage", () => {
         expect(page?.getAttribute('data-variant')).toBe(variant);
     });
 
-    it.each<{ variant: ErrorContext['variant'], call: (s: ErrorService) => void }>([
-        { variant: 'not-found', call: s => s.notFound() },
-        { variant: 'connection-lost', call: s => s.connectionLost() },
-        { variant: 'server-error', call: s => s.serverError() },
-        { variant: 'game-corrupted', call: s => s.gameCorrupted() },
-        { variant: 'invalid-credentials', call: s => s.invalidCredentials() },
-        { variant: 'session-replaced', call: s => s.sessionReplaced() }
-    ])("gives the $variant screen a variant color so its title stays readable", async ({ call }) => {
+    it.each(ERROR_CASES)("gives the $variant screen a variant color so its title stays readable", async ({ call }) => {
         // Les tokens vivent dans styles.scss, absent des tests : jsdom résout var() et renvoie '' sinon.
         for (const token of VARIANT_SOURCE_TOKENS) {
             document.documentElement.style.setProperty(token, '#000');
@@ -110,14 +97,14 @@ describe("ErrorPage", () => {
         expect(service.currentError()).toEqual({ variant: 'connection-lost' });
     });
 
-    it.each<{ variant: ErrorContext['variant'], call: (s: ErrorService) => void, iconName: string }>([
-        { variant: 'not-found', call: s => s.notFound(), iconName: "map-pin-off" },
-        { variant: 'connection-lost', call: s => s.connectionLost(), iconName: "wifi-off" },
-        { variant: 'server-error', call: s => s.serverError(), iconName: "server-crash" },
-        { variant: 'game-corrupted', call: s => s.gameCorrupted(), iconName: "octagon-alert" },
-        { variant: 'invalid-credentials', call: s => s.invalidCredentials(), iconName: "shield-x" },
-        { variant: 'session-replaced', call: s => s.sessionReplaced(), iconName: "app-window" }
-    ])("renders the main icon when error is $variant", async ({ call, iconName }) => {
+    it.each(errorCasesWith<{ iconName: string }>({
+        'not-found': { iconName: "map-pin-off" },
+        'connection-lost': { iconName: "wifi-off" },
+        'server-error': { iconName: "server-crash" },
+        'game-corrupted': { iconName: "octagon-alert" },
+        'invalid-credentials': { iconName: "shield-x" },
+        'session-replaced': { iconName: "app-window" }
+    }))("renders the main icon when error is $variant", async ({ call, iconName }) => {
         const service = TestBed.inject(ErrorService);
         call(service);
         await fixture.whenStable();
@@ -126,14 +113,14 @@ describe("ErrorPage", () => {
         expect(iconInstance.name()).toBe(iconName);
     });
 
-    it.each<{ variant: ErrorContext['variant'], call: (s: ErrorService) => void, content: string }>([
-        { variant: 'not-found', call: s => s.notFound(), content: "Erreur 404" },
-        { variant: 'connection-lost', call: s => s.connectionLost(), content: "Connexion perdue" },
-        { variant: 'server-error', call: s => s.serverError(), content: "Erreur 500 · Serveur" },
-        { variant: 'game-corrupted', call: s => s.gameCorrupted(), content: "Incident critique" },
-        { variant: 'invalid-credentials', call: s => s.invalidCredentials(), content: "Authentification refusée" },
-        { variant: 'session-replaced', call: s => s.sessionReplaced(), content: "Session remplacée" }
-    ])("renders the eyebrow when error is $variant", async ({ call, content }) => {
+    it.each(errorCasesWith<{ content: string }>({
+        'not-found': { content: "Erreur 404" },
+        'connection-lost': { content: "Connexion perdue" },
+        'server-error': { content: "Erreur 500 · Serveur" },
+        'game-corrupted': { content: "Incident critique" },
+        'invalid-credentials': { content: "Authentification refusée" },
+        'session-replaced': { content: "Session remplacée" }
+    }))("renders the eyebrow when error is $variant", async ({ call, content }) => {
         const service = TestBed.inject(ErrorService);
         call(service);
         await fixture.whenStable();
@@ -141,14 +128,14 @@ describe("ErrorPage", () => {
         expect(eyebrow.textContent).toContain(content);
     });
 
-    it.each<{ variant: ErrorContext['variant'], call: (s: ErrorService) => void, title: string }>([
-        { variant: 'not-found', call: s => s.notFound(), title: "Cette page n'existe pas (encore)" },
-        { variant: 'connection-lost', call: s => s.connectionLost(), title: "Le hub ne répond plus" },
-        { variant: 'server-error', call: s => s.serverError(), title: "Le serveur a rencontré un problème" },
-        { variant: 'game-corrupted', call: s => s.gameCorrupted(), title: "Cette partie est corrompue" },
-        { variant: 'invalid-credentials', call: s => s.invalidCredentials(), title: "Identifiants invalides" },
-        { variant: 'session-replaced', call: s => s.sessionReplaced(), title: "Un autre onglet a pris la main" }
-    ])("renders the title when error is $variant", async ({ call, title }) => {
+    it.each(errorCasesWith<{ title: string }>({
+        'not-found': { title: "Cette page n'existe pas (encore)" },
+        'connection-lost': { title: "Le hub ne répond plus" },
+        'server-error': { title: "Le serveur a rencontré un problème" },
+        'game-corrupted': { title: "Cette partie est corrompue" },
+        'invalid-credentials': { title: "Identifiants invalides" },
+        'session-replaced': { title: "Un autre onglet a pris la main" }
+    }))("renders the title when error is $variant", async ({ call, title }) => {
         const service = TestBed.inject(ErrorService);
         call(service);
         await fixture.whenStable();
@@ -156,14 +143,14 @@ describe("ErrorPage", () => {
         expect(titleField.textContent.replace(/\s+/g, ' ').trim()).toContain(title);
     });
 
-    it.each<{ variant: ErrorContext['variant'], call: (s: ErrorService) => void, message: string }>([
-        { variant: 'not-found', call: s => s.notFound(), message: "Le lien que vous avez suivi est cassé ou la ressource a été supprimée. Vérifiez l'URL ou retournez à l'accueil pour repartir d'un endroit connu." },
-        { variant: 'connection-lost', call: s => s.connectionLost(), message: "L'application n'arrive plus à communiquer avec le serveur Quiz Buzzer. Cela peut être un problème temporaire de réseau ou un redémarrage du hub." },
-        { variant: 'server-error', call: s => s.serverError(), message: "Une erreur inattendue s'est produite côté hub. Ce n'est pas un problème lié à votre action — l'incident a été enregistré dans les logs et peut être consulté pour diagnostic." },
-        { variant: 'game-corrupted', call: s => s.gameCorrupted(), message: "L'état de la partie « Soirée découverte du monde » est devenu incohérent et ne peut pas être restauré. Cela peut arriver suite à un crash du hub ou une déconnexion prolongée. Les scores enregistrés jusqu'ici sont conservés en sécurité." },
-        { variant: 'invalid-credentials', call : s => s.invalidCredentials(), message: "L'application n'a pas pu se connecter au serveur Quiz Buzzer. Les identifiants ne sont pas corrects." },
-        { variant: 'session-replaced', call: s => s.sessionReplaced(), message: "Votre session a été ouverte dans un autre onglet. Fermez celui-ci ou rechargez la page pour reprendre la main." }
-    ])("renders the message when error is $variant", async ({ call, message }) => {
+    it.each(errorCasesWith<{ message: string }>({
+        'not-found': { message: "Le lien que vous avez suivi est cassé ou la ressource a été supprimée. Vérifiez l'URL ou retournez à l'accueil pour repartir d'un endroit connu." },
+        'connection-lost': { message: "L'application n'arrive plus à communiquer avec le serveur Quiz Buzzer. Cela peut être un problème temporaire de réseau ou un redémarrage du hub." },
+        'server-error': { message: "Une erreur inattendue s'est produite côté hub. Ce n'est pas un problème lié à votre action — l'incident a été enregistré dans les logs et peut être consulté pour diagnostic." },
+        'game-corrupted': { message: "L'état de la partie « Soirée découverte du monde » est devenu incohérent et ne peut pas être restauré. Cela peut arriver suite à un crash du hub ou une déconnexion prolongée. Les scores enregistrés jusqu'ici sont conservés en sécurité." },
+        'invalid-credentials': { message: "L'application n'a pas pu se connecter au serveur Quiz Buzzer. Les identifiants ne sont pas corrects." },
+        'session-replaced': { message: "Votre session a été ouverte dans un autre onglet. Fermez celui-ci ou rechargez la page pour reprendre la main." }
+    }))("renders the message when error is $variant", async ({ call, message }) => {
         const service = TestBed.inject(ErrorService);
         call(service);
         await fixture.whenStable();
@@ -203,13 +190,7 @@ describe("ErrorPage", () => {
         expect(button.textContent?.trim()).toBe("Recharger la page");
     });
 
-    it.each<{ variant: ErrorContext['variant'], call: (s: ErrorService) => void }>([
-        { variant: 'not-found', call: s => s.notFound() },
-        { variant: 'connection-lost', call: s => s.connectionLost() },
-        { variant: 'server-error', call: s => s.serverError() },
-        { variant: 'game-corrupted', call: s => s.gameCorrupted() },
-        { variant: 'invalid-credentials', call: s => s.invalidCredentials() }
-    ])("keeps the label 'Retour à l'accueil' when error is $variant", async ({ call }) => {
+    it.each(errorCasesExcept('session-replaced'))("keeps the label 'Retour à l'accueil' when error is $variant", async ({ call }) => {
         call(TestBed.inject(ErrorService));
         await fixture.whenStable();
         const button: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="home-button"]');
@@ -234,13 +215,7 @@ describe("ErrorPage", () => {
         expect(service.currentError()).toEqual({ variant: 'session-replaced' });
     });
 
-    it.each<{ variant: ErrorContext['variant'], call: (s: ErrorService) => void }>([
-        { variant: 'not-found', call: s => s.notFound() },
-        { variant: 'connection-lost', call: s => s.connectionLost() },
-        { variant: 'server-error', call: s => s.serverError() },
-        { variant: 'game-corrupted', call: s => s.gameCorrupted() },
-        { variant: 'invalid-credentials', call: s => s.invalidCredentials() }
-    ])("does not reload the page when the button is clicked and error is $variant", async ({ call }) => {
+    it.each(errorCasesExcept('session-replaced'))("does not reload the page when the button is clicked and error is $variant", async ({ call }) => {
         call(TestBed.inject(ErrorService));
         await fixture.whenStable();
         const button: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="home-button"]');
@@ -255,13 +230,7 @@ describe("ErrorPage", () => {
         expect((icon.componentInstance as IconStub).name()).toBe("refresh-cw");
     });
 
-    it.each<{ variant: ErrorContext['variant'], call: (s: ErrorService) => void }>([
-        { variant: 'not-found', call: s => s.notFound() },
-        { variant: 'connection-lost', call: s => s.connectionLost() },
-        { variant: 'server-error', call: s => s.serverError() },
-        { variant: 'game-corrupted', call: s => s.gameCorrupted() },
-        { variant: 'invalid-credentials', call: s => s.invalidCredentials() }
-    ])("draws a house icon on the button when error is $variant", async ({ call }) => {
+    it.each(errorCasesExcept('session-replaced'))("draws a house icon on the button when error is $variant", async ({ call }) => {
         call(TestBed.inject(ErrorService));
         await fixture.whenStable();
         const icon = fixture.debugElement.query(By.css('[data-testid="home-button"] app-icon'));

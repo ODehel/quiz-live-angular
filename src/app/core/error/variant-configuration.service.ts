@@ -1,6 +1,6 @@
 import { Injectable } from "@angular/core";
 import { ErrorContext } from "./error.service";
-import { ErrorVariantConfig } from "./error-page";
+import { ErrorVariantConfig } from "./error-variant-config";
 
 // Chaque variante a le même gabarit : un titre en deux segments, le second coloré.
 function variantConfig(icon: string, eyebrow: string, title: string, coloredTitle: string, message: string): ErrorVariantConfig {

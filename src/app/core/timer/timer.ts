@@ -1,9 +1,6 @@
 import { InjectionToken } from "@angular/core";
 import { BrowserTimer } from "./browser-timer";
-
-export interface Timer {
-    schedule(callback: () => void, delay: number): void;
-}
+import { Timer } from "./timer.interface";
 
 export const TIMER = new InjectionToken<Timer>('Timer', {
     providedIn: 'root',

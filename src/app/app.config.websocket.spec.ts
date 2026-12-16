@@ -380,7 +380,7 @@ describe('appConfig WebSocket wiring', () => {
       await startAndCloseWith4001();
       await vi.advanceTimersByTimeAsync(60_000);
 
-      httpMock().expectNone('/api/v1/token');
+      expect(() => httpMock().expectNone('/api/v1/token')).not.toThrow();
     });
   });
 

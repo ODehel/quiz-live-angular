@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-16 (`refactor(core): move the error page and the status badge into core`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-16 (`test(e2e): show the intermediate ranking of a game against the real hub`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -845,7 +845,7 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `feat(pilot): show the intermediate ranking`
 
-- **Le classement intermédiaire n'a pas été vu au smoke d'Olivier** 🟠 : vu dans Chromium 1440 × 900 sur un vrai hub avec dix faux buzzers (#278 : ouverture en `QUESTION_CLOSED` et en `OPEN`, fermeture par Échap et « Retour au pilotage ») ; le toast de CA-40 n'a pas été observé. Réouverture : le smoke de `feat(pilot): show the intermediate ranking full screen like the mockup`.
+- **Le classement intermédiaire n'a pas été vu au smoke d'Olivier** 🟠 : vu dans Chromium 1440 × 900 sur un vrai hub avec dix faux buzzers (#278 : ouverture en `QUESTION_CLOSED` et en `OPEN`, fermeture par Échap et « Retour au pilotage ») ; le toast de CA-40 n'a pas été observé. Depuis `test(e2e): show the intermediate ranking of a game against the real hub`, le comportement (ouverture en `QUESTION_CLOSED` et en `OPEN`, trois fermetures, contenu des lignes, `data-buzzer`) est rejoué à chaque CI contre le vrai hub ; la part visuelle (« ressemble à la maquette ») et le toast de CA-40 restent à voir au smoke. Réouverture : le smoke de `feat(pilot): show the intermediate ranking full screen like the mockup`.
 - **Le toast « Classement indisponible dans cet état » dépend de la dernière commande envoyée** 🟡 : le hub ne cite pas la commande refusée ; `Play` retient la dernière (`lastCommand`). Deux commandes rapprochées (classement puis autre clic avant la réponse) attribuent le refus à la seconde. Réouverture : un refus mal attribué observé, ou un hub qui nomme la commande.
 - **Le classement ne met pas les scores de `participants` à jour** 🟡 : `intermediate_ranking` pose `ranking` seulement ; les scores de `PlayerList` viennent de `question_result_summary` (`withScoresOf`). Sans écart aujourd'hui (le hub calcule le classement sur les scores persistés de la dernière question terminée). Réouverture : un hub dont le classement diverge de l'écran.
 
@@ -1131,6 +1131,14 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Le lobby, le démarrage et l'abandon du scénario de reconnexion ne citent aucun CA** 🟡 : lobby et démarrage sont prouvés par `e2e/short-game.spec.ts` (US-ANG-006 CA-5, US-ANG-007) ; l'abandon final n'est lu que par son toast « Partie annulée ». Réouverture : une session qui touche l'abandon ; pas séparé : une étape qui lit la destination après l'abandon.
 - **Le retour au dashboard après une annulation n'est pas asserté en e2e** 🟡 : le CDC est réaligné (US-ANG-007 CA-21, décision #288) ; seuls les tests unitaires de `GameCancellation` côté lobby et pilotage le prouvent. Réouverture : une session `test(e2e)` sur l'annulation.
 - **Rejeu du hub prouvé sur les types, le titre et les choix seulement** 🟡 : le scénario lit l'ordre des messages rejoués (US-019 CA-27), le titre et les choix (CA-30) ou le titre et le type (CA-31), mais ni `question_index`, ni `started_at`, ni `time_limit`, ni `remaining_seconds` (CA-33), ni l'ordre « rejeu puis `buzzer_connected` à l'admin » (CA-27, décision #220 du hub) ; les tests du hub les prouvent. Réouverture : un écart de rejeu vu sur un vrai buzzer ; pas séparé : un `toMatchObject` de plus par message.
+
+## Mesurées pendant `test(e2e): show the intermediate ranking of a game against the real hub`
+
+- **Le toast de CA-40 n'est pas rejoué en e2e** 🟡 : le hub refuse le classement hors `OPEN` et `QUESTION_CLOSED` (US-014 CA-2) mais l'application ne propose pas le bouton dans ces états (CA-35) ; provoquer `INVALID_STATE` exige d'envoyer le message par un autre client WebSocket que l'application. Réouverture : un rouge de CA-40 vu au smoke ; pas séparé : un faux administrateur dans `e2e/`.
+- **Temps cumulé, départage et ex æquo non assertés** 🟡 : `ranking-time` est lu renseigné, jamais en valeur (le temps d'un buzz dépend de la vitesse du test) ; le départage par le temps (US-014 CA-6) et les rangs ex æquo ne sont pas joués (Alice et Bob n'ont jamais le même score). Réouverture : une régression d'ordre vue au smoke ; pas séparé : une partie où deux joueurs ont le même score, jouée avec des temps fixés.
+- **Singuliers et classement avant la première question non joués** 🟡 : seuls « Après 1 question sur 10 » (méta) et les pluriels « restantes » sont lus ; « 1 question restante » (avant-dernière question) et le classement à zéro point en `OPEN` avant toute question (US-014 CA-5, `Q.0`) ne le sont pas. Réouverture : une régression de méta vue au smoke ; pas séparé : un classement demandé à l'avant-dernière question, derrière les huit MCQ de remplissage.
+- **CA-36 prouvé par sa conséquence** 🟡 : le test lit la réception de `intermediate_ranking` par les deux buzzers, non le message `trigger_intermediate_ranking` émis par l'application (la WebSocket de la page n'est pas écoutée). Réouverture : un envoi de message superflu ou répété ; pas séparé : écouter la socket de la page (`page.on('websocket')`).
+- **Le hub du conteneur de Claude s'installe sans scripts** 🟡 : `npm ci` du hub lance `node-gyp rebuild` pour `better-sqlite3` et échoue derrière le proxy de l'agent (téléchargement des en-têtes de Node) ; la session a installé avec `--ignore-scripts` (les binaires précompilés de la dépendance suffisent). Le job `e2e` de la CI et le README (`npm ci` simple) ne sont pas touchés. Réouverture : un conteneur d'agent qui doit rejouer l'e2e ; pas séparé : une ligne du README.
 
 ## Mesurées pendant `test(protocol): detect hub drift`
 

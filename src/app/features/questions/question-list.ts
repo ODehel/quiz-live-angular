@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { forkJoin, map, Observable, shareReplay } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, shareReplay } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
@@ -44,9 +44,11 @@ export class QuestionList {
     private readonly toast = inject(ToastService);
     private readonly pages: ReturnType<typeof pagedLoading>;
     private readonly list = signal<LoadedQuestions | null>(null);
+    // Un échec de l'un des deux appels masque toute la liste, y compris celle d'une page déjà lue ; le paginateur reste.
+    protected readonly failed = signal(false);
 
-    // Le total est celui du hub, pas le nombre de cartes de la page affichée.
-    protected readonly total = computed(() => this.list()?.page.total);
+    // Le total est celui du hub, pas le nombre de cartes de la page affichée ; inconnu tant que la liste est en échec.
+    protected readonly total = computed(() => (this.failed() ? undefined : this.list()?.page.total));
     // Le paginateur n'existe que s'il y a plusieurs pages (comme la liste des parties).
     protected readonly paging = computed(() => {
         const page = this.list()?.page;
@@ -70,13 +72,17 @@ export class QuestionList {
         );
         this.pages = pagedLoading({
             load: page => this.load(page, themeNames),
-            countOf: ({ page }) => ({ itemCount: page.questions.length, total: page.total, totalPages: page.totalPages }),
-            onLoaded: list => this.list.set(list)
+            countOf: loaded => loaded && { itemCount: loaded.page.questions.length, total: loaded.page.total, totalPages: loaded.page.totalPages },
+            onLoaded: loaded => {
+                this.failed.set(loaded === null);
+                if (loaded !== null) this.list.set(loaded);
+            }
         });
     }
 
-    private load(page: number, themeNames: Observable<Map<string, string>>): Observable<LoadedQuestions> {
-        return forkJoin({ page: this.questions.list(page), themeNames });
+    // Un échec est rendu `null` plutôt que propagé : l'abonnement de `pagedLoading` reste vivant pour la page suivante.
+    private load(page: number, themeNames: Observable<Map<string, string>>): Observable<LoadedQuestions | null> {
+        return forkJoin({ page: this.questions.list(page), themeNames }).pipe(catchError(() => of(null)));
     }
 
     protected onPageChange(page: number): void {

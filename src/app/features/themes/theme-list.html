@@ -9,7 +9,9 @@
         <app-icon name="plus" [size]="16" /><span class="btn-label">Nouveau thème</span>
     </button>
 </header>
-@if (page(); as list) {
+@if (failed()) {
+    <p class="error-state" role="alert" data-testid="themes-error">Impossible de charger les thèmes. Rechargez la page pour réessayer.</p>
+} @else if (page(); as list) {
     @if (list.themes.length === 0) {
         <div class="empty-state" data-testid="empty-state">
             <app-icon name="folder-tree" [size]="28" />

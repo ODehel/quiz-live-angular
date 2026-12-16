@@ -47,11 +47,13 @@ test('shows a discreet toast and no ranking when the hub refuses the ranking', a
         });
 
         await test.step('US-014 CA-2: the refusal broadcast no ranking to the buzzers', async () => {
+            await Promise.all(buzzers.map(buzzer => buzzer.roundTrip()));
             buzzers.forEach(buzzer => expect(buzzer.receivedTypes()).not.toContain('intermediate_ranking'));
         });
 
         await test.step('the question goes on: its title is still shown and no other title was announced', async () => {
             await expect(page.getByTestId('question-title')).toHaveText(game.fillerTitles[0]);
+            await Promise.all(buzzers.map(buzzer => buzzer.roundTrip()));
             buzzers.forEach(buzzer => expect(titlesReceivedBy(buzzer)).toBe(2));
         });
 

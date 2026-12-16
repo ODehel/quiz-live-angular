@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom, map, Observable, timeout } from 'rxjs';
-import { CreatedGame, GameStatus, StartedGame } from '../../core/game-state/game-state.service';
+import { CreatedGame, GameStatus, StartedGame } from '../game-state/game-state.service';
 
 interface Participant {
     order: number;

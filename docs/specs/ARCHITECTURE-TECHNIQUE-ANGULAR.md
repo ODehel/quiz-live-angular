@@ -33,6 +33,16 @@ src/
 │   │   │   ├── game-state.service.ts  ← Signals : état courant de la partie
 │   │   │   ├── health.service.ts      ← Version serveur
 │   │   │   └── toast.service.ts       ← Notifications toast partagées
+│   │   ├── themes/
+│   │   │   └── theme.service.ts       ← Client HTTP des thèmes (et ses types)
+│   │   ├── questions/
+│   │   │   └── question.service.ts    ← Client HTTP des questions
+│   │   ├── quizzes/
+│   │   │   └── quiz.service.ts        ← Client HTTP des quiz (et PagedResponse)
+│   │   ├── sounds/
+│   │   │   └── sound.service.ts       ← Client HTTP des jingles
+│   │   ├── games/
+│   │   │   └── game.service.ts        ← Client HTTP des parties
 │   │   ├── interceptors/
 │   │   │   └── auth.interceptor.ts    ← Injection Bearer sur toutes les requêtes
 │   │   ├── guards/
@@ -57,25 +67,20 @@ src/
 │   ├── content/
 │   │   ├── content-shell.component.ts
 │   │   ├── themes/
-│   │   │   ├── theme-list.component.ts
-│   │   │   └── theme.service.ts
+│   │   │   └── theme-list.component.ts
 │   │   ├── questions/
 │   │   │   ├── question-list.component.ts
-│   │   │   ├── question-form.component.ts
-│   │   │   └── question.service.ts
+│   │   │   └── question-form.component.ts
 │   │   ├── quizzes/
 │   │   │   ├── quiz-list.component.ts
-│   │   │   ├── quiz-form.component.ts
-│   │   │   └── quiz.service.ts
+│   │   │   └── quiz-form.component.ts
 │   │   └── sounds/
-│   │       ├── sound-list.component.ts
-│   │       └── sound.service.ts
+│   │       └── sound-list.component.ts
 │   │
 │   ├── games/
 │   │   ├── game-list.component.ts
 │   │   ├── game-create.component.ts
-│   │   ├── game-results.component.ts
-│   │   └── game.service.ts
+│   │   └── game-results.component.ts
 │   │
 │   ├── pilot/
 │   │   ├── pilot-shell.component.ts

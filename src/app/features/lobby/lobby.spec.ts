@@ -12,8 +12,8 @@ import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
-import { GameService } from '../games/game.service';
-import { QuizService } from '../quizzes/quiz.service';
+import { GameService } from '../../core/games/game.service';
+import { QuizService } from '../../core/quizzes/quiz.service';
 import { Lobby } from './lobby';
 import { LobbySlot } from './lobby-slot';
 

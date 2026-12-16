@@ -6,8 +6,8 @@ import { catchError, forkJoin, map, of } from 'rxjs';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { StatusBadge } from '../../shared/ui/status-badge/status-badge';
-import { GameService } from '../games/game.service';
-import { QuizService } from '../quizzes/quiz.service';
+import { GameService } from '../../core/games/game.service';
+import { QuizService } from '../../core/quizzes/quiz.service';
 
 const LATEST_GAMES_COUNT = 4;
 

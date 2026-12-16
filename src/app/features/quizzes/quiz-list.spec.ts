@@ -5,8 +5,8 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
-import { GameListPage, GameService } from '../games/game.service';
-import { PagedResponse, Quiz, QuizService } from './quiz.service';
+import { GameListPage, GameService } from '../../core/games/game.service';
+import { PagedResponse, Quiz, QuizService } from '../../core/quizzes/quiz.service';
 import { QuizList } from './quiz-list';
 
 describe('QuizList', () => {

@@ -13,11 +13,11 @@ import { buzzLocked, buzzUnlocked, gameCompleted, intermediateRanking, playerAns
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
-import { GameService } from '../games/game.service';
-import { QuestionService } from '../questions/question.service';
-import { QuizService } from '../quizzes/quiz.service';
-import { SoundService } from '../sounds/sound.service';
-import { ThemeService } from '../themes/theme.service';
+import { GameService } from '../../core/games/game.service';
+import { QuestionService } from '../../core/questions/question.service';
+import { QuizService } from '../../core/quizzes/quiz.service';
+import { SoundService } from '../../core/sounds/sound.service';
+import { ThemeService } from '../../core/themes/theme.service';
 import { Play } from './play';
 
 @Component({ template: '' })

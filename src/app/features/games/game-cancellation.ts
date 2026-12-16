@@ -4,7 +4,7 @@ import { ConfirmationService } from '../../core/confirmation/confirmation.servic
 import { ConfirmOptions } from '../../core/confirmation/confirm-dialog';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
-import { GameService } from './game.service';
+import { GameService } from '../../core/games/game.service';
 
 // L'annulation d'une partie, du lobby comme du pilotage : une seule règle (#146, #165).
 @Injectable({ providedIn: 'root' })

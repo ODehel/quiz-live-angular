@@ -3,9 +3,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
-import { QuestionService, QuizBankQuestion } from '../questions/question.service';
+import { QuestionService, QuizBankQuestion } from '../../core/questions/question.service';
 import { QuizForm } from './quiz-form';
-import { QuizDetail, QuizService } from './quiz.service';
+import { QuizDetail, QuizService } from '../../core/quizzes/quiz.service';
 
 describe('QuizForm', () => {
   type Bank = { questions: QuizBankQuestion[]; total: number };

@@ -4,7 +4,7 @@ import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { TIMER } from '../../core/timer/timer';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
-import { QuestionType } from '../questions/question.service';
+import { QuestionType } from '../../core/questions/question.service';
 import { Chrono } from './chrono';
 import { QuestionStatus } from './question-status';
 

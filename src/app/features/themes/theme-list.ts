@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { THEME_NAME_DIALOG_TITLE_ID, ThemeNameDialog } from './theme-name-dialog';
 import { Icon } from '../../shared/ui/icon/icon';
-import { ThemeList as ThemeListData, ThemeService } from './theme.service';
+import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
 
 @Component({
     selector: 'app-theme-list',

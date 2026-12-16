@@ -7,8 +7,8 @@ import { ConfirmationService } from '../../core/confirmation/confirmation.servic
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
-import { QuizService, QuizSummary } from '../quizzes/quiz.service';
-import { GameListPage, GameService } from './game.service';
+import { QuizService, QuizSummary } from '../../core/quizzes/quiz.service';
+import { GameListPage, GameService } from '../../core/games/game.service';
 import { GameList } from './game-list';
 
 @Component({ template: '' })

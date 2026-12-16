@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { QuizService, QuizSummary } from '../quizzes/quiz.service';
+import { QuizService, QuizSummary } from '../../core/quizzes/quiz.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { CreatedGame, GameStateService } from '../../core/game-state/game-state.service';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
-import { GameService } from './game.service';
+import { GameService } from '../../core/games/game.service';
 import { cleanedName, MAX_PARTICIPANTS, MIN_PARTICIPANTS, ParticipantNameProblem, participantNameProblems } from './participant-names';
 
 const PROBLEM_MESSAGES: Record<ParticipantNameProblem, string> = {

@@ -7,9 +7,9 @@ import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
-import { ThemeService } from '../themes/theme.service';
+import { ThemeService } from '../../core/themes/theme.service';
 import { levelDots } from './level-dots';
-import { Question, QuestionList as QuestionListData, QuestionService } from './question.service';
+import { Question, QuestionList as QuestionListData, QuestionService } from '../../core/questions/question.service';
 import { QUESTION_TYPE_ICONS } from './question-type-icon';
 
 const DELETE_FAILED = 'La question n\'a pas pu être supprimée';

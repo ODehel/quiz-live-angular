@@ -4,7 +4,7 @@ import { By } from '@angular/platform-browser';
 import { config as rxjsConfig, Observable, of, Subject, throwError } from 'rxjs';
 import { ThemeNameDialog } from './theme-name-dialog';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
-import { ThemeList as ThemeListData, ThemeService } from './theme.service';
+import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
 import { ThemeList } from './theme-list';
 
 describe('ThemeList', () => {

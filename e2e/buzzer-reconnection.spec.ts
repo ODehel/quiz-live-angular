@@ -1,7 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
 import { FakeBuzzer } from './fake-buzzer';
 import { createShortGame, deleteGame } from './hub';
-import { connectInSeatOrder } from './lobby';
+import { startGameWithBuzzers } from './lobby';
 
 // Un buzzer qui tombe puis revient en pleine question, contre le vrai hub : sur la MCQ ouverte (Alice), puis sur la SPEED
 // ouverte (Bob). L'application suit la connexion de chaque joueur (compteurs, carte du bandeau) et le faux buzzer revenu lit
@@ -15,12 +15,7 @@ test('follows a buzzer that drops and comes back in the middle of a question', a
 
     try {
         await test.step('the game is started from its lobby with the buzzers of Alice and Bob', async () => {
-            await page.goto('/games');
-            await page.getByTestId('game-row').filter({ hasText: game.quizName }).getByTestId('game-view').click();
-            await expect(page).toHaveURL(/\/pilot\/lobby$/);
-            buzzers.push(...await connectInSeatOrder(page, game, ['01', '02']));
-            await page.getByTestId('start-game').click();
-            await expect(page).toHaveURL(/\/pilot\/play$/);
+            buzzers.push(...await startGameWithBuzzers(page, game, ['01', '02']));
         });
 
         await test.step('the MCQ is open with its choices, nobody has voted yet', async () => {

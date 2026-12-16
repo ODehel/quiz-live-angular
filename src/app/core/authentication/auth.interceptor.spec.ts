@@ -81,4 +81,15 @@ describe('authInterceptor', () => {
 
     req.flush(null);
   });
+
+  it('does not send the token to the same host on another port', () => {
+    const url = `${window.location.protocol}//${window.location.hostname}:1/api`;
+
+    httpClient.get(url).subscribe();
+
+    const req = httpMock.expectOne(url);
+    expect(req.request.headers.has('Authorization')).toBe(false);
+
+    req.flush(null);
+  });
 });

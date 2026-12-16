@@ -325,6 +325,65 @@ describe('appConfig WebSocket wiring', () => {
     });
   });
 
+  describe('when the hub closes the socket because it rejects the token', () => {
+    afterEach(() => vi.useRealTimers());
+
+    // La fermeture `4001` est décidée par le hub : la socket enchaîne `onclose` sans `close()` du service.
+    const startAndCloseWith4001 = async (options: { afterAuthSuccess: boolean } = { afterAuthSuccess: false }) => {
+      TestBed.overrideProvider(WEB_SOCKET_CONSTRUCTOR, { useValue: ClosingFakeSocket });
+      startApplication();
+      await flushStartup(httpMock());
+      await initStatus().donePromise;
+      const socket = FakeSocket.instances[0];
+      if (options.afterAuthSuccess) socket.simulateMessage('{"type":"auth_success"}');
+      hubClosesWith(socket, 4001);
+      return socket;
+    };
+
+    it('reports invalid credentials, not a replaced session', async () => {
+      await startAndCloseWith4001();
+
+      expect(TestBed.inject(ErrorService).currentError()).toEqual({ variant: 'invalid-credentials' });
+    });
+
+    it('reports invalid credentials when the hub rejects the token after auth_success', async () => {
+      await startAndCloseWith4001({ afterAuthSuccess: true });
+
+      expect(TestBed.inject(ErrorService).currentError()).toEqual({ variant: 'invalid-credentials' });
+    });
+
+    it('navigates to the error page', async () => {
+      await startAndCloseWith4001();
+      await TestBed.inject(ApplicationRef).whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/error');
+    });
+
+    it('does not reconnect to the hub', async () => {
+      vi.useFakeTimers();
+      const socket = await startAndCloseWith4001();
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(FakeSocket.instances).toEqual([socket]);
+    });
+
+    it('does not close the socket itself', async () => {
+      vi.useFakeTimers();
+      const socket = await startAndCloseWith4001();
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(socket.closes).toEqual([]);
+    });
+
+    it('does not ask for a new token', async () => {
+      vi.useFakeTimers();
+      await startAndCloseWith4001();
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      expect(() => httpMock().expectNone('/api/v1/token')).not.toThrow();
+    });
+  });
+
   describe('when opening the socket throws', () => {
     afterEach(() => vi.useRealTimers());
 

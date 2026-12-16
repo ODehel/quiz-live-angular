@@ -7,7 +7,7 @@ export interface TokenProvider {
   refresh(): Promise<void>;
 }
 
-type ErrorCause = 'session-replaced' | 'connection-lost';
+export type ErrorCause = 'session-replaced' | 'connection-lost' | 'invalid-token';
 
 export interface ErrorNavigator {
   goToError(cause: ErrorCause): void;
@@ -40,6 +40,12 @@ export type OutboundMessage =
   | { readonly type: 'play_sound'; readonly sound_id: string };
 
 export type WebSocketCtor =new (url: string) => SocketLike;
+
+// Fermetures décidées par le hub qu'aucune reprise ne résout : page d'erreur, pas de reconnexion.
+const TERMINAL_CLOSE_CAUSES: Readonly<Partial<Record<number, ErrorCause>>> = {
+  4001: 'invalid-token',
+  4004: 'session-replaced'
+};
 
 const REFRESH_MAX_ATTEMPTS = 3;
 const REFRESH_RETRY_DELAY_MS = 5000;
@@ -93,9 +99,10 @@ export class WebSocketService {
     websocket.onclose = async (event) => {
       this.closedSockets.add(websocket);
       this._isConnected.set(false);
-      if (event.code === 4004) {
+      const terminalCause = TERMINAL_CLOSE_CAUSES[event.code];
+      if (terminalCause) {
         this._isReconnecting.set(false);
-        this.errorNavigator.goToError('session-replaced');
+        this.errorNavigator.goToError(terminalCause);
         return;
       }
       this._isReconnecting.set(true);

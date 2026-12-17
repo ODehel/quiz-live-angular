@@ -63,5 +63,25 @@ describe('GameView, an open game', () => {
             expect(resumeOpenGame).not.toHaveBeenCalled();
             expect(url()).toBe('/pilot/play');
         });
+
+        it('asks the hub all the same when the game in memory is the same one, still pending: the answer to its start was lost (decision #306 (c))', async () => {
+            inMemory.set({ gameId: 'game-1' });
+            resumeOpenGame.mockResolvedValue(true);
+
+            await open('game-1');
+
+            expect(resumeOpenGame).toHaveBeenCalledExactlyOnceWith('game-1');
+        });
+
+        it('asks the hub when the game started in memory is another one', async () => {
+            active.set(true);
+            inMemory.set({ gameId: 'game-2' });
+            resumeOpenGame.mockResolvedValue(true);
+
+            await open('game-1');
+
+            expect(resumeOpenGame).toHaveBeenCalledExactlyOnceWith('game-1');
+            expect(url()).toBe('/pilot/play');
+        });
     });
 });

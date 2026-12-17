@@ -1,7 +1,4 @@
-@if (card().state === 'correct') {
-    <span class="correct-banner" data-testid="correct-banner"><app-icon name="check" [size]="10" />Réponse correcte</span>
-}
-<span class="letter"><span data-testid="choice-letter">{{card().letter}}</span>@if (card().state === 'correct') {<span class="letter-check"><app-icon name="check" [size]="14" /></span>}</span>
+<span class="letter">@if (card().state === 'correct') {<app-icon name="check" [size]="18" />} @else {<span data-testid="choice-letter">{{card().letter}}</span>}</span>
 <span class="text" data-testid="choice-text">{{card().text}}</span>
 <span class="choice-count" data-testid="choice-count">{{card().count}} <small class="choice-count-label">{{card().unit}}</small></span>
 <span class="choice-vote-bar"><span class="choice-vote-fill" data-testid="choice-fill" [style.width.%]="card().fill"></span></span>

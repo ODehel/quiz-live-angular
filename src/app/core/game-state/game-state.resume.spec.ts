@@ -50,4 +50,18 @@ describe('GameStateService, resuming an open game (US-ANG-006 CA-6, decision #30
         expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_01']);
         expect(service.isPiloting()).toBe(true);
     });
+
+    // En `OPEN`, le hub tient l'indice de la prochaine question à déclencher (`moveToNextQuestion`) ; l'état local tient la dernière jouée, `null` avant la première.
+    it.each([
+        { k: 0, questionIndex: null, when: 'before the first question' },
+        { k: 1, questionIndex: 0, when: 'after the first question' },
+        { k: 4, questionIndex: 3, when: 'after the fourth question' },
+    ])('keeps $questionIndex as the last question played when the hub is at the next question $k, $when (decision #306 (a))', async ({ k, questionIndex }) => {
+        const resumed = service.resumeOpenGame('game-1');
+
+        receive(openSync({ question_index: k }));
+        await resumed;
+
+        expect(service.state().questionIndex).toBe(questionIndex);
+    });
 });

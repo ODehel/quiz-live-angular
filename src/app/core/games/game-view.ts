@@ -4,9 +4,9 @@ import { GameStateService, GameStatus } from '../game-state/game-state.service';
 import { ToastService } from '../toast/toast.service';
 import { GameService } from './game.service';
 
-// La ligne d'une partie qui offre « Voir », dans la liste et le widget du dashboard : une seule règle.
+// La ligne d'une partie qui offre « Voir », dans la liste et le widget du dashboard : une partie en attente ou ouverte, jamais en question (décision #306).
 export function isViewable(status: GameStatus): boolean {
-    return status === 'PENDING';
+    return status === 'PENDING' || status === 'OPEN';
 }
 
 // « Voir » une partie, de la liste (US-ANG-006 CA-5) comme du dashboard (US-ANG-002 CA-16) : une seule règle.

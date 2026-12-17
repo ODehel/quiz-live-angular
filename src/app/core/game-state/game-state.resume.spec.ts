@@ -83,6 +83,21 @@ describe('GameStateService, resuming an open game (US-ANG-006 CA-6, decision #30
         });
     });
 
+    describe('the question the game was resumed at (US-ANG-008 CA-45)', () => {
+        it('is not known for a game that was not resumed', () => {
+            expect(service.state().resumedAt).toBeNull();
+        });
+
+        it.each([0, 2])('is the next question of the sync, %i, once the game is resumed', async k => {
+            const resumed = service.resumeOpenGame('game-1');
+
+            receive(openSync({ question_index: k }));
+            await resumed;
+
+            expect(service.state().resumedAt).toBe(k);
+        });
+    });
+
     describe('when the answer is not the open game', () => {
         it.each<GameStatus>(['PENDING', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(
             'resolves that it is not resumed when the sync says %s', async status => {

@@ -20,6 +20,7 @@ describe('GameList', () => {
   let initFromGame: ReturnType<typeof vi.fn>;
   let deleteGame: ReturnType<typeof vi.fn>;
   let reset: ReturnType<typeof vi.fn>;
+  let resumeOpenGame: ReturnType<typeof vi.fn>;
   let gameInMemory: ReturnType<typeof signal<{ gameId: string | null }>>;
   let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
   let piloting: ReturnType<typeof signal<boolean>>;
@@ -40,16 +41,17 @@ describe('GameList', () => {
     initFromGame = vi.fn();
     deleteGame = vi.fn();
     reset = vi.fn();
+    resumeOpenGame = vi.fn();
     gameInMemory = signal({ gameId: null });
     ask = vi.fn<ConfirmationService['ask']>(() => new Promise<boolean>(() => undefined));
     TestBed.configureTestingModule({
       providers: [
         { provide: GameService, useValue: { getAll, getById, delete: deleteGame } },
         { provide: QuizService, useValue: { list: () => quizzes } },
-        { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly(), initFromGame, reset, state: gameInMemory.asReadonly() } },
+        { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly(), isActive: piloting.asReadonly(), initFromGame, reset, resumeOpenGame, state: gameInMemory.asReadonly() } },
         { provide: ConfirmationService, useValue: { ask } },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
-        provideRouter([{ path: 'games/new', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }, { path: 'dashboard', component: BlankPage }]),
+        provideRouter([{ path: 'games/new', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }, { path: 'pilot/play', component: BlankPage }, { path: 'dashboard', component: BlankPage }]),
       ],
     });
     return TestBed.createComponent(GameList);
@@ -648,6 +650,19 @@ describe('GameList', () => {
           expect(TestBed.inject(Router).url).toBe('/');
           expect(getAll).toHaveBeenCalledTimes(1);
         });
+    });
+
+    it('resumes an open game from the hub and opens the pilot screen, through the rule written once (006 CA-6, decision #306)', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
+      resumeOpenGame.mockResolvedValue(true);
+      await fixture.whenStable();
+
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="game-view"]')?.click();
+      await fixture.whenStable();
+
+      expect(resumeOpenGame).toHaveBeenCalledExactlyOnceWith('game-1');
+      expect(getById).not.toHaveBeenCalled();
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
     });
   });
 });

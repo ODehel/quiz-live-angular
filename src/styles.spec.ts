@@ -942,3 +942,40 @@ describe('screen styles: a toast takes the mockup look (toasts, design system §
     expect(ruleOf(`:host(:nth-child(${position}))`)).toEqual({ 'animation-delay': delay });
   });
 });
+
+// Maquette `quiz-buzzer-pilotage-results.html` : chaque entrée du podium est une carte, comme une ligne du classement complet. jsdom ne calcule pas les styles : on lit la feuille.
+describe('screen styles: a podium entry is a card like a ranking row (pilotage-results)', () => {
+  const results = screenSheets.find(([path]) => path === 'features/games/game-results.scss')?.[1] ?? '';
+  const card: Declarations = {
+    display: 'grid',
+    'align-items': 'center',
+    gap: '12px',
+    padding: '12px 16px',
+    background: 'var(--bg-surface)',
+    border: '1px solid var(--border-subtle)',
+    'border-radius': '12px',
+    color: 'var(--text-primary)',
+  };
+
+  it('draws each podium entry as the card of the ranking rows, outlined in its medal color', () => {
+    expect(rulesFor(results, '.podium-entry')['.podium-entry']).toEqual({
+      ...card,
+      'grid-template-columns': 'auto auto 1fr auto auto',
+      'border-color': 'var(--medal-color)',
+      'box-shadow': '0 0 24px -8px var(--medal-color)',
+    });
+  });
+
+  it('draws each ranking row as the same card', () => {
+    expect(rulesFor(results, '.ranking-row')['.ranking-row']).toEqual({
+      ...card,
+      'grid-template-columns': '2em 1fr auto auto',
+    });
+  });
+
+  it('writes the resume mention of the detail in small secondary text, outside the cards (decision #306)', () => {
+    expect(rulesFor(results, '.detail-note')).toEqual({
+      '.detail-note': { margin: '0 0 12px', 'font-size': '13px', color: 'var(--text-secondary)' },
+    });
+  });
+});

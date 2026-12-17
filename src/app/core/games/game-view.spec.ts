@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { GameStateService } from '../game-state/game-state.service';
+import { ToastService } from '../toast/toast.service';
 import { GameService } from './game.service';
 import { GameView } from './game-view';
 
@@ -36,5 +37,15 @@ describe('GameView, an open game', () => {
         expect(resumeOpenGame).toHaveBeenCalledExactlyOnceWith('game-1');
         expect(getById).not.toHaveBeenCalled();
         expect(url()).toBe('/pilot/play');
+    });
+
+    it('warns with "La partie n\'a pas pu être ouverte" and stays where it is when the game cannot be resumed (decision #306 point 3)', async () => {
+        resumeOpenGame.mockResolvedValue(false);
+
+        await open('game-1');
+
+        expect(TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration })))
+            .toEqual([{ message: 'La partie n\'a pas pu être ouverte', type: 'error', duration: 4000 }]);
+        expect(url()).toBe('/');
     });
 });

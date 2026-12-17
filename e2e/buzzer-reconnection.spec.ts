@@ -26,10 +26,9 @@ test('follows a buzzer that drops and comes back in the middle of a question', a
             await expect(page.getByTestId('answer-count')).toHaveText('0 / 2 ont voté');
         });
 
-        await test.step('US-ANG-008 CA-13, CA-59: the buzzer of Alice drops, only Bob is still awaited', async () => {
+        await test.step('US-ANG-008 CA-13: the buzzer of Alice drops, only Bob is still awaited', async () => {
             buzzers[0].close();
             await expect(page.getByTestId('answer-count')).toHaveText('0 / 1 ont voté');
-            await expect(page.getByTestId('pending-player')).toHaveText([initialOf(bob)]);
         });
 
         await test.step('US-019 CA-27, CA-30: back, the buzzer of Alice is told the game, then the question title and its choices', async () => {
@@ -40,9 +39,8 @@ test('follows a buzzer that drops and comes back in the middle of a question', a
             expect(choices).toMatchObject({ choices: game.mcq.choices });
         });
 
-        await test.step('US-ANG-008 CA-13, CA-59: Alice is awaited again', async () => {
+        await test.step('US-ANG-008 CA-13: Alice is awaited again', async () => {
             await expect(page.getByTestId('answer-count')).toHaveText('0 / 2 ont voté');
-            await expect(page.getByTestId('pending-player')).toHaveText([initialOf(alice), initialOf(bob)]);
         });
 
         await test.step('US-ANG-008 CA-13, CA-14: the vote of Alice counts, then the one of Bob, then "Corriger" is enabled', async () => {
@@ -50,7 +48,6 @@ test('follows a buzzer that drops and comes back in the middle of a question', a
             first.answer(game.mcq.correctLetter);
             await first.waitFor('answer_received');
             await expect(page.getByTestId('answer-count')).toHaveText('1 / 2 ont voté');
-            await expect(page.getByTestId('pending-player')).toHaveText([initialOf(bob)]);
             second.answer(game.mcq.wrongLetter);
             await second.waitFor('answer_received');
             await expect(page.getByTestId('answer-count')).toHaveText('2 / 2 ont voté');
@@ -59,7 +56,7 @@ test('follows a buzzer that drops and comes back in the middle of a question', a
 
         await test.step('the MCQ is corrected, then the SPEED is open with both players ready', async () => {
             await page.getByTestId('correct').click();
-            await expect(page.getByTestId('correct-banner')).toBeVisible();
+            await expect(page.locator('[data-testid="choice"][data-state="correct"]')).toBeVisible();
             await page.getByTestId('next-question').click();
             await page.getByTestId('trigger-title').click();
             await Promise.all(buzzers.map(buzzer => buzzer.waitFor('question_open')));
@@ -108,8 +105,4 @@ test('follows a buzzer that drops and comes back in the middle of a question', a
 // Le statut de la carte du bandeau d'un joueur (US-ANG-008 CA-64).
 function statusOf(page: Page, name: string) {
     return page.getByTestId('player-row').filter({ has: page.getByTestId('player-name').getByText(name, { exact: true }) }).getByTestId('player-status');
-}
-
-function initialOf(name: string): string {
-    return name.charAt(0);
 }

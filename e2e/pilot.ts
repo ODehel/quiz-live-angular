@@ -19,7 +19,7 @@ export async function playMcqToCorrection(
     votes.forEach(({ buzzer, letter }) => buzzer.answer(letter));
     await Promise.all(votes.map(({ buzzer }) => buzzer.waitFor('answer_received')));
     await page.getByTestId('correct').click();
-    await expect(page.getByTestId('correct-banner')).toBeVisible();
+    await expect(page.locator('[data-testid="choice"][data-state="correct"]')).toBeVisible();
 }
 
 // Une SPEED jouée jusqu'à son gagnant puis la question suivante : « Question suivante », titre, le buzzer de cet indice buzze (le hub

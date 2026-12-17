@@ -273,6 +273,28 @@ describe('appConfig WebSocket wiring', () => {
     });
   });
 
+  describe('when the expiry announcement and the 4002 close come close together', () => {
+    guardAgainstUnhandledErrors({ simulatedTime: true });
+
+    it('requests a single new token and reconnects with it', async () => {
+      TestBed.overrideProvider(WEB_SOCKET_CONSTRUCTOR, { useValue: ClosingFakeSocket });
+      const socket = await startAndAnnounceExpiry();
+
+      hubClosesWith(socket, 4002);
+      await vi.advanceTimersByTimeAsync(0);
+
+      httpMock().expectOne('/api/v1/token')
+        .flush({ token: 'fresh-jwt', expiresIn: 3600, tokenType: 'Bearer' });
+      await vi.advanceTimersByTimeAsync(1000);
+      httpMock().expectNone('/api/v1/token');
+
+      expect(FakeSocket.instances).toHaveLength(2);
+      const second = FakeSocket.instances[1];
+      second.onopen?.(new Event('open'));
+      expect(second.sent.map(message => JSON.parse(message))).toEqual([{ type: 'auth', token: 'fresh-jwt' }]);
+    });
+  });
+
   describe('when the hub closes the socket because another tab took the session', () => {
     afterEach(() => vi.useRealTimers());
 

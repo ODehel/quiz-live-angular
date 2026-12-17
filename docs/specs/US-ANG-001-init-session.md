@@ -43,18 +43,18 @@ L'application Angular est l'interface de gestion des parties du maître de jeu. 
 | CA-8 | À la réception de `auth_success`, `WebSocketService` émet le message sur `messages$` | `GameStateService` reçoit le signal et peut s'initialiser |
 | CA-9 | Si la connexion WebSocket échoue ou est perdue, `WebSocketService` tente de se reconnecter automatiquement avec un backoff exponentiel | Délais : 1 s, 2 s, 4 s, 8 s… jusqu'à 30 s maximum — reprise indéfinie. Ne couvre pas l'exception levée à l'ouverture de la socket : aucune reprise dans ce cas (CA-35) |
 | CA-10 | À chaque reconnexion, le premier message envoyé est `{ "type": "auth", "token": "<token_courant>" }` | Le token courant est lu depuis `AuthService.getToken()` au moment de la reconnexion |
-| CA-11 | Si le code de fermeture WebSocket est `4002` (token expiré côté serveur), `WebSocketService` appelle `AuthService.refresh()` avant de reconnecter | Nouveau token obtenu avant d'envoyer le message d'auth |
+| CA-11 | Si le code de fermeture WebSocket est `4002` (token expiré côté serveur), `WebSocketService` appelle `AuthService.refresh()` avant de reconnecter | Nouveau token obtenu avant d'envoyer le message d'auth. Un refresh déjà en vol est partagé (voir CA-12) |
 | CA-35 | Si l'ouverture de la socket lève une exception (`new WebSocket(...)` échoue de façon synchrone, par exemple avec une `wsUrl` invalide), l'application signale l'erreur `connection-lost` (`ErrorService.connectionLost()`) et navigue vers `/error` (CA-3). Aucune reprise automatique : ni nouvelle tentative, ni backoff (CA-9), la cause étant permanente. La règle vaut pour tous les appels d'ouverture de la socket : celui du démarrage et celui de la reprise du CA-9 ; dans les deux cas, page d'erreur puis plus aucune tentative. La page réutilise la variante `connection-lost` du CA-25 : pas de nouvelle variante, pas de nouveau texte. Le bouton de la barre du haut reste « Retour à l'accueil » pour cette cause (CA-26 : seule la variante `session-replaced` change) | L'exception n'empêche pas l'application de démarrer : l'utilisateur voit la page d'erreur « connexion perdue » et aucune autre socket n'est ouverte. Implémenté par `fix(websocket): show the error page when the hub address is invalid` (décision #55). Conséquence connue et assumée : « Retour à l'accueil » peut ouvrir le dashboard sans socket (décisions #51 à #54, voir `DEBTS.md`). Ce que le dashboard affiche alors : US-ANG-002 CA-26 à CA-30 |
 
 ### Refresh automatique du token
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-12 | À la réception de `token_expiring_soon` via WebSocket, `AuthService.refresh()` est appelé silencieusement | Appel à `POST /api/v1/token` en arrière-plan — aucune interruption visible |
+| CA-12 | À la réception de `token_expiring_soon` via WebSocket, `AuthService.refresh()` est appelé silencieusement | Appel à `POST /api/v1/token` en arrière-plan — aucune interruption visible. Appels concurrents à `refresh()` (y compris `initialize()` et un `4002` proche, CA-11) : une seule requête, tous les appelants reçoivent le même résultat (même token ou même échec) ; l'état « en vol » est libéré à la fin de la requête (succès, échec ou délai de 10 s), l'appel suivant en émet une nouvelle (décision #305, qui remplace #22 sur ce point) |
 | CA-13 | En cas de succès du refresh, `WebSocketService` envoie `{ "type": "auth_refresh", "token": "<nouveau_token>" }` sur la connexion WebSocket existante | La connexion WebSocket n'est pas interrompue — conforme à l'US-021 |
 | CA-14 | À la réception de `auth_success` après `auth_refresh`, le timer d'expiration est réinitialisé **côté hub** ; Angular n'a aucun timer à réarmer | Le nouveau `expires_in` repart de zéro côté hub ; côté Angular, le prochain refresh attend le prochain `token_expiring_soon` (décision #26) |
 | CA-15 | En cas d'échec du refresh (réseau indisponible), une nouvelle tentative est effectuée après 5 secondes, jusqu'à 3 fois | Après 3 échecs, la connexion WebSocket est fermée et la reconnexion complète repart depuis CA-9 |
-| CA-16 | À la réception de `token_expired`, Angular ne fait rien de plus : le hub ferme la connexion en `4002` juste après, et ce code déclenche un seul `AuthService.refresh()` puis la reconnexion complète (CA-11) | Un `token_expired` suivi de `4002` donne un seul `refresh()` et une seule reconnexion (décision #27) |
+| CA-16 | À la réception de `token_expired`, Angular ne fait rien de plus : le hub ferme la connexion en `4002` juste après, et ce code déclenche un seul `AuthService.refresh()` puis la reconnexion complète (CA-11) | Un `token_expired` suivi de `4002` donne un seul `refresh()` et une seule reconnexion (décision #27) ; un `4002` proche d'un `token_expiring_soon` ne donne qu'un seul `POST /api/v1/token` (décision #305) |
 
 ### Synchronisation de l'état initial
 
@@ -252,6 +252,6 @@ Si l'application est ouverte dans deux onglets, le serveur ferme la première co
 
 ---
 
-**Dernière mise à jour** : 2026-12-04
-**Statut** : Implémentée (CA-17 à CA-19 livrés par `feat(game-state): find the pending game when the application starts`, #198) — les nombres de tests et la couverture de 2026-11-24 (40 tests, ≥ 97 %) ne sont pas remesurés
+**Dernière mise à jour** : 2026-12-17
+**Statut** : Implémentée (CA-17 à CA-19 livrés par `feat(game-state): find the pending game when the application starts`, #198) — CA-11, CA-12 et CA-16 : refresh partagé en vol, `fix(authentication): share a token refresh already in flight`, décision #305 — les nombres de tests et la couverture de 2026-11-24 (40 tests, ≥ 97 %) ne sont pas remesurés
 **Sprint** : 0

@@ -102,7 +102,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `chore(authentication): refresh the session token on demand`
 
-- **Appels concurrents à `refresh()` non dédoublonnés** 🟠 : chaque appel émet son propre `POST /api/v1/token`. Un `4002` et un `token_expiring_soon` proches (CA-11, CA-12) en lanceraient deux, le dernier arrivé gagnant. Tranché au CA-12 : on laisse faire (décision #22) ; le cas est désormais atteignable en production et reste ouvert tant que la requête n'est pas partagée.
 - **Un `refresh()` en échec ne touche ni au token ni à `isReady()`** 🟠 : choix d'Olivier (décision #17). L'appelant reçoit l'erreur ; rien n'invalide un token que le serveur a déjà refusé (voir l'entrée sur `isReady()`). CA-15 ne l'a pas réglé : après 3 échecs la socket est fermée et la reconnexion repart avec ce même token.
 - **Le spec d'`AuthService` importe le port du WebSocket** 🟠 : la preuve de compatibilité (`const provider: TokenProvider = service`) place un import `core/authentication` → `core/websocket` dans un spec. Sans effet en prod ; si le port migre ou est scindé, la preuve suit.
 
@@ -178,7 +177,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 ## Mesurées pendant `feat(websocket): send the refreshed token to the hub`
 
 - **Un `send` qui lève est traité comme un refresh en échec** 🟡 : le `catch` couvre aussi l'envoi de `auth_refresh`. Une socket fermée entre l'annonce et la fin du refresh n'envoie plus et ne relance plus (garde `isClosed`, décision #25), mais un `send` qui lèverait sur une socket encore ouverte (`InvalidStateError` pendant la connexion) déclencherait une relance de refresh. Non observé, non testé.
-- **Le token renvoyé est relu au retour du refresh, pas celui que ce refresh a obtenu** 🟡 : le port `refresh()` ne retourne rien, `getToken()` donne le dernier token stocké. Avec deux refresh concurrents (voir la dette sur les appels concurrents), le dernier arrivé gagne ; un `getToken()` à `null` serait envoyé tel quel.
+- **Le token renvoyé est relu au retour du refresh, pas celui que ce refresh a obtenu** 🟡 : le port `refresh()` ne retourne rien, `getToken()` donne le dernier token stocké. Deux refresh concurrents partagent désormais une seule requête (décision #305), donc le même token ; l'écart ne subsiste que si un second refresh, lancé après la fin du premier, termine avant que l'appelant du premier ait relu `getToken()` (fenêtre d'une microtâche, non observée). Un `getToken()` à `null` serait envoyé tel quel.
 - **`auth_refresh` n'a jamais été reçu d'un vrai hub** 🟠 : le hub l'ignore une fois la session authentifiée (US-021 non implémentée). Le `auth_success` qui doit le suivre n'a aucun traitement propre côté Angular (CA-14, décision #26 : le timer est celui du hub).
 
 ## Mesurées pendant `chore(scripts): add a fake hub to smoke-test the token refresh`
@@ -191,7 +190,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 ## Mesurées pendant `feat(websocket): retry the token refresh three times before reconnecting`
 
 - **« Jusqu'à 3 fois » lu comme 3 tentatives au total** 🟠 : CA-15 dit « nouvelle tentative après 5 s, jusqu'à 3 fois » puis « après 3 échecs » ; lecture retenue : 3 appels à `refresh()` (2 relances), fermeture au 3e échec (décision #25). Si Olivier voulait 3 relances (4 appels), c'est une constante (`REFRESH_MAX_ATTEMPTS`) et un test à changer.
-- **Les relances de plusieurs annonces se cumulent** 🟡 : deux `token_expiring_soon` rapprochés lancent deux boucles de relances indépendantes (même cause que l'absence de dédoublonnage, décision #22). Aucun cas observé.
+- **Les relances de plusieurs annonces se cumulent** 🟡 : deux `token_expiring_soon` rapprochés lancent deux boucles de relances indépendantes, chacune avec son `auth_refresh`. Les premières tentatives en vol partagent une requête (décision #305), pas les relances à 5 s, qui ne se recoupent pas forcément. Aucun cas observé.
 - **Les minuteries de relance ne sont pas annulées à la fermeture** 🟡 : la garde `isClosed` les neutralise au tir (≤ 5 s après), mais elles gardent la socket fermée en mémoire jusque-là. Négligeable.
 - **La fermeture après 3 échecs repart avec le token courant** 🟠 : le hub refuse un token expiré (`4002`) ; ce `4002` relance un `refresh()` (CA-11) puis une reconnexion : la boucle est bornée par le seul backoff (voir l'entrée sur le refresh en échec au `4002`).
 - **Le code de fermeture 1000 est un choix** 🟡 : le code est libre pour une fermeture volontaire côté client (le hub n'en définit aucun pour ce cas) ; `4000-4999` appartient aux codes applicatifs du hub. Non confirmé côté US-021 / US-ANG-010.
@@ -1091,3 +1090,8 @@ La liste des violations connues de `npm run layers` (`.dependency-cruiser-known-
 - **Le motif exact des `4001` du hub n'est pas distingué** 🟡 : jeton invalide, premier message invalide, utilisateur disparu et `auth_refresh` refusé mènent à la même page (CA-6 ne les distingue pas). Aucune relecture du hub ici (constat de la session). Réouverture : un CA qui veut un message par motif.
 - **Le `4001` n'est prouvé que sur socket simulée, jamais contre le hub réel** 🟡 : tests de service et de câblage (`ClosingFakeSocket.serverClose(4001)`), pas de smoke ni d'e2e ; la page n'a pas été vue dans un navigateur pour ce chemin (variante déjà vue au smoke du 2026-11-06 par le chemin 401). Réouverture : un e2e qui fait rejeter le jeton par le hub.
 - **`4001` après un `auth_refresh` refusé n'est pas testé à part** 🟡 : le service ne distingue pas l'origine du `4001` ; les tests couvrent un `4001` avant et après `auth_success`, pas après l'envoi d'un `auth_refresh`. Même branche, donc non énuméré.
+
+## Mesurées pendant `fix(authentication): share a token refresh already in flight`
+
+- **Un appelant qui rejoint une requête en vol n'a pas ses propres 10 s** 🟡 : le délai (CA-24) court depuis le départ de la requête ; un second appel, arrivé à 9 s, échoue au bout de 1 s avec la même erreur. Voulu par le partage (même résultat pour tous). Réouverture : un cas où cet échec précoce gêne.
+- **Le partage n'est prouvé au câblage que pour `token_expiring_soon` puis `4002`** 🟡 : l'ordre inverse (`4002` puis annonce reçue d'une autre socket) et les deux annonces rapprochées ne sont prouvés qu'au niveau `AuthService`. Même chemin de code (`obtainToken()`), non rejoués. Preuve sur socket simulée, jamais contre le hub réel (US-021 absente, voir « Le hub n'implémente pas US-021 »).

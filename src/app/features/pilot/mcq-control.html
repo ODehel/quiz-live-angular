@@ -33,17 +33,14 @@
         }
     </div>
 }
-@if (correction(); as correction) {
-    <app-mcq-correction-stats [correction]="correction" [points]="points()" />
-}
 <ol class="choices">
     @for (card of cards(); track card.letter) {
         <li class="choice-slot"><app-mcq-choice [card]="card" /></li>
     }
 </ol>
-@let corrected = correction();
-@if (corrected !== null && corrected.nonVoters.length > 0) {
-    <app-mcq-non-voters [players]="corrected.nonVoters" [unit]="corrected.nonVotersUnit" [verb]="corrected.nonVotersVerb" />
+<!-- Une ligne de statistiques sous les propositions, une fois la question corrigée (CA-75). -->
+@if (correction(); as stats) {
+    <p class="stats-line" data-testid="stats-line"><app-icon name="check-circle-2" [size]="14" /><span>Réponse : @if (stats.answer; as answer) {<span class="answer">{{answer.text}}</span> ({{answer.letter}})} @else {—}</span><span class="sep"> · </span><span><b>{{stats.right}} / {{stats.total}}</b> justes</span><span class="sep"> · </span><span><b>+{{stats.points}} pts</b> distribués@if (points() !== null) { ({{stats.right}} × {{points()}})}</span><span class="sep"> · </span><span><b>{{stats.rate}}</b> de réussite</span>@if (stats.silent > 0) {<span class="sep"> · </span><span>{{stats.silent}} sans vote</span>}</p>
 }
 <app-pilot-footer>
     <div footerLeft>

@@ -171,6 +171,44 @@ app-mcq-choice {
   flex: 1;
 }
 
+// Ligne de statistiques de la correction (`.stats-line` de `docs/quiz-buzzer-pilotage.html`, CA-75).
+.stats-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  width: 100%;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--semantic-success-soft);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.stats-line app-icon {
+  color: var(--semantic-success);
+}
+
+.stats-line b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.stats-line .answer {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--semantic-success);
+  overflow-wrap: anywhere;
+}
+
+.stats-line .sep {
+  opacity: 0.35;
+}
+
 // Le `pulse-soft` des maquettes de pilotage (opacité seule), distinct de celui de `styles.scss` : Angular le limite à ce composant.
 @keyframes pulse-soft {
   0%, 100% { opacity: 0.7; }

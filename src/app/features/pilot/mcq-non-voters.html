@@ -1,9 +1,0 @@
-<div class="non-voters-info">
-    <span class="non-voters-label" data-testid="non-voters-label"><app-icon name="hourglass" [size]="12" />Non-votants</span>
-    <span class="non-voters-desc" data-testid="non-voters-count"><b>{{players().length}} {{unit()}}</b> {{verb()}} pas voté à temps</span>
-</div>
-<div class="non-voters-pills">
-    @for (player of players(); track player.order) {
-        <app-mcq-player-pill [player]="player" />
-    }
-</div>

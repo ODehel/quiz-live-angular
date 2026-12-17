@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { GameStateService, McqResult, McqSummary, PlayerAnswer } from '../../core/game-state/game-state.service';
 import { initialOf } from '../../shared/domain/player-avatar/initial';
-import { byCount, unitOf } from '../../shared/format/plural';
+import { unitOf } from '../../shared/format/plural';
 import { timeOf } from '../../shared/format/seconds';
 import { Icon } from '../../shared/ui/icon/icon';
 import { injectBuzzersKnown } from './buzzers-known';
 import { ChoiceCard, McqChoice } from './mcq-choice';
-import { CorrectionStats, McqCorrectionStats } from './mcq-correction-stats';
-import { McqNonVoters } from './mcq-non-voters';
 import { PillPlayer, PlayerBadge } from './mcq-player-pill';
 import { PilotFooter } from '../../shared/ui/pilot-footer/pilot-footer';
 
@@ -33,7 +31,7 @@ function stateOf(letter: string, summary: McqSummary | null): ChoiceCard['state'
 
 @Component({
   selector: 'app-mcq-control',
-  imports: [Icon, McqChoice, McqCorrectionStats, McqNonVoters, PilotFooter],
+  imports: [Icon, McqChoice, PilotFooter],
   templateUrl: './mcq-control.html',
   styleUrl: './mcq-control.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,28 +75,21 @@ export class McqControl {
       return { letter, text, count, unit: unitOf(count, 'vote'), fill, voters, state: stateOf(letter, lastSummaryMcq) };
     });
   });
-  // Les statistiques de la correction (CA-60) : la bonne réponse, les points distribués, le taux de réussite ; rien avant la correction.
-  protected readonly correction = computed((): (CorrectionStats & { winners: string; nonVoters: PillPlayer[]; nonVotersUnit: string; nonVotersVerb: string }) | null => {
+  // Les statistiques de la correction (CA-75, valeurs du CA-60) : la bonne réponse, les justes sur les résultats, les points distribués,
+  // le taux de réussite et les joueurs sans vote ; rien avant la correction.
+  protected readonly correction = computed(() => {
     const { lastSummaryMcq, choices } = this.gameState.state();
     if (lastSummaryMcq === null) return null;
     const { correct_answer, results } = lastSummaryMcq;
     const right = results.filter(({ correct }) => correct).length;
-    const nonVoters = results
-      .filter(({ answer }) => answer === null)
-      .map(({ participant_order, participant_name }): PillPlayer => ({ ...playerOf(participant_order, participant_name), time: null, outcome: { kind: 'absent' } }));
     return {
       answer: correct_answer === null ? null : { text: choices[LETTERS.indexOf(correct_answer)], letter: correct_answer },
       right,
-      rightUnit: unitOf(right, 'joueur'),
-      rightVerb: byCount(right, 'a', 'ont'),
       total: results.length,
       points: results.reduce((sum, { points_earned }) => sum + points_earned, 0),
       rate: results.length === 0 ? '—' : `${Math.round((right / results.length) * 100)} %`,
       winners: unitOf(right, 'gagnant'),
-      voted: results.filter(({ answer }) => answer !== null).length,
-      nonVoters,
-      nonVotersUnit: unitOf(nonVoters.length, 'joueur'),
-      nonVotersVerb: byCount(nonVoters.length, 'n\'a', 'n\'ont'),
+      silent: results.filter(({ answer }) => answer === null).length,
     };
   });
   readonly waiting = input(false);

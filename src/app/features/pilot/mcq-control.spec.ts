@@ -9,8 +9,6 @@ import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { McqChoice } from './mcq-choice';
 import { McqControl } from './mcq-control';
-import { McqCorrectionStats } from './mcq-correction-stats';
-import { McqNonVoters } from './mcq-non-voters';
 import { McqPlayerPill } from './mcq-player-pill';
 
 describe('McqControl', () => {
@@ -22,8 +20,6 @@ describe('McqControl', () => {
     connected = signal(true);
     stubIconIn(McqControl);
     stubIconIn(McqChoice);
-    stubIconIn(McqCorrectionStats);
-    stubIconIn(McqNonVoters);
     stubIconIn(McqPlayerPill);
     TestBed.configureTestingModule({
       providers: [
@@ -561,137 +557,6 @@ describe('McqControl', () => {
         await fixture.whenStable();
 
         expect(element(fixture).querySelector('[data-testid="correction-stats"]')).toBeNull();
-        expect(element(fixture).querySelector('[data-testid="non-voters"]')).toBeNull();
-      });
-    });
-
-    describe('the statistics of the correction (CA-60)', () => {
-      // Sur Berlin, Paris, Rome, Madrid : Léa a répondu B (faux), Tom et Zoé C (juste, 30 points), Ali n'a pas répondu.
-      const results = [
-        { participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 0 },
-        { participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 9000, correct: true, points_earned: 30, cumulative_score: 30 },
-        { participant_order: 3, participant_name: 'Zoé', answer: 'C', time_ms: 5100, correct: true, points_earned: 30, cumulative_score: 30 },
-        { participant_order: 4, participant_name: 'Ali', answer: null, time_ms: 30000, correct: false, points_earned: 0, cumulative_score: 0 },
-      ];
-      // Chaque carte : libellé, valeur, suffixe, détail.
-      const statsOf = (fixture: ComponentFixture<McqControl>) =>
-        Array.from(element(fixture).querySelectorAll('[data-testid="correction-stat"]')).map(card =>
-          ['stat-label', 'stat-value', 'stat-suffix', 'stat-detail'].map(testId => card.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim()),
-        );
-
-      it('shows the correct answer, the points given and the rate of success', async () => {
-        const fixture = render();
-
-        closeQuestion(questionResultSummary({ correct_answer: 'C', results }));
-        await fixture.whenStable();
-
-        expect(statsOf(fixture)).toEqual([
-          ['Réponse correcte', 'Rome', '(Choix C)', '2 joueurs sur 4 ont trouvé la bonne réponse'],
-          ['Points distribués', '+60', 'pts', undefined],
-          ['Taux de réussite', '50 %', 'de bonnes réponses', '3 ont voté · 2 ont eu juste'],
-        ]);
-        expect(iconsIn(fixture, 'correction-stats')).toEqual(['check-circle', 'trending-up', 'users']);
-      });
-
-      it('says "1 joueur sur T a trouvé" when a single player found the correct answer', async () => {
-        const fixture = render();
-
-        closeQuestion(questionResultSummary({ correct_answer: 'C', results: results.filter(({ participant_order }) => participant_order !== 2) }));
-        await fixture.whenStable();
-
-        expect(statsOf(fixture)[0][3]).toBe('1 joueur sur 3 a trouvé la bonne réponse');
-      });
-
-      it('rounds the rate of success to the unit', async () => {
-        const fixture = render();
-
-        closeQuestion(questionResultSummary({ correct_answer: 'C', results: results.slice(0, 3) }));
-        await fixture.whenStable();
-
-        expect(statsOf(fixture)[2]).toEqual(['Taux de réussite', '67 %', 'de bonnes réponses', '3 ont voté · 2 ont eu juste']);
-      });
-
-      it('shows a dash for the correct answer when the hub gives none', async () => {
-        const fixture = render();
-
-        closeQuestion(questionResultSummary({ correct_answer: null, results: results.map(result => ({ ...result, correct: false, points_earned: 0 })) }));
-        await fixture.whenStable();
-
-        expect(statsOf(fixture)).toEqual([
-          ['Réponse correcte', '—', undefined, '0 joueur sur 4 a trouvé la bonne réponse'],
-          ['Points distribués', '+0', 'pts', undefined],
-          ['Taux de réussite', '0 %', 'de bonnes réponses', '3 ont voté · 0 ont eu juste'],
-        ]);
-      });
-
-      it('shows a dash for the rate of success when the hub gives no result', async () => {
-        const fixture = render();
-
-        closeQuestion(questionResultSummary({ correct_answer: 'C', results: [] }));
-        await fixture.whenStable();
-
-        expect(statsOf(fixture)[2]).toEqual(['Taux de réussite', '—', 'de bonnes réponses', '0 ont voté · 0 ont eu juste']);
-      });
-
-      it('shows no statistics while the vote runs', async () => {
-        const fixture = render();
-        receive(questionTitle());
-
-        receive(questionChoices());
-        await fixture.whenStable();
-
-        expect(statsOf(fixture)).toEqual([]);
-      });
-    });
-
-    describe('the players who did not vote (CA-60)', () => {
-      const result = (participant_order: number, participant_name: string, answer: string | null) => ({
-        participant_order, participant_name, answer, time_ms: answer === null ? 30000 : 4000, correct: answer === 'C', points_earned: answer === 'C' ? 30 : 0, cumulative_score: 0,
-      });
-      const nonVotersOf = (fixture: ComponentFixture<McqControl>) =>
-        Array.from(element(fixture).querySelectorAll('[data-testid="non-voter"]')).map(pill =>
-          ['voter-initial', 'voter-name', 'non-voter-points'].map(testId => pill.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim()),
-        );
-
-      it('lists the players without an answer under the choices, with no point', async () => {
-        const fixture = render();
-
-        closeQuestion(questionResultSummary({ results: [result(1, 'Léa', 'C'), result(2, 'Tom', null), result(3, 'Zoé', null)] }));
-        await fixture.whenStable();
-
-        expect(textOf(fixture, 'non-voters-label')).toBe('Non-votants');
-        expect(textOf(fixture, 'non-voters-count')).toBe('2 joueurs n\'ont pas voté à temps');
-        expect(nonVotersOf(fixture)).toEqual([['T', 'Tom', '0 pt'], ['Z', 'Zoé', '0 pt']]);
-        expect(Array.from(element(fixture).querySelectorAll('[data-testid="non-voter"]')).map(pill => pill.getAttribute('title'))).toEqual([null, null]);
-        expect(iconsIn(fixture, 'non-voters-label')).toEqual(['hourglass']);
-        const choices = element(fixture).querySelector('.choices');
-        expect(choices!.compareDocumentPosition(element(fixture).querySelector('[data-testid="non-voters"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      });
-
-      it('carries on each player without an answer the buzzer of the participant, and its color (CA-70)', async () => {
-        const fixture = render();
-
-        closeQuestion(questionResultSummary({ results: [result(1, 'Léa', 'C'), result(3, 'Zoé', null)] }));
-        await fixture.whenStable();
-
-        expect(Array.from(element(fixture).querySelectorAll('[data-testid="non-voter"]')).map(pill => pill.getAttribute('data-buzzer'))).toEqual(['3']);
-      });
-
-      it('says "1 joueur n\'a pas voté à temps" for a single player without an answer', async () => {
-        const fixture = render();
-
-        closeQuestion(questionResultSummary({ results: [result(1, 'Léa', 'C'), result(2, 'Tom', null)] }));
-        await fixture.whenStable();
-
-        expect(textOf(fixture, 'non-voters-count')).toBe('1 joueur n\'a pas voté à temps');
-      });
-
-      it('leaves the section out when every player answered', async () => {
-        const fixture = render();
-
-        closeQuestion(questionResultSummary({ results: [result(1, 'Léa', 'C'), result(2, 'Tom', 'B')] }));
-        await fixture.whenStable();
-
         expect(element(fixture).querySelector('[data-testid="non-voters"]')).toBeNull();
       });
     });

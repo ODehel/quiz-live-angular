@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
-import { playerAnswered, questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { PilotTable } from './pilot-table';
 import { TableSeat } from './table-seat';
@@ -202,6 +202,170 @@ describe('PilotTable', () => {
         const fixture = await corrected();
 
         expect(textsOf(fixture, 'table-meta')).toEqual(['1 justes · 1 faux · 1 sans vote']);
+      });
+    });
+  });
+  describe('the tiles of a SPEED question (CA-79)', () => {
+    const textOf = (fixture: ComponentFixture<PilotTable>, testId: string) => element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim() ?? null;
+    const buzz = (order: number, name: string) => receive(buzzLocked({ buzzer_username: `quiz_buzzer_0${order}`, participant_order: order, participant_name: name }));
+
+    it('shows « Prêt » on each tile whose buzzer is connected while nobody has buzzed (CA-27)', async () => {
+      const fixture = render();
+      receive(questionOpen());
+
+      await fixture.whenStable();
+
+      expect(kinds(fixture)).toEqual(['ready', 'ready', 'offline']);
+      expect(statuses(fixture)).toEqual(['Prêt', 'Prêt', 'Déconnecté']);
+    });
+
+    it('counts « N / M prêts », M the players whose buzzer is connected', async () => {
+      const fixture = render();
+      receive(questionOpen());
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'table-meta')).toEqual(['2 / 2 prêts']);
+    });
+
+    it('counts « N / — prêts » while the list of the buzzers is unknown (CA-13b)', async () => {
+      const fixture = render();
+      receive(questionOpen());
+
+      socketConnected.set(false);
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'table-meta')).toEqual(['2 / — prêts']);
+    });
+
+    describe('once a buzzer holds the question', () => {
+      it('puts the buzzer forward at its place, « A buzzé », and locks the others', async () => {
+        const fixture = render();
+        receive(questionOpen());
+
+        buzz(2, 'Tom');
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(['locked', 'buzzed', 'offline']);
+        expect(statuses(fixture)[0]).toBe('Bloqué');
+        expect(textOf(fixture, 'seat-flag')).toBe('A buzzé');
+      });
+
+      it('counts « Nom a la main · B bloqués »', async () => {
+        const fixture = render();
+        receive(questionOpen());
+
+        buzz(2, 'Tom');
+        await fixture.whenStable();
+
+        expect(textsOf(fixture, 'table-meta')).toEqual(['Tom a la main · 1 bloqués']);
+      });
+
+      it('shows the score of the buzzer and no rank before the first correction', async () => {
+        const fixture = render();
+        receive(questionOpen());
+
+        buzz(2, 'Tom');
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'seat-score')).toBe('Score 0 pts');
+      });
+
+      it('shows the rank of the last ranking and the cumulative score of the buzzer', async () => {
+        const fixture = render();
+        receive(questionOpen());
+        receive(speedResultSummary());
+        receive(questionOpen({ question_index: 1 }));
+
+        buzz(2, 'Tom');
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'seat-score')).toBe('#1 · Score 220 pts');
+      });
+
+      it('shows the potential gain, the points of the question', async () => {
+        const fixture = render();
+        fixture.componentRef.setInput('points', 40);
+        receive(questionOpen());
+
+        buzz(2, 'Tom');
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'seat-gain')).toBe('Gain potentiel +40 pts');
+      });
+
+      it('shows no potential gain while the points of the question are unknown', async () => {
+        const fixture = render();
+        receive(questionOpen());
+
+        buzz(2, 'Tom');
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'seat-gain')).toBeNull();
+      });
+    });
+
+    describe('a participant invalidated on the question (decision 4 of the session)', () => {
+      it('shows « Invalidé » once the question is open again, and does not count among the ready players', async () => {
+        const fixture = render();
+        receive(questionOpen());
+        buzz(1, 'Léa');
+
+        receive(buzzUnlocked());
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(['invalidated', 'ready', 'offline']);
+        expect(statuses(fixture)).toEqual(['Invalidé', 'Prêt', 'Déconnecté']);
+        expect(textsOf(fixture, 'table-meta')).toEqual(['1 / 2 prêts']);
+      });
+
+      it('stays « Invalidé » when another buzzer holds the question, and is not counted as locked', async () => {
+        const fixture = render();
+        receive(questionOpen());
+        buzz(1, 'Léa');
+        receive(buzzUnlocked());
+
+        buzz(2, 'Tom');
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(['invalidated', 'buzzed', 'offline']);
+        expect(textsOf(fixture, 'table-meta')).toEqual(['Tom a la main · 0 bloqués']);
+      });
+    });
+
+    describe('once the question is closed', () => {
+      it('gives the winner the green halo and « +P pts », the others neutral', async () => {
+        const fixture = render();
+        receive(questionOpen());
+        buzz(2, 'Tom');
+
+        receive(speedResultSummary());
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(['neutral', 'won', 'offline']);
+        expect(statuses(fixture)).toEqual([null, '+100 pts', 'Déconnecté']);
+      });
+
+      it('counts « Gagnant : Nom » (decision 3 of the session)', async () => {
+        const fixture = render();
+        receive(questionOpen());
+        buzz(2, 'Tom');
+
+        receive(speedResultSummary());
+        await fixture.whenStable();
+
+        expect(textsOf(fixture, 'table-meta')).toEqual(['Gagnant : Tom']);
+      });
+
+      it('counts « Aucun gagnant » and keeps every tile neutral without a winner', async () => {
+        const fixture = render();
+        receive(questionOpen());
+
+        receive(speedResultSummary({ winner: null, buzzers: [] }));
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(['neutral', 'neutral', 'offline']);
+        expect(textsOf(fixture, 'table-meta')).toEqual(['Aucun gagnant']);
       });
     });
   });

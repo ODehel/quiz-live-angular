@@ -6,8 +6,15 @@
 </div>
 <div class="plan-wrap">
     <div class="plan">
-        @for (seat of seats(); track seat.order) {
-            <app-table-seat [seat]="seat" />
+        @for (place of places(); track place.seat.order) {
+            <app-table-seat [seat]="place.seat" [style.--seat-cos]="place.cos" [style.--seat-sin]="place.sin" />
         }
     </div>
+    @if (legend().length > 0) {
+        <div class="legend">
+            @for (item of legend(); track item.kind) {
+                <span class="legend-item" data-testid="legend-item" [attr.data-kind]="item.kind" [attr.data-buzzer]="item.buzzer"><i></i>{{item.label}}</span>
+            }
+        </div>
+    }
 </div>

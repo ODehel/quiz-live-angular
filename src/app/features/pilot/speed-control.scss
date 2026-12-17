@@ -6,16 +6,102 @@
   width: 100%;
 }
 
-// Spotlight à gauche, panneau des formulations à droite (`.buzz-stage`) ; le panneau seul tant qu'on peut buzzer.
-.buzz-stage {
+// La réponse attendue, et au buzz les boutons de décision à sa droite (`.speed-answer` de `docs/quiz-buzzer-pilotage.html`, CA-76).
+.speed-answer {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr auto;
   align-items: stretch;
-  gap: 16px;
+  gap: 12px;
 }
 
-.buzz-stage[data-spotlight] {
-  grid-template-columns: 1.1fr 1fr;
+.answer-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 10px 16px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+}
+
+// Tant qu'on peut buzzer, ou une fois close, la carte prend toute la largeur.
+.answer-card:only-child {
+  grid-column: 1 / -1;
+}
+
+.lbl {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--accent-secondary);
+}
+
+// La réponse attendue passe à la ligne, jamais tronquée (CA-73).
+.val {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.hint {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.verdict {
+  display: flex;
+  gap: 10px;
+}
+
+// Les grands boutons de la décision (`.btn-lg`, `.btn-danger`, `.btn-success` de la maquette).
+.btn-lg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 150px;
+  padding: 0 22px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-danger {
+  background: var(--semantic-danger-soft);
+  border-color: var(--semantic-danger);
+  color: var(--semantic-danger);
+}
+
+.btn-success {
+  background: var(--semantic-success);
+  color: #0b0a10;
+}
+
+.btn-success:hover:not([disabled]) {
+  box-shadow: 0 0 24px rgba(74, 222, 128, 0.4);
+}
+
+.btn-lg[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
 }
 
 // Le résumé du pied (`.composer-footer-left` de `speed-open`) : icône magenta.

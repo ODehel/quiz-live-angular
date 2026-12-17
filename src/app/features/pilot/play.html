@@ -19,7 +19,7 @@
             </app-mcq-control>
         }
         @case ('SPEED') {
-            <app-speed-control [waiting]="waiting()" [expectedAnswer]="expectedAnswer()" [points]="points()" (validateAnswer)="validateAnswer()" (invalidateAnswer)="invalidateAnswer()" (triggerNext)="triggerNext()">
+            <app-speed-control [waiting]="waiting()" [expectedAnswer]="expectedAnswer()" (validateAnswer)="validateAnswer()" (invalidateAnswer)="invalidateAnswer()" (triggerNext)="triggerNext()">
                 <ng-container *ngTemplateOutlet="gameActions; context: { $implicit: true }" />
             </app-speed-control>
         }

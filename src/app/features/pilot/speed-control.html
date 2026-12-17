@@ -1,13 +1,31 @@
 @let status = gameState.status();
 @let title = gameState.state().questionTitle;
 <app-question-line [title]="title" [banner]="banner()" />
-<!-- Au buzz et une fois close : le spotlight à gauche, le panneau des formulations à droite (CA-67, CA-68). Tant qu'on peut buzzer, le panneau seul
-     sous la carte, réponse visible (décision #138) mais sans Valider ni Invalider (CA-24, CA-66, choix 10 d'Olivier). -->
-<div class="buzz-stage" [attr.data-spotlight]="spotlight() === null ? null : ''">
-    @if (spotlight(); as shown) {
-        <app-speed-spotlight [spotlight]="shown" />
+<!-- La réponse attendue sous la ligne de la question (CA-76, décision #138) ; au buzz, « Invalider » et « Valider » à sa droite (CA-24, CA-28, CA-29). -->
+@let buzzer = gameState.state().currentBuzzer;
+<div class="speed-answer">
+    <div class="answer-card" data-testid="answer-card">
+        <span class="lbl" data-testid="answer-label"><app-icon name="shield-check" [size]="12" />Réponse attendue</span>
+        @if (expectedAnswer(); as answer) {
+            <span class="val" data-testid="expected-answer">{{answer}}</span>
+        }
+        @switch (status) {
+            @case ('QUESTION_OPEN') {
+                <span class="hint" data-testid="answer-hint">Valider / Invalider apparaissent au premier buzz</span>
+            }
+            @case ('QUESTION_BUZZED') {
+                @if (buzzer !== null) {
+                    <span class="hint" data-testid="answer-hint"><span data-testid="current-buzzer">{{buzzer.name}}</span> répond à voix haute</span>
+                }
+            }
+        }
+    </div>
+    @if (status === 'QUESTION_BUZZED') {
+        <div class="verdict" data-testid="verdict">
+            <button type="button" class="btn-danger btn-lg" data-testid="invalidate" [disabled]="waiting()" (click)="invalidateAnswer.emit()"><app-icon name="x" [size]="14" />Invalider</button>
+            <button type="button" class="btn-success btn-lg" data-testid="validate" [disabled]="waiting()" (click)="validateAnswer.emit()"><app-icon name="check" [size]="14" />Valider</button>
+        </div>
     }
-    <app-speed-answer-panel [answer]="expectedAnswer()" [decides]="status === 'QUESTION_BUZZED'" [canDecide]="!waiting()" (validateAnswer)="validateAnswer.emit()" (invalidateAnswer)="invalidateAnswer.emit()" />
 </div>
 <!-- Le pied d'actions fixe, comme en MCQ (CA-69) : `Play` y projette « Afficher le classement » et « Abandonner la partie ». -->
 <app-pilot-footer>
@@ -23,9 +41,9 @@
             }
             @case ('QUESTION_CLOSED') {
                 @if (gameState.state().lastSummarySpeed?.winner; as winner) {
-                    <p class="footer-summary" data-testid="footer-summary" data-tone="success"><app-icon name="trophy" [size]="12" /><span>Gagnant : <b>{{winner.participant_name}}</b> · <b>+{{winner.points_earned}} pts</b></span></p>
+                    <p class="footer-summary" data-testid="footer-summary" data-tone="success"><app-icon name="trophy" [size]="12" /><span>Gagnant : <b data-testid="winner">{{winner.participant_name}}</b> · <b data-testid="winner-points">+{{winner.points_earned}} pts</b></span></p>
                 } @else {
-                    <p class="footer-summary" data-testid="footer-summary"><app-icon name="trophy" [size]="12" /><span>Aucun gagnant</span></p>
+                    <p class="footer-summary" data-testid="footer-summary"><app-icon name="trophy" [size]="12" /><span data-testid="winner">Aucun gagnant</span></p>
                 }
             }
         }

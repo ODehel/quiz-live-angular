@@ -1,9 +1,11 @@
 import { WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { buzzLocked, buzzUnlocked, questionOpen, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
+import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { QuestionLine } from './question-line';
 import { SpeedControl } from './speed-control';
@@ -225,6 +227,72 @@ describe('SpeedControl', () => {
       await fixture.whenStable();
 
       expect(textOf(fixture, 'next-question')).toBeUndefined();
+    });
+  });
+
+  describe('the card of the expected answer, under the line of the question (CA-76, decision #138)', () => {
+    const card = (fixture: ComponentFixture<SpeedControl>) =>
+      ['answer-label', 'expected-answer', 'answer-hint'].map(testId => textOf(fixture, testId)?.replace(/\s+/g, ' '));
+    const iconsOf = (fixture: ComponentFixture<SpeedControl>, selector: string) =>
+      fixture.debugElement.query(By.css(selector))?.queryAll(By.directive(IconStub)).map(icon => (icon.componentInstance as IconStub).name());
+
+    it.each([
+      { moment: 'the question is open', play: () => {}, hint: 'Valider / Invalider apparaissent au premier buzz' },
+      { moment: 'Tom holds the question', play: () => receive(buzzLocked({ participant_order: 2, participant_name: 'Tom' })), hint: 'Tom répond à voix haute' },
+      { moment: 'the question is closed', play: () => { receive(buzzLocked()); receive(speedResultSummary()); }, hint: undefined },
+    ])('shows "Réponse attendue" and the answer, with the hint "$hint", when $moment', async ({ play, hint }) => {
+      const fixture = render({ expectedAnswer: 'Le Pacifique' });
+      receive(questionOpen());
+
+      play();
+      await fixture.whenStable();
+
+      expect(card(fixture)).toEqual(['Réponse attendue', 'Le Pacifique', hint]);
+      expect(iconsOf(fixture, '[data-testid="answer-label"]')).toEqual(['shield-check']);
+    });
+
+    it('keeps the card without the answer while it is not known (CA-66)', async () => {
+      const fixture = render({ expectedAnswer: null });
+
+      receive(questionOpen());
+      await fixture.whenStable();
+
+      expect(card(fixture)).toEqual(['Réponse attendue', undefined, 'Valider / Invalider apparaissent au premier buzz']);
+    });
+
+    it('follows the line of the question', async () => {
+      const fixture = render({ expectedAnswer: 'Le Pacifique' });
+
+      receive(questionOpen());
+      await fixture.whenStable();
+
+      const answer = element(fixture).querySelector('[data-testid="answer-card"]')!;
+      expect(element(fixture).querySelector('app-question-line')!.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('puts the large buttons "Invalider" then "Valider" on the right of the card while Tom holds the question', async () => {
+      const fixture = render({ expectedAnswer: 'Le Pacifique' });
+      receive(questionOpen());
+
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      const buttons = Array.from(element(fixture).querySelectorAll('[data-testid="answer-card"] + [data-testid="verdict"] button'));
+      expect(buttons.map(button => [button.getAttribute('data-testid'), button.textContent?.trim()])).toEqual([['invalidate', 'Invalider'], ['validate', 'Valider']]);
+      expect(iconsOf(fixture, '[data-testid="verdict"]')).toEqual(['x', 'check']);
+    });
+
+    it.each([
+      { moment: 'the question is open', messages: [questionOpen()] },
+      { moment: 'Tom holds the question', messages: [questionOpen(), buzzLocked()] },
+      { moment: 'the question is closed', messages: [questionOpen(), buzzLocked(), speedResultSummary()] },
+    ])('shows no spotlight when $moment: the buzzer is on the table (CA-71)', async ({ messages }) => {
+      const fixture = render();
+
+      messages.forEach(receive);
+      await fixture.whenStable();
+
+      expect(isAbsent(fixture, 'spotlight')).toBe(true);
     });
   });
 

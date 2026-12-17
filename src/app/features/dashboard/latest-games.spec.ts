@@ -16,6 +16,7 @@ describe('LatestGames', () => {
   let getAll: ReturnType<typeof vi.fn>;
   let getById: ReturnType<typeof vi.fn>;
   let initFromGame: ReturnType<typeof vi.fn>;
+  let resumeOpenGame: ReturnType<typeof vi.fn>;
 
   const pageOf = (games: GameListPage['games']): GameListPage => ({ games, page: 1, total: games.length, totalPages: 1 });
 
@@ -26,12 +27,13 @@ describe('LatestGames', () => {
     getAll = vi.fn(() => games);
     getById = vi.fn();
     initFromGame = vi.fn();
+    resumeOpenGame = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         { provide: GameService, useValue: { getAll, getById } },
         { provide: QuizService, useValue: { list: () => quizzes } },
-        { provide: GameStateService, useValue: { initFromGame } },
-        provideRouter([{ path: 'pilot/lobby', component: BlankPage }]),
+        { provide: GameStateService, useValue: { initFromGame, resumeOpenGame, isActive: () => false, state: () => ({ gameId: null }) } },
+        provideRouter([{ path: 'pilot/lobby', component: BlankPage }, { path: 'pilot/play', component: BlankPage }]),
       ],
     });
     return TestBed.createComponent(LatestGames);
@@ -187,8 +189,16 @@ describe('LatestGames', () => {
       expect(viewOf(rows(fixture)[0])?.textContent?.trim()).toBe('Voir');
     });
 
-    it.each<GameStatus>(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(
-      'is not offered on a %s game: only a pending game is opened from the dashboard (002 CA-14 and CA-15 are out of the milestone)',
+    it('is offered on an open game, between two questions or before the first, and reads "Voir" (002 CA-15, decision #306)', async () => {
+      const fixture = render(of(pageOf([game({ status: 'OPEN' })])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(viewOf(rows(fixture)[0])?.textContent?.trim()).toBe('Voir');
+    });
+
+    it.each<GameStatus>(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(
+      'is not offered on a %s game: only a pending or an open game is opened from the dashboard (002 CA-14, decision #306)',
       async status => {
         const fixture = render(of(pageOf([game({ status })])), of(quizzes));
 
@@ -253,6 +263,19 @@ describe('LatestGames', () => {
           expect(TestBed.inject(Router).url).toBe('/');
           expect(getAll).toHaveBeenCalledTimes(1);
         });
+    });
+
+    it('resumes an open game from the hub and opens the pilot screen, same rule as the list (002 CA-15, decision #306)', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
+      resumeOpenGame.mockResolvedValue(true);
+      await fixture.whenStable();
+
+      viewOf(rows(fixture)[0])?.click();
+      await fixture.whenStable();
+
+      expect(resumeOpenGame).toHaveBeenCalledExactlyOnceWith('game-1');
+      expect(getById).not.toHaveBeenCalled();
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
     });
   });
 });

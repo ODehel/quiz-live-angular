@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
-import { gameAt, gameCompleted, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
+import { fullSync, gameAt, gameCompleted, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { GameResults } from './game-results';
 
 @Component({ template: '' })
@@ -333,6 +333,71 @@ describe('GameResults', () => {
       expect(scroller?.getAttribute('role')).toBe('region');
       expect(scroller?.getAttribute('aria-labelledby')).toBe(element(fixture).querySelector('[data-testid="detail-title"]')?.id);
       expect(scroller?.querySelector('table')).not.toBeNull();
+    });
+  });
+
+  describe('the per-question detail of a game resumed by "Voir" (CA-45, decision #306)', () => {
+    // La partie est reprise au sync `OPEN` d'indice `k` (la prochaine question), puis jouée jusqu'à `game_completed`.
+    const renderResumed = async (k: number, played: Record<string, unknown>[]) => {
+      incoming = new Subject<string>();
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([{ path: 'games/new', component: AnotherPage }]),
+          { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
+        ],
+      });
+      const resumed = TestBed.inject(GameStateService).resumeOpenGame('game-1');
+      incoming.next(JSON.stringify(fullSync({ status: 'OPEN', question_index: k })));
+      await resumed;
+      played.forEach(message => incoming.next(JSON.stringify(message)));
+      incoming.next(JSON.stringify(gameCompleted({ ranking })));
+      return TestBed.createComponent(GameResults);
+    };
+    const playedAt = (index: number) => [questionTitle({ question_index: index }), questionResultSummary()];
+
+    it('says, right under the title, at which question the game was resumed and that the questions before are not known', async () => {
+      const fixture = await renderResumed(2, playedAt(2));
+
+      await fixture.whenStable();
+
+      const title = element(fixture).querySelector('[data-testid="detail-title"]');
+      expect(title?.nextElementSibling?.getAttribute('data-testid')).toBe('detail-resumed');
+      expect(textsOf(fixture, 'detail-resumed')).toEqual(['Partie reprise à la question 3 : le détail des questions précédentes n\'est pas connu.']);
+      expect(textsOf(fixture, 'detail-row-number')).toEqual(['Q3']);
+    });
+
+    it('says nothing of a resume taken up before the first question: nothing was lost (decision #306 (b))', async () => {
+      const fixture = await renderResumed(0, playedAt(0));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="detail-resumed"]')).toBeNull();
+      expect(textsOf(fixture, 'detail-row-number')).toEqual(['Q1']);
+    });
+
+    it('names the second question for a game resumed after the first one, the other side of the bound', async () => {
+      const fixture = await renderResumed(1, playedAt(1));
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'detail-resumed')).toEqual(['Partie reprise à la question 2 : le détail des questions précédentes n\'est pas connu.']);
+    });
+
+    it('is hidden with the section when no question was played after the resume', async () => {
+      const fixture = await renderResumed(2, []);
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="detail-section"]')).toBeNull();
+      expect(element(fixture).textContent).not.toContain('Partie reprise');
+    });
+
+    it('says nothing of a resume for a game played from start to end', async () => {
+      const fixture = render(ranking, [questionTitle(), questionResultSummary()]);
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="detail-resumed"]')).toBeNull();
     });
   });
 });

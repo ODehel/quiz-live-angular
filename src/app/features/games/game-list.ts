@@ -1,9 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
 import { catchError, forkJoin, map, Observable, of } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
-import { GameStateService, isInProgressStatus } from '../../core/game-state/game-state.service';
+import { GameStateService, GameStatus, isInProgressStatus } from '../../core/game-state/game-state.service';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Paginator } from '../../shared/ui/paginator/paginator';
@@ -11,6 +10,7 @@ import { StatusBadge } from '../../core/game-state/status-badge';
 import { QuizService } from '../../core/quizzes/quiz.service';
 import { GameListPage, GameService } from '../../core/games/game.service';
 import { NewGameOpener } from '../../core/games/new-game-opener';
+import { GameView, isViewable } from '../../core/games/game-view';
 
 interface LoadedGames {
     page: GameListPage;
@@ -30,8 +30,9 @@ export class GameList {
     private readonly quizzes = inject(QuizService);
     private readonly confirmation = inject(ConfirmationService);
     private readonly gameState = inject(GameStateService);
-    private readonly router = inject(Router);
     private readonly toast = inject(ToastService);
+    private readonly view = inject(GameView);
+    protected readonly isViewable = isViewable;
     protected readonly loaded = signal<LoadedGames | null>(null);
     // Un échec de l'un des deux appels masque toute la liste (décision #188).
     protected readonly failed = signal(false);
@@ -70,16 +71,9 @@ export class GameList {
         this.newGame.open();
     }
 
-    // « Voir » une partie en attente (US-ANG-006 CA-5) : sans état hydraté, `activeGameGuard` renverrait au dashboard.
-    protected async onViewClick(id: string): Promise<void> {
-        // Une lecture en échec, ou une partie qui n'est plus en attente depuis la liste : même message, rien n'est hydraté (`initFromGame` fige `PENDING`).
-        const game = await this.games.getById(id).catch(() => null);
-        if (game?.status !== 'PENDING') {
-            this.toast.error('La partie n\'a pas pu être ouverte');
-            return;
-        }
-        this.gameState.initFromGame(game);
-        void this.router.navigate(['/pilot/lobby']);
+    // « Voir » (US-ANG-006 CA-5) : la règle est écrite une fois, pour la liste et le dashboard.
+    protected onViewClick(id: string, status: GameStatus): void {
+        void this.view.open(id, status);
     }
 
     // Supprimer une partie active depuis la liste (US-ANG-006 CA-8, décision #184) ; pas `GameCancellation.run` : il vide l'état de pilotage et quitte la liste.

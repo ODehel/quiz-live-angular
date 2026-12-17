@@ -1,12 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
 import { catchError, forkJoin, map, of } from 'rxjs';
-import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
-import { ToastService } from '../../core/toast/toast.service';
+import { GameStatus } from '../../core/game-state/game-state.service';
 import { StatusBadge } from '../../core/game-state/status-badge';
 import { GameService } from '../../core/games/game.service';
+import { GameView, isViewable } from '../../core/games/game-view';
 import { QuizService } from '../../core/quizzes/quiz.service';
 
 const LATEST_GAMES_COUNT = 4;
@@ -27,9 +26,8 @@ interface LatestGame {
 })
 export class LatestGames {
     private readonly games = inject(GameService);
-    private readonly gameState = inject(GameStateService);
-    private readonly router = inject(Router);
-    private readonly toast = inject(ToastService);
+    private readonly view = inject(GameView);
+    protected readonly isViewable = isViewable;
     protected readonly loading = signal(true);
     // `null` = les parties n'ont pas pu être lues : le gabarit affiche `—`.
     protected readonly rows = signal<LatestGame[] | null>([]);
@@ -50,15 +48,8 @@ export class LatestGames {
             });
     }
 
-    // « Voir » une partie en attente (CA-16) : même règle que `GameList.onViewClick` (US-ANG-006 CA-5).
-    protected async onViewClick(id: string): Promise<void> {
-        // Une lecture en échec, ou une partie qui n'est plus en attente depuis l'affichage : même message, rien n'est hydraté (`initFromGame` fige `PENDING`).
-        const game = await this.games.getById(id).catch(() => null);
-        if (game?.status !== 'PENDING') {
-            this.toast.error('La partie n\'a pas pu être ouverte');
-            return;
-        }
-        this.gameState.initFromGame(game);
-        void this.router.navigate(['/pilot/lobby']);
+    // « Voir » (CA-16) : même règle que la liste des parties (US-ANG-006 CA-5), écrite une fois.
+    protected onViewClick(id: string, status: GameStatus): void {
+        void this.view.open(id, status);
     }
 }

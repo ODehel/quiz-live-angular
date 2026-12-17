@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-17 (`docs(specs): resume an open game from the list and the dashboard`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-17 (`feat(games): resume an open game from the list and the dashboard`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -498,7 +498,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 ## Mesurées pendant `docs(specs): frame the first real game on the Angular side`
 
 - **Résultats : historique repoussé** 🟠 : US-ANG-008 CA-41 (part historique), CA-43 et US-ANG-010 CA-25 ; `/games/:id/results` n'existe pas (US-013 du hub absent). Le détail par question de `/pilot/results` (CA-45, CA-46) est livré (décisions #256 à #258). Après un rechargement de `/pilot/results`, retour au dashboard (#173) ; le sync `COMPLETED` rouvre l'écran sans détail (#191, #256). Réouverture : le hub livre `GET /games/:id/results` (US-013). *Annotation (`docs(specs): add the sync slice to the second milestone on the Angular side`) : le rechargement de `/pilot/results` est pris en charge par la tranche 4b (décision #191), condition inchangée tant que non livrée, puis « tranches hub 4 et 6 livrées + smoke ».*
-- **Reprise et resynchronisation repoussées : le hub n'émet aucun `game_state_sync` complet** 🟠 : US-ANG-007 CA-24, US-ANG-008 CA-48 à CA-50, US-ANG-010 CA-14 à CA-19, CA-20 et CA-21 à CA-23, US-ANG-006 CA-6 et US-ANG-002 CA-15 (reprise d'une partie `OPEN` ou `QUESTION_*`, #182 ; détection d'une partie disparue pendant une coupure, #187). Une coupure WebSocket pendant la partie ne change rien à l'écran (décision #142) : un `buzz_locked` ou un résumé perdu laisse les boutons désactivés, la sortie est « Abandonner la partie » (#137). Réouverture : le hub émet un sync complet (US-019 CA-11), ou une partie réelle bloquée par une coupure. *US-ANG-010 CA-18 (part `COMPLETED`) est livré en code dormant (#195) ; CA-14 à 17, 19, 20 et 21 à 23 restent hors jalon (le sync actif est ignoré). Condition : tranches hub 3, 4, 6 livrées + smoke ; la reprise d'une partie active reste à décider.*
+- **Reprise et resynchronisation repoussées** 🟠 : US-ANG-007 CA-24, US-ANG-008 CA-48 à CA-50, US-ANG-010 CA-14 à CA-23 (reprise d'une partie `QUESTION_*`, #182 ; partie disparue pendant une coupure, #187 ; CA-18 `COMPLETED` en code dormant, #195). Une coupure WebSocket ne change rien à l'écran (#142), la sortie est « Abandonner la partie » (#137). Réouverture : tranches hub 3, 4, 6 livrées + smoke ; reprise d'une partie active hors « Voir » (#307) à décider.
 - **`IN_ERROR` inatteignable** 🟡 : US-ANG-008 CA-7 et US-ANG-010 CA-24 à CA-26 ; le hub n'émet jamais `IN_ERROR` (retry et `IN_ERROR` repoussés, US-011 CA-35 et CA-36) et ferme la socket admin en `1011` sur une exception du pilote. Réouverture : le hub livre `IN_ERROR`.
 - **`timer_tick` jamais émis** 🟡 : le hub n'envoie pas `timer_tick` ; le chrono est local (décision #141). Réouverture : le hub livre `timer_tick` (US-011 CA-11).
 - **CA repoussés par lecture stricte, validés par Olivier** 🟡 : US-ANG-006 CA-14 et CA-16, US-ANG-010 CA-29 (décision #148 ; CA-2, CA-4 et CA-12 de 007 livrés, décisions #254, #255 et #277). Réouverture : à la demande d'Olivier.
@@ -609,7 +609,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `feat(games): resume a pending game from the list`
 
-- **« Voir » sans verrou, sans état de chargement, sans `aria-label` propre à la ligne** 🟡 : un double clic lit deux fois (inoffensif), toutes les lignes se lisent « Voir » au lecteur d'écran (#196) ; le bouton « Voir » du widget « Dernières parties » en hérite (#201 : mêmes lacunes, sans `aria-label` propre à la ligne). Réouverture : une latence ou une gêne vue au smoke ; pas séparé : un signal `reading` et un `aria-label` avec le nom du quiz.
+- **« Voir » sans verrou, sans état de chargement, sans `aria-label` propre à la ligne** 🟡 : un double clic lit deux fois (inoffensif), toutes les lignes se lisent « Voir » au lecteur d'écran (#196) ; le bouton « Voir » du widget « Dernières parties » en hérite (#201 : mêmes lacunes, sans `aria-label` propre à la ligne) ; une partie `OPEN` peut attendre le sync jusqu'à 10 s sans signe à l'écran, un double clic envoie deux `request_game_state` (#307). Réouverture : une latence ou une gêne vue au smoke ; pas séparé : un signal `reading` et un `aria-label` avec le nom du quiz.
 - **Une ligne dont la partie a disparu reste cliquable** 🟡 : après `404` ou un statut changé, le toast s'affiche et la liste n'est pas rechargée (#196, #189 H4) ; de même dans le widget du dashboard (#201). Réouverture : un maître gêné au smoke ; pas séparé : recharger la page courante après l'échec.
 - **Noms de variables du hub périmés côté Angular** 🟡 : `environment.development.ts` et `scripts/smoke-themes*.ps1` citent `ADMIN_PASSWORD` et `BUZZER_DEFAULT_PASSWORD` ; le hub lit `SEED_PASSWORD_ADMIN`, `SEED_PASSWORD_BUZZER_NN` et `JWT_SECRET` (`.env.example` du hub). Complète « Identifiants de développement désalignés du hub local ». Pas séparé : corriger le commentaire et les valeurs par défaut des scripts.
 
@@ -1075,7 +1075,7 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Sens admin vers hub non relu** 🟠 : les 13 messages que le hub reçoit de l'admin ne sont pas comparés à `OutboundMessage` (choix d'Olivier : hub vers admin seulement). Réouverture : un message sortant refusé par le hub (`INVALID_MESSAGE`) que la copie aurait montré ; pas séparé : un test de plus sur la même table.
 - **Chaque message rejoué seul** 🟡 : la spec envoie un message à un service neuf ; les enchaînements (un sync après une question, l'ordre des messages) restent prouvés par les specs du service et l'e2e. Un message dont le seul défaut serait l'enchaînement n'est pas vu.
 - **Un hub qui change `messages.json` rougit les PR ouvertes** 🟡 : le job `protocol` compare à `main` du hub, pas à une version épinglée (choix d'Olivier) ; toute PR Angular ouverte devient rouge jusqu'à la mise à jour de la copie. Voulu ; le job n'est pas listé dans les protections de branche (réglage GitHub non relu d'ici).
-- **Champs du `game_state_sync` d'une partie active non lus** 🟡 : #182 et #191 ignorent ces syncs ; la spec n'en prouve que la forme (buzzers repris), pas les champs de partie.
+- **Champs du `game_state_sync` d'une partie active non lus** 🟡 : #182 et #191 ignorent ces syncs hors reprise ; la spec n'en prouve que la forme (buzzers repris), pas les champs de partie. Ceux d'un sync `OPEN` sont lus par la reprise (#307) et prouvés contre le hub réel par `e2e/resume-game.spec.ts`, pas par la spec de protocole.
 - **Faux positif possible du `diff`** 🟡 : octet pour octet ; une fin de ligne différente (copie faite sous Windows) rougit le job sans écart de protocole. Réouverture : un rouge dû à cela.
 
 ## Mesurées pendant `chore(ci): keep imports inside their app layers`
@@ -1100,4 +1100,11 @@ La liste des violations connues de `npm run layers` (`.dependency-cruiser-known-
 
 - **Partie rechargée en pleine question non reprenable** 🟠 : « Voir » ne reprend que `OPEN` ; une partie `QUESTION_*` sans pilote n'a que « Supprimer ». Réouverture si le hub ajoute au sync le type de question, les votes et la réponse attendue, ou si Angular relit la question par REST.
 - **Pas de reprise automatique au rechargement** 🟠 : F5 sur `/pilot/play` renvoie toujours au dashboard ; la reprise passe par un geste « Voir ». Réouverture : appliquer le sync `OPEN` poussé à l'authentification quand rien n'est piloté (variante écartée par #306).
-- **Correspondance d'indice d'un sync `OPEN` non vue sur le hub réel** 🟡 : `question_index` = prochaine question (lu dans le code du hub), traduit en `null` ou k − 1 côté Angular ; à confirmer au smoke de la session de code.
+
+## Mesurées pendant `feat(games): resume an open game from the list and the dashboard` (#307)
+
+- **Un sync `PENDING` en réponse à la reprise est appliqué comme un lobby, avec le toast d'échec** 🟡 : la reprise le refuse (statut différent d'`OPEN`), mais `dispatch` l'applique comme avant (#191 point 4). Le hub n'en envoie pas (US-019 CA-15). Réouverture : un hub qui en émet ; pas séparé : ignorer un sync `PENDING` d'une autre partie pendant une reprise.
+- **« Déjà démarrée en mémoire » ignore l'état « Déconnecté »** 🟡 : `GameStateService.isActive()` est lu, pas `GameInProgress.isActive()` ; hors ligne, une partie périmée de même id ouvre `/pilot/play` sans demander le sync. Réouverture : une gêne vue au smoke ; pas séparé : lire `GameInProgress` dans `GameView`.
+- **Mention de reprise sans modèle dans la maquette** 🟡 : `quiz-buzzer-pilotage-results.html` n'a pas de « Détail par question » ; seule comparaison visuelle (Chrome 1440 × 900, capture de la PR) : la mention se lit sous le titre « Détail par question », au-dessus du tableau, en 13px, `--text-secondary` (rgb(168, 163, 189)), marge `0 0 12px`, comme le texte secondaire du design system ; sa règle est figée par `src/styles.spec.ts`. Réouverture : un retour d'Olivier sur le rendu.
+- **Horloge de la reprise non injectée** 🟡 : `resumeOpenGame` (`game-state.service.ts`) borne l'attente par `timer()` de rxjs, comme `completedGameGuard` ; testé sous faux timers. Réouverture : un second besoin d'horloge pilotée ; pas séparé : une minuterie injectée par `InjectionToken`.
+

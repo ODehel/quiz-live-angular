@@ -1,5 +1,5 @@
 import { computed, signal } from '@angular/core';
-import { AsyncSubject, Observable, Subject } from 'rxjs';
+import { AsyncSubject, firstValueFrom, map, Observable, race, Subject, timer } from 'rxjs';
 import { messageType } from '../websocket/message-type';
 import { OutboundMessage } from '../websocket/websocket.service';
 
@@ -50,6 +50,8 @@ export interface GameState {
     ranking: IntermediateRankingEntry[] | null;
     // Le détail de chaque question jouée, des `question_result_summary` reçus : en mémoire seulement, trié par `questionIndex` (US-ANG-008 CA-45, décision #256).
     questionDetails: QuestionDetail[];
+    // La prochaine question du sync `OPEN` qui a repris la partie (« Voir », décision #306) ; `null` pour une partie qui n'a pas été reprise.
+    resumedAt: number | null;
 }
 
 export type QuestionDetail = { questionIndex: number; title: string } & DetailOfSummary;
@@ -154,6 +156,7 @@ const INITIAL_STATE: GameState = {
     finalRanking: null,
     ranking: null,
     questionDetails: [],
+    resumedAt: null,
 };
 
 export class GameStateService {
@@ -180,6 +183,8 @@ export class GameStateService {
     private readonly firstSync = new AsyncSubject<void>();
     // Le premier `game_state_sync` reçu, quel qu'il soit : un fait de la connexion, pas de la partie, que `reset()` n'efface pas (décision #195).
     readonly firstSync$ = this.firstSync.asObservable();
+    // Chaque `game_state_sync` reçu, pour la reprise qui attend la réponse à sa demande (décision #306).
+    private readonly syncs = new Subject<Record<string, unknown>>();
     private readonly known = signal(false);
     readonly buzzersKnown = this.known.asReadonly();
 
@@ -228,7 +233,9 @@ export class GameStateService {
     private onSync(data: string): void {
         this.firstSync.next();
         this.firstSync.complete();
-        this.dispatch(JSON.parse(data));
+        const sync = JSON.parse(data);
+        this.dispatch(sync);
+        this.syncs.next(sync);
     }
 
     private dispatch(sync: Record<string, unknown>): void {
@@ -373,6 +380,27 @@ export class GameStateService {
         this.hub.send({ type: 'request_game_state' });
     }
 
+    // « Voir » une partie ouverte (US-ANG-006 CA-6, décision #306) : vrai quand la partie est reprise.
+    async resumeOpenGame(gameId: string): Promise<boolean> {
+        const answer = firstValueFrom(race(this.syncs, timer(SYNC_TIMEOUT_MS).pipe(map(() => null))));
+        this.requestSync();
+        const sync = await answer;
+        if (sync === null || !isFullSync(sync) || sync.game_id !== gameId || sync.status !== 'OPEN') return false;
+        // Rien de la partie d'avant ne survit : la partie reprise n'a que ce que porte le sync.
+        this.state.set({
+            ...INITIAL_STATE,
+            gameId: sync.game_id,
+            status: sync.status,
+            // En `OPEN`, le hub tient la prochaine question à déclencher ; l'état tient la dernière jouée, `null` avant la première (décision #306 (a)).
+            questionIndex: sync.question_index === 0 ? null : sync.question_index - 1,
+            quizId: sync.quiz_id,
+            participants: sync.participants,
+            resumedAt: sync.question_index,
+        });
+        this.replaceBuzzers(sync.connected_buzzers);
+        return true;
+    }
+
     initFromGame(game: CreatedGame): void {
         this.state.update(state => ({
             ...state,
@@ -386,6 +414,7 @@ export class GameStateService {
             finalRanking: null,
             ranking: null,
             questionDetails: [],
+            resumedAt: null,
         }));
     }
 
@@ -416,6 +445,9 @@ export class GameStateService {
         this.state.update(state => ({ ...state, phase }));
     }
 }
+
+// Délai d'attente d'un `game_state_sync`, comme `POST /token` (`auth.service.ts`) : premier sync du guard des résultats (#192), réponse d'une reprise (#306).
+export const SYNC_TIMEOUT_MS = 10_000;
 
 const GAME_FIELDS = [
     'game_id',

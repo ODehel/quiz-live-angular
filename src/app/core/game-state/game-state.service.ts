@@ -382,7 +382,7 @@ export class GameStateService {
         const answer = firstValueFrom(this.syncs);
         this.requestSync();
         const sync = await answer;
-        if (!isFullSync(sync) || sync.game_id !== gameId) return false;
+        if (!isFullSync(sync) || sync.game_id !== gameId || sync.status !== 'OPEN') return false;
         this.state.update(state => ({
             ...state,
             gameId: sync.game_id,

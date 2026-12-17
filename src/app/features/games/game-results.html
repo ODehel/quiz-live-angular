@@ -31,6 +31,9 @@
 @if (detailRows().length > 0) {
     <section class="question-detail" data-testid="detail-section">
         <h2 class="detail-title" id="detail-title" data-testid="detail-title">Détail par question</h2>
+        @if (resumedQuestion(); as number) {
+            <p class="detail-note" data-testid="detail-resumed">Partie reprise à la question {{number}} : le détail des questions précédentes n'est pas connu.</p>
+        }
         <div class="detail-scroll" role="region" tabindex="0" aria-labelledby="detail-title" data-testid="detail-scroll">
             <table class="detail-table" aria-labelledby="detail-title">
                 <thead>

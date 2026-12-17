@@ -58,6 +58,12 @@ export class GameResults {
             cells: this.fullRanking().map(entry => cellOf(detail, entry.participant_name)),
         })));
 
+    // La question, comptée à partir de 1, où la partie a été reprise par « Voir » (décision #306) ; `null` pour une partie jouée de bout en bout.
+    protected readonly resumedQuestion = computed(() => {
+        const resumedAt = this.gameState.state().resumedAt;
+        return resumedAt === null ? null : resumedAt + 1;
+    });
+
     protected readonly canStartNewGame = computed(() => !this.gameState.isPiloting());
 
     protected onNewGameClick(): void {

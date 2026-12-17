@@ -1,7 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import { AuthService } from "./auth.service";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
-import { HttpErrorResponse, provideHttpClient } from "@angular/common/http";
+import { HttpClient, HttpErrorResponse, provideHttpClient } from "@angular/common/http";
 import { environment } from '../../../environments/environment';
 import { Mock } from "vitest";
 import { ErrorService } from "../error/error.service";
@@ -213,6 +213,24 @@ describe('AuthService', () => {
       httpMock.expectOne('/api/v1/token').flush(null, { status: 500, statusText: 'Internal Server Error' });
       await first;
 
+      const second = service.refresh();
+      httpMock.expectOne('/api/v1/token').flush({ token: 'second-jwt' });
+      await second;
+
+      expect(service.getToken()).toEqual('second-jwt');
+    });
+  });
+
+  describe('when the request cannot even be started', () => {
+    it('requests a new token for a call made after the start failed', async () => {
+      const http = TestBed.inject(HttpClient);
+      const post = vi.spyOn(http, 'post').mockImplementationOnce(() => {
+        throw new Error('cannot start');
+      });
+
+      await expect(service.refresh()).rejects.toThrow('cannot start');
+
+      post.mockRestore();
       const second = service.refresh();
       httpMock.expectOne('/api/v1/token').flush({ token: 'second-jwt' });
       await second;

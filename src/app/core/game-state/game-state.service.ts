@@ -1,5 +1,5 @@
 import { computed, signal } from '@angular/core';
-import { AsyncSubject, firstValueFrom, Observable, Subject } from 'rxjs';
+import { AsyncSubject, firstValueFrom, map, Observable, race, Subject, timer } from 'rxjs';
 import { messageType } from '../websocket/message-type';
 import { OutboundMessage } from '../websocket/websocket.service';
 
@@ -379,10 +379,10 @@ export class GameStateService {
 
     // « Voir » une partie ouverte (US-ANG-006 CA-6, décision #306) : vrai quand la partie est reprise.
     async resumeOpenGame(gameId: string): Promise<boolean> {
-        const answer = firstValueFrom(this.syncs);
+        const answer = firstValueFrom(race(this.syncs, timer(RESUME_TIMEOUT_MS).pipe(map(() => null))));
         this.requestSync();
         const sync = await answer;
-        if (!isFullSync(sync) || sync.game_id !== gameId || sync.status !== 'OPEN') return false;
+        if (sync === null || !isFullSync(sync) || sync.game_id !== gameId || sync.status !== 'OPEN') return false;
         this.state.update(state => ({
             ...state,
             gameId: sync.game_id,
@@ -439,6 +439,9 @@ export class GameStateService {
         this.state.update(state => ({ ...state, phase }));
     }
 }
+
+// Délai d'attente de la réponse à `request_game_state`, comme celui du premier sync (décision #192).
+const RESUME_TIMEOUT_MS = 10_000;
 
 const GAME_FIELDS = [
     'game_id',

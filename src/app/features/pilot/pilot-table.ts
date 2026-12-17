@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { Icon } from '../../shared/ui/icon/icon';
+import { injectBuzzersKnown } from './buzzers-known';
 import { TableSeat } from './table-seat';
+import { tableMetaOf } from './table-meta';
 import { seatsOf } from './table-seats';
 
 // La table vue de dessus (`.panel` et `.plan` de `docs/quiz-buzzer-pilotage.html`, CA-77 à CA-80) : un participant par tuile, lecture seule.
@@ -14,7 +16,8 @@ import { seatsOf } from './table-seats';
 })
 export class PilotTable {
   private readonly gameState = inject(GameStateService);
-  protected readonly seats = computed(() =>
-    seatsOf(this.gameState.state(), this.gameState.connectedParticipants().map(({ order }) => order)),
-  );
+  private readonly buzzersKnown = injectBuzzersKnown();
+  private readonly connected = computed(() => this.gameState.connectedParticipants().map(({ order }) => order));
+  protected readonly seats = computed(() => seatsOf(this.gameState.state(), this.connected()));
+  protected readonly meta = computed(() => tableMetaOf(this.gameState.state(), this.connected(), this.buzzersKnown()));
 }

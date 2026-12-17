@@ -1,5 +1,8 @@
 <div class="panel-head">
     <span class="panel-title" data-testid="table-title"><app-icon name="armchair" [size]="13" />Table · vue de dessus</span>
+    @if (meta(); as parts) {
+        <span class="panel-meta" data-testid="table-meta">@for (part of parts; track $index) {@if (part.strong) {<b>{{part.text}}</b>} @else {{{part.text}}}}</span>
+    }
 </div>
 <div class="plan-wrap">
     <div class="plan">

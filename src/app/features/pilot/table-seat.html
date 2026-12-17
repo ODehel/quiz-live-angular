@@ -6,3 +6,6 @@
         <div class="seat-status" data-testid="seat-status">@if (tile.kind === 'offline') {<app-icon name="wifi-off" [size]="11" />}{{status}}</div>
     }
 </div>
+@if (tile.badge; as badge) {
+    <span class="seat-badge" data-testid="seat-badge">{{badge}}</span>
+}

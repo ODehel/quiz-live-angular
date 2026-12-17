@@ -15,7 +15,8 @@
   transition: all 0.3s ease;
 }
 
-// Aucun vote : carte atténuée, sans texte (CA-74).
+// Aucun vote : carte atténuée, lettre et texte gardés comme la maquette, sans message sur l'absence de vote (CA-74).
+// La bonne réponse n'est jamais atténuée (`McqChoice.empty`).
 :host([data-empty]) {
   opacity: 0.55;
 }

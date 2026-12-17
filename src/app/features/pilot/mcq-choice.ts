@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Icon } from '../../shared/ui/icon/icon';
 
 // Ce que montre la carte compacte d'un choix (CA-74) ; `McqControl` le calcule.
@@ -18,8 +18,10 @@ export interface ChoiceCard {
   templateUrl: './mcq-choice.html',
   styleUrl: './mcq-choice.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { 'data-testid': 'choice', '[attr.data-state]': 'card().state', '[attr.data-empty]': 'card().count === 0 || null' },
+  host: { 'data-testid': 'choice', '[attr.data-state]': 'card().state', '[attr.data-empty]': 'empty() || null' },
 })
 export class McqChoice {
   readonly card = input.required<ChoiceCard>();
+  // Une carte sans vote est atténuée, sauf la bonne réponse, qui reste pleinement verte (CA-74).
+  protected readonly empty = computed(() => this.card().count === 0 && this.card().state !== 'correct');
 }

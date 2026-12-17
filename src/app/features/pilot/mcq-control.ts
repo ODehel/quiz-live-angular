@@ -1,27 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { GameStateService, McqResult, McqSummary, PlayerAnswer } from '../../core/game-state/game-state.service';
+import { GameStateService, McqSummary } from '../../core/game-state/game-state.service';
 import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { unitOf } from '../../shared/format/plural';
-import { timeOf } from '../../shared/format/seconds';
 import { Icon } from '../../shared/ui/icon/icon';
 import { injectBuzzersKnown } from './buzzers-known';
 import { ChoiceCard, McqChoice } from './mcq-choice';
-import { PillPlayer, PlayerBadge } from './mcq-player-pill';
 import { PilotFooter } from '../../shared/ui/pilot-footer/pilot-footer';
 
 // Le hub envoie les propositions dans l'ordre A, B, C, D (`choices` de la question).
 const LETTERS = ['A', 'B', 'C', 'D'];
 
-type Vote = PlayerAnswer | McqResult;
-
-// Un joueur comme la scène le montre : son initiale et son nom (pastilles des votants, des joueurs attendus et des non-votants).
-const playerOf = (order: number, name: string): PlayerBadge => ({ order, initial: initialOf(name), name });
-
-// Une réponse reçue pendant le vote n'est ni gagnante ni perdante ; corrigée, `correct` désigne le gagnant et ses points (CA-58).
-function outcomeOf(vote: Vote): PillPlayer['outcome'] {
-  if (!('correct' in vote)) return null;
-  return vote.correct ? { kind: 'winner', points: `+${vote.points_earned}` } : { kind: 'loser' };
-}
+// Un joueur attendu comme la scène le montre : son initiale et son nom (CA-59).
+const playerOf = (order: number, name: string) => ({ order, initial: initialOf(name), name });
 
 // Avant la correction (pas de résumé) une proposition n'est ni juste ni fausse : `undefined` n'écrit pas l'attribut (CA-18).
 function stateOf(letter: string, summary: McqSummary | null): ChoiceCard['state'] {
@@ -52,27 +42,22 @@ export class McqControl {
       pending: (expected ?? []).filter(({ order }) => !answered.includes(order)).map(({ order, name }) => playerOf(order, name)),
     };
   });
-  // Les votes : pendant le vote, les réponses reçues dans leur ordre d'arrivée ; corrigée (le résumé n'existe qu'une fois la question corrigée),
-  // les résultats, du plus rapide au plus lent (CA-57).
+  // Les votes : pendant le vote, les réponses reçues ; corrigée (le résumé n'existe qu'une fois la question corrigée), les résultats (CA-74, sources du CA-57).
+  // Un joueur sans réponse (`answer` à `null`) ne tombe sur aucune lettre.
   private readonly votes = computed(() => {
     const { playerAnswers, lastSummaryMcq } = this.gameState.state();
-    if (lastSummaryMcq === null) return playerAnswers;
-    // Un joueur sans réponse (`answer` à `null`) ne tombe sur aucune lettre.
-    return [...lastSummaryMcq.results].sort((first, second) => first.time_ms - second.time_ms);
+    return (lastSummaryMcq?.results ?? playerAnswers).map(({ answer }) => answer);
   });
-  // Une carte par proposition : sa lettre, son texte et les votes reçus (CA-57).
+  // Une carte compacte par proposition : sa lettre, son texte et son nombre de votes (CA-74) ; qui a voté quoi est sur la table (CA-78).
   protected readonly cards = computed((): ChoiceCard[] => {
     const { choices, participants, lastSummaryMcq } = this.gameState.state();
     const votes = this.votes();
     return choices.map((text, index) => {
       const letter = LETTERS[index];
-      const voters = votes
-        .filter(({ answer }) => answer === letter)
-        .map(vote => ({ ...playerOf(vote.participant_order, vote.participant_name), time: timeOf(vote.time_ms), outcome: outcomeOf(vote) }));
-      const count = voters.length;
+      const count = votes.filter(answer => answer === letter).length;
       // La barre se remplit sur les participants de la partie ; sans participant, elle reste vide.
       const fill = participants.length === 0 ? 0 : (count / participants.length) * 100;
-      return { letter, text, count, unit: unitOf(count, 'vote'), fill, voters, state: stateOf(letter, lastSummaryMcq) };
+      return { letter, text, count, unit: unitOf(count, 'vote'), fill, state: stateOf(letter, lastSummaryMcq) };
     });
   });
   // Les statistiques de la correction (CA-75, valeurs du CA-60) : la bonne réponse, les justes sur les résultats, les points distribués,

@@ -9,7 +9,6 @@ import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { McqChoice } from './mcq-choice';
 import { McqControl } from './mcq-control';
-import { McqPlayerPill } from './mcq-player-pill';
 
 describe('McqControl', () => {
   let incoming: Subject<string>;
@@ -20,7 +19,6 @@ describe('McqControl', () => {
     connected = signal(true);
     stubIconIn(McqControl);
     stubIconIn(McqChoice);
-    stubIconIn(McqPlayerPill);
     TestBed.configureTestingModule({
       providers: [
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
@@ -50,21 +48,8 @@ describe('McqControl', () => {
   const iconsIn = (fixture: ComponentFixture<McqControl>, testId: string) =>
     fixture.debugElement.query(By.css(`[data-testid="${testId}"]`))?.queryAll(By.directive(IconStub)).map(icon => (icon.componentInstance as IconStub).name());
 
-  // L'infobulle de chaque pastille de votant, carte par carte.
-  const tooltipsOf = (fixture: ComponentFixture<McqControl>) =>
-    Array.from(element(fixture).querySelectorAll('[data-testid="choice"]')).map(card =>
-      Array.from(card.querySelectorAll('[data-testid="voter"]')).map(voter => voter.getAttribute('title')),
-    );
-
   const countsOf = (fixture: ComponentFixture<McqControl>) =>
     Array.from(element(fixture).querySelectorAll('[data-testid="choice-count"]')).map(node => node.textContent?.replace(/\s+/g, ' ').trim());
-  // Les pastilles de chaque carte : initiale, nom et temps de réponse de chaque votant, dans l'ordre affiché.
-  const votersOf = (fixture: ComponentFixture<McqControl>) =>
-    Array.from(element(fixture).querySelectorAll('[data-testid="choice"]')).map(card =>
-      Array.from(card.querySelectorAll('[data-testid="voter"]')).map(voter =>
-        ['voter-initial', 'voter-name', 'voter-time'].map(testId => voter.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim()),
-      ),
-    );
 
   describe('the compact line of the question (CA-61)', () => {
     it.each([
@@ -167,39 +152,6 @@ describe('McqControl', () => {
       });
 
 
-      it('shows the voters of each choice in the order of their answers: initial, name, time of answer', async () => {
-        const fixture = render();
-        openQuestion();
-
-        receive(playerAnswered({ participant_order: 2, participant_name: 'Tom', answer: 'A', time_ms: 6800 }));
-        receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'A', time_ms: 4200 }));
-        receive(playerAnswered({ participant_order: 3, participant_name: 'Zoé', answer: 'C', time_ms: 5100 }));
-        await fixture.whenStable();
-
-        expect(votersOf(fixture)).toEqual([[['T', 'Tom', '6,8 s'], ['L', 'Léa', '4,2 s']], [], [['Z', 'Zoé', '5,1 s']], []]);
-      });
-
-      it('carries on each voter the buzzer of the participant, and its color (CA-70)', async () => {
-        const fixture = render();
-        openQuestion();
-
-        receive(playerAnswered({ participant_order: 2, participant_name: 'Tom', answer: 'A' }));
-        receive(playerAnswered({ participant_order: 3, participant_name: 'Zoé', answer: 'C' }));
-        await fixture.whenStable();
-
-        expect(Array.from(element(fixture).querySelectorAll('[data-testid="voter"]')).map(pill => pill.getAttribute('data-buzzer'))).toEqual(['2', '3']);
-      });
-
-      it('names each voter and the time of the answer in the tooltip of the pill', async () => {
-        const fixture = render();
-        openQuestion();
-
-        receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'A', time_ms: 4200 }));
-        await fixture.whenStable();
-
-        expect(tooltipsOf(fixture)).toEqual([['Léa · 4,2 s'], [], [], []]);
-      });
-
       it('shows no voter on the cards: who voted what is on the table (CA-74)', async () => {
         const fixture = render();
         openQuestion();
@@ -220,23 +172,6 @@ describe('McqControl', () => {
         const cards = Array.from(element(fixture).querySelectorAll('[data-testid="choice"]'));
         expect(cards.map(card => card.hasAttribute('data-empty'))).toEqual([true, false, true, true]);
         expect(element(fixture).querySelector('[data-testid="voters-empty"]')).toBeNull();
-      });
-
-      it('dims a choice nobody voted for, and says so', async () => {
-        const fixture = render();
-        openQuestion();
-
-        receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'B' }));
-        await fixture.whenStable();
-
-        const cards = Array.from(element(fixture).querySelectorAll('[data-testid="choice"]'));
-        expect(cards.map(card => card.hasAttribute('data-empty'))).toEqual([true, false, true, true]);
-        expect(cards.map(card => card.querySelector('[data-testid="voters-empty"]')?.textContent?.trim())).toEqual([
-          'Aucun joueur n\'a choisi cette réponse',
-          undefined,
-          'Aucun joueur n\'a choisi cette réponse',
-          'Aucun joueur n\'a choisi cette réponse',
-        ]);
       });
 
       it('leaves every bar empty when the game has no participant', async () => {
@@ -508,14 +443,6 @@ describe('McqControl', () => {
         expect(countsOf(fixture)).toEqual(['0 vote', '1 vote', '2 votes', '0 vote']);
       });
 
-      it('shows the voters of each choice from the fastest to the slowest', async () => {
-        const fixture = render();
-
-        closeQuestion(correction());
-        await fixture.whenStable();
-
-        expect(votersOf(fixture)).toEqual([[], [['L', 'Léa', '4,2 s']], [['Z', 'Zoé', '5,1 s'], ['T', 'Tom', '9,0 s']], []]);
-      });
     });
 
     describe('the line of statistics under the choices (CA-75)', () => {
@@ -583,21 +510,12 @@ describe('McqControl', () => {
       });
     });
 
-    describe('the winners and the losers (CA-58)', () => {
+    describe('the correct answer (CA-58)', () => {
       // Léa a répondu B (faux), Zoé C (juste, 30 points).
       const results = [
         { participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 0 },
         { participant_order: 3, participant_name: 'Zoé', answer: 'C', time_ms: 5100, correct: true, points_earned: 30, cumulative_score: 30 },
       ];
-      // Chaque votant de chaque carte : son issue, ses points et les icônes de sa pastille.
-      const outcomesOf = (fixture: ComponentFixture<McqControl>) =>
-        fixture.debugElement.queryAll(By.css('[data-testid="choice"]')).map(card =>
-          card.queryAll(By.css('[data-testid="voter"]')).map(voter => [
-            voter.attributes['data-outcome'],
-            voter.query(By.css('[data-testid="voter-points"]'))?.nativeElement.textContent.trim(),
-            voter.queryAll(By.directive(IconStub)).map(icon => (icon.componentInstance as IconStub).name()),
-          ]),
-        );
       const bannersOf = (fixture: ComponentFixture<McqControl>) =>
         Array.from(element(fixture).querySelectorAll('[data-testid="choice"]')).map(card => card.querySelector('[data-testid="correct-banner"]')?.textContent?.trim());
 
@@ -611,43 +529,12 @@ describe('McqControl', () => {
         expect(iconsIn(fixture, 'correct-banner')).toEqual(['check']);
       });
 
-      it('gives each winner the points earned, and each loser a cross', async () => {
-        const fixture = render();
-
-        closeQuestion(questionResultSummary({ correct_answer: 'C', results }));
-        await fixture.whenStable();
-
-        expect(outcomesOf(fixture)).toEqual([[], [['loser', undefined, ['x']]], [['winner', '+30', []]], []]);
-      });
-
-      it('adds the points earned to the tooltip of each voter: "+P pts" for a winner, "0 pt" for a loser', async () => {
-        const fixture = render();
-
-        closeQuestion(questionResultSummary({ correct_answer: 'C', results }));
-        await fixture.whenStable();
-
-        expect(tooltipsOf(fixture)).toEqual([[], ['Léa · 4,2 s · 0 pt'], ['Zoé · 5,1 s · +30 pts'], []]);
-      });
-
-      it('crowns no card and makes every voter a loser when the hub gives no correct answer', async () => {
+      it('crowns no card when the hub gives no correct answer', async () => {
         const fixture = render();
 
         closeQuestion(questionResultSummary({ correct_answer: null, results: results.map(result => ({ ...result, correct: false, points_earned: 0 })) }));
         await fixture.whenStable();
 
-        expect(bannersOf(fixture)).toEqual([undefined, undefined, undefined, undefined]);
-        expect(outcomesOf(fixture)).toEqual([[], [['loser', undefined, ['x']]], [['loser', undefined, ['x']]], []]);
-      });
-
-      it('marks no voter while the vote runs: nobody has won or lost yet', async () => {
-        const fixture = render();
-        receive(questionTitle());
-        receive(questionChoices());
-
-        receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'C' }));
-        await fixture.whenStable();
-
-        expect(outcomesOf(fixture)).toEqual([[], [], [[undefined, undefined, []]], []]);
         expect(bannersOf(fixture)).toEqual([undefined, undefined, undefined, undefined]);
       });
     });

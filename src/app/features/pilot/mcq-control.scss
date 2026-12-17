@@ -152,10 +152,11 @@
   animation: pending-pulse 2s ease-in-out infinite;
 }
 
+// Les 4 propositions en une rangée de cartes compactes (CA-74).
 .choices {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
   width: 100%;
   margin: 0;
   padding: 0;

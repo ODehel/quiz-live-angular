@@ -97,6 +97,16 @@ describe('GameStateService, resuming an open game (US-ANG-006 CA-6, decision #30
             expect(service.state().resumedAt).toBe(k);
         });
 
+        it('is forgotten when the game is reset, as after an abandon (decision #306)', async () => {
+            const resumed = service.resumeOpenGame('game-1');
+            receive(openSync({ question_index: 2 }));
+            await resumed;
+
+            service.reset();
+
+            expect(service.state().resumedAt).toBeNull();
+        });
+
         it('is forgotten when the master creates the next game, so that its results do not speak of a resume', async () => {
             const resumed = service.resumeOpenGame('game-1');
             receive(openSync({ question_index: 2 }));

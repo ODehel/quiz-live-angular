@@ -9,7 +9,7 @@ export function isViewable(status: GameStatus): boolean {
     return status === 'PENDING' || status === 'OPEN';
 }
 
-// « Voir » une partie, de la liste (US-ANG-006 CA-5) comme du dashboard (US-ANG-002 CA-16) : une seule règle.
+// « Voir » une partie, de la liste (US-ANG-006 CA-5, CA-6) comme du dashboard (US-ANG-002 CA-15, CA-16) : une seule règle, un seul message d'échec.
 @Injectable({ providedIn: 'root' })
 export class GameView {
     private readonly games = inject(GameService);
@@ -19,21 +19,24 @@ export class GameView {
 
     // Sans état hydraté, `activeGameGuard` renverrait au dashboard.
     async open(id: string, status: GameStatus): Promise<void> {
-        if (status === 'OPEN') {
-            if (!await this.gameState.resumeOpenGame(id)) {
-                this.toast.error('La partie n\'a pas pu être ouverte');
-                return;
-            }
-            await this.router.navigate(['/pilot/play']);
-            return;
-        }
-        // Une lecture en échec, ou une partie qui n'est plus en attente depuis l'affichage : même message, rien n'est hydraté (`initFromGame` fige `PENDING`).
+        const opened = status === 'OPEN' ? await this.openPlay(id) : await this.openLobby(id);
+        if (!opened) this.toast.error('La partie n\'a pas pu être ouverte');
+    }
+
+    // Une partie en attente (US-ANG-006 CA-5) : relue par REST. Une lecture en échec, ou une partie qui n'est plus en attente depuis l'affichage :
+    // rien n'est hydraté (`initFromGame` fige `PENDING`).
+    private async openLobby(id: string): Promise<boolean> {
         const game = await this.games.getById(id).catch(() => null);
-        if (game?.status !== 'PENDING') {
-            this.toast.error('La partie n\'a pas pu être ouverte');
-            return;
-        }
+        if (game?.status !== 'PENDING') return false;
         this.gameState.initFromGame(game);
         void this.router.navigate(['/pilot/lobby']);
+        return true;
+    }
+
+    // Une partie ouverte (US-ANG-006 CA-6, décision #306) : reprise par le sync du hub.
+    private async openPlay(id: string): Promise<boolean> {
+        if (!await this.gameState.resumeOpenGame(id)) return false;
+        await this.router.navigate(['/pilot/play']);
+        return true;
     }
 }

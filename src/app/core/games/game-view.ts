@@ -20,7 +20,10 @@ export class GameView {
     // Sans état hydraté, `activeGameGuard` renverrait au dashboard.
     async open(id: string, status: GameStatus): Promise<void> {
         if (status === 'OPEN') {
-            await this.gameState.resumeOpenGame(id);
+            if (!await this.gameState.resumeOpenGame(id)) {
+                this.toast.error('La partie n\'a pas pu être ouverte');
+                return;
+            }
             await this.router.navigate(['/pilot/play']);
             return;
         }

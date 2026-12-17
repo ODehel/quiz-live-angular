@@ -24,6 +24,11 @@
   color: var(--text-primary);
 }
 
+// Titre long (plus de 120 caractères, CA-73) : 18 px.
+:host([data-long]) .question-line-text {
+  font-size: 18px;
+}
+
 .question-line-banner {
   display: inline-flex;
   align-items: center;

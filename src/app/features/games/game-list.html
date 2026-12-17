@@ -27,7 +27,7 @@
                         <td data-testid="game-participants">{{game.participantCount}}</td>
                         <td data-testid="game-actions">
                             @if (isViewable(game.status)) {
-                                <button type="button" class="btn-secondary" data-testid="game-view" (click)="onViewClick(game.id)">Voir</button>
+                                <button type="button" class="btn-secondary" data-testid="game-view" (click)="onViewClick(game.id, game.status)">Voir</button>
                             }
                             @if (game.deletable) {
                                 <button type="button" class="btn-secondary" data-testid="game-delete" (click)="onDeleteClick(game.id, game.quizName)">Supprimer</button>

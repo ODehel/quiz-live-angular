@@ -1,8 +1,7 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { GameStateService } from '../game-state/game-state.service';
-import { ToastService } from '../toast/toast.service';
 import { GameService } from './game.service';
 import { GameView } from './game-view';
 

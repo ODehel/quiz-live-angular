@@ -49,7 +49,7 @@ export class LatestGames {
     }
 
     // « Voir » (CA-16) : même règle que la liste des parties (US-ANG-006 CA-5), écrite une fois.
-    protected onViewClick(id: string): void {
-        void this.view.open(id);
+    protected onViewClick(id: string, status: GameStatus): void {
+        void this.view.open(id, status);
     }
 }

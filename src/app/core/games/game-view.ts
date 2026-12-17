@@ -18,7 +18,12 @@ export class GameView {
     private readonly toast = inject(ToastService);
 
     // Sans état hydraté, `activeGameGuard` renverrait au dashboard.
-    async open(id: string): Promise<void> {
+    async open(id: string, status: GameStatus): Promise<void> {
+        if (status === 'OPEN') {
+            await this.gameState.resumeOpenGame(id);
+            await this.router.navigate(['/pilot/play']);
+            return;
+        }
         // Une lecture en échec, ou une partie qui n'est plus en attente depuis l'affichage : même message, rien n'est hydraté (`initFromGame` fige `PENDING`).
         const game = await this.games.getById(id).catch(() => null);
         if (game?.status !== 'PENDING') {

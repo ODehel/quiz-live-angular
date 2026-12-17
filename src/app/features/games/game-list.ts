@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { catchError, forkJoin, map, Observable, of } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
-import { GameStateService, isInProgressStatus } from '../../core/game-state/game-state.service';
+import { GameStateService, GameStatus, isInProgressStatus } from '../../core/game-state/game-state.service';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Paginator } from '../../shared/ui/paginator/paginator';
@@ -72,8 +72,8 @@ export class GameList {
     }
 
     // « Voir » (US-ANG-006 CA-5) : la règle est écrite une fois, pour la liste et le dashboard.
-    protected onViewClick(id: string): void {
-        void this.view.open(id);
+    protected onViewClick(id: string, status: GameStatus): void {
+        void this.view.open(id, status);
     }
 
     // Supprimer une partie active depuis la liste (US-ANG-006 CA-8, décision #184) ; pas `GameCancellation.run` : il vide l'état de pilotage et quitte la liste.

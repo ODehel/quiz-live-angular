@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { importProvidersFrom } from '@angular/core';
-import { ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, Hourglass, List, Lock, LucideAngularModule, Pause, Target, Timer, TimerOff, TrendingUp, Trophy, Users, X, Zap } from 'lucide-angular';
+import { ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, Hourglass, List, Lock, LucideAngularModule, Pause, ShieldCheck, Target, Timer, TimerOff, TrendingUp, Trophy, Users, X, Zap } from 'lucide-angular';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, Subject, throwError } from 'rxjs';
@@ -54,7 +54,7 @@ describe('Play', () => {
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, Hourglass, List, Lock, Pause, Target, Timer, TimerOff, TrendingUp, Trophy, Users, X, Zap })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, Hourglass, List, Lock, Pause, ShieldCheck, Target, Timer, TimerOff, TrendingUp, Trophy, Users, X, Zap })),
         provideRouter([{ path: 'pilot/play', component: Play }, { path: 'pilot/results', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
         { provide: GameService, useValue: { delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
@@ -799,7 +799,7 @@ describe('Play', () => {
     });
   });
 
-  describe('the scene of an MCQ question (CA-60 to CA-62)', () => {
+  describe('the scene of an MCQ question (CA-61, CA-62, CA-75)', () => {
     const receive = async (fixture: ComponentFixture<Play>, ...messages: Record<string, unknown>[]) => {
       messages.forEach(message => incoming.next(JSON.stringify(message)));
       await fixture.whenStable();
@@ -814,14 +814,13 @@ describe('Play', () => {
         { participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 5000, correct: true, points_earned: 12, cumulative_score: 12 },
       ],
     });
-    const pointsCard = (fixture: ComponentFixture<Play>) => element(fixture).querySelectorAll('[data-testid="correction-stat"]')[1];
 
-    it('details the points given with the points of the question, once they are read (CA-53, CA-60)', async () => {
+    it('details the points given with the points of the question, once they are read (CA-53, CA-75)', async () => {
       const fixture = render(undefined, of(detail('Rome', { points: 12 })));
 
       await receive(fixture, questionTitle(), questionChoices(), correction);
 
-      expect(pointsCard(fixture)?.querySelector('[data-testid="stat-detail"]')?.textContent?.trim()).toBe('1 × 12 pts = +12');
+      expect(textOf(fixture, 'stats-line')).toContain('+12 pts distribués (1 × 12)');
     });
 
     const inFooter = (fixture: ComponentFixture<Play>, testId: string) => element(fixture).querySelector(`[data-testid="pilot-footer"] [data-testid="${testId}"]`) !== null;
@@ -890,13 +889,13 @@ describe('Play', () => {
       expect(textOf(fixture, 'footer-summary')).toBe(summary);
     });
 
-    it('gives no detail of the points given when the points of the question are unknown (CA-60)', async () => {
+    it('gives no detail of the points given when the points of the question are unknown (CA-75)', async () => {
       const fixture = render(undefined, throwError(() => new HttpErrorResponse({ status: 500 })));
 
       await receive(fixture, questionTitle(), questionChoices(), correction);
 
-      expect(textOf(fixture, 'correction-stats')).toContain('+12');
-      expect(pointsCard(fixture)?.querySelector('[data-testid="stat-detail"]')).toBeNull();
+      expect(textOf(fixture, 'stats-line')).toContain('+12 pts distribués · ');
+      expect(textOf(fixture, 'stats-line')).not.toContain('×');
     });
   });
 

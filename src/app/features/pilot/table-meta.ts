@@ -1,4 +1,5 @@
 import { GameState } from '../../core/game-state/game-state.service';
+import { voteCount } from './vote-count';
 
 // Un morceau du compteur de la table, en gras ou non (`.panel-meta b` de la maquette).
 export interface MetaPart {
@@ -15,7 +16,7 @@ export function tableMetaOf(state: GameState, connected: readonly number[], know
   if (state.questionType !== 'MCQ') return null;
   switch (state.status) {
     case 'QUESTION_OPEN':
-      return [bold(`${state.playerAnswers.length} / ${known ? connected.length : '—'}`), plain(' ont voté')];
+      return [bold(voteCount(state.playerAnswers.length, connected.length, known)), plain(' ont voté')];
     case 'QUESTION_CLOSED': {
       if (state.lastSummaryMcq === null) return null;
       const { results } = state.lastSummaryMcq;

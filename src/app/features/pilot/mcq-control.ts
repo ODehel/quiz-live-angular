@@ -3,6 +3,7 @@ import { GameStateService, McqSummary } from '../../core/game-state/game-state.s
 import { unitOf } from '../../shared/format/plural';
 import { Icon } from '../../shared/ui/icon/icon';
 import { injectBuzzersKnown } from './buzzers-known';
+import { voteCount } from './vote-count';
 import { ChoiceCard, McqChoice } from './mcq-choice';
 import { PilotFooter } from '../../shared/ui/pilot-footer/pilot-footer';
 import { QuestionBanner, QuestionLine } from './question-line';
@@ -37,13 +38,10 @@ export class McqControl {
         return null;
     }
   });
-  // Les joueurs attendus (CA-13), `null` quand la liste des buzzers est « inconnue » (CA-13b) : `connectedParticipants()` serait vide à tort.
-  private readonly expectedPlayers = computed(() => (this.buzzersKnown() ? this.gameState.connectedParticipants() : null));
-  // « N / M ont voté » du pied (CA-13, CA-13b, CA-61) : M s'écrit « — » quand la liste des buzzers est inconnue.
-  protected readonly progress = computed(() => {
-    const expected = this.expectedPlayers();
-    return { answered: this.gameState.state().playerAnswers.length, expected: expected === null ? '—' : String(expected.length) };
-  });
+  // « N / M ont voté » du pied (CA-13, CA-13b, CA-61), compté comme sur la table (CA-77).
+  protected readonly progress = computed(() =>
+    voteCount(this.gameState.state().playerAnswers.length, this.gameState.connectedParticipants().length, this.buzzersKnown()),
+  );
   // Les votes : pendant le vote, les réponses reçues ; corrigée (le résumé n'existe qu'une fois la question corrigée), les résultats (CA-74, sources du CA-57).
   // Un joueur sans réponse (`answer` à `null`) ne tombe sur aucune lettre.
   private readonly votes = computed(() => {

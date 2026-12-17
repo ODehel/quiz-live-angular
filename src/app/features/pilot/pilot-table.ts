@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { injectBuzzersKnown } from './buzzers-known';
@@ -18,6 +18,8 @@ export class PilotTable {
   private readonly gameState = inject(GameStateService);
   private readonly buzzersKnown = injectBuzzersKnown();
   private readonly connected = computed(() => this.gameState.connectedParticipants().map(({ order }) => order));
-  protected readonly seats = computed(() => seatsOf(this.gameState.state(), this.connected()));
+  // Les points de la question en cours, lus du hub par `Play` (CA-53) : le gain potentiel du buzzeur (CA-79), absent tant qu'ils sont inconnus.
+  readonly points = input<number | null>(null);
+  protected readonly seats = computed(() => seatsOf(this.gameState.state(), this.connected(), this.points()));
   protected readonly meta = computed(() => tableMetaOf(this.gameState.state(), this.connected(), this.buzzersKnown()));
 }

@@ -1,4 +1,5 @@
 import { GameState } from '../../core/game-state/game-state.service';
+import { armedCount } from './armed-count';
 import { voteCount } from './vote-count';
 
 // Un morceau du compteur de la table, en gras ou non (`.panel-meta b` de la maquette).
@@ -13,7 +14,39 @@ const plain = (text: string): MetaPart => ({ text, strong: false });
 // Le compteur d'état de la table (CA-77) ; `null` quand il n'y en a pas : entre deux questions et au titre d'une MCQ (décision 3 de la session).
 // `connected` : les ordres des participants dont le buzzer est connecté ; `known` : la liste des buzzers est connue (CA-13b).
 export function tableMetaOf(state: GameState, connected: readonly number[], known: boolean): MetaPart[] | null {
-  if (state.questionType !== 'MCQ') return null;
+  switch (state.questionType) {
+    case 'MCQ':
+      return mcqMeta(state, connected, known);
+    case 'SPEED':
+      return speedMeta(state, connected, known);
+    case null:
+      return null;
+  }
+}
+
+// SPEED : « N / M prêts » (un invalidé n'est pas prêt, décision 4 de la session), « Nom a la main · B bloqués » (B : les tuiles « Bloqué »),
+// puis « Gagnant : Nom » ou « Aucun gagnant » (décision 3 de la session).
+function speedMeta(state: GameState, connected: readonly number[], known: boolean): MetaPart[] | null {
+  const { invalidatedOrders, currentBuzzer } = state;
+  switch (state.status) {
+    case 'QUESTION_OPEN':
+      return [bold(armedCount([...connected], invalidatedOrders, known)), plain(' prêts')];
+    case 'QUESTION_BUZZED': {
+      if (currentBuzzer === null) return null;
+      const locked = connected.filter(order => order !== currentBuzzer.order && !invalidatedOrders.includes(order)).length;
+      return [bold(currentBuzzer.name), plain(` a la main · ${locked} bloqués`)];
+    }
+    case 'QUESTION_CLOSED': {
+      if (state.lastSummarySpeed === null) return null;
+      const { winner } = state.lastSummarySpeed;
+      return winner === null ? [plain('Aucun gagnant')] : [plain('Gagnant : '), bold(winner.participant_name)];
+    }
+    default:
+      return null;
+  }
+}
+
+function mcqMeta(state: GameState, connected: readonly number[], known: boolean): MetaPart[] | null {
   switch (state.status) {
     case 'QUESTION_OPEN':
       return [bold(voteCount(state.playerAnswers.length, connected.length, known)), plain(' ont voté')];

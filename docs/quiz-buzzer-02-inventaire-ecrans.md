@@ -212,6 +212,7 @@ Gestion du cycle de vie :
 | 10 | Quiz composer | `quiz-buzzer-quiz-composer.html` | Page | Dual-pane drag-and-drop, stats sticky |
 | 11 | Setup partie | `quiz-buzzer-game-setup.html` | Page | Sélection quiz + paramètres + options |
 | 12 | Lobby (10 joueurs final) | `quiz-buzzer-lobby-10p.html` | Page | Grille 5x2, palette 10 couleurs, NFC wait |
+| 13-16, 18 | **Pilotage en trois zones** *(2026-12-17, décision #308)* | `quiz-buzzer-pilotage.html` | Pilotage | Cible visuelle unique du pilotage : bande question, table vue de dessus (buzzers glissables), classement permanent, son. 4 états + mode « Déplacer » via le sélecteur de la maquette. Remplace les lignes 13 à 16 et 18 ci-dessous, gardées jusqu'à la session de code |
 | 13 | **Pilotage SPEED open** | `quiz-buzzer-pilotage-speed-open.html` | Pilotage | 10 joueurs ready, attente du buzz |
 | 14 | **Pilotage SPEED après buzz** | `quiz-buzzer-pilotage-speed-buzzed.html` | Pilotage | Spotlight central, aide à la décision |
 | 15 | **Pilotage MCQ open** | `quiz-buzzer-pilotage-mcq-open.html` | Pilotage | 7/10 votes, pastilles dans cards |

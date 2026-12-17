@@ -36,7 +36,8 @@ async function post<T>(path: string, body: unknown, token?: string): Promise<T> 
 export interface ShortGame {
     id: string;
     quizName: string;
-    participants: [string, string];
+    // Deux participants au moins ; le N-ième prend le buzzer connecté au rang N (US-ANG-007 CA-9).
+    participants: [string, string, ...string[]];
     // `correctAnswer` est le choix de `correctLetter`, déduit une fois ici.
     mcq: { title: string; choices: string[]; correctLetter: string; correctAnswer: string; wrongLetter: string; points: number; timeLimit: number };
     speed: { title: string; answer: string; points: number; timeLimit: number };
@@ -47,18 +48,18 @@ export interface ShortGame {
 // Le hub refuse un quiz de moins de 10 questions (US-008) : la partie la plus courte en a 10.
 const MIN_QUIZ_QUESTIONS = 10;
 
-// Une partie PENDING pour deux participants : une MCQ, une SPEED, puis des MCQ de remplissage jusqu'au minimum du hub. Les noms portent un suffixe propre au
+// Une partie PENDING pour deux participants (ou ceux donnés) : une MCQ, une SPEED, puis des MCQ de remplissage jusqu'au minimum du hub. Les noms portent un suffixe propre au
 // passage : le hub refuse les thèmes, titres de question et noms de quiz en double, et peut déjà contenir des données.
 // `mcqTimeLimit` : le temps des MCQ en secondes (5 au moins pour le hub) ; un scénario où un joueur ne vote pas attend la fin de ce temps
 // avant de pouvoir corriger.
-export async function createShortGame(mcqTimeLimit = 20): Promise<ShortGame> {
+export async function createShortGame(mcqTimeLimit = 20, participants: ShortGame['participants'] = ['Alice', 'Bob']): Promise<ShortGame> {
     const run = randomUUID().slice(0, 8);
     const token = await tokenOf(environment.username, environment.password);
     const choices = ['Milan', 'Rome', 'Naples', 'Turin'];
     const correctLetter = 'B';
     const game: Omit<ShortGame, 'id'> = {
         quizName: `E2E quiz ${run}`,
-        participants: ['Alice', 'Bob'],
+        participants,
         mcq: {
             title: `Quelle est la capitale de l'Italie ? (${run})`,
             choices,

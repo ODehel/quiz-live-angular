@@ -195,6 +195,30 @@ describe('AuthService', () => {
       expect(await refresh).toBe('rejected');
       expect(fakeErrorService.invalidCredentials).toHaveBeenCalledTimes(1);
     });
+
+    it('requests a new token for a call made after the shared request succeeded', async () => {
+      const first = service.refresh();
+      httpMock.expectOne('/api/v1/token').flush({ token: 'first-jwt' });
+      await first;
+
+      const second = service.refresh();
+      httpMock.expectOne('/api/v1/token').flush({ token: 'second-jwt' });
+      await second;
+
+      expect(service.getToken()).toEqual('second-jwt');
+    });
+
+    it('requests a new token for a call made after the shared request failed', async () => {
+      const first = service.refresh().catch(() => undefined);
+      httpMock.expectOne('/api/v1/token').flush(null, { status: 500, statusText: 'Internal Server Error' });
+      await first;
+
+      const second = service.refresh();
+      httpMock.expectOne('/api/v1/token').flush({ token: 'second-jwt' });
+      await second;
+
+      expect(service.getToken()).toEqual('second-jwt');
+    });
   });
 
   describe('when the server does not answer', () => {
@@ -226,6 +250,20 @@ describe('AuthService', () => {
       expect(req.cancelled).toBe(true);
       expect(await outcome).toBe('rejected');
       expect(fakeErrorService.connectionLost).not.toHaveBeenCalled();
+    });
+
+    it('requests a new token for a call made after the shared request timed out', async () => {
+      const first = service.refresh().catch(() => undefined);
+      const stale = httpMock.expectOne('/api/v1/token');
+      await vi.advanceTimersByTimeAsync(10_000);
+      await first;
+      expect(stale.cancelled).toBe(true);
+
+      const second = service.refresh();
+      httpMock.expectOne('/api/v1/token').flush({ token: 'second-jwt' });
+      await second;
+
+      expect(service.getToken()).toEqual('second-jwt');
     });
   });
 });

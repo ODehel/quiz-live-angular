@@ -58,7 +58,7 @@ function closedSpeedSeat(state: GameState, order: number): SeatState {
 }
 
 // SPEED (CA-79) : « Prêt » tant que personne ne tient la question ; au buzz, le buzzeur mis en avant, les autres « Bloqué » ; close, le gagnant.
-// Un participant invalidé reste « Invalidé » jusqu'à la fin de la question, reprise du chrono comprise (décision 4 de la session).
+// Un participant invalidé reste « Invalidé » jusqu'à la fin de la question, reprise du chrono comprise (décision #310, point 4).
 function speedSeat(state: GameState, participant: Participant, points: number | null): SeatState {
   if (state.status === 'QUESTION_CLOSED') return closedSpeedSeat(state, participant.order);
   const buzzed = state.status === 'QUESTION_BUZZED';

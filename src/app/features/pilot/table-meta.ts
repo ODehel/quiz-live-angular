@@ -11,7 +11,7 @@ export interface MetaPart {
 const bold = (text: string): MetaPart => ({ text, strong: true });
 const plain = (text: string): MetaPart => ({ text, strong: false });
 
-// Le compteur d'état de la table (CA-77) ; `null` quand il n'y en a pas : entre deux questions et au titre d'une MCQ (décision 3 de la session).
+// Le compteur d'état de la table (CA-77) ; `null` quand il n'y en a pas : entre deux questions et au titre d'une MCQ (décision #310, point 3).
 // `connected` : les ordres des participants dont le buzzer est connecté ; `known` : la liste des buzzers est connue (CA-13b).
 export function tableMetaOf(state: GameState, connected: readonly number[], known: boolean): MetaPart[] | null {
   switch (state.questionType) {
@@ -24,8 +24,8 @@ export function tableMetaOf(state: GameState, connected: readonly number[], know
   }
 }
 
-// SPEED : « N / M prêts » (un invalidé n'est pas prêt, décision 4 de la session), « Nom a la main · B bloqués » (B : les tuiles « Bloqué »),
-// puis « Gagnant : Nom » ou « Aucun gagnant » (décision 3 de la session).
+// SPEED : « N / M prêts » (un invalidé n'est pas prêt, décision #310, point 4), « Nom a la main · B bloqués » (B : les tuiles « Bloqué »),
+// puis « Gagnant : Nom » ou « Aucun gagnant » (décision #310, point 3).
 function speedMeta(state: GameState, connected: readonly number[], known: boolean): MetaPart[] | null {
   const { invalidatedOrders, currentBuzzer } = state;
   switch (state.status) {

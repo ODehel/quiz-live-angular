@@ -183,7 +183,7 @@
   color: var(--semantic-success);
 }
 
-// SPEED : bloqué, ou invalidé (atténuée, décision 4 de la session), pendant qu'un autre tient la question (CA-79).
+// SPEED : bloqué, ou invalidé (atténuée, décision #310, point 4), pendant qu'un autre tient la question (CA-79).
 :host([data-kind='locked']),
 :host([data-kind='invalidated']) {
   opacity: 0.4;

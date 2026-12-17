@@ -68,7 +68,7 @@ describe('PilotTable', () => {
     });
   });
 
-  describe('between two questions (decision 3 of the session, CA-77)', () => {
+  describe('between two questions (decision #310, point 3, CA-77)', () => {
     it('shows neutral tiles without a status line, and no counter', async () => {
       const fixture = render(['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03']);
 
@@ -117,7 +117,7 @@ describe('PilotTable', () => {
     const badges = (fixture: ComponentFixture<PilotTable>) =>
       seats(fixture).map(seat => seat.querySelector('[data-testid="seat-badge"]')?.textContent?.trim() ?? null);
 
-    it('shows every tile « En attente » at the title, without a counter (decision 3 of the session)', async () => {
+    it('shows every tile « En attente » at the title, without a counter (decision #310, point 3)', async () => {
       const fixture = render(ALL);
       receive(questionTitle());
 
@@ -305,7 +305,7 @@ describe('PilotTable', () => {
       });
     });
 
-    describe('a participant invalidated on the question (decision 4 of the session)', () => {
+    describe('a participant invalidated on the question (decision #310, point 4)', () => {
       it('shows « Invalidé » once the question is open again, and does not count among the ready players', async () => {
         const fixture = render();
         receive(questionOpen());
@@ -346,7 +346,7 @@ describe('PilotTable', () => {
         expect(statuses(fixture)).toEqual([null, '+100 pts', 'Déconnecté']);
       });
 
-      it('counts « Gagnant : Nom » (decision 3 of the session)', async () => {
+      it('counts « Gagnant : Nom » (decision #310, point 3)', async () => {
         const fixture = render();
         receive(questionOpen());
         buzz(2, 'Tom');

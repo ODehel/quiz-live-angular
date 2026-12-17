@@ -209,7 +209,7 @@ describe('GameStateService, SPEED question', () => {
             ]);
         });
 
-        it('keeps the rank of each participant from the ranking, matched by name, for the player strip (CA-64)', () => {
+        it('keeps the rank of each participant from the ranking, matched by name, for the tile of the buzzer (CA-79)', () => {
             service.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
             receive(questionOpen());
 

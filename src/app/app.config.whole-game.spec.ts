@@ -375,7 +375,7 @@ describe('a whole game on the wired application', () => {
     cumulative_score: scoreboard.scoreOf(buzz.order),
   });
 
-  // Tant que personne ne tient la question, chacun est prêt à buzzer, sauf ceux que le maître a invalidés (CA-79, décision 4 de la session).
+  // Tant que personne ne tient la question, chacun est prêt à buzzer, sauf ceux que le maître a invalidés (CA-79, décision #310, point 4).
   const isInvalidated = (invalidated: Buzz[], order: number) => invalidated.some(buzz => buzz.order === order);
   const statusesWhileOpen = (invalidated: Buzz[]) =>
     SEATS.map(({ order }) => (isInvalidated(invalidated, order) ? 'Invalidé' : 'Prêt'));

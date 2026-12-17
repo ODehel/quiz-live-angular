@@ -1,15 +1,5 @@
 @let status = gameState.status();
-<div class="question-line">
-    <h2 class="question-title" data-testid="question-title">{{gameState.state().questionTitle}}</h2>
-    @switch (status) {
-        @case ('QUESTION_OPEN') {
-            <span class="question-banner" data-testid="question-banner" data-state="open">Vote en cours</span>
-        }
-        @case ('QUESTION_CLOSED') {
-            <span class="question-banner" data-testid="question-banner" data-state="closed"><app-icon name="check-circle" [size]="11" />Correction</span>
-        }
-    }
-</div>
+<app-question-line [title]="gameState.state().questionTitle" [banner]="banner()" />
 @let vote = progress();
 <ol class="choices">
     @for (card of cards(); track card.letter) {

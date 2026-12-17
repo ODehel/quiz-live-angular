@@ -9,6 +9,7 @@ import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { McqChoice } from './mcq-choice';
 import { McqControl } from './mcq-control';
+import { QuestionLine } from './question-line';
 
 describe('McqControl', () => {
   let incoming: Subject<string>;
@@ -19,6 +20,7 @@ describe('McqControl', () => {
     connected = signal(true);
     stubIconIn(McqControl);
     stubIconIn(McqChoice);
+    stubIconIn(QuestionLine);
     TestBed.configureTestingModule({
       providers: [
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },

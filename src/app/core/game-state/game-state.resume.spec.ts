@@ -86,5 +86,45 @@ describe('GameStateService, resuming an open game (US-ANG-006 CA-6, decision #30
                 expect(service.state()).toBe(before);
                 expect(service.isPiloting()).toBe(false);
             });
+
+        it('resolves that it is not resumed and hydrates nothing when the open sync is of another game', async () => {
+            const before = service.state();
+            const resumed = service.resumeOpenGame('game-1');
+
+            receive(openSync({ game_id: 'game-2' }));
+
+            await expect(resumed).resolves.toBe(false);
+            expect(service.state()).toBe(before);
+        });
+
+        // Sans partie active, le hub répond par un sync sans champ de partie (`sendGameState(undefined)`) : la partie a disparu, rien n'est attendu de plus.
+        it('resolves that it is not resumed when the answer carries no game, even if an open sync follows', async () => {
+            const resumed = service.resumeOpenGame('game-1');
+
+            receive({ type: 'game_state_sync', connected_buzzers: [] });
+            receive(openSync());
+
+            await expect(resumed).resolves.toBe(false);
+            expect(service.isPiloting()).toBe(false);
+        });
+
+        it('resolves that it is not resumed and hydrates nothing when the open sync is mistyped (US-ANG-001 CA-20)', async () => {
+            const before = service.state();
+            const resumed = service.resumeOpenGame('game-1');
+
+            receive(openSync({ question_index: '2' }));
+
+            await expect(resumed).resolves.toBe(false);
+            expect(service.state()).toBe(before);
+        });
+    });
+
+    it('does not take an open sync received before the request for its answer', async () => {
+        receive(openSync());
+        const resumed = service.resumeOpenGame('game-1');
+
+        receive(openSync({ game_id: 'game-2' }));
+
+        await expect(resumed).resolves.toBe(false);
     });
 });

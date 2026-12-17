@@ -374,5 +374,30 @@ describe('GameResults', () => {
       expect(element(fixture).querySelector('[data-testid="detail-resumed"]')).toBeNull();
       expect(textsOf(fixture, 'detail-row-number')).toEqual(['Q1']);
     });
+
+    it('names the second question for a game resumed after the first one, the other side of the bound', async () => {
+      const fixture = await renderResumed(1, playedAt(1));
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'detail-resumed')).toEqual(['Partie reprise à la question 2 : le détail des questions précédentes n\'est pas connu.']);
+    });
+
+    it('is hidden with the section when no question was played after the resume', async () => {
+      const fixture = await renderResumed(2, []);
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="detail-section"]')).toBeNull();
+      expect(element(fixture).textContent).not.toContain('Partie reprise');
+    });
+
+    it('says nothing of a resume for a game played from start to end', async () => {
+      const fixture = render(ranking, [questionTitle(), questionResultSummary()]);
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="detail-resumed"]')).toBeNull();
+    });
   });
 });

@@ -101,3 +101,14 @@ export async function deleteGame(id: string): Promise<void> {
         throw new Error(`DELETE /games/${id} answered ${response.status}: ${await response.text()}`);
     }
 }
+
+// Le statut de la partie lu par le hub (GET /api/v1/games/:id) : ce que la liste montrera au prochain chargement.
+export async function gameStatus(id: string): Promise<string> {
+    const token = await tokenOf(environment.username, environment.password);
+    const response = await fetch(`${HUB_API_URL}/games/${id}`, { headers: { authorization: `Bearer ${token}` } });
+    if (!response.ok) {
+        throw new Error(`GET /games/${id} answered ${response.status}: ${await response.text()}`);
+    }
+    const { status } = await response.json() as { status: string };
+    return status;
+}

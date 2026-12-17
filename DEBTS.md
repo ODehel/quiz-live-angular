@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-16 (`fix(themes): show a message when the list cannot be loaded`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-17 (`docs(specs): resume an open game from the list and the dashboard`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -1095,3 +1095,9 @@ La liste des violations connues de `npm run layers` (`.dependency-cruiser-known-
 
 - **Un appelant qui rejoint une requête en vol n'a pas ses propres 10 s** 🟡 : le délai (CA-24) court depuis le départ de la requête ; un second appel, arrivé à 9 s, échoue au bout de 1 s avec la même erreur. Voulu par le partage (même résultat pour tous). Réouverture : un cas où cet échec précoce gêne.
 - **Le partage n'est prouvé au câblage que pour `token_expiring_soon` puis `4002`** 🟡 : l'ordre inverse (`4002` puis annonce reçue d'une autre socket) et les deux annonces rapprochées ne sont prouvés qu'au niveau `AuthService`. Même chemin de code (`obtainToken()`), non rejoués. Preuve sur socket simulée, jamais contre le hub réel (US-021 absente, voir « Le hub n'implémente pas US-021 »).
+
+## Mesurées pendant `docs(specs): resume an open game from the list and the dashboard` (#306)
+
+- **Partie rechargée en pleine question non reprenable** 🟠 : « Voir » ne reprend que `OPEN` ; une partie `QUESTION_*` sans pilote n'a que « Supprimer ». Réouverture si le hub ajoute au sync le type de question, les votes et la réponse attendue, ou si Angular relit la question par REST.
+- **Pas de reprise automatique au rechargement** 🟠 : F5 sur `/pilot/play` renvoie toujours au dashboard ; la reprise passe par un geste « Voir ». Réouverture : appliquer le sync `OPEN` poussé à l'authentification quand rien n'est piloté (variante écartée par #306).
+- **Correspondance d'indice d'un sync `OPEN` non vue sur le hub réel** 🟡 : `question_index` = prochaine question (lu dans le code du hub), traduit en `null` ou k − 1 côté Angular ; à confirmer au smoke de la session de code.

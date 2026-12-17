@@ -33,9 +33,11 @@ export class GameView {
         return true;
     }
 
-    // Une partie ouverte (US-ANG-006 CA-6, décision #306) : reprise par le sync du hub.
+    // Une partie ouverte (US-ANG-006 CA-6, décision #306) : reprise par le sync du hub, sauf si elle est déjà démarrée en mémoire,
+    // dont l'état local plus riche n'est jamais écrasé ; une partie `PENDING` de même id (réponse de `/start` perdue) passe par le sync (#306 (c)).
     private async openPlay(id: string): Promise<boolean> {
-        if (!await this.gameState.resumeOpenGame(id)) return false;
+        const started = this.gameState.isActive() && this.gameState.state().gameId === id;
+        if (!started && !await this.gameState.resumeOpenGame(id)) return false;
         await this.router.navigate(['/pilot/play']);
         return true;
     }

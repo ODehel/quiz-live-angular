@@ -1,10 +1,12 @@
-// En-tête de pilotage : `docs/quiz-buzzer-pilotage-*.html` (`.pilotage-header`), design system § 10.
+// En-tête de pilotage, carte de tête de la bande question : `.pilotage-header` de `docs/quiz-buzzer-pilotage.html`, design system § 10.
+// Une ligne (tags et progression à gauche ; valeur de la jauge projetée puis points à droite), la barre du temps dessous (CA-72).
 :host {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 12px 18px;
+  column-gap: 18px;
+  row-gap: 8px;
+  padding: 10px 16px 12px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
@@ -33,6 +35,8 @@
 }
 
 .pilotage-header-left {
+  grid-row: 1;
+  grid-column: 1;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -63,21 +67,16 @@
   box-shadow: 0 0 12px var(--accent-vivid-glow);
 }
 
-// Corrigée, le tag du type perd son halo : le halo passe au tag « Corrigée » (`mcq-closed`).
-:host([data-corrected]) .tag-pilotage.type {
-  box-shadow: none;
-}
-
 .tag-pilotage.theme {
   background: var(--bg-surface-2);
   color: var(--text-secondary);
   border: 1px solid var(--border-default);
 }
 
+// « Corrigée » : vert à texte sombre, sans halo (`.tag-pilotage.done` de `docs/quiz-buzzer-pilotage.html`).
 .tag-pilotage.corrected {
   background: var(--semantic-success);
-  color: white;
-  box-shadow: 0 0 12px var(--semantic-success-glow);
+  color: #0b0a10;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -136,6 +135,9 @@
 }
 
 .pilotage-points {
+  grid-row: 1;
+  grid-column: 3;
+  align-self: baseline;
   font-family: var(--font-display);
   font-size: 24px;
   font-weight: 700;

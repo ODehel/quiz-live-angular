@@ -427,7 +427,7 @@ describe('a whole game on the wired application', () => {
       ranking: scoreboard.ranking(),
     }));
     expect(text('winner')).toBe(nameOf(buzz.order));
-    expect(text('winner-points')).toBe(`+${SPEED_POINTS} points`);
+    expect(text('winner-points')).toBe(`+${SPEED_POINTS} pts`);
   };
 
   // Personne n'a buzzé : le chrono du hub s'arrête, puis les résultats arrivent sans gagnant.

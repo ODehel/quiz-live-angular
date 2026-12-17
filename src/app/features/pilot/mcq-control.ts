@@ -1,29 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { GameStateService, McqResult, McqSummary, PlayerAnswer } from '../../core/game-state/game-state.service';
-import { initialOf } from '../../shared/domain/player-avatar/initial';
-import { byCount, unitOf } from '../../shared/format/plural';
-import { timeOf } from '../../shared/format/seconds';
+import { GameStateService, McqSummary } from '../../core/game-state/game-state.service';
+import { unitOf } from '../../shared/format/plural';
 import { Icon } from '../../shared/ui/icon/icon';
 import { injectBuzzersKnown } from './buzzers-known';
 import { ChoiceCard, McqChoice } from './mcq-choice';
-import { CorrectionStats, McqCorrectionStats } from './mcq-correction-stats';
-import { McqNonVoters } from './mcq-non-voters';
-import { PillPlayer, PlayerBadge } from './mcq-player-pill';
 import { PilotFooter } from '../../shared/ui/pilot-footer/pilot-footer';
+import { QuestionBanner, QuestionLine } from './question-line';
 
 // Le hub envoie les propositions dans l'ordre A, B, C, D (`choices` de la question).
 const LETTERS = ['A', 'B', 'C', 'D'];
-
-type Vote = PlayerAnswer | McqResult;
-
-// Un joueur comme la scène le montre : son initiale et son nom (pastilles des votants, des joueurs attendus et des non-votants).
-const playerOf = (order: number, name: string): PlayerBadge => ({ order, initial: initialOf(name), name });
-
-// Une réponse reçue pendant le vote n'est ni gagnante ni perdante ; corrigée, `correct` désigne le gagnant et ses points (CA-58).
-function outcomeOf(vote: Vote): PillPlayer['outcome'] {
-  if (!('correct' in vote)) return null;
-  return vote.correct ? { kind: 'winner', points: `+${vote.points_earned}` } : { kind: 'loser' };
-}
 
 // Avant la correction (pas de résumé) une proposition n'est ni juste ni fausse : `undefined` n'écrit pas l'attribut (CA-18).
 function stateOf(letter: string, summary: McqSummary | null): ChoiceCard['state'] {
@@ -33,7 +18,7 @@ function stateOf(letter: string, summary: McqSummary | null): ChoiceCard['state'
 
 @Component({
   selector: 'app-mcq-control',
-  imports: [Icon, McqChoice, McqCorrectionStats, McqNonVoters, PilotFooter],
+  imports: [Icon, McqChoice, PilotFooter, QuestionLine],
   templateUrl: './mcq-control.html',
   styleUrl: './mcq-control.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,64 +26,57 @@ function stateOf(letter: string, summary: McqSummary | null): ChoiceCard['state'
 export class McqControl {
   protected readonly gameState = inject(GameStateService);
   private readonly buzzersKnown = injectBuzzersKnown();
+  // Le bandeau de la ligne de la question (CA-61) : « Vote en cours » pendant le vote, « Correction » une fois corrigée, aucun avant les choix.
+  protected readonly banner = computed((): QuestionBanner | null => {
+    switch (this.gameState.status()) {
+      case 'QUESTION_OPEN':
+        return { text: 'Vote en cours', tone: 'primary' };
+      case 'QUESTION_CLOSED':
+        return { text: 'Correction', tone: 'done', icon: 'check-circle' };
+      default:
+        return null;
+    }
+  });
   // Les joueurs attendus (CA-13), `null` quand la liste des buzzers est « inconnue » (CA-13b) : `connectedParticipants()` serait vide à tort.
   private readonly expectedPlayers = computed(() => (this.buzzersKnown() ? this.gameState.connectedParticipants() : null));
-  // La progression du vote (CA-59) : « N / M ont voté », la barre à N / M (vide sans M), et les joueurs attendus qui n'ont pas encore répondu.
+  // « N / M ont voté » du pied (CA-13, CA-13b, CA-61) : M s'écrit « — » quand la liste des buzzers est inconnue.
   protected readonly progress = computed(() => {
     const expected = this.expectedPlayers();
-    const answered = this.gameState.state().playerAnswers.map(({ participant_order }) => participant_order);
-    return {
-      answered: answered.length,
-      expected: expected === null ? '—' : String(expected.length),
-      fill: expected === null || expected.length === 0 ? 0 : (answered.length / expected.length) * 100,
-      pending: (expected ?? []).filter(({ order }) => !answered.includes(order)).map(({ order, name }) => playerOf(order, name)),
-    };
+    return { answered: this.gameState.state().playerAnswers.length, expected: expected === null ? '—' : String(expected.length) };
   });
-  // Les votes : pendant le vote, les réponses reçues dans leur ordre d'arrivée ; corrigée (le résumé n'existe qu'une fois la question corrigée),
-  // les résultats, du plus rapide au plus lent (CA-57).
+  // Les votes : pendant le vote, les réponses reçues ; corrigée (le résumé n'existe qu'une fois la question corrigée), les résultats (CA-74, sources du CA-57).
+  // Un joueur sans réponse (`answer` à `null`) ne tombe sur aucune lettre.
   private readonly votes = computed(() => {
     const { playerAnswers, lastSummaryMcq } = this.gameState.state();
-    if (lastSummaryMcq === null) return playerAnswers;
-    // Un joueur sans réponse (`answer` à `null`) ne tombe sur aucune lettre.
-    return [...lastSummaryMcq.results].sort((first, second) => first.time_ms - second.time_ms);
+    return (lastSummaryMcq?.results ?? playerAnswers).map(({ answer }) => answer);
   });
-  // Une carte par proposition : sa lettre, son texte et les votes reçus (CA-57).
+  // Une carte compacte par proposition : sa lettre, son texte et son nombre de votes (CA-74) ; qui a voté quoi est sur la table (CA-78).
   protected readonly cards = computed((): ChoiceCard[] => {
     const { choices, participants, lastSummaryMcq } = this.gameState.state();
     const votes = this.votes();
     return choices.map((text, index) => {
       const letter = LETTERS[index];
-      const voters = votes
-        .filter(({ answer }) => answer === letter)
-        .map(vote => ({ ...playerOf(vote.participant_order, vote.participant_name), time: timeOf(vote.time_ms), outcome: outcomeOf(vote) }));
-      const count = voters.length;
+      const count = votes.filter(answer => answer === letter).length;
       // La barre se remplit sur les participants de la partie ; sans participant, elle reste vide.
       const fill = participants.length === 0 ? 0 : (count / participants.length) * 100;
-      return { letter, text, count, unit: unitOf(count, 'vote'), fill, voters, state: stateOf(letter, lastSummaryMcq) };
+      return { letter, text, count, unit: unitOf(count, 'vote'), fill, state: stateOf(letter, lastSummaryMcq) };
     });
   });
-  // Les statistiques de la correction (CA-60) : la bonne réponse, les points distribués, le taux de réussite ; rien avant la correction.
-  protected readonly correction = computed((): (CorrectionStats & { winners: string; nonVoters: PillPlayer[]; nonVotersUnit: string; nonVotersVerb: string }) | null => {
+  // Les statistiques de la correction (CA-75, valeurs du CA-60) : la bonne réponse, les justes sur les résultats, les points distribués,
+  // le taux de réussite et les joueurs sans vote ; rien avant la correction.
+  protected readonly correction = computed(() => {
     const { lastSummaryMcq, choices } = this.gameState.state();
     if (lastSummaryMcq === null) return null;
     const { correct_answer, results } = lastSummaryMcq;
     const right = results.filter(({ correct }) => correct).length;
-    const nonVoters = results
-      .filter(({ answer }) => answer === null)
-      .map(({ participant_order, participant_name }): PillPlayer => ({ ...playerOf(participant_order, participant_name), time: null, outcome: { kind: 'absent' } }));
     return {
       answer: correct_answer === null ? null : { text: choices[LETTERS.indexOf(correct_answer)], letter: correct_answer },
       right,
-      rightUnit: unitOf(right, 'joueur'),
-      rightVerb: byCount(right, 'a', 'ont'),
       total: results.length,
       points: results.reduce((sum, { points_earned }) => sum + points_earned, 0),
       rate: results.length === 0 ? '—' : `${Math.round((right / results.length) * 100)} %`,
       winners: unitOf(right, 'gagnant'),
-      voted: results.filter(({ answer }) => answer !== null).length,
-      nonVoters,
-      nonVotersUnit: unitOf(nonVoters.length, 'joueur'),
-      nonVotersVerb: byCount(nonVoters.length, 'n\'a', 'n\'ont'),
+      silent: results.filter(({ answer }) => answer === null).length,
     };
   });
   readonly waiting = input(false);

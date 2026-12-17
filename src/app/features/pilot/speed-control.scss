@@ -1,139 +1,107 @@
-// La scène SPEED des maquettes (`speed-open`, `speed-buzzed`) : blocs empilés à 14 px, comme `.content`.
+// La part SPEED de la bande question (`docs/quiz-buzzer-pilotage.html`, CA-72) : ligne de la question puis réponse attendue, empilées à 10 px comme `.band`.
 :host {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   width: 100%;
 }
 
-// Carte centrée de la question tant qu'on peut buzzer (`.question-stage` de `speed-open`, CA-66) ; sans image (choix 4).
-.question-stage {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-  padding: 32px;
-  overflow: hidden;
-  background: var(--bg-surface);
-  background-image: radial-gradient(ellipse 60% 40% at 50% 0%, var(--accent-vivid-soft), transparent 70%);
-  border: 1px solid var(--border-subtle);
-  border-radius: 16px;
+// La réponse attendue, et au buzz les boutons de décision à sa droite (`.speed-answer` de `docs/quiz-buzzer-pilotage.html`, CA-76).
+.speed-answer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: stretch;
+  gap: 12px;
 }
 
-.question-stage::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--accent-vivid), transparent);
-  opacity: 0.6;
-}
-
-.question-text {
-  max-width: 800px;
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 32px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  text-align: center;
-  color: var(--text-primary);
-}
-
-.question-status-banner,
-.question-line-banner {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  background: var(--accent-vivid-soft);
-  border: 1px solid rgba(255, 77, 143, 0.3);
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--accent-vivid);
-}
-
-.question-status-banner::before,
-.question-line-banner::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  background: var(--accent-vivid);
-  border-radius: 50%;
-  box-shadow: 0 0 8px var(--accent-vivid-glow);
-  animation: pulse-soft 1.2s ease-in-out infinite;
-}
-
-// Ligne compacte de la question au buzz et une fois close (`.question-line` de `speed-buzzed`, CA-67, CA-68).
-.question-line {
+.answer-card {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 14px 20px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  min-width: 0;
+  padding: 10px 16px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
 }
 
-.question-line-text {
-  flex: 1;
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  color: var(--text-primary);
+// Tant qu'on peut buzzer, ou une fois close, la carte prend toute la largeur.
+.answer-card:only-child {
+  grid-column: 1 / -1;
 }
 
-.question-line-banner {
+.lbl {
+  display: flex;
+  align-items: center;
   flex-shrink: 0;
   gap: 6px;
-  padding: 5px 12px;
-  border-color: var(--accent-vivid);
+  font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--accent-secondary);
+}
+
+// La réponse attendue passe à la ligne, jamais tronquée (CA-73).
+.val {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.hint {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.verdict {
+  display: flex;
+  gap: 10px;
+}
+
+// Les grands boutons de la décision (`.btn-lg`, `.btn-danger`, `.btn-success` de la maquette).
+.btn-lg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 150px;
+  padding: 0 22px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
   white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 
-.question-line-banner::before {
-  width: 6px;
-  height: 6px;
-  box-shadow: 0 0 6px var(--accent-vivid-glow);
-  animation-duration: 1s;
+.btn-danger {
+  background: var(--semantic-danger-soft);
+  border-color: var(--semantic-danger);
+  color: var(--semantic-danger);
 }
 
-// « Question close » : vert, sans pulsation, comme le bandeau « Correction » de la MCQ (aucune maquette de SPEED close).
-.question-line-banner[data-state='closed'] {
-  background: var(--semantic-success-soft);
-  border-color: var(--semantic-success);
-  color: var(--semantic-success);
-}
-
-.question-line-banner[data-state='closed']::before {
+.btn-success {
   background: var(--semantic-success);
+  color: #0b0a10;
+}
+
+.btn-success:hover:not([disabled]) {
+  box-shadow: 0 0 24px rgba(74, 222, 128, 0.4);
+}
+
+.btn-lg[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
   box-shadow: none;
-  animation: none;
-}
-
-// Spotlight à gauche, panneau des formulations à droite (`.buzz-stage`) ; le panneau seul tant qu'on peut buzzer.
-.buzz-stage {
-  display: grid;
-  grid-template-columns: 1fr;
-  align-items: stretch;
-  gap: 16px;
-}
-
-.buzz-stage[data-spotlight] {
-  grid-template-columns: 1.1fr 1fr;
 }
 
 // Le résumé du pied (`.composer-footer-left` de `speed-open`) : icône magenta.
@@ -144,9 +112,4 @@ app-pilot-footer .footer-summary:not([data-tone]) app-icon {
 // Pendant la décision, l'icône est à la couleur du buzzer du buzzeur (`.composer-footer-left svg` de `speed-buzzed`, CA-70).
 app-pilot-footer .footer-summary[data-buzzer] app-icon {
   color: var(--player-color, var(--accent-vivid));
-}
-
-@keyframes pulse-soft {
-  0%, 100% { opacity: 0.7; }
-  50% { opacity: 1; }
 }

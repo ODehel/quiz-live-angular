@@ -1,225 +1,111 @@
-// Carte d'un choix (`.choice-card` des maquettes MCQ) : en-tête, barre des votes, pastilles des votants (CA-57).
+// Carte compacte d'un choix (`.choice` de `docs/quiz-buzzer-pilotage.html`, CA-74) : lettre, texte, votes, barre en pied.
 :host {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
-  padding: 18px;
+  min-height: 58px;
+  padding: 10px 12px 12px;
   overflow: hidden;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  transition: all 0.15s ease;
+  border-radius: 10px;
+  transition: all 0.3s ease;
 }
 
-:host(:hover) {
-  border-color: var(--border-default);
-}
-
-// Aucun votant : carte atténuée, bordure pointillée.
+// Aucun vote : carte atténuée, lettre et texte gardés comme la maquette, sans message sur l'absence de vote (CA-74).
+// La bonne réponse n'est jamais atténuée (`McqChoice.empty`).
 :host([data-empty]) {
-  background: var(--bg-base);
-  border-style: dashed;
-  border-color: var(--border-subtle);
+  opacity: 0.55;
 }
 
-// Corrigée (CA-18, CA-58, `mcq-closed`) : la bonne réponse en vert, avec un liseré et un halo pulsé ; les autres grisées.
+// Corrigée (CA-18, CA-74) : la bonne réponse en vert, les autres atténuées.
+:host([data-state='wrong']) {
+  opacity: 0.45;
+}
+
 :host([data-state='correct']) {
   border-color: var(--semantic-success);
-  background: linear-gradient(180deg, rgba(74, 222, 128, 0.08), var(--bg-surface));
-  animation: correct-glow 2.5s ease-in-out infinite;
-  transition: all 0.2s ease;
-}
-
-:host([data-state='correct'])::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, transparent, var(--semantic-success), transparent);
-}
-
-:host([data-state='wrong']) {
-  opacity: 0.55;
-  background: var(--bg-base);
-  border-color: var(--border-subtle);
-  transition: all 0.2s ease;
-}
-
-// Une mauvaise réponse sans votant est plus atténuée encore (`.choice-card.empty` de `mcq-closed`).
-:host([data-state='wrong'][data-empty]) {
-  opacity: 0.4;
-  border-style: dashed;
-}
-
-// Bandeau « Réponse correcte » en tête de la bonne carte.
-.correct-banner {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  padding: 4px 10px;
-  background: var(--semantic-success);
-  border-radius: 5px;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: white;
-}
-
-.choice-header {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+  background: linear-gradient(135deg, var(--semantic-success-soft), var(--bg-surface));
+  box-shadow: 0 0 0 1px var(--semantic-success), 0 0 24px rgba(74, 222, 128, 0.18);
 }
 
 .letter {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
   background: var(--bg-surface-2);
   border: 1px solid var(--border-default);
-  border-radius: 12px;
+  border-radius: 8px;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 17px;
   font-weight: 700;
   color: var(--text-secondary);
 }
 
-// La lettre de la bonne réponse : verte, cochée (`.choice-letter::after` de `mcq-closed`).
 :host([data-state='correct']) .letter {
   background: var(--semantic-success);
   border-color: var(--semantic-success);
-  color: white;
-  box-shadow: 0 0 16px var(--semantic-success-glow);
+  color: #0b0a10;
 }
 
-.letter-check {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  background: var(--semantic-success);
-  border: 2px solid var(--bg-base);
-  border-radius: 50%;
-  box-shadow: 0 0 8px var(--semantic-success-glow);
-  stroke-width: 3;
-}
-
+// Le texte passe à la ligne, jamais tronqué ; 40 caractères au plus tiennent sur deux lignes (CA-73).
 .text {
-  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.2;
   color: var(--text-primary);
 }
 
-:host([data-state='correct']) .text {
-  color: var(--semantic-success);
-}
-
-:host([data-state='wrong']) .text {
-  color: var(--text-secondary);
-}
-
 .choice-count {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex-shrink: 0;
+  text-align: right;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
-  letter-spacing: -0.02em;
   line-height: 1;
   color: var(--accent-primary);
 }
 
-:host([data-empty]) .choice-count,
-:host([data-state='wrong']) .choice-count {
-  color: var(--text-muted);
-}
-
+:host([data-state='correct']) .text,
 :host([data-state='correct']) .choice-count {
   color: var(--semantic-success);
 }
 
 .choice-count-label {
-  margin-top: 4px;
+  display: block;
+  margin-top: 3px;
   font-family: var(--font-mono);
   font-size: 9px;
   font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   color: var(--text-muted);
 }
 
+// La barre en pied, remplie à N / P (CA-74).
 .choice-vote-bar {
-  display: block;
-  height: 4px;
-  overflow: hidden;
-  background: var(--bg-base);
-  border-radius: 2px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--bg-surface-2);
 }
 
 .choice-vote-fill {
   display: block;
   height: 100%;
   background: linear-gradient(90deg, var(--accent-primary), var(--accent-vivid));
-  border-radius: 2px;
-  transition: width 0.3s ease;
-}
-
-// Corrigée, la barre est terne, verte pour la bonne réponse.
-:host([data-state]) .choice-vote-fill {
-  background: var(--text-muted);
-  transition: none;
+  transition: width 0.4s ease;
 }
 
 :host([data-state='correct']) .choice-vote-fill {
-  background: linear-gradient(90deg, var(--semantic-success), #22d985);
-}
-
-// Les pastilles des votants (`McqPlayerPill`).
-.choice-voters {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-height: 36px;
-}
-
-.voters-empty {
-  padding: 6px 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-style: italic;
-  color: var(--text-muted);
-}
-
-@keyframes correct-glow {
-  0%, 100% { box-shadow: 0 0 0 1px var(--semantic-success), 0 0 30px -8px var(--semantic-success-glow); }
-  50% { box-shadow: 0 0 0 1px var(--semantic-success), 0 0 50px -8px var(--semantic-success-glow); }
-}
-
-@keyframes pending-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(168, 163, 189, 0.3); }
-  50% { box-shadow: 0 0 0 4px rgba(168, 163, 189, 0); }
+  background: var(--semantic-success);
 }

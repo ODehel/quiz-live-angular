@@ -1,0 +1,88 @@
+// Ligne de la question (`.question-line` de `docs/quiz-buzzer-pilotage.html`, CA-72) : le titre, puis le bandeau d'état.
+:host {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+// Le titre passe à la ligne, jamais tronqué (CA-73).
+.question-line-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+// Titre long (plus de 120 caractères, CA-73) : 18 px.
+:host([data-long]) .question-line-text {
+  font-size: 18px;
+}
+
+.question-line-banner {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 5px 12px;
+  background: var(--accent-primary-soft);
+  border: 1px solid var(--accent-primary);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--accent-primary);
+  white-space: nowrap;
+}
+
+// Point pulsé devant le texte ; une icône le remplace (« Correction », CA-61).
+.question-line-banner:not([data-icon])::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  box-shadow: 0 0 6px var(--accent-primary-glow);
+  animation: pulse-soft 1.2s ease-in-out infinite;
+}
+
+.question-line-banner[data-tone='vivid'] {
+  background: var(--accent-vivid-soft);
+  border-color: var(--accent-vivid);
+  color: var(--accent-vivid);
+}
+
+.question-line-banner[data-tone='vivid']::before {
+  background: var(--accent-vivid);
+  box-shadow: 0 0 6px var(--accent-vivid-glow);
+}
+
+.question-line-banner[data-tone='done'] {
+  background: var(--semantic-success-soft);
+  border-color: var(--semantic-success);
+  color: var(--semantic-success);
+}
+
+.question-line-banner[data-tone='done']::before {
+  background: var(--semantic-success);
+  box-shadow: none;
+  animation: none;
+}
+
+// Le `pulse-soft` des maquettes de pilotage (opacité seule), distinct de celui de `styles.scss` : Angular le limite à ce composant.
+@keyframes pulse-soft {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}

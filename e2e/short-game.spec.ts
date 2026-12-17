@@ -72,15 +72,15 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
             await expect(page.getByTestId('correct')).toBeEnabled();
         });
 
-        await test.step('US-ANG-008 CA-16, CA-18, CA-58, CA-60: the correction shows the right answer and who found it', async () => {
+        await test.step('US-ANG-008 CA-16, CA-18, CA-74, CA-75: the correction shows the right answer and how many found it', async () => {
             await page.getByTestId('correct').click();
-            const correctCard = page.getByTestId('choice').filter({ has: page.getByTestId('correct-banner') });
+            const correctCard = page.locator('[data-testid="choice"][data-state="correct"]');
             await expect(correctCard.getByTestId('choice-text')).toHaveText(game.mcq.correctAnswer);
             // « Les mauvaises grisées » (CA-18) : lu sur le rendu du navigateur, une opacité réduite, sans en fixer la valeur.
-            const wrongCards = page.getByTestId('choice').filter({ hasNot: page.getByTestId('correct-banner') });
+            const wrongCards = page.locator('[data-testid="choice"][data-state="wrong"]');
             await expect(wrongCards).toHaveCount(game.mcq.choices.length - 1);
             await expect.poll(() => wrongCards.evaluateAll(cards => cards.every(card => Number(getComputedStyle(card).opacity) < 1))).toBe(true);
-            await expect(page.getByTestId('stat-detail').first()).toHaveText('1 joueur sur 2 a trouvé la bonne réponse');
+            await expect(page.getByTestId('stats-line')).toContainText('1 / 2 justes');
         });
 
         await test.step('US-ANG-008 CA-21, CA-5: "Question suivante" leads to the next question button', async () => {
@@ -110,7 +110,7 @@ test('plays a short game from the lobby to the final results', async ({ page }) 
         await test.step('US-ANG-008 CA-28, CA-32: the game master validates, Bob wins the points of the question', async () => {
             await page.getByTestId('validate').click();
             await expect(page.getByTestId('winner')).toHaveText(bob);
-            await expect(page.getByTestId('winner-points')).toHaveText(`+${game.speed.points} points`);
+            await expect(page.getByTestId('winner-points')).toHaveText(`+${game.speed.points} pts`);
         });
 
         await test.step('US-ANG-008 CA-34, CA-21: "Question suivante" after the SPEED leads to the next question button', async () => {

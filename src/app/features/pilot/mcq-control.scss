@@ -1,161 +1,16 @@
-// La scène MCQ des maquettes (`docs/quiz-buzzer-pilotage-mcq-open.html`, `-closed.html`) : blocs empilés à 14 px, comme `.content`.
+// La part MCQ de la bande question (`docs/quiz-buzzer-pilotage.html`, CA-72) : ligne de la question, propositions, statistiques, empilées à 10 px comme `.band`.
 :host {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   width: 100%;
 }
 
-// Ligne compacte de la question (`.question-line` des maquettes MCQ) : le titre, puis le bandeau de l'état (CA-61).
-.question-line {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  padding: 14px 20px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-}
-
-.question-title {
-  flex: 1;
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  color: var(--text-primary);
-}
-
-.question-banner {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  background: var(--accent-primary-soft);
-  border: 1px solid var(--accent-primary);
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-weight: 700;
-  color: var(--accent-primary);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-// « Vote en cours » : point pulsé ; « Correction » : vert, icône `check-circle` (`mcq-closed`).
-.question-banner[data-state='open']::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent-primary);
-  box-shadow: 0 0 6px var(--accent-primary-glow);
-  animation: pulse-soft 1.2s ease-in-out infinite;
-}
-
-.question-banner[data-state='closed'] {
-  background: var(--semantic-success-soft);
-  border-color: var(--semantic-success);
-  color: var(--semantic-success);
-}
-
-// Bandeau de la progression du vote (`.vote-stats-bar` de `mcq-open`, CA-59).
-.vote-stats-bar {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  padding: 12px 18px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-}
-
-.vote-progress-block {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  gap: 4px;
-}
-
-.vote-progress-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
-.ratio {
-  font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--accent-primary);
-}
-
-.ratio b {
-  color: var(--accent-vivid);
-}
-
-.vote-progress-bar {
-  display: block;
-  height: 6px;
-  overflow: hidden;
-  background: var(--bg-base);
-  border-radius: 3px;
-}
-
-.vote-progress-fill {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, var(--accent-primary), var(--accent-vivid));
-  border-radius: 3px;
-}
-
-.pending-players-hint {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.pending-avatars {
-  display: flex;
-  gap: 4px;
-}
-
-// Initiale sur le dégradé du buzzer du joueur (`data-buzzer`, CA-70), fond neutre à défaut.
-.pending-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  background: var(--player-gradient, var(--bg-surface-3));
-  border: 2px solid var(--bg-surface);
-  border-radius: 6px;
-  font-family: var(--font-display);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: white;
-  filter: grayscale(0.5);
-  opacity: 0.7;
-  animation: pending-pulse 2s ease-in-out infinite;
-}
-
+// Les 4 propositions en une rangée de cartes compactes (CA-74).
 .choices {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
   width: 100%;
   margin: 0;
   padding: 0;
@@ -171,8 +26,40 @@ app-mcq-choice {
   flex: 1;
 }
 
-// Le `pulse-soft` des maquettes de pilotage (opacité seule), distinct de celui de `styles.scss` : Angular le limite à ce composant.
-@keyframes pulse-soft {
-  0%, 100% { opacity: 0.7; }
-  50% { opacity: 1; }
+// Ligne de statistiques de la correction (`.stats-line` de `docs/quiz-buzzer-pilotage.html`, CA-75).
+.stats-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  width: 100%;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--semantic-success-soft);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.stats-line app-icon {
+  color: var(--semantic-success);
+}
+
+.stats-line b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.stats-line .answer {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--semantic-success);
+  overflow-wrap: anywhere;
+}
+
+.stats-line .sep {
+  opacity: 0.35;
 }

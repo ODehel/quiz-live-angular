@@ -1,6 +1,8 @@
 @if (question(); as question) {
-    <app-pilot-header [questionType]="question.questionType" [questionIndex]="question.questionIndex" [total]="total()" [theme]="theme()" [points]="points()" [status]="question.status" />
-    <app-chrono [questionType]="question.questionType" [status]="question.status" [seconds]="question.seconds" [limit]="question.timeLimit" [ended]="gameState.state().timerEnded" />
+    <!-- Une seule carte en tête de la bande question : l'en-tête et la jauge sur une ligne, la barre du temps dessous (CA-72). -->
+    <app-pilot-header [questionType]="question.questionType" [questionIndex]="question.questionIndex" [total]="total()" [theme]="theme()" [points]="points()" [status]="question.status">
+        <app-chrono [questionType]="question.questionType" [status]="question.status" [seconds]="question.seconds" [limit]="question.timeLimit" [ended]="gameState.state().timerEnded" />
+    </app-pilot-header>
 }
 <section class="stage" [attr.data-scene]="scene()">
     @if (gameState.status() === 'OPEN') {
@@ -19,7 +21,7 @@
             </app-mcq-control>
         }
         @case ('SPEED') {
-            <app-speed-control [waiting]="waiting()" [expectedAnswer]="expectedAnswer()" [points]="points()" (validateAnswer)="validateAnswer()" (invalidateAnswer)="invalidateAnswer()" (triggerNext)="triggerNext()">
+            <app-speed-control [waiting]="waiting()" [expectedAnswer]="expectedAnswer()" (validateAnswer)="validateAnswer()" (invalidateAnswer)="invalidateAnswer()" (triggerNext)="triggerNext()">
                 <ng-container *ngTemplateOutlet="gameActions; context: { $implicit: true }" />
             </app-speed-control>
         }
@@ -28,7 +30,7 @@
         }
     }
 </section>
-<!-- Sous la scène pleine largeur : le bandeau des joueurs (absent en MCQ, les pastilles des votants le remplacent), puis les sons (CA-63). -->
+<!-- Sous la scène pleine largeur : le bandeau des joueurs (absent en MCQ : qui a voté quoi ira sur la table, CA-77 et CA-78), puis les sons (CA-63). -->
 @if (scene() !== 'MCQ') {
     <app-player-list />
 }

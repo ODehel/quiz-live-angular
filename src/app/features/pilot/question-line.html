@@ -1,0 +1,4 @@
+<h2 class="question-line-text" data-testid="question-title">{{title()}}</h2>
+@if (banner(); as banner) {
+    <span class="question-line-banner" data-testid="question-banner" [attr.data-tone]="banner.tone" [attr.data-icon]="banner.icon ? '' : null">@if (banner.icon; as icon) {<app-icon [name]="icon" [size]="11" />}{{banner.text}}</span>
+}

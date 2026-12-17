@@ -1,54 +1,19 @@
 @let status = gameState.status();
-<div class="question-line">
-    <h2 class="question-title" data-testid="question-title">{{gameState.state().questionTitle}}</h2>
-    @switch (status) {
-        @case ('QUESTION_OPEN') {
-            <span class="question-banner" data-testid="question-banner" data-state="open">Vote en cours</span>
-        }
-        @case ('QUESTION_CLOSED') {
-            <span class="question-banner" data-testid="question-banner" data-state="closed"><app-icon name="check-circle" [size]="11" />Correction</span>
-        }
-    }
-</div>
+<app-question-line [title]="gameState.state().questionTitle" [banner]="banner()" />
 @let vote = progress();
-@if (status === 'QUESTION_OPEN') {
-    <div class="vote-stats-bar">
-        <div class="vote-progress-block">
-            <div class="vote-progress-label">
-                <span>Progression du vote</span>
-                <span class="ratio" data-testid="answer-count"><b>{{vote.answered}}</b> / {{vote.expected}} ont voté</span>
-            </div>
-            <span class="vote-progress-bar"><span class="vote-progress-fill" data-testid="vote-progress-fill" [style.width.%]="vote.fill"></span></span>
-        </div>
-        @if (vote.pending.length > 0) {
-            <div class="pending-players-hint" data-testid="pending-players">
-                <app-icon name="hourglass" [size]="13" />
-                <span data-testid="pending-label">En attente :</span>
-                <span class="pending-avatars">
-                    @for (player of vote.pending; track player.order) {
-                        <span class="pending-avatar" data-testid="pending-player" [attr.title]="player.name" [attr.data-buzzer]="player.order">{{player.initial}}</span>
-                    }
-                </span>
-            </div>
-        }
-    </div>
-}
-@if (correction(); as correction) {
-    <app-mcq-correction-stats [correction]="correction" [points]="points()" />
-}
 <ol class="choices">
     @for (card of cards(); track card.letter) {
         <li class="choice-slot"><app-mcq-choice [card]="card" /></li>
     }
 </ol>
-@let corrected = correction();
-@if (corrected !== null && corrected.nonVoters.length > 0) {
-    <app-mcq-non-voters [players]="corrected.nonVoters" [unit]="corrected.nonVotersUnit" [verb]="corrected.nonVotersVerb" />
+<!-- Une ligne de statistiques sous les propositions, une fois la question corrigée (CA-75). -->
+@if (correction(); as stats) {
+    <p class="stats-line" data-testid="stats-line"><app-icon name="check-circle-2" [size]="14" /><span>Réponse : @if (stats.answer; as answer) {<span class="answer">{{answer.text}}</span> ({{answer.letter}})} @else {—}</span><span class="sep"> · </span><span><b>{{stats.right}} / {{stats.total}}</b> justes</span><span class="sep"> · </span><span><b>+{{stats.points}} pts</b> distribués@if (points() !== null) { ({{stats.right}} × {{points()}})}</span><span class="sep"> · </span><span><b>{{stats.rate}}</b> de réussite</span>@if (stats.silent > 0) {<span class="sep"> · </span><span>{{stats.silent}} sans vote</span>}</p>
 }
 <app-pilot-footer>
     <div footerLeft>
         @if (status === 'QUESTION_OPEN') {
-            <p class="footer-summary" data-testid="footer-summary"><app-icon name="users" [size]="12" /><span><b>{{vote.answered}} / {{vote.expected}}</b> ont voté</span></p>
+            <p class="footer-summary" data-testid="footer-summary"><app-icon name="users" [size]="12" /><span data-testid="answer-count"><b>{{vote.answered}} / {{vote.expected}}</b> ont voté</span></p>
         }
         @if (correction(); as correction) {
             <p class="footer-summary" data-testid="footer-summary" data-tone="success"><app-icon name="check-circle" [size]="12" /><span><b>{{correction.right}} {{correction.winners}}</b> · <b>+{{correction.points}} pts</b> distribués@if (next() !== null) { · Prêt à enchaîner sur la question {{next()}}}</span></p>

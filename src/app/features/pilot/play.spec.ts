@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { importProvidersFrom } from '@angular/core';
-import { Armchair, ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, CircleDot, Hourglass, List, Lock, LucideAngularModule, Pause, ShieldCheck, Timer, TimerOff, Trophy, Users, Volume2, WifiOff, X, Zap } from 'lucide-angular';
+import { Armchair, ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, CircleDot, Drum, Hourglass, List, Lock, LucideAngularModule, Pause, ShieldCheck, Timer, TimerOff, Trophy, Users, Volume2, WifiOff, X, Zap } from 'lucide-angular';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, Subject, throwError } from 'rxjs';
@@ -54,7 +54,7 @@ describe('Play', () => {
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ Armchair, ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, CircleDot, Hourglass, List, Lock, Pause, ShieldCheck, Timer, TimerOff, Trophy, Users, Volume2, WifiOff, X, Zap })),
+        importProvidersFrom(LucideAngularModule.pick({ Armchair, ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, CircleDot, Drum, Hourglass, List, Lock, Pause, ShieldCheck, Timer, TimerOff, Trophy, Users, Volume2, WifiOff, X, Zap })),
         provideRouter([{ path: 'pilot/play', component: Play }, { path: 'pilot/results', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
         { provide: GameService, useValue: { delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
@@ -94,6 +94,7 @@ describe('Play', () => {
 
   it('gives the table the points of the question: the potential gain of the buzzer (CA-79)', async () => {
     const fixture = render(undefined, of(detail('Le Pacifique', { points: 40 })));
+    incoming.next(JSON.stringify({ type: 'buzzer_connected', username: 'quiz_buzzer_02' }));
     incoming.next(JSON.stringify(questionOpen()));
     incoming.next(JSON.stringify(buzzLocked()));
 

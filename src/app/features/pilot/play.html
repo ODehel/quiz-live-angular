@@ -30,11 +30,14 @@
         }
     }
 </section>
-<!-- Sous la scène pleine largeur : le bandeau des joueurs (absent en MCQ : qui a voté quoi ira sur la table, CA-77 et CA-78), puis les sons (CA-63). -->
-@if (scene() !== 'MCQ') {
-    <app-player-list />
-}
-<app-sound-panel />
+<!-- Sous la bande question : la table vue de dessus à gauche, la colonne de droite (340 px) avec le panneau des sons (CA-71) ;
+     le classement permanent y viendra au-dessus des sons (CA-83). -->
+<div class="zones">
+    <app-pilot-table [points]="points()" />
+    <div class="right-col">
+        <app-sound-panel />
+    </div>
+</div>
 @if (gameState.state().ranking !== null) {
     <app-ranking [quizName]="quizName()" [total]="total()" />
 }

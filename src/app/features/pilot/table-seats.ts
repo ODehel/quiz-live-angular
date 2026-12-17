@@ -9,7 +9,7 @@ export type SeatKind = 'neutral' | 'offline' | 'waiting' | 'voted' | 'correct' |
 
 // Le buzzeur mis en avant à sa place (CA-79) : rang « #N » du dernier classement (`null` avant la première correction), score cumulé,
 // gain potentiel (`null` tant que les points de la question sont inconnus).
-export interface Spotlight {
+interface Spotlight {
   rank: string | null;
   score: number;
   gain: number | null;

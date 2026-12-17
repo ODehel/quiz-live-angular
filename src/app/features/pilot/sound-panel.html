@@ -1,13 +1,17 @@
-<div class="sounds" role="group" aria-label="Sons système">
-    <button type="button" class="btn-secondary" data-testid="sound-waiting" (click)="play('WAITING')">Waiting</button>
-    <button type="button" class="btn-secondary" data-testid="sound-suspense" (click)="play('SUSPENSE')">Suspense</button>
-</div>
-<div class="jingle" role="group" aria-label="Jingles">
-    <select #jingleSelect class="field-input jingle-select" data-testid="jingle-select" aria-label="Jingle" (change)="selectedId.set(jingleSelect.value)">
-        <option value="" disabled selected>— Choisir un jingle —</option>
-        @for (jingle of jingles(); track jingle.id) {
-            <option data-testid="jingle-option" [value]="jingle.id">{{jingle.name}}</option>
-        }
-    </select>
-    <button type="button" class="btn-secondary" data-testid="send-jingle" [disabled]="!canSend()" (click)="sendJingle()">Envoyer</button>
+<!-- Le panneau « Son » de la colonne de droite (`.panel.sound` de `docs/quiz-buzzer-pilotage.html`, CA-71). -->
+<div class="panel-head"><span class="panel-title"><app-icon name="volume-2" [size]="13" />Son</span></div>
+<div class="sound-body">
+    <div class="sound-row" role="group" aria-label="Sons système">
+        <button type="button" class="btn-secondary" data-testid="sound-waiting" (click)="play('WAITING')"><app-icon name="hourglass" [size]="14" />Waiting</button>
+        <button type="button" class="btn-secondary" data-testid="sound-suspense" (click)="play('SUSPENSE')"><app-icon name="drum" [size]="14" />Suspense</button>
+    </div>
+    <div class="sound-row" role="group" aria-label="Jingles">
+        <select #jingleSelect class="field-input jingle-select" data-testid="jingle-select" aria-label="Jingle" (change)="selectedId.set(jingleSelect.value)">
+            <option value="" disabled selected>— Choisir un jingle —</option>
+            @for (jingle of jingles(); track jingle.id) {
+                <option data-testid="jingle-option" [value]="jingle.id">{{jingle.name}}</option>
+            }
+        </select>
+        <button type="button" class="btn-secondary" data-testid="send-jingle" [disabled]="!canSend()" (click)="sendJingle()">Envoyer</button>
+    </div>
 </div>

@@ -5,6 +5,7 @@ import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { PagedResponse } from '../../core/quizzes/quiz.service';
 import { Sound, SoundService } from '../../core/sounds/sound.service';
+import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { SoundPanel } from './sound-panel';
 
 describe('SoundPanel', () => {
@@ -28,6 +29,7 @@ describe('SoundPanel', () => {
         { provide: SoundService, useValue: { getAll } },
       ],
     });
+    stubIconIn(SoundPanel);
     return TestBed.createComponent(SoundPanel);
   };
   const element = (fixture: ComponentFixture<SoundPanel>) => fixture.nativeElement as HTMLElement;

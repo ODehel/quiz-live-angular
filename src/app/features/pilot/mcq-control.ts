@@ -10,7 +10,6 @@ import { QuestionBanner, QuestionLine } from './question-line';
 // Le hub envoie les propositions dans l'ordre A, B, C, D (`choices` de la question).
 const LETTERS = ['A', 'B', 'C', 'D'];
 
-
 // Avant la correction (pas de résumé) une proposition n'est ni juste ni fausse : `undefined` n'écrit pas l'attribut (CA-18).
 function stateOf(letter: string, summary: McqSummary | null): ChoiceCard['state'] {
   if (summary === null) return undefined;
@@ -27,7 +26,6 @@ function stateOf(letter: string, summary: McqSummary | null): ChoiceCard['state'
 export class McqControl {
   protected readonly gameState = inject(GameStateService);
   private readonly buzzersKnown = injectBuzzersKnown();
-  // Les joueurs attendus (CA-13), `null` quand la liste des buzzers est « inconnue » (CA-13b) : `connectedParticipants()` serait vide à tort.
   // Le bandeau de la ligne de la question (CA-61) : « Vote en cours » pendant le vote, « Correction » une fois corrigée, aucun avant les choix.
   protected readonly banner = computed((): QuestionBanner | null => {
     switch (this.gameState.status()) {
@@ -39,6 +37,7 @@ export class McqControl {
         return null;
     }
   });
+  // Les joueurs attendus (CA-13), `null` quand la liste des buzzers est « inconnue » (CA-13b) : `connectedParticipants()` serait vide à tort.
   private readonly expectedPlayers = computed(() => (this.buzzersKnown() ? this.gameState.connectedParticipants() : null));
   // « N / M ont voté » du pied (CA-13, CA-13b, CA-61) : M s'écrit « — » quand la liste des buzzers est inconnue.
   protected readonly progress = computed(() => {

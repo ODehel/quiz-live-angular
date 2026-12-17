@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Icon } from '../../shared/ui/icon/icon';
 
-// Le bandeau d'état de la ligne de la question (CA-61, CA-76) : son texte, son ton (`primary` violet, `vivid` magenta, `done` vert) et une icône éventuelle.
 // Au-delà de ce nombre de caractères, le titre passe de 20 à 18 px (CA-73 : « environ 120 », seuil fixé par l'agent).
 const LONG_TITLE = 120;
 
+// Le bandeau d'état de la ligne de la question (CA-61, CA-76) : son texte, son ton (`primary` violet, `vivid` magenta, `done` vert) et une icône éventuelle.
 export interface QuestionBanner {
   text: string;
   tone: 'primary' | 'vivid' | 'done';

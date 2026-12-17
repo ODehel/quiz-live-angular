@@ -5,6 +5,7 @@ import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { buzzLocked, buzzUnlocked, questionOpen, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
+import { QuestionLine } from './question-line';
 import { SpeedControl } from './speed-control';
 import { SpeedAnswerPanel } from './speed-answer-panel';
 import { SpeedSpotlight } from './speed-spotlight';
@@ -24,6 +25,7 @@ describe('SpeedControl', () => {
       ],
     });
     stubIconIn(SpeedControl);
+    stubIconIn(QuestionLine);
     stubIconIn(SpeedSpotlight);
     stubIconIn(SpeedAnswerPanel);
     const fixture = TestBed.createComponent(SpeedControl);
@@ -325,25 +327,26 @@ describe('SpeedControl', () => {
     });
   });
 
-  describe('the question and its banner (CA-66 to CA-68)', () => {
-    const question = (fixture: ComponentFixture<SpeedControl>) => ({
-      card: element(fixture).querySelector('[data-testid="question-card"] [data-testid="question-title"]') !== null,
-      line: element(fixture).querySelector('[data-testid="question-line"] [data-testid="question-title"]') !== null,
+  describe('the line of the question and its banner (CA-72, CA-76)', () => {
+    const line = (fixture: ComponentFixture<SpeedControl>) => ({
+      title: element(fixture).querySelector('app-question-line [data-testid="question-title"]')?.textContent?.trim(),
       banner: textOf(fixture, 'question-banner'),
+      tone: element(fixture).querySelector('[data-testid="question-banner"]')?.getAttribute('data-tone'),
+      card: element(fixture).querySelector('[data-testid="question-card"]') !== null,
     });
 
     it.each([
-      { moment: 'the question opens', messages: [questionOpen()], card: true, banner: 'En attente du premier buzz' },
-      { moment: 'the question opens again after an invalidation', messages: [questionOpen(), buzzLocked(), buzzUnlocked()], card: true, banner: 'En attente d\'un buzz' },
-      { moment: 'a buzzer holds the question', messages: [questionOpen(), buzzLocked()], card: false, banner: 'Buzz reçu' },
-      { moment: 'the question is closed', messages: [questionOpen(), buzzLocked(), speedResultSummary()], card: false, banner: 'Question close' },
-    ])('shows the title in a card ($card), or else a compact line, with "$banner" when $moment', async ({ messages, card, banner }) => {
+      { moment: 'the question opens', messages: [questionOpen()], banner: 'En attente du buzz', tone: 'vivid' },
+      { moment: 'the question opens again after an invalidation', messages: [questionOpen(), buzzLocked(), buzzUnlocked()], banner: 'En attente d\'un buzz', tone: 'vivid' },
+      { moment: 'Tom holds the question', messages: [questionOpen(), buzzLocked({ participant_order: 2, participant_name: 'Tom' })], banner: 'Buzz reçu · Tom', tone: 'vivid' },
+      { moment: 'the question is closed', messages: [questionOpen(), buzzLocked(), speedResultSummary()], banner: 'Question close', tone: 'done' },
+    ])('shows the title on a compact line, with "$banner" when $moment', async ({ messages, banner, tone }) => {
       const fixture = render();
 
       messages.forEach(receive);
       await fixture.whenStable();
 
-      expect(question(fixture)).toEqual({ card, line: !card, banner });
+      expect(line(fixture)).toEqual({ title: 'Quel est le plus grand océan ?', banner, tone, card: false });
     });
   });
 

@@ -510,7 +510,7 @@ describe('McqControl', () => {
       });
     });
 
-    describe('the correct answer (CA-58)', () => {
+    describe('the correct answer (CA-74)', () => {
       // Léa a répondu B (faux), Zoé C (juste, 30 points).
       const results = [
         { participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 0 },
@@ -519,23 +519,30 @@ describe('McqControl', () => {
       const bannersOf = (fixture: ComponentFixture<McqControl>) =>
         Array.from(element(fixture).querySelectorAll('[data-testid="choice"]')).map(card => card.querySelector('[data-testid="correct-banner"]')?.textContent?.trim());
 
-      it('crowns the card of the correct answer with "Réponse correcte"', async () => {
+      // Chaque carte : le texte de sa lettre et les icônes dessinées à sa place.
+      const lettersOf = (fixture: ComponentFixture<McqControl>) =>
+        fixture.debugElement.queryAll(By.css('[data-testid="choice"] .letter')).map(letter => [
+          letter.nativeElement.textContent.trim(),
+          letter.queryAll(By.directive(IconStub)).map(icon => (icon.componentInstance as IconStub).name()),
+        ]);
+
+      it('puts a check in place of the letter of the correct answer, without banner (CA-74)', async () => {
         const fixture = render();
 
         closeQuestion(questionResultSummary({ correct_answer: 'C', results }));
         await fixture.whenStable();
 
-        expect(bannersOf(fixture)).toEqual([undefined, undefined, 'Réponse correcte', undefined]);
-        expect(iconsIn(fixture, 'correct-banner')).toEqual(['check']);
+        expect(lettersOf(fixture)).toEqual([['A', []], ['B', []], ['', ['check']], ['D', []]]);
+        expect(bannersOf(fixture)).toEqual([undefined, undefined, undefined, undefined]);
       });
 
-      it('crowns no card when the hub gives no correct answer', async () => {
+      it('keeps every letter when the hub gives no correct answer (CA-74)', async () => {
         const fixture = render();
 
         closeQuestion(questionResultSummary({ correct_answer: null, results: results.map(result => ({ ...result, correct: false, points_earned: 0 })) }));
         await fixture.whenStable();
 
-        expect(bannersOf(fixture)).toEqual([undefined, undefined, undefined, undefined]);
+        expect(lettersOf(fixture)).toEqual([['A', []], ['B', []], ['C', []], ['D', []]]);
       });
     });
 

@@ -474,6 +474,16 @@ describe('McqControl', () => {
         expect(bannersOf(fixture)).toEqual([undefined, undefined, undefined, undefined]);
       });
 
+      it('leaves the correct answer undimmed when nobody chose it, and dims the other choices without vote (CA-74)', async () => {
+        const fixture = render();
+
+        closeQuestion(questionResultSummary({ correct_answer: 'C', results: [results[0]] }));
+        await fixture.whenStable();
+
+        const cards = Array.from(element(fixture).querySelectorAll('[data-testid="choice"]'));
+        expect(cards.map(card => card.hasAttribute('data-empty'))).toEqual([true, false, false, true]);
+      });
+
       it('keeps every letter when the hub gives no correct answer (CA-74)', async () => {
         const fixture = render();
 

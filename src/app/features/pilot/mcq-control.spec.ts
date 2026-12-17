@@ -200,6 +200,19 @@ describe('McqControl', () => {
       const pendingOf = (fixture: ComponentFixture<McqControl>) =>
         Array.from(element(fixture).querySelectorAll('[data-testid="pending-player"]')).map(node => [node.textContent?.trim(), node.getAttribute('title')]);
 
+      it('counts the votes in the footer only: no progression nor waiting players above the choices (CA-61, CA-74)', async () => {
+        const fixture = render();
+        startGameWithBuzzers();
+        openQuestion();
+
+        receive(playerAnswered({ participant_order: 1 }));
+        await fixture.whenStable();
+
+        expect(element(fixture).querySelector('[data-testid="pilot-footer"] [data-testid="answer-count"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('1 / 2 ont voté');
+        expect(element(fixture).querySelector('[data-testid="vote-progress-fill"]')).toBeNull();
+        expect(element(fixture).querySelector('[data-testid="pending-players"]')).toBeNull();
+      });
+
       it('fills the bar of the vote with the answers received over the answers expected', async () => {
         const fixture = render();
         startGameWithBuzzers();

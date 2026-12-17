@@ -1,0 +1,10 @@
+<div class="panel-head">
+    <span class="panel-title" data-testid="table-title"><app-icon name="armchair" [size]="13" />Table · vue de dessus</span>
+</div>
+<div class="plan-wrap">
+    <div class="plan">
+        @for (seat of seats(); track seat.order) {
+            <app-table-seat [seat]="seat" />
+        }
+    </div>
+</div>

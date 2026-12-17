@@ -5,6 +5,7 @@ import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { PilotTable } from './pilot-table';
+import { TableSeat } from './table-seat';
 
 describe('PilotTable', () => {
   let incoming: Subject<string>;
@@ -22,6 +23,7 @@ describe('PilotTable', () => {
       ],
     });
     stubIconIn(PilotTable);
+    stubIconIn(TableSeat);
     const gameState = TestBed.inject(GameStateService);
     gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }, { order: 3, name: 'Max' }] });
     gameState.applyStart({

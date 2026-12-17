@@ -1,0 +1,8 @@
+@let tile = seat();
+<span class="seat-avatar" data-testid="seat-initial">{{tile.initial}}</span>
+<div class="seat-body">
+    <div class="seat-name" data-testid="seat-name">{{tile.name}}</div>
+    @if (tile.status; as status) {
+        <div class="seat-status" data-testid="seat-status">@if (tile.kind === 'offline') {<app-icon name="wifi-off" [size]="11" />}{{status}}</div>
+    }
+</div>

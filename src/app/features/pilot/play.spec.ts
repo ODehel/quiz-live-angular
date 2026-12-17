@@ -116,12 +116,12 @@ describe('Play', () => {
       { moment: 'at the title of an MCQ question', messages: [questionTitle()] },
       { moment: 'during the vote', messages: [questionTitle(), questionChoices()] },
       { moment: 'once the MCQ question is corrected', messages: [questionTitle(), questionChoices(), questionResultSummary()] },
-    ])('shows no player strip $moment, the voters carry the answers, and puts the sound panel under the stage', async ({ messages }) => {
+    ])('shows no player strip $moment, and puts the sound panel under the band (CA-71, CA-72)', async ({ messages }) => {
       const fixture = render();
       messages.forEach(message => incoming.next(JSON.stringify(message)));
       await fixture.whenStable();
 
-      expect(blocks(fixture)).toEqual(['app-pilot-header', 'app-chrono', 'stage', 'app-sound-panel']);
+      expect(blocks(fixture)).toEqual(['app-pilot-header', 'stage', 'app-sound-panel']);
     });
   });
 
@@ -599,7 +599,7 @@ describe('Play', () => {
       expect(element(fixture).querySelector('app-chrono')).toBeNull();
     });
 
-    it('stand above the stage, over the whole width, header first (CA-51, CA-54, CA-63)', async () => {
+    it('share one card above the stage: the gauge on the line of the header (CA-72)', async () => {
       const fixture = render();
 
       await receive(fixture, questionTitle());
@@ -608,9 +608,8 @@ describe('Play', () => {
       const gauge = element(fixture).querySelector('app-chrono');
       const stage = element(fixture).querySelector('.stage');
       expect(header?.parentElement).toBe(stage?.parentElement);
-      expect(gauge?.parentElement).toBe(stage?.parentElement);
-      expect(header!.compareDocumentPosition(gauge!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(gauge!.compareDocumentPosition(stage!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(gauge?.parentElement).toBe(header);
+      expect(header!.compareDocumentPosition(stage!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('show an MCQ title with its type and its place in the quiz, and a full gauge that waits for the choices (CA-51, CA-55)', async () => {

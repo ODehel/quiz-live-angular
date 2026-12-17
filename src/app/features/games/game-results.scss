@@ -23,13 +23,6 @@
 }
 
 .podium-entry,
-/* Mention d'une partie reprise (décision #306) : texte secondaire du design system, sous le titre du détail. */
-.detail-note {
-  margin: 0 0 12px;
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
 .ranking-row {
   display: grid;
   align-items: center;
@@ -103,6 +96,13 @@
 
 .ranking-row {
   grid-template-columns: 2em 1fr auto auto;
+}
+
+/* Mention d'une partie reprise (décision #306) : texte secondaire du design system, sous le titre du détail. */
+.detail-note {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
 }
 
 .ranking-name {

@@ -1,6 +1,8 @@
 @if (question(); as question) {
-    <app-pilot-header [questionType]="question.questionType" [questionIndex]="question.questionIndex" [total]="total()" [theme]="theme()" [points]="points()" [status]="question.status" />
-    <app-chrono [questionType]="question.questionType" [status]="question.status" [seconds]="question.seconds" [limit]="question.timeLimit" [ended]="gameState.state().timerEnded" />
+    <!-- Une seule carte en tête de la bande question : l'en-tête et la jauge sur une ligne, la barre du temps dessous (CA-72). -->
+    <app-pilot-header [questionType]="question.questionType" [questionIndex]="question.questionIndex" [total]="total()" [theme]="theme()" [points]="points()" [status]="question.status">
+        <app-chrono [questionType]="question.questionType" [status]="question.status" [seconds]="question.seconds" [limit]="question.timeLimit" [ended]="gameState.state().timerEnded" />
+    </app-pilot-header>
 }
 <section class="stage" [attr.data-scene]="scene()">
     @if (gameState.status() === 'OPEN') {

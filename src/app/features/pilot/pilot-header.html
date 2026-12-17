@@ -19,6 +19,8 @@
         }
     </span>
 </div>
+<!-- La jauge de `Play` (CA-54 à CA-56) : sa valeur avant les points, sa barre sous la ligne. -->
+<ng-content />
 @if (points() !== null) {
     <span class="pilotage-points" data-testid="points">+{{points()}}</span>
 }

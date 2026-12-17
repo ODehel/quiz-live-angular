@@ -1,10 +1,12 @@
-// En-tête de pilotage : `docs/quiz-buzzer-pilotage-*.html` (`.pilotage-header`), design system § 10.
+// En-tête de pilotage, carte de tête de la bande question : `.pilotage-header` de `docs/quiz-buzzer-pilotage.html`, design system § 10.
+// Une ligne (tags et progression à gauche ; valeur de la jauge projetée puis points à droite), la barre du temps dessous (CA-72).
 :host {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 12px 18px;
+  column-gap: 18px;
+  row-gap: 8px;
+  padding: 10px 16px 12px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
@@ -33,6 +35,8 @@
 }
 
 .pilotage-header-left {
+  grid-row: 1;
+  grid-column: 1;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -136,6 +140,9 @@
 }
 
 .pilotage-points {
+  grid-row: 1;
+  grid-column: 3;
+  align-self: baseline;
   font-family: var(--font-display);
   font-size: 24px;
   font-weight: 700;

@@ -42,9 +42,13 @@
   --player-gradient: initial;
 }
 
-// Les blocs de la page, empilés pleine largeur à 14 px comme `.content` des maquettes : en-tête, jauge, scène, bandeau des joueurs, sons (CA-51, CA-54, CA-63).
-app-pilot-header,
-app-chrono,
+// La carte de l'en-tête et de la jauge ouvre la bande question ; la ligne de la question et le contenu du type suivent à 10 px (`.band`, CA-72).
+app-pilot-header {
+  max-width: 1400px;
+  margin: 0 auto 10px;
+}
+
+// Les blocs de la page, empilés pleine largeur à 14 px : la scène (fin de la bande question), puis, sous la bande, bandeau des joueurs et sons (CA-63, CA-71).
 .stage,
 app-player-list,
 app-sound-panel {

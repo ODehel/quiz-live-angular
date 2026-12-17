@@ -127,4 +127,44 @@ describe('GameStateService, resuming an open game (US-ANG-006 CA-6, decision #30
 
         await expect(resumed).resolves.toBe(false);
     });
+
+    describe('when the hub does not answer', () => {
+        beforeEach(() => vi.useFakeTimers());
+        afterEach(() => vi.useRealTimers());
+
+        const settled = (promise: Promise<boolean>) => {
+            let result: boolean | 'pending' = 'pending';
+            void promise.then(value => (result = value));
+            return () => result;
+        };
+
+        it('still waits for the answer 1 ms before 10 seconds', async () => {
+            const result = settled(service.resumeOpenGame('game-1'));
+
+            await vi.advanceTimersByTimeAsync(9_999);
+
+            expect(result()).toBe('pending');
+        });
+
+        it('resolves that it is not resumed after 10 seconds, the delay of decision #192, and hydrates nothing', async () => {
+            const before = service.state();
+            const result = settled(service.resumeOpenGame('game-1'));
+
+            await vi.advanceTimersByTimeAsync(10_000);
+
+            expect(result()).toBe(false);
+            expect(service.state()).toBe(before);
+        });
+
+        it('ignores an open sync that comes after the 10 seconds', async () => {
+            const result = settled(service.resumeOpenGame('game-1'));
+            await vi.advanceTimersByTimeAsync(10_000);
+
+            receive(openSync());
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(result()).toBe(false);
+            expect(service.isPiloting()).toBe(false);
+        });
+    });
 });

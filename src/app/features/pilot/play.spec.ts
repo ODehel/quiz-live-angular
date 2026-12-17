@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { importProvidersFrom } from '@angular/core';
-import { ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, Hourglass, List, Lock, LucideAngularModule, Pause, ShieldCheck, Target, Timer, TimerOff, TrendingUp, Trophy, Users, X, Zap } from 'lucide-angular';
+import { ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, Hourglass, List, Lock, LucideAngularModule, Pause, ShieldCheck, Timer, TimerOff, Trophy, Users, X, Zap } from 'lucide-angular';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, Subject, throwError } from 'rxjs';
@@ -54,7 +54,7 @@ describe('Play', () => {
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, Hourglass, List, Lock, Pause, ShieldCheck, Target, Timer, TimerOff, TrendingUp, Trophy, Users, X, Zap })),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, Hourglass, List, Lock, Pause, ShieldCheck, Timer, TimerOff, Trophy, Users, X, Zap })),
         provideRouter([{ path: 'pilot/play', component: Play }, { path: 'pilot/results', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
         { provide: GameService, useValue: { delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },

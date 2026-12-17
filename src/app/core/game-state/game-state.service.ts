@@ -379,7 +379,7 @@ export class GameStateService {
 
     // « Voir » une partie ouverte (US-ANG-006 CA-6, décision #306) : vrai quand la partie est reprise.
     async resumeOpenGame(gameId: string): Promise<boolean> {
-        const answer = firstValueFrom(race(this.syncs, timer(RESUME_TIMEOUT_MS).pipe(map(() => null))));
+        const answer = firstValueFrom(race(this.syncs, timer(SYNC_TIMEOUT_MS).pipe(map(() => null))));
         this.requestSync();
         const sync = await answer;
         if (sync === null || !isFullSync(sync) || sync.game_id !== gameId || sync.status !== 'OPEN') return false;
@@ -440,8 +440,8 @@ export class GameStateService {
     }
 }
 
-// Délai d'attente de la réponse à `request_game_state`, comme celui du premier sync (décision #192).
-const RESUME_TIMEOUT_MS = 10_000;
+// Délai d'attente d'un `game_state_sync`, comme `POST /token` (`auth.service.ts`) : premier sync du guard des résultats (#192), réponse d'une reprise (#306).
+export const SYNC_TIMEOUT_MS = 10_000;
 
 const GAME_FIELDS = [
     'game_id',

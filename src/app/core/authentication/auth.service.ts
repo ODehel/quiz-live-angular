@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
 import { inject, Injectable, signal } from "@angular/core";
-import { firstValueFrom, timeout } from "rxjs";
+import { firstValueFrom, Observable, timeout } from "rxjs";
 import { environment } from "../../../environments/environment";
 import { ErrorService } from "../error/error.service";
 
@@ -38,13 +38,18 @@ export class AuthService {
         return this.inFlightTokenRequest;
     }
 
-    private async requestToken(): Promise<void> {
+    private requestToken(): Promise<void> {
+        const response$ = this.http.post<{ token: string }>("/api/v1/token",
+            {
+                username: environment.username,
+                password: environment.password
+            }).pipe(timeout(TOKEN_REQUEST_TIMEOUT_MS));
+        return this.storeToken(response$);
+    }
+
+    private async storeToken(response$: Observable<{ token: string }>): Promise<void> {
         try {
-            const response = await firstValueFrom(this.http.post<{ token: string }>("/api/v1/token",
-                {
-                    username: environment.username,
-                    password: environment.password
-                }).pipe(timeout(TOKEN_REQUEST_TIMEOUT_MS)));
+            const response = await firstValueFrom(response$);
             this._token.set(response.token);
         } finally {
             this.inFlightTokenRequest = undefined;

@@ -96,6 +96,16 @@ describe('GameStateService, resuming an open game (US-ANG-006 CA-6, decision #30
 
             expect(service.state().resumedAt).toBe(k);
         });
+
+        it('is forgotten when the master creates the next game, so that its results do not speak of a resume', async () => {
+            const resumed = service.resumeOpenGame('game-1');
+            receive(openSync({ question_index: 2 }));
+            await resumed;
+
+            service.initFromGame({ id: 'game-2', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }] });
+
+            expect(service.state().resumedAt).toBeNull();
+        });
     });
 
     describe('when the answer is not the open game', () => {

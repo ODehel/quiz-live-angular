@@ -365,5 +365,14 @@ describe('GameResults', () => {
       expect(textsOf(fixture, 'detail-resumed')).toEqual(['Partie reprise à la question 3 : le détail des questions précédentes n\'est pas connu.']);
       expect(textsOf(fixture, 'detail-row-number')).toEqual(['Q3']);
     });
+
+    it('says nothing of a resume taken up before the first question: nothing was lost (decision #306 (b))', async () => {
+      const fixture = await renderResumed(0, playedAt(0));
+
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('[data-testid="detail-resumed"]')).toBeNull();
+      expect(textsOf(fixture, 'detail-row-number')).toEqual(['Q1']);
+    });
   });
 });

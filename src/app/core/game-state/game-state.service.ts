@@ -50,6 +50,8 @@ export interface GameState {
     ranking: IntermediateRankingEntry[] | null;
     // Le détail de chaque question jouée, des `question_result_summary` reçus : en mémoire seulement, trié par `questionIndex` (US-ANG-008 CA-45, décision #256).
     questionDetails: QuestionDetail[];
+    // La prochaine question du sync `OPEN` qui a repris la partie (« Voir », décision #306) ; `null` pour une partie qui n'a pas été reprise.
+    resumedAt: number | null;
 }
 
 export type QuestionDetail = { questionIndex: number; title: string } & DetailOfSummary;
@@ -154,6 +156,7 @@ const INITIAL_STATE: GameState = {
     finalRanking: null,
     ranking: null,
     questionDetails: [],
+    resumedAt: null,
 };
 
 export class GameStateService {
@@ -392,6 +395,7 @@ export class GameStateService {
             questionIndex: sync.question_index === 0 ? null : sync.question_index - 1,
             quizId: sync.quiz_id,
             participants: sync.participants,
+            resumedAt: sync.question_index,
         });
         this.replaceBuzzers(sync.connected_buzzers);
         return true;

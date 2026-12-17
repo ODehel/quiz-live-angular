@@ -1,7 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import { AuthService } from "./auth.service";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
-import { provideHttpClient } from "@angular/common/http";
+import { HttpErrorResponse, provideHttpClient } from "@angular/common/http";
 import { environment } from '../../../environments/environment';
 import { Mock } from "vitest";
 import { ErrorService } from "../error/error.service";
@@ -148,6 +148,52 @@ describe('AuthService', () => {
       expect(service.isReady()).toBe(true);
       expect(fakeErrorService.invalidCredentials).not.toHaveBeenCalled();
       expect(fakeErrorService.connectionLost).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('concurrent calls', () => {
+    it('share one token request between two refresh calls and give both the same token', async () => {
+      const first = service.refresh();
+      const second = service.refresh();
+
+      httpMock.expectOne('/api/v1/token').flush({ token: 'shared-jwt' });
+      await Promise.all([first, second]);
+
+      expect(service.getToken()).toEqual('shared-jwt');
+    });
+
+    it('share the same failure between two refresh calls', async () => {
+      const first = service.refresh().then(() => 'resolved', (error: unknown) => error);
+      const second = service.refresh().then(() => 'resolved', (error: unknown) => error);
+
+      httpMock.expectOne('/api/v1/token')
+        .flush(null, { status: 500, statusText: 'Internal Server Error' });
+
+      const [firstOutcome, secondOutcome] = await Promise.all([first, second]);
+      expect(firstOutcome).toBeInstanceOf(HttpErrorResponse);
+      expect(secondOutcome).toBe(firstOutcome);
+    });
+
+    it('share one token request between initialize and refresh', async () => {
+      const initialization = service.initialize();
+      const refresh = service.refresh();
+
+      httpMock.expectOne('/api/v1/token').flush({ token: 'shared-jwt' });
+      await Promise.all([initialization, refresh]);
+
+      expect(service.getToken()).toEqual('shared-jwt');
+      expect(fakeErrorService.connectionLost).not.toHaveBeenCalled();
+    });
+
+    it('lets initialize report the shared failure while refresh rejects', async () => {
+      const initialization = service.initialize();
+      const refresh = service.refresh().then(() => 'resolved', () => 'rejected');
+
+      httpMock.expectOne('/api/v1/token').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+      await initialization;
+      expect(await refresh).toBe('rejected');
+      expect(fakeErrorService.invalidCredentials).toHaveBeenCalledTimes(1);
     });
   });
 

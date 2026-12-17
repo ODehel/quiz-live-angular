@@ -49,8 +49,6 @@ interface McqQuestion {
   choices: string[];
   correct: Letter;
   answers: Answer[];
-  // Le score de Léa, de Tom et de Zoé une fois la question jouée : calculé à la main, il ne vient pas du simulateur.
-  scores: number[];
 }
 
 // Un buzz sur une SPEED : qui a buzzé, à quel temps du chrono (les suspensions ne comptent pas), et si le maître valide ou invalide sa réponse.
@@ -65,7 +63,6 @@ interface SpeedQuestion {
   title: string;
   answer: string;
   buzzes: Buzz[];
-  scores: number[];
 }
 
 type Question = McqQuestion | SpeedQuestion;
@@ -75,43 +72,43 @@ type Question = McqQuestion | SpeedQuestion;
 // Sur la sixième, Zoé buzze la première et se trompe ; sur la neuvième, personne ne buzze.
 const QUIZ: Question[] = [
   {
-    type: 'MCQ', title: 'Quelle est la capitale de la France ?', choices: ['Paris', 'Lyon', 'Marseille', 'Bordeaux'], correct: 'A', scores: [10, 0, 10],
+    type: 'MCQ', title: 'Quelle est la capitale de la France ?', choices: ['Paris', 'Lyon', 'Marseille', 'Bordeaux'], correct: 'A',
     answers: [{ order: 1, letter: 'A', timeMs: 3200 }, { order: 2, letter: 'B', timeMs: 4100 }, { order: 3, letter: 'A', timeMs: 5000 }],
   },
   {
-    type: 'MCQ', title: 'Combien de jours compte une semaine ?', choices: ['5', '6', '7', '8'], correct: 'C', scores: [20, 0, 10],
+    type: 'MCQ', title: 'Combien de jours compte une semaine ?', choices: ['5', '6', '7', '8'], correct: 'C',
     answers: [{ order: 1, letter: 'C', timeMs: 2500 }, { order: 2, letter: 'D', timeMs: 6000 }],
   },
   {
-    type: 'SPEED', title: 'Quel animal pousse son cocorico au lever du jour ?', answer: 'Le coq', scores: [20, 15, 10],
+    type: 'SPEED', title: 'Quel animal pousse son cocorico au lever du jour ?', answer: 'Le coq',
     buzzes: [{ order: 2, timeMs: 3200, valid: true }],
   },
   {
-    type: 'MCQ', title: 'Quel animal est surnommé le roi de la jungle ?', choices: ['Lion', 'Tigre', 'Ours', 'Loup'], correct: 'A', scores: [30, 25, 10],
+    type: 'MCQ', title: 'Quel animal est surnommé le roi de la jungle ?', choices: ['Lion', 'Tigre', 'Ours', 'Loup'], correct: 'A',
     answers: [{ order: 1, letter: 'A', timeMs: 2000 }, { order: 2, letter: 'A', timeMs: 3000 }, { order: 3, letter: 'C', timeMs: 4000 }],
   },
   {
-    type: 'MCQ', title: 'Combien y a-t-il de mois dans une année ?', choices: ['10', '11', '12', '13'], correct: 'C', scores: [30, 35, 20],
+    type: 'MCQ', title: 'Combien y a-t-il de mois dans une année ?', choices: ['10', '11', '12', '13'], correct: 'C',
     answers: [{ order: 2, letter: 'C', timeMs: 2000 }, { order: 3, letter: 'C', timeMs: 2500 }, { order: 1, letter: 'B', timeMs: 3000 }],
   },
   {
-    type: 'SPEED', title: 'Quel instrument possède des touches noires et blanches ?', answer: 'Le piano', scores: [30, 50, 20],
+    type: 'SPEED', title: 'Quel instrument possède des touches noires et blanches ?', answer: 'Le piano',
     buzzes: [{ order: 3, timeMs: 4000, valid: false }, { order: 2, timeMs: 5000, valid: true }],
   },
   {
-    type: 'MCQ', title: 'Quelle planète est la plus proche du Soleil ?', choices: ['Mercure', 'Vénus', 'Mars', 'Jupiter'], correct: 'A', scores: [40, 60, 20],
+    type: 'MCQ', title: 'Quelle planète est la plus proche du Soleil ?', choices: ['Mercure', 'Vénus', 'Mars', 'Jupiter'], correct: 'A',
     answers: [{ order: 1, letter: 'A', timeMs: 1800 }, { order: 2, letter: 'A', timeMs: 2200 }, { order: 3, letter: 'B', timeMs: 2600 }],
   },
   {
-    type: 'MCQ', title: 'Quel est le plus grand océan du monde ?', choices: ['Atlantique', 'Pacifique', 'Indien', 'Arctique'], correct: 'B', scores: [50, 60, 30],
+    type: 'MCQ', title: 'Quel est le plus grand océan du monde ?', choices: ['Atlantique', 'Pacifique', 'Indien', 'Arctique'], correct: 'B',
     answers: [{ order: 1, letter: 'B', timeMs: 2000 }, { order: 2, letter: 'C', timeMs: 3000 }, { order: 3, letter: 'B', timeMs: 3500 }],
   },
   {
-    type: 'SPEED', title: 'Quel est le plus grand animal terrestre du monde ?', answer: 'L\'éléphant', scores: [50, 60, 30],
+    type: 'SPEED', title: 'Quel est le plus grand animal terrestre du monde ?', answer: 'L\'éléphant',
     buzzes: [],
   },
   {
-    type: 'MCQ', title: 'Dans quel pays se trouve la tour de Pise ?', choices: ['Italie', 'Espagne', 'Grèce', 'Portugal'], correct: 'A', scores: [60, 60, 40],
+    type: 'MCQ', title: 'Dans quel pays se trouve la tour de Pise ?', choices: ['Italie', 'Espagne', 'Grèce', 'Portugal'], correct: 'A',
     answers: [{ order: 1, letter: 'A', timeMs: 1500 }, { order: 2, letter: 'B', timeMs: 2500 }, { order: 3, letter: 'A', timeMs: 3000 }],
   },
 ];
@@ -362,8 +359,8 @@ describe('a whole game on the wired application', () => {
     await hubSends(hubCorrection(question));
     const states = Array.from(page().querySelectorAll('[data-testid="choice"]')).map(choice => choice.getAttribute('data-state'));
     expect(states).toEqual(['A', 'B', 'C', 'D'].map(letter => (letter === question.correct ? 'correct' : 'wrong')));
-    // Pas de bandeau des joueurs en MCQ : les scores se lisent entre deux questions (CA-63).
-    expect(texts('player-score')).toEqual([]);
+    // Qui a voté quoi se lit sur la table (CA-78).
+    expect(texts('table-meta')).toEqual([`${question.answers.filter(({ letter }) => letter === question.correct).length} justes · ${question.answers.filter(({ letter }) => letter !== question.correct).length} faux · ${SEATS.length - question.answers.length} sans vote`]);
   };
 
   // --- une question SPEED, du buzz à la décision
@@ -378,9 +375,10 @@ describe('a whole game on the wired application', () => {
     cumulative_score: scoreboard.scoreOf(buzz.order),
   });
 
-  // Tant que personne ne tient la question, chacun est prêt à buzzer, sauf ceux que le maître a invalidés.
+  // Tant que personne ne tient la question, chacun est prêt à buzzer, sauf ceux que le maître a invalidés (CA-79, décision 4 de la session).
+  const isInvalidated = (invalidated: Buzz[], order: number) => invalidated.some(buzz => buzz.order === order);
   const statusesWhileOpen = (invalidated: Buzz[]) =>
-    SEATS.map(({ order }) => (invalidated.some(buzz => buzz.order === order) ? 'Bloqué' : 'Prêt'));
+    SEATS.map(({ order }) => (isInvalidated(invalidated, order) ? 'Invalidé' : 'Prêt'));
 
   const openSpeed = async (index: number, question: SpeedQuestion) => {
     await pressing('trigger-title', 'trigger_title');
@@ -391,17 +389,20 @@ describe('a whole game on the wired application', () => {
     expect([text('type-tag'), text('theme-tag'), text('points')]).toEqual(['SPEED', THEME_NAME, `+${SPEED_POINTS}`]);
     expect(text('expected-answer')).toBe(question.answer);
     expect(text('chrono')).toBe(`${SPEED_TIME_LIMIT}s`);
-    expect(texts('player-status')).toEqual(statusesWhileOpen([]));
+    expect(texts('seat-status')).toEqual(statusesWhileOpen([]));
     expect(find('current-buzzer')).toBeNull();
     expect(find('validate')).toBeNull();
     expect(find('invalidate')).toBeNull();
   };
 
   // Un buzzer tient la question : le chrono se fige, le maître peut décider.
-  const holdTheQuestion = async (buzz: Buzz) => {
+  const holdTheQuestion = async (buzz: Buzz, invalidated: Buzz[]) => {
     await hubSends(buzzLocked({ buzzer_username: SEATS[buzz.order - 1].buzzer, participant_order: buzz.order, participant_name: nameOf(buzz.order) }));
     expect(text('current-buzzer')).toBe(nameOf(buzz.order));
-    expect(texts('player-status')).toEqual(SEATS.filter(({ order }) => order !== buzz.order).map(() => 'Bloqué'));
+    // Le buzzeur est mis en avant à sa place, sans ligne d'état ; les autres sont bloqués, ou invalidés (CA-79).
+    expect(texts('seat-flag')).toEqual(['A buzzé']);
+    expect(text('seat-score')).toContain(`Score ${scoreboard.scoreOf(buzz.order)} pts`);
+    expect(texts('seat-status')).toEqual(SEATS.filter(({ order }) => order !== buzz.order).map(({ order }) => (isInvalidated(invalidated, order) ? 'Invalidé' : 'Bloqué')));
     expect(control('validate').disabled).toBe(false);
     expect(control('invalidate').disabled).toBe(false);
   };
@@ -412,7 +413,7 @@ describe('a whole game on the wired application', () => {
     await pressing('invalidate', 'invalidate_answer');
     await hubSends(buzzUnlocked({ remaining_seconds: remainingSeconds }));
     expect(find('current-buzzer')).toBeNull();
-    expect(texts('player-status')).toEqual(statusesWhileOpen([...invalidated, buzz]));
+    expect(texts('seat-status')).toEqual(statusesWhileOpen([...invalidated, buzz]));
     expect(text('chrono')).toBe(`${remainingSeconds}s`);
     expect(find('validate')).toBeNull();
   };
@@ -443,7 +444,7 @@ describe('a whole game on the wired application', () => {
     await openSpeed(index, question);
     const invalidated: Buzz[] = [];
     for (const buzz of question.buzzes) {
-      await holdTheQuestion(buzz);
+      await holdTheQuestion(buzz, invalidated);
       if (!buzz.valid) {
         await invalidate(buzz, invalidated);
         invalidated.push(buzz);
@@ -452,7 +453,6 @@ describe('a whole game on the wired application', () => {
       }
     }
     if (question.buzzes.length === 0) await expire();
-    expect(texts('player-score')).toEqual(question.scores.map(score => `${score} pts`));
   };
 
   const playQuestion = (index: number, question: Question) =>
@@ -460,12 +460,11 @@ describe('a whole game on the wired application', () => {
 
   // « Question suivante » ne reçoit aucune réponse du hub : la partie rouvre d'elle-même sur « Déclencher la question ».
   // Après la dernière question, le hub répond par `game_completed` : l'écran d'entre-deux n'est pas épinglé.
-  const goToTheNextQuestion = async (isLast: boolean, scores: number[]) => {
+  const goToTheNextQuestion = async (isLast: boolean) => {
     await pressing('next-question', 'trigger_next_question');
     if (isLast) return;
     expect(text('trigger-title')).toBe('Déclencher la question');
     expect(find('question-title')).toBeNull();
-    expect(texts('player-score')).toEqual(scores.map(score => `${score} pts`));
   };
 
   it('plays the ten questions of the quiz from the lobby to the final ranking', async () => {
@@ -487,7 +486,7 @@ describe('a whole game on the wired application', () => {
     await startFromTheLobby();
 
     expect(url()).toBe('/pilot/play');
-    expect(texts('player-name')).toEqual(['Léa', 'Tom', 'Zoé']);
+    expect(texts('seat-name')).toEqual(['Léa', 'Tom', 'Zoé']);
     expect(text('trigger-title')).toBe('Lancer la première question');
     expect(text('quiz-name')).toBe('Quiz en famille');
     expect(text('quiz-question-count')).toBe('10 questions');
@@ -495,7 +494,7 @@ describe('a whole game on the wired application', () => {
 
     for (const [index, question] of QUIZ.entries()) {
       await playQuestion(index, question);
-      await goToTheNextQuestion(index === QUIZ.length - 1, question.scores);
+      await goToTheNextQuestion(index === QUIZ.length - 1);
     }
 
     // Après la dernière question, « Question suivante » appelle la fin de la partie : le hub envoie le classement final.

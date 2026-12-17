@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { importProvidersFrom } from '@angular/core';
-import { ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, Hourglass, List, Lock, LucideAngularModule, Pause, ShieldCheck, Timer, TimerOff, Trophy, Users, X, Zap } from 'lucide-angular';
+import { Armchair, ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, CircleDot, Hourglass, List, Lock, LucideAngularModule, Pause, ShieldCheck, Timer, TimerOff, Trophy, Users, Volume2, WifiOff, X, Zap } from 'lucide-angular';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, Subject, throwError } from 'rxjs';
@@ -54,7 +54,7 @@ describe('Play', () => {
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, Hourglass, List, Lock, Pause, ShieldCheck, Timer, TimerOff, Trophy, Users, X, Zap })),
+        importProvidersFrom(LucideAngularModule.pick({ Armchair, ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, CircleDot, Hourglass, List, Lock, Pause, ShieldCheck, Timer, TimerOff, Trophy, Users, Volume2, WifiOff, X, Zap })),
         provideRouter([{ path: 'pilot/play', component: Play }, { path: 'pilot/results', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
         { provide: GameService, useValue: { delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
@@ -84,44 +84,61 @@ describe('Play', () => {
   const textsOf = (fixture: ComponentFixture<Play>, testId: string) =>
     Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
 
-  it('shows the players before the first question (CA-4, CA-63)', async () => {
+  it('shows the participants on the table before the first question (CA-77)', async () => {
     const fixture = render();
 
     await fixture.whenStable();
 
-    expect(textsOf(fixture, 'player-name')).toEqual(['Léa', 'Tom']);
+    expect(textsOf(fixture, 'seat-name')).toEqual(['Léa', 'Tom']);
   });
 
-  describe('the layout of the page (CA-63)', () => {
-    // Les blocs posés directement sur la page, dans l'ordre : ni colonne latérale ni grille autour de la scène.
+  it('gives the table the points of the question: the potential gain of the buzzer (CA-79)', async () => {
+    const fixture = render(undefined, of(detail('Le Pacifique', { points: 40 })));
+    incoming.next(JSON.stringify(questionOpen()));
+    incoming.next(JSON.stringify(buzzLocked()));
+
+    await fixture.whenStable();
+
+    expect(textsOf(fixture, 'seat-gain')).toEqual(['Gain potentiel +40 pts']);
+  });
+
+  describe('the layout of the page (CA-71)', () => {
+    // Les blocs posés directement sur la page, dans l'ordre, la bande question en tête.
     const blocks = (fixture: ComponentFixture<Play>) =>
-      Array.from(element(fixture).children).map(child => (child.classList.contains('stage') ? 'stage' : child.tagName.toLowerCase()));
+      Array.from(element(fixture).children).map(child => child.classList.item(0) ?? child.tagName.toLowerCase());
+    // Sous la bande : la table à gauche, la colonne de droite et ses panneaux.
+    const zones = (fixture: ComponentFixture<Play>) => {
+      const zone = element(fixture).querySelector(':scope > .zones');
+      return Array.from(zone?.children ?? []).map(child =>
+        child.classList.contains('right-col') ? ['right-col', ...Array.from(child.children).map(panel => panel.tagName.toLowerCase())] : child.tagName.toLowerCase());
+    };
 
     it.each([
       { moment: 'before the first question', messages: [] as Record<string, unknown>[], next: false },
+      { moment: 'at the title of an MCQ question', messages: [questionTitle()], next: false },
+      { moment: 'during the vote', messages: [questionTitle(), questionChoices()], next: false },
+      { moment: 'once the MCQ question is corrected', messages: [questionTitle(), questionChoices(), questionResultSummary()], next: false },
       { moment: 'while a SPEED question is open', messages: [questionOpen()], next: false },
       { moment: 'once a buzzer holds a SPEED question', messages: [questionOpen(), buzzLocked()], next: false },
       { moment: 'once a SPEED question is closed', messages: [questionOpen(), buzzLocked(), speedResultSummary()], next: false },
       { moment: 'between two questions', messages: [questionTitle(), questionChoices(), questionResultSummary()], next: true },
-    ])('puts the player strip under the whole-width stage, then the sound panel, $moment', async ({ messages, next }) => {
+    ])('puts the table on the left and the sound panel alone in the right column, under the band, $moment', async ({ messages, next }) => {
       const fixture = render();
       messages.forEach(message => incoming.next(JSON.stringify(message)));
       await fixture.whenStable();
       if (next) await click(fixture, 'next-question');
 
-      expect(blocks(fixture).filter(block => !block.startsWith('app-pilot-header') && block !== 'app-chrono')).toEqual(['stage', 'app-player-list', 'app-sound-panel']);
+      expect(blocks(fixture).at(-1)).toBe('zones');
+      expect(zones(fixture)).toEqual(['app-pilot-table', ['right-col', 'app-sound-panel']]);
     });
 
-    it.each([
-      { moment: 'at the title of an MCQ question', messages: [questionTitle()] },
-      { moment: 'during the vote', messages: [questionTitle(), questionChoices()] },
-      { moment: 'once the MCQ question is corrected', messages: [questionTitle(), questionChoices(), questionResultSummary()] },
-    ])('shows no player strip $moment, and puts the sound panel under the band (CA-71, CA-72)', async ({ messages }) => {
+    it('shows no player strip any more (CA-71)', async () => {
       const fixture = render();
-      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      incoming.next(JSON.stringify(questionOpen()));
+
       await fixture.whenStable();
 
-      expect(blocks(fixture)).toEqual(['app-pilot-header', 'stage', 'app-sound-panel']);
+      expect(element(fixture).querySelector('app-player-list')).toBeNull();
     });
   });
 

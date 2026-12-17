@@ -200,6 +200,28 @@ describe('McqControl', () => {
         expect(tooltipsOf(fixture)).toEqual([['Léa · 4,2 s'], [], [], []]);
       });
 
+      it('shows no voter on the cards: who voted what is on the table (CA-74)', async () => {
+        const fixture = render();
+        openQuestion();
+
+        receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'A' }));
+        await fixture.whenStable();
+
+        expect(element(fixture).querySelectorAll('[data-testid="choice"] [data-testid="voter"]')).toHaveLength(0);
+      });
+
+      it('dims a choice without vote, with no text about it (CA-74)', async () => {
+        const fixture = render();
+        openQuestion();
+
+        receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'B' }));
+        await fixture.whenStable();
+
+        const cards = Array.from(element(fixture).querySelectorAll('[data-testid="choice"]'));
+        expect(cards.map(card => card.hasAttribute('data-empty'))).toEqual([true, false, true, true]);
+        expect(element(fixture).querySelector('[data-testid="voters-empty"]')).toBeNull();
+      });
+
       it('dims a choice nobody voted for, and says so', async () => {
         const fixture = render();
         openQuestion();

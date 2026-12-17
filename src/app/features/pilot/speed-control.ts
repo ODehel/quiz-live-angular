@@ -5,6 +5,7 @@ import { Icon } from '../../shared/ui/icon/icon';
 import { armedCount } from './armed-count';
 import { injectBuzzersKnown } from './buzzers-known';
 import { PilotFooter } from '../../shared/ui/pilot-footer/pilot-footer';
+import { QuestionBanner, QuestionLine } from './question-line';
 import { rankLabel } from './rank-label';
 import { SpeedAnswerPanel } from './speed-answer-panel';
 import { SpeedSpotlight, Spotlight } from './speed-spotlight';
@@ -17,7 +18,7 @@ function winnerSpotlight(summary: SpeedSummary | null): Spotlight {
 
 @Component({
   selector: 'app-speed-control',
-  imports: [Icon, PilotFooter, SpeedAnswerPanel, SpeedSpotlight],
+  imports: [Icon, PilotFooter, QuestionLine, SpeedAnswerPanel, SpeedSpotlight],
   templateUrl: './speed-control.html',
   styleUrl: './speed-control.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +32,20 @@ export class SpeedControl {
   );
   // « premier » tant que personne n'est invalidé sur la question (choix 9 d'Olivier, CA-66, CA-67).
   protected readonly firstBuzz = computed(() => this.gameState.state().invalidatedOrders.length === 0);
+  // Le bandeau de la ligne de la question (CA-76) : l'attente du buzz, le buzz reçu et son buzzeur, puis la question close.
+  protected readonly banner = computed((): QuestionBanner | null => {
+    const { currentBuzzer } = this.gameState.state();
+    switch (this.gameState.status()) {
+      case 'QUESTION_OPEN':
+        return { text: this.firstBuzz() ? 'En attente du buzz' : 'En attente d\'un buzz', tone: 'vivid' };
+      case 'QUESTION_BUZZED':
+        return { text: currentBuzzer === null ? 'Buzz reçu' : `Buzz reçu · ${currentBuzzer.name}`, tone: 'vivid' };
+      case 'QUESTION_CLOSED':
+        return { text: 'Question close', tone: 'done' };
+      default:
+        return null;
+    }
+  });
   // Le buzzeur, avec son rang et son score lus du bandeau (CA-64, CA-67), puis le gagnant (CA-68) ; rien tant qu'on peut buzzer.
   protected readonly spotlight = computed((): Spotlight | null => {
     const { participants, currentBuzzer, lastSummarySpeed } = this.gameState.state();

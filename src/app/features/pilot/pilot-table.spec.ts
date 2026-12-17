@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
+import { playerAnswered, questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { PilotTable } from './pilot-table';
 import { TableSeat } from './table-seat';
@@ -109,6 +110,99 @@ describe('PilotTable', () => {
       await fixture.whenStable();
 
       expect(kinds(fixture)).toEqual(['neutral', 'offline', 'neutral']);
+    });
+  });
+  describe('the tiles of an MCQ question (CA-78)', () => {
+    const ALL = ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03'];
+    const badges = (fixture: ComponentFixture<PilotTable>) =>
+      seats(fixture).map(seat => seat.querySelector('[data-testid="seat-badge"]')?.textContent?.trim() ?? null);
+
+    it('shows every tile « En attente » at the title, without a counter (decision 3 of the session)', async () => {
+      const fixture = render(ALL);
+      receive(questionTitle());
+
+      await fixture.whenStable();
+
+      expect(kinds(fixture)).toEqual(['waiting', 'waiting', 'waiting']);
+      expect(statuses(fixture)).toEqual(['En attente', 'En attente', 'En attente']);
+      expect(textsOf(fixture, 'table-meta')).toEqual([]);
+    });
+
+    it('lights the tile of a player who answered, with the time of the answer and the letter chosen, the others still waiting', async () => {
+      const fixture = render(ALL);
+      receive(questionTitle());
+      receive(questionChoices());
+
+      receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200 }));
+      await fixture.whenStable();
+
+      expect(kinds(fixture)).toEqual(['voted', 'waiting', 'waiting']);
+      expect(statuses(fixture)).toEqual(['4,2 s', 'En attente', 'En attente']);
+      expect(badges(fixture)).toEqual(['B', null, null]);
+    });
+
+    it('keeps the tile of a disconnected participant dashed during the vote (CA-80)', async () => {
+      const fixture = render();
+      receive(questionTitle());
+      receive(questionChoices());
+
+      await fixture.whenStable();
+
+      expect(kinds(fixture)).toEqual(['waiting', 'waiting', 'offline']);
+    });
+
+    it('counts « N / M ont voté » during the vote, M the players whose buzzer is connected (CA-13)', async () => {
+      const fixture = render();
+      receive(questionTitle());
+      receive(questionChoices());
+
+      receive(playerAnswered({ participant_order: 2, participant_name: 'Tom' }));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'table-meta')).toEqual(['1 / 2 ont voté']);
+    });
+
+    it('counts « N / — ont voté » while the list of the buzzers is unknown (CA-13b)', async () => {
+      const fixture = render();
+      receive(questionTitle());
+      receive(questionChoices());
+
+      socketConnected.set(false);
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'table-meta')).toEqual(['0 / — ont voté']);
+    });
+
+    describe('once corrected (the results of the hub)', () => {
+      const corrected = async () => {
+        const fixture = render(ALL);
+        receive(questionTitle());
+        receive(questionChoices());
+        receive(questionResultSummary({
+          correct_answer: 'C',
+          results: [
+            { participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 10 },
+            { participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 5000, correct: true, points_earned: 30, cumulative_score: 120 },
+            { participant_order: 3, participant_name: 'Max', answer: null, time_ms: 30000, correct: false, points_earned: 0, cumulative_score: 0 },
+          ],
+        }));
+        await fixture.whenStable();
+        return fixture;
+      };
+
+      it('shows right, wrong and no vote: « +P pts · temps », « 0 pt · temps », « Pas voté »', async () => {
+        const fixture = await corrected();
+
+        expect(kinds(fixture)).toEqual(['wrong', 'correct', 'novote']);
+        expect(statuses(fixture)).toEqual(['0 pt · 4,2 s', '+30 pts · 5,0 s', 'Pas voté']);
+        expect(badges(fixture)).toEqual(['B', 'C', null]);
+      });
+
+      it('counts « Y justes · F faux · K sans vote »', async () => {
+        const fixture = await corrected();
+
+        expect(textsOf(fixture, 'table-meta')).toEqual(['1 justes · 1 faux · 1 sans vote']);
+      });
     });
   });
 });

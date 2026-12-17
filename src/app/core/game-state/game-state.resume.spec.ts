@@ -1,7 +1,7 @@
 import { Subject } from 'rxjs';
 import { OutboundMessage } from '../websocket/websocket.service';
 import { GameStateService, GameStatus } from './game-state.service';
-import { fullSync } from './game-state.test-helpers';
+import { fullSync, gameAt } from './game-state.test-helpers';
 
 describe('GameStateService, resuming an open game (US-ANG-006 CA-6, decision #306)', () => {
     let incoming: Subject<string>;
@@ -63,6 +63,24 @@ describe('GameStateService, resuming an open game (US-ANG-006 CA-6, decision #30
         await resumed;
 
         expect(service.state().questionIndex).toBe(questionIndex);
+    });
+
+    it('forgets what an earlier game left in memory: its question, its correction and its detail', async () => {
+        gameAt(service, receive, 'QUESTION_CLOSED');
+        const resumed = service.resumeOpenGame('game-2');
+
+        receive(openSync({ game_id: 'game-2', question_index: 3 }));
+        await resumed;
+
+        expect(service.state()).toMatchObject({
+            gameId: 'game-2',
+            questionType: null,
+            questionTitle: null,
+            choices: [],
+            timeLimit: null,
+            lastSummaryMcq: null,
+            questionDetails: [],
+        });
     });
 
     describe('when the answer is not the open game', () => {

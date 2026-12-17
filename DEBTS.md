@@ -22,7 +22,6 @@ Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure
 
 ## Mesurées pendant `chore(authentication): attach the session token to every request`
 
-- **Le JWT partirait vers toute origine** 🟠 : `authInterceptor` est branché globalement (CA-4 : « toutes les requêtes `HttpClient` ») sans filtre d'origine. Aucune requête vers une origine tierce n'existe aujourd'hui ; à restreindre (origine du hub) avant d'en ajouter une.
 - **Branchement non observable en prod** 🟠 : l'application ne fait aucune requête `HttpClient` après le POST du token (le premier `GET` est au CA-17). Le branchement n'est prouvé que par `app.config.spec.ts`, jamais au navigateur ; à observer avec la première requête authentifiée.
 
 ## Mesurées pendant `chore(authentication): block protected routes until the session is ready`

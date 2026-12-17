@@ -43,4 +43,53 @@ describe('authInterceptor', () => {
 
     req.flush(null);
   });
+
+  it('adds the Authorization header to an absolute URL of the application origin', () => {
+    const url = `${window.location.origin}/api/v1/themes`;
+
+    httpClient.get(url).subscribe();
+
+    const req = httpMock.expectOne(url);
+    expect(req.request.headers.get('Authorization')).toBe('Bearer fake-jwt');
+
+    req.flush(null);
+  });
+
+  it('does not send the token to another origin', () => {
+    httpClient.get('https://third-party.example/api').subscribe();
+
+    const req = httpMock.expectOne('https://third-party.example/api');
+    expect(req.request.headers.has('Authorization')).toBe(false);
+
+    req.flush(null);
+  });
+
+  it('does not send the token to a protocol-relative URL of another origin', () => {
+    httpClient.get('//third-party.example/api').subscribe();
+
+    const req = httpMock.expectOne('//third-party.example/api');
+    expect(req.request.headers.has('Authorization')).toBe(false);
+
+    req.flush(null);
+  });
+
+  it('does not send the token when the URL cannot be read', () => {
+    httpClient.get('http://').subscribe();
+
+    const req = httpMock.expectOne('http://');
+    expect(req.request.headers.has('Authorization')).toBe(false);
+
+    req.flush(null);
+  });
+
+  it('does not send the token to the same host on another port', () => {
+    const url = `${window.location.protocol}//${window.location.hostname}:1/api`;
+
+    httpClient.get(url).subscribe();
+
+    const req = httpMock.expectOne(url);
+    expect(req.request.headers.has('Authorization')).toBe(false);
+
+    req.flush(null);
+  });
 });

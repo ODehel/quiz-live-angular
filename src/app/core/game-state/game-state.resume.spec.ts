@@ -1,6 +1,6 @@
 import { Subject } from 'rxjs';
 import { OutboundMessage } from '../websocket/websocket.service';
-import { GameStateService } from './game-state.service';
+import { GameStateService, GameStatus } from './game-state.service';
 import { fullSync } from './game-state.test-helpers';
 
 describe('GameStateService, resuming an open game (US-ANG-006 CA-6, decision #306)', () => {
@@ -63,5 +63,28 @@ describe('GameStateService, resuming an open game (US-ANG-006 CA-6, decision #30
         await resumed;
 
         expect(service.state().questionIndex).toBe(questionIndex);
+    });
+
+    describe('when the answer is not the open game', () => {
+        it.each<GameStatus>(['PENDING', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(
+            'resolves that it is not resumed when the sync says %s', async status => {
+                const resumed = service.resumeOpenGame('game-1');
+
+                receive(openSync({ status, ranking: [] }));
+
+                await expect(resumed).resolves.toBe(false);
+            });
+
+        it.each<GameStatus>(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
+            'hydrates nothing when the sync says %s: a game in a question is not resumed (decision #306 point 1)', async status => {
+                const before = service.state();
+                const resumed = service.resumeOpenGame('game-1');
+
+                receive(openSync({ status }));
+                await resumed;
+
+                expect(service.state()).toBe(before);
+                expect(service.isPiloting()).toBe(false);
+            });
     });
 });

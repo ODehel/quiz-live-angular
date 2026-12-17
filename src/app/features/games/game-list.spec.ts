@@ -573,8 +573,17 @@ describe('GameList', () => {
       expect(element(fixture).querySelector('th:last-child')?.textContent?.trim()).toBe('Actions');
     });
 
-    it.each<GameStatus>(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(
-      'is not offered on a %s game (decisions #182 and #185)', async status => {
+    it('is offered on an open game, between two questions or before the first, with the secondary look of the pending one (006 CA-6, decision #306)', async () => {
+      const fixture = render(of(pageOf([game({ status: 'OPEN' })])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(viewButtons(fixture)[0]?.textContent?.trim()).toBe('Voir');
+      expect(viewButtons(fixture)[0]?.classList).toContain('btn-secondary');
+    });
+
+    it.each<GameStatus>(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(
+      'is not offered on a %s game: a game in a question only has "Supprimer" (decisions #184, #185 and #306)', async status => {
         const fixture = render(of(pageOf([game({ status })])), of(quizzes));
 
         await fixture.whenStable();

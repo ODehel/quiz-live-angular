@@ -187,8 +187,16 @@ describe('LatestGames', () => {
       expect(viewOf(rows(fixture)[0])?.textContent?.trim()).toBe('Voir');
     });
 
-    it.each<GameStatus>(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(
-      'is not offered on a %s game: only a pending game is opened from the dashboard (002 CA-14 and CA-15 are out of the milestone)',
+    it('is offered on an open game, between two questions or before the first, and reads "Voir" (002 CA-15, decision #306)', async () => {
+      const fixture = render(of(pageOf([game({ status: 'OPEN' })])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(viewOf(rows(fixture)[0])?.textContent?.trim()).toBe('Voir');
+    });
+
+    it.each<GameStatus>(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(
+      'is not offered on a %s game: only a pending or an open game is opened from the dashboard (002 CA-14, decision #306)',
       async status => {
         const fixture = render(of(pageOf([game({ status })])), of(quizzes));
 

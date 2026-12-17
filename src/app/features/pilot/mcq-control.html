@@ -11,28 +11,6 @@
     }
 </div>
 @let vote = progress();
-@if (status === 'QUESTION_OPEN') {
-    <div class="vote-stats-bar">
-        <div class="vote-progress-block">
-            <div class="vote-progress-label">
-                <span>Progression du vote</span>
-                <span class="ratio" data-testid="answer-count"><b>{{vote.answered}}</b> / {{vote.expected}} ont voté</span>
-            </div>
-            <span class="vote-progress-bar"><span class="vote-progress-fill" data-testid="vote-progress-fill" [style.width.%]="vote.fill"></span></span>
-        </div>
-        @if (vote.pending.length > 0) {
-            <div class="pending-players-hint" data-testid="pending-players">
-                <app-icon name="hourglass" [size]="13" />
-                <span data-testid="pending-label">En attente :</span>
-                <span class="pending-avatars">
-                    @for (player of vote.pending; track player.order) {
-                        <span class="pending-avatar" data-testid="pending-player" [attr.title]="player.name" [attr.data-buzzer]="player.order">{{player.initial}}</span>
-                    }
-                </span>
-            </div>
-        }
-    </div>
-}
 <ol class="choices">
     @for (card of cards(); track card.letter) {
         <li class="choice-slot"><app-mcq-choice [card]="card" /></li>
@@ -45,7 +23,7 @@
 <app-pilot-footer>
     <div footerLeft>
         @if (status === 'QUESTION_OPEN') {
-            <p class="footer-summary" data-testid="footer-summary"><app-icon name="users" [size]="12" /><span><b>{{vote.answered}} / {{vote.expected}}</b> ont voté</span></p>
+            <p class="footer-summary" data-testid="footer-summary"><app-icon name="users" [size]="12" /><span data-testid="answer-count"><b>{{vote.answered}} / {{vote.expected}}</b> ont voté</span></p>
         }
         @if (correction(); as correction) {
             <p class="footer-summary" data-testid="footer-summary" data-tone="success"><app-icon name="check-circle" [size]="12" /><span><b>{{correction.right}} {{correction.winners}}</b> · <b>+{{correction.points}} pts</b> distribués@if (next() !== null) { · Prêt à enchaîner sur la question {{next()}}}</span></p>

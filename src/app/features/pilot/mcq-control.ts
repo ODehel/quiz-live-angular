@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { GameStateService, McqSummary } from '../../core/game-state/game-state.service';
-import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { unitOf } from '../../shared/format/plural';
 import { Icon } from '../../shared/ui/icon/icon';
 import { injectBuzzersKnown } from './buzzers-known';
@@ -10,8 +9,6 @@ import { PilotFooter } from '../../shared/ui/pilot-footer/pilot-footer';
 // Le hub envoie les propositions dans l'ordre A, B, C, D (`choices` de la question).
 const LETTERS = ['A', 'B', 'C', 'D'];
 
-// Un joueur attendu comme la scène le montre : son initiale et son nom (CA-59).
-const playerOf = (order: number, name: string) => ({ order, initial: initialOf(name), name });
 
 // Avant la correction (pas de résumé) une proposition n'est ni juste ni fausse : `undefined` n'écrit pas l'attribut (CA-18).
 function stateOf(letter: string, summary: McqSummary | null): ChoiceCard['state'] {
@@ -31,16 +28,10 @@ export class McqControl {
   private readonly buzzersKnown = injectBuzzersKnown();
   // Les joueurs attendus (CA-13), `null` quand la liste des buzzers est « inconnue » (CA-13b) : `connectedParticipants()` serait vide à tort.
   private readonly expectedPlayers = computed(() => (this.buzzersKnown() ? this.gameState.connectedParticipants() : null));
-  // La progression du vote (CA-59) : « N / M ont voté », la barre à N / M (vide sans M), et les joueurs attendus qui n'ont pas encore répondu.
+  // « N / M ont voté » du pied (CA-13, CA-13b, CA-61) : M s'écrit « — » quand la liste des buzzers est inconnue.
   protected readonly progress = computed(() => {
     const expected = this.expectedPlayers();
-    const answered = this.gameState.state().playerAnswers.map(({ participant_order }) => participant_order);
-    return {
-      answered: answered.length,
-      expected: expected === null ? '—' : String(expected.length),
-      fill: expected === null || expected.length === 0 ? 0 : (answered.length / expected.length) * 100,
-      pending: (expected ?? []).filter(({ order }) => !answered.includes(order)).map(({ order, name }) => playerOf(order, name)),
-    };
+    return { answered: this.gameState.state().playerAnswers.length, expected: expected === null ? '—' : String(expected.length) };
   });
   // Les votes : pendant le vote, les réponses reçues ; corrigée (le résumé n'existe qu'une fois la question corrigée), les résultats (CA-74, sources du CA-57).
   // Un joueur sans réponse (`answer` à `null`) ne tombe sur aucune lettre.

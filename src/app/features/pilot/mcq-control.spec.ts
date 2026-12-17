@@ -185,7 +185,7 @@ describe('McqControl', () => {
       });
     });
 
-    describe('the progression of the vote: the answers received over the answers expected (CA-13, CA-59, decision #140)', () => {
+    describe('the answers received over the answers expected (CA-13, decision #140)', () => {
       const startGameWithBuzzers = () => {
         const gameState = TestBed.inject(GameStateService);
         gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
@@ -194,11 +194,6 @@ describe('McqControl', () => {
         receive({ type: 'buzzer_connected', username: 'quiz_buzzer_01' });
         receive({ type: 'buzzer_connected', username: 'quiz_buzzer_02' });
       };
-
-      const fillOf = (fixture: ComponentFixture<McqControl>) => element(fixture).querySelector<HTMLElement>('[data-testid="vote-progress-fill"]')?.style.width;
-      // Les initiales des joueurs attendus qui n'ont pas répondu, avec leur nom en infobulle.
-      const pendingOf = (fixture: ComponentFixture<McqControl>) =>
-        Array.from(element(fixture).querySelectorAll('[data-testid="pending-player"]')).map(node => [node.textContent?.trim(), node.getAttribute('title')]);
 
       it('counts the votes in the footer only: no progression nor waiting players above the choices (CA-61, CA-74)', async () => {
         const fixture = render();
@@ -213,30 +208,7 @@ describe('McqControl', () => {
         expect(element(fixture).querySelector('[data-testid="pending-players"]')).toBeNull();
       });
 
-      it('fills the bar of the vote with the answers received over the answers expected', async () => {
-        const fixture = render();
-        startGameWithBuzzers();
-        openQuestion();
-
-        receive(playerAnswered({ participant_order: 1 }));
-        await fixture.whenStable();
-
-        expect(fillOf(fixture)).toBe('50%');
-      });
-
-      it('leaves the bar of the vote empty while the answers expected are unknown', async () => {
-        const fixture = render();
-        startGameWithBuzzers();
-        openQuestion();
-        receive(playerAnswered({ participant_order: 1 }));
-
-        connected.set(false);
-        await fixture.whenStable();
-
-        expect(fillOf(fixture)).toBe('0%');
-      });
-
-      it('leaves the bar of the vote empty when no answer is expected', async () => {
+      it('says "N / 0" when no answer is expected', async () => {
         const fixture = render();
         startGameWithBuzzers();
         openQuestion();
@@ -247,55 +219,6 @@ describe('McqControl', () => {
         await fixture.whenStable();
 
         expect(textOf(fixture, 'answer-count')).toBe('1 / 0 ont voté');
-        expect(fillOf(fixture)).toBe('0%');
-      });
-
-      it('names the players expected who have not answered yet, by their initial', async () => {
-        const fixture = render();
-        startGameWithBuzzers();
-        openQuestion();
-
-        receive(playerAnswered({ participant_order: 1 }));
-        await fixture.whenStable();
-
-        expect(textOf(fixture, 'pending-label')).toBe('En attente :');
-        expect(pendingOf(fixture)).toEqual([['T', 'Tom']]);
-      });
-
-      it('carries on each player expected the buzzer of the participant, and its color (CA-70)', async () => {
-        const fixture = render();
-        startGameWithBuzzers();
-        openQuestion();
-
-        receive(playerAnswered({ participant_order: 1 }));
-        await fixture.whenStable();
-
-        expect(Array.from(element(fixture).querySelectorAll('[data-testid="pending-player"]')).map(avatar => avatar.getAttribute('data-buzzer'))).toEqual(['2']);
-      });
-
-      it('says nothing of the waiting once every player expected has answered', async () => {
-        const fixture = render();
-        startGameWithBuzzers();
-        openQuestion();
-        await fixture.whenStable();
-        expect(pendingOf(fixture)).toEqual([['L', 'Léa'], ['T', 'Tom']]);
-
-        receive(playerAnswered({ participant_order: 2, participant_name: 'Tom' }));
-        receive(playerAnswered({ participant_order: 1 }));
-        await fixture.whenStable();
-
-        expect(element(fixture).querySelector('[data-testid="pending-players"]')).toBeNull();
-      });
-
-      it('says nothing of the waiting while the answers expected are unknown', async () => {
-        const fixture = render();
-        startGameWithBuzzers();
-        openQuestion();
-
-        connected.set(false);
-        await fixture.whenStable();
-
-        expect(element(fixture).querySelector('[data-testid="pending-players"]')).toBeNull();
       });
 
       it('starts at 0 over the players connected, and counts each answer', async () => {

@@ -165,6 +165,24 @@ describe('McqControl', () => {
         expect(cards.map(card => card.hasAttribute('data-empty'))).toEqual([true, false, true, true]);
       });
 
+      it('keeps the letter, the text and the count of a choice without vote, with no message about it (CA-74)', async () => {
+        const fixture = render();
+        openQuestion();
+
+        receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'B' }));
+        await fixture.whenStable();
+
+        const cards = Array.from(element(fixture).querySelectorAll('[data-testid="choice"]'));
+        // Le texte de chaque enfant de la carte : un message de plus y ferait une entrée de plus.
+        const parts = cards.map(card => Array.from(card.children).map(child => child.textContent?.replace(/\s+/g, ' ').trim()));
+        expect(parts).toEqual([
+          ['A', 'Berlin', '0 vote', ''],
+          ['B', 'Paris', '1 vote', ''],
+          ['C', 'Rome', '0 vote', ''],
+          ['D', 'Madrid', '0 vote', ''],
+        ]);
+      });
+
       it('leaves every bar empty when the game has no participant', async () => {
         const fixture = render();
         openQuestion();

@@ -383,15 +383,16 @@ export class GameStateService {
         this.requestSync();
         const sync = await answer;
         if (sync === null || !isFullSync(sync) || sync.game_id !== gameId || sync.status !== 'OPEN') return false;
-        this.state.update(state => ({
-            ...state,
+        // Rien de la partie d'avant ne survit : la partie reprise n'a que ce que porte le sync.
+        this.state.set({
+            ...INITIAL_STATE,
             gameId: sync.game_id,
             status: sync.status,
             // En `OPEN`, le hub tient la prochaine question à déclencher ; l'état tient la dernière jouée, `null` avant la première (décision #306 (a)).
             questionIndex: sync.question_index === 0 ? null : sync.question_index - 1,
             quizId: sync.quiz_id,
             participants: sync.participants,
-        }));
+        });
         this.replaceBuzzers(sync.connected_buzzers);
         return true;
     }

@@ -369,4 +369,83 @@ describe('PilotTable', () => {
       });
     });
   });
+  describe('the default layout (CA-82)', () => {
+    // La position d'une tuile sur l'ovale : cosinus et sinus de son angle, que la feuille rapporte à la largeur et à la hauteur du plan.
+    const angles = (fixture: ComponentFixture<PilotTable>) =>
+      seats(fixture).map(seat => [seat.style.getPropertyValue('--seat-cos'), seat.style.getPropertyValue('--seat-sin')]);
+
+    it('lays the tiles on an oval in the order of the participants, the first at the top', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(angles(fixture)).toEqual([['0', '-1'], ['0.866', '0.5'], ['-0.866', '0.5']]);
+    });
+  });
+
+  describe('the legend (CA-77)', () => {
+    const legend = (fixture: ComponentFixture<PilotTable>) => textsOf(fixture, 'legend-item');
+
+    it('names only the states visible on the table, in the order of the mockup', async () => {
+      const fixture = render();
+      receive(questionTitle());
+      receive(questionChoices());
+
+      receive(playerAnswered({ participant_order: 1, participant_name: 'Léa' }));
+      await fixture.whenStable();
+
+      expect(legend(fixture)).toEqual(['a voté (lettre + temps)', 'en attente', 'déconnecté']);
+    });
+
+    it('names nothing for neutral tiles', async () => {
+      const fixture = render(['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03']);
+
+      await fixture.whenStable();
+
+      expect(legend(fixture)).toEqual([]);
+    });
+
+    it('names right, wrong and no vote once an MCQ is corrected', async () => {
+      const fixture = render(['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03']);
+      receive(questionTitle());
+      receive(questionChoices());
+
+      receive(questionResultSummary({
+        results: [
+          { participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 10 },
+          { participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 5000, correct: true, points_earned: 30, cumulative_score: 120 },
+          { participant_order: 3, participant_name: 'Max', answer: null, time_ms: 30000, correct: false, points_earned: 0, cumulative_score: 0 },
+        ],
+      }));
+      await fixture.whenStable();
+
+      expect(legend(fixture)).toEqual(['juste', 'faux', 'pas voté']);
+    });
+
+    it('names the buzzer in its color, then the invalidated player, during a SPEED buzz', async () => {
+      const fixture = render();
+      receive(questionOpen());
+      receive(buzzLocked({ buzzer_username: 'quiz_buzzer_01', participant_order: 1, participant_name: 'Léa' }));
+      receive(buzzUnlocked());
+
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      expect(legend(fixture)).toEqual(['a buzzé', 'invalidé', 'déconnecté']);
+      const buzzed = element(fixture).querySelector('[data-testid="legend-item"][data-kind="buzzed"]');
+      expect(buzzed?.getAttribute('data-buzzer')).toBe('2');
+    });
+
+    it('names the ready players, then the winner once the SPEED is closed', async () => {
+      const fixture = render();
+      receive(questionOpen());
+      await fixture.whenStable();
+      expect(legend(fixture)).toEqual(['prêt', 'déconnecté']);
+
+      receive(speedResultSummary());
+      await fixture.whenStable();
+
+      expect(legend(fixture)).toEqual(['gagnant', 'déconnecté']);
+    });
+  });
 });

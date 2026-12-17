@@ -58,10 +58,11 @@ export class GameResults {
             cells: this.fullRanking().map(entry => cellOf(detail, entry.participant_name)),
         })));
 
-    // La question, comptée à partir de 1, où la partie a été reprise par « Voir » (décision #306) ; `null` pour une partie jouée de bout en bout.
+    // La question, comptée à partir de 1, où la partie a été reprise par « Voir » (décision #306) ; `null` pour une partie jouée de bout en bout,
+    // ou reprise avant la première question : rien n'a été perdu (#306 (b)).
     protected readonly resumedQuestion = computed(() => {
         const resumedAt = this.gameState.state().resumedAt;
-        return resumedAt === null ? null : resumedAt + 1;
+        return resumedAt === null || resumedAt === 0 ? null : resumedAt + 1;
     });
 
     protected readonly canStartNewGame = computed(() => !this.gameState.isPiloting());

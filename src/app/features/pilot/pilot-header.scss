@@ -67,21 +67,16 @@
   box-shadow: 0 0 12px var(--accent-vivid-glow);
 }
 
-// Corrigée, le tag du type perd son halo : le halo passe au tag « Corrigée » (`mcq-closed`).
-:host([data-corrected]) .tag-pilotage.type {
-  box-shadow: none;
-}
-
 .tag-pilotage.theme {
   background: var(--bg-surface-2);
   color: var(--text-secondary);
   border: 1px solid var(--border-default);
 }
 
+// « Corrigée » : vert à texte sombre, sans halo (`.tag-pilotage.done` de `docs/quiz-buzzer-pilotage.html`).
 .tag-pilotage.corrected {
   background: var(--semantic-success);
-  color: white;
-  box-shadow: 0 0 12px var(--semantic-success-glow);
+  color: #0b0a10;
   display: inline-flex;
   align-items: center;
   gap: 5px;

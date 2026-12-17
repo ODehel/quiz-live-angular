@@ -500,6 +500,71 @@ describe('McqControl', () => {
       });
     });
 
+    describe('the line of statistics under the choices (CA-75)', () => {
+      // Sur Berlin, Paris, Rome, Madrid : Léa a répondu B (faux), Tom et Zoé C (juste, 30 points), Ali n'a pas répondu.
+      const results = [
+        { participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 0 },
+        { participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 9000, correct: true, points_earned: 30, cumulative_score: 30 },
+        { participant_order: 3, participant_name: 'Zoé', answer: 'C', time_ms: 5100, correct: true, points_earned: 30, cumulative_score: 30 },
+        { participant_order: 4, participant_name: 'Ali', answer: null, time_ms: 30000, correct: false, points_earned: 0, cumulative_score: 0 },
+      ];
+      const nobodyRight = results.map(result => ({ ...result, correct: false, points_earned: 0 }));
+      const choices = questionChoices({ choices: ['Berlin', 'Paris', 'Rome', 'Madrid'] });
+
+      it.each([
+        { situation: 'the points of the question are known', points: 30, correct: 'C', results, line: 'Réponse : Rome (C) · 2 / 4 justes · +60 pts distribués (2 × 30) · 50 % de réussite · 1 sans vote' },
+        { situation: 'the points of the question are unknown', points: null, correct: 'C', results, line: 'Réponse : Rome (C) · 2 / 4 justes · +60 pts distribués · 50 % de réussite · 1 sans vote' },
+        { situation: 'every player voted', points: 30, correct: 'C', results: results.slice(0, 3), line: 'Réponse : Rome (C) · 2 / 3 justes · +60 pts distribués (2 × 30) · 67 % de réussite' },
+        { situation: 'the hub gives no correct answer', points: 30, correct: null, results: nobodyRight, line: 'Réponse : — · 0 / 4 justes · +0 pts distribués (0 × 30) · 0 % de réussite · 1 sans vote' },
+        { situation: 'the hub gives no result', points: 30, correct: 'C', results: [], line: 'Réponse : Rome (C) · 0 / 0 justes · +0 pts distribués (0 × 30) · — de réussite' },
+      ])('says "$line" when $situation', async ({ points, correct, results, line }) => {
+        const fixture = render();
+        fixture.componentRef.setInput('points', points);
+        receive(questionTitle());
+        receive(choices);
+
+        receive(questionResultSummary({ correct_answer: correct, results }));
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'stats-line')).toBe(line);
+        expect(iconsIn(fixture, 'stats-line')).toEqual(['check-circle-2']);
+      });
+
+      it('follows the choices', async () => {
+        const fixture = render();
+        receive(questionTitle());
+        receive(choices);
+
+        receive(questionResultSummary({ correct_answer: 'C', results }));
+        await fixture.whenStable();
+
+        const line = element(fixture).querySelector('[data-testid="stats-line"]')!;
+        expect(element(fixture).querySelector('.choices')!.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      });
+
+      it('is not there while the vote runs', async () => {
+        const fixture = render();
+        receive(questionTitle());
+
+        receive(choices);
+        await fixture.whenStable();
+
+        expect(element(fixture).querySelector('[data-testid="stats-line"]')).toBeNull();
+      });
+
+      it('replaces the three cards of statistics and the section of the players who did not vote', async () => {
+        const fixture = render();
+        receive(questionTitle());
+        receive(choices);
+
+        receive(questionResultSummary({ correct_answer: 'C', results }));
+        await fixture.whenStable();
+
+        expect(element(fixture).querySelector('[data-testid="correction-stats"]')).toBeNull();
+        expect(element(fixture).querySelector('[data-testid="non-voters"]')).toBeNull();
+      });
+    });
+
     describe('the statistics of the correction (CA-60)', () => {
       // Sur Berlin, Paris, Rome, Madrid : Léa a répondu B (faux), Tom et Zoé C (juste, 30 points), Ali n'a pas répondu.
       const results = [

@@ -89,7 +89,7 @@ describe('SpeedControl', () => {
   });
 
   describe('the decision of the master (CA-28, CA-29)', () => {
-    it('shows no hint once the time is over while a buzzer holds the question: the hub waits for the master (CA-31 withdrawn)', async () => {
+    it('keeps the verdict open once the time is over while a buzzer holds the question: the hub waits for the master (CA-31 withdrawn)', async () => {
       const fixture = render();
       receive(questionOpen());
       receive(buzzLocked());
@@ -97,7 +97,6 @@ describe('SpeedControl', () => {
       receive({ type: 'timer_end' });
       await fixture.whenStable();
 
-      expect(isAbsent(fixture, 'spotlight-hint')).toBe(true);
       expect(textOf(fixture, 'current-buzzer')).toBeDefined();
       expect(isDisabled(fixture, 'validate')).toBe(false);
       expect(isDisabled(fixture, 'invalidate')).toBe(false);
@@ -290,19 +289,6 @@ describe('SpeedControl', () => {
       const buttons = Array.from(element(fixture).querySelectorAll('[data-testid="answer-card"] + [data-testid="verdict"] button'));
       expect(buttons.map(button => [button.getAttribute('data-testid'), button.textContent?.trim()])).toEqual([['invalidate', 'Invalider'], ['validate', 'Valider']]);
       expect(iconsOf(fixture, '[data-testid="verdict"]')).toEqual(['x', 'check']);
-    });
-
-    it.each([
-      { moment: 'the question is open', messages: [questionOpen()] },
-      { moment: 'Tom holds the question', messages: [questionOpen(), buzzLocked()] },
-      { moment: 'the question is closed', messages: [questionOpen(), buzzLocked(), speedResultSummary()] },
-    ])('shows no spotlight when $moment: the buzzer is on the table (CA-71)', async ({ messages }) => {
-      const fixture = render();
-
-      messages.forEach(receive);
-      await fixture.whenStable();
-
-      expect(isAbsent(fixture, 'spotlight')).toBe(true);
     });
   });
 

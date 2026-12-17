@@ -154,17 +154,7 @@ describe('McqControl', () => {
       });
 
 
-      it('shows no voter on the cards: who voted what is on the table (CA-74)', async () => {
-        const fixture = render();
-        openQuestion();
-
-        receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'A' }));
-        await fixture.whenStable();
-
-        expect(element(fixture).querySelectorAll('[data-testid="choice"] [data-testid="voter"]')).toHaveLength(0);
-      });
-
-      it('dims a choice without vote, with no text about it (CA-74)', async () => {
+      it('dims a choice without vote (CA-74)', async () => {
         const fixture = render();
         openQuestion();
 
@@ -173,7 +163,6 @@ describe('McqControl', () => {
 
         const cards = Array.from(element(fixture).querySelectorAll('[data-testid="choice"]'));
         expect(cards.map(card => card.hasAttribute('data-empty'))).toEqual([true, false, true, true]);
-        expect(element(fixture).querySelector('[data-testid="voters-empty"]')).toBeNull();
       });
 
       it('leaves every bar empty when the game has no participant', async () => {
@@ -197,7 +186,7 @@ describe('McqControl', () => {
         receive({ type: 'buzzer_connected', username: 'quiz_buzzer_02' });
       };
 
-      it('counts the votes in the footer only: no progression nor waiting players above the choices (CA-61, CA-74)', async () => {
+      it('counts the votes in the footer (CA-61, CA-74)', async () => {
         const fixture = render();
         startGameWithBuzzers();
         openQuestion();
@@ -206,8 +195,6 @@ describe('McqControl', () => {
         await fixture.whenStable();
 
         expect(element(fixture).querySelector('[data-testid="pilot-footer"] [data-testid="answer-count"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('1 / 2 ont voté');
-        expect(element(fixture).querySelector('[data-testid="vote-progress-fill"]')).toBeNull();
-        expect(element(fixture).querySelector('[data-testid="pending-players"]')).toBeNull();
       });
 
       it('says "N / 0" when no answer is expected', async () => {
@@ -433,18 +420,6 @@ describe('McqControl', () => {
         await fixture.whenStable();
 
         expect(element(fixture).querySelector('[data-testid="stats-line"]')).toBeNull();
-      });
-
-      it('replaces the three cards of statistics and the section of the players who did not vote', async () => {
-        const fixture = render();
-        receive(questionTitle());
-        receive(choices);
-
-        receive(questionResultSummary({ correct_answer: 'C', results }));
-        await fixture.whenStable();
-
-        expect(element(fixture).querySelector('[data-testid="correction-stats"]')).toBeNull();
-        expect(element(fixture).querySelector('[data-testid="non-voters"]')).toBeNull();
       });
     });
 

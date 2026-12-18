@@ -88,6 +88,15 @@ describe('QuizForm', () => {
     });
   });
 
+  it('sets both of its column titles with its own bank-title class, out of reach of the global panel title', async () => {
+    const fixture = render();
+
+    await fixture.whenStable();
+
+    const titles = Array.from(element(fixture).querySelectorAll('h2'));
+    expect(titles.map(title => title.className)).toEqual(['bank-title', 'bank-title']);
+  });
+
   describe('available questions (CA-6)', () => {
     const rows = (fixture: ComponentFixture<QuizForm>) => Array.from(element(fixture).querySelectorAll<HTMLElement>('[data-testid="bank-question"]'));
     const within = (row: HTMLElement, testId: string) => row.querySelector<HTMLElement>(`[data-testid="${testId}"]`);

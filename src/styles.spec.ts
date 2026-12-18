@@ -554,6 +554,76 @@ describe('screen styles: the page count is never redefined by a screen', () => {
   );
 });
 
+describe('global styles: the panel head of the pilot screen (docs/quiz-buzzer-pilotage.html)', () => {
+  it('lays out every panel head as a bordered row, its children spread 10px apart', () => {
+    expect(rulesFor(globalStyles, '.panel-head')).toEqual({
+      '.panel-head': {
+        display: 'flex',
+        'align-items': 'center',
+        'justify-content': 'space-between',
+        gap: '10px',
+        padding: '9px 14px',
+        'border-bottom': '1px solid var(--border-subtle)',
+      },
+    });
+  });
+
+  it('sets every panel title in the muted 10px mono capitals, its icon in the accent', () => {
+    expect(rulesFor(globalStyles, '.panel-title')).toEqual({
+      '.panel-title': {
+        display: 'flex',
+        'align-items': 'center',
+        gap: '7px',
+        'font-family': 'var(--font-mono)',
+        'font-size': '10px',
+        'letter-spacing': '0.15em',
+        'text-transform': 'uppercase',
+        color: 'var(--text-muted)',
+      },
+      '.panel-title app-icon': { color: 'var(--accent-primary)' },
+    });
+  });
+
+  it('sets every panel meta in the secondary 11px mono, its bold parts in the primary text', () => {
+    expect(rulesFor(globalStyles, '.panel-meta')).toEqual({
+      '.panel-meta': {
+        'font-family': 'var(--font-mono)',
+        'font-size': '11px',
+        color: 'var(--text-secondary)',
+      },
+      '.panel-meta b': { color: 'var(--text-primary)' },
+    });
+  });
+});
+
+describe('screen styles: the panel head is never redefined by a screen', () => {
+  it.each(['.panel-head', '.panel-title', '.panel-meta'])(
+    'names %s in no component stylesheet, nested rules included',
+    (className) => {
+      for (const [path, sheet] of screenSheets) {
+        expect([path, mentionsOf(sheet, className)]).toEqual([path, 0]);
+      }
+    },
+  );
+});
+
+describe('screen styles: the question banks of the quiz form keep their own title', () => {
+  const quizForm = screenSheets.find(([path]) => path === 'features/quizzes/quiz-form.scss')?.[1] ?? '';
+
+  it('sets the bank title as before, the global panel title being out of its reach', () => {
+    expect(rulesFor(quizForm, '.bank-title')).toEqual({
+      '.bank-title': {
+        margin: '0',
+        'font-family': 'var(--font-mono)',
+        'font-size': '11px',
+        'text-transform': 'uppercase',
+        'letter-spacing': '0.1em',
+        color: 'var(--text-secondary)',
+      },
+    });
+  });
+});
+
 describe('screen styles: the counts outside the lists are the page count of the lists', () => {
   it.each([
     'features/lobby/lobby.scss', // decision #244

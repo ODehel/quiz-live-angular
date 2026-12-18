@@ -209,6 +209,42 @@
   color: var(--accent-primary);
 }
 
+/* Tête des panneaux de l'écran de pilotage (`.panel-head`, `.panel-title`, `.panel-meta` de `docs/quiz-buzzer-pilotage.html`) :
+   une seule définition pour la table, le classement et les sons. Le compteur et les outils à droite d'un titre sont écartés par `space-between`. */
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.panel-title app-icon {
+  color: var(--accent-primary);
+}
+
+.panel-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.panel-meta b {
+  color: var(--text-primary);
+}
+
 /* Message d'une liste qui ne se charge pas (décisions #188 et #302) : une seule définition, partagée par les listes. */
 .error-state {
   margin: 0;

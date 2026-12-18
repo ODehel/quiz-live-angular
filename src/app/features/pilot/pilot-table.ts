@@ -53,5 +53,5 @@ export class PilotTable {
       return seat === undefined ? [] : [{ kind, label, buzzer: kind === 'buzzed' ? seat.order : null }];
     });
   });
-  protected readonly meta = computed(() => tableMetaOf(this.gameState.state(), this.connected(), this.buzzersKnown()));
+  protected readonly meta = computed(() => tableMetaOf(this.gameState.state(), this.seats(), this.connected(), this.buzzersKnown()));
 }

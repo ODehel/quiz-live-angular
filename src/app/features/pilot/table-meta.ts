@@ -1,6 +1,7 @@
 import { GameState } from '../../core/game-state/game-state.service';
 import { unitOf } from '../../shared/format/plural';
 import { armedCount } from './armed-count';
+import { Seat } from './table-seats';
 import { voteCount } from './vote-count';
 
 // Un morceau du compteur de la table, en gras ou non (`.panel-meta b` de la maquette).
@@ -13,13 +14,14 @@ const bold = (text: string): MetaPart => ({ text, strong: true });
 const plain = (text: string): MetaPart => ({ text, strong: false });
 
 // Le compteur d'état de la table (CA-77) ; `null` quand il n'y en a pas : entre deux questions et au titre d'une MCQ (décision #310, point 3).
-// `connected` : les ordres des participants dont le buzzer est connecté ; `known` : la liste des buzzers est connue (CA-13b).
-export function tableMetaOf(state: GameState, connected: readonly number[], known: boolean): MetaPart[] | null {
+// `seats` : les tuiles de la table (`seatsOf`) ; `connected` : les ordres des participants dont le buzzer est connecté ;
+// `known` : la liste des buzzers est connue (CA-13b).
+export function tableMetaOf(state: GameState, seats: readonly Seat[], connected: readonly number[], known: boolean): MetaPart[] | null {
   switch (state.questionType) {
     case 'MCQ':
       return mcqMeta(state, connected, known);
     case 'SPEED':
-      return speedMeta(state, connected, known);
+      return speedMeta(state, seats, connected, known);
     case null:
       return null;
   }
@@ -27,14 +29,14 @@ export function tableMetaOf(state: GameState, connected: readonly number[], know
 
 // SPEED : « N / M prêts » (un invalidé n'est pas prêt, décision #310, point 4), « Nom a la main · B bloqué(s) » (B : les tuiles « Bloqué »),
 // puis « Gagnant : Nom » ou « Aucun gagnant » (décision #310, point 3).
-function speedMeta(state: GameState, connected: readonly number[], known: boolean): MetaPart[] | null {
+function speedMeta(state: GameState, seats: readonly Seat[], connected: readonly number[], known: boolean): MetaPart[] | null {
   const { invalidatedOrders, currentBuzzer } = state;
   switch (state.status) {
     case 'QUESTION_OPEN':
       return [bold(armedCount([...connected], invalidatedOrders, known)), plain(' prêts')];
     case 'QUESTION_BUZZED': {
       if (currentBuzzer === null) return null;
-      const locked = connected.filter(order => order !== currentBuzzer.order && !invalidatedOrders.includes(order)).length;
+      const locked = seats.filter(({ kind }) => kind === 'locked').length;
       return [bold(currentBuzzer.name), plain(` a la main · ${locked} ${unitOf(locked, 'bloqué')}`)];
     }
     case 'QUESTION_CLOSED': {

@@ -13,7 +13,8 @@ describe('PilotTable', () => {
   let socketConnected: WritableSignal<boolean>;
 
   // Une partie démarrée de trois participants, comme le lobby la laisse : Léa (buzzer 01), Tom (02) et Max (03) ; seuls 01 et 02 sont connectés.
-  const render = (connected: string[] = ['quiz_buzzer_01', 'quiz_buzzer_02']) => {
+  // `connected` à `null` : aucun `game_state_sync` reçu, la liste des buzzers est inconnue (CA-13b).
+  const render = (connected: string[] | null = ['quiz_buzzer_01', 'quiz_buzzer_02']) => {
     incoming = new Subject<string>();
     socketConnected = signal(true);
     TestBed.configureTestingModule({
@@ -35,7 +36,7 @@ describe('PilotTable', () => {
       ],
     });
     // La liste des buzzers connectés, connue par un sync (CA-13b).
-    receive({ type: 'game_state_sync', connected_buzzers: connected });
+    if (connected !== null) receive({ type: 'game_state_sync', connected_buzzers: connected });
     return TestBed.createComponent(PilotTable);
   };
   const receive = (message: Record<string, unknown>) => incoming.next(JSON.stringify(message));
@@ -110,6 +111,55 @@ describe('PilotTable', () => {
       await fixture.whenStable();
 
       expect(kinds(fixture)).toEqual(['neutral', 'offline', 'neutral']);
+    });
+
+    // Règle du CA-13b (`!buzzersKnown() || !isConnected()`) : tant que la liste est inconnue, aucune tuile n'est « Déconnecté » ;
+    // chacune prend son état comme si son buzzer était connecté (CA-80, précisé le 2026-12-18).
+    describe('while the list of the buzzers is unknown (CA-13b)', () => {
+      it('marks no tile « Déconnecté » before the first sync', async () => {
+        const fixture = render(null);
+
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(['neutral', 'neutral', 'neutral']);
+      });
+
+      it.each([
+        { state: 'between two questions', messages: [], expected: ['neutral', 'neutral', 'neutral'] },
+        { state: 'during the vote of an MCQ', messages: [questionTitle(), questionChoices()], expected: ['waiting', 'waiting', 'waiting'] },
+        { state: 'while a SPEED is open', messages: [questionOpen()], expected: ['ready', 'ready', 'ready'] },
+      ])('marks no tile « Déconnecté » $state while the socket reconnects', async ({ messages, expected }) => {
+        const fixture = render();
+        messages.forEach(receive);
+
+        socketConnected.set(false);
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(expected);
+      });
+
+      it('locks every other tile at the buzz and counts them', async () => {
+        const fixture = render();
+        receive(questionOpen());
+        receive(buzzLocked({ buzzer_username: 'quiz_buzzer_02', participant_order: 2, participant_name: 'Tom' }));
+
+        socketConnected.set(false);
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(['locked', 'buzzed', 'locked']);
+        expect(textsOf(fixture, 'table-meta')).toEqual(['Tom a la main · 2 bloqués']);
+      });
+
+      it('marks the tile « Déconnecté » again once the list is known', async () => {
+        const fixture = render();
+        socketConnected.set(false);
+        await fixture.whenStable();
+
+        socketConnected.set(true);
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(['neutral', 'neutral', 'offline']);
+      });
     });
   });
   describe('the tiles of an MCQ question (CA-78)', () => {

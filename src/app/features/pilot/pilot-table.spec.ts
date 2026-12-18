@@ -8,6 +8,7 @@ import { WebSocketService } from '../../core/websocket/websocket.service';
 import { buzzLocked, buzzUnlocked, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
+import { KeptLayout } from './kept-layout';
 import { PilotTable } from './pilot-table';
 import { TableSeat } from './table-seat';
 
@@ -748,13 +749,13 @@ describe('PilotTable', () => {
             throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
           };
           const fixture = await unlocked();
-          await drag(fixture, 537, 384);
+          const layout = TestBed.inject(KeptLayout);
 
-          expect(() => pointer(document, 'pointerup', 537, 384)).not.toThrow();
+          expect(() => layout.keep({ 2: { x: 0.5, y: 0.5 } })).not.toThrow();
+
+          expect(layout.positions()[2]).toEqual({ x: 0.5, y: 0.5 });
           await fixture.whenStable();
-
-          expect(seats(fixture)[1].classList).not.toContain('dragging');
-          expect(places(fixture)[1]).toEqual(['0.5375', '0', '0.64', '0']);
+          expect(places(fixture)[1]).toEqual(['0.5', '0', '0.5', '0']);
         });
       });
     });

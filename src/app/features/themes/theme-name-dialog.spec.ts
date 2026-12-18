@@ -295,6 +295,38 @@ describe("Theme Name Dialog", () => {
         });
     });
 
+    describe("Renaming - refusal of the hub (US-ANG-009 CA-15)", () => {
+        it.each([
+            ["a 409 THEME_ALREADY_EXISTS", refusal(409, "THEME_ALREADY_EXISTS"), "Un thème porte déjà ce nom"],
+            ["a 400 VALIDATION_ERROR", refusal(400, "VALIDATION_ERROR"), "Nom invalide"],
+            ["a 404 THEME_NOT_FOUND", refusal(404, "THEME_NOT_FOUND"), "Erreur lors du renommage"],
+            ["a 500", refusal(500, "INTERNAL_ERROR"), "Erreur lors du renommage"],
+            ["an unknown code", refusal(409, "SOMETHING_ELSE"), "Erreur lors du renommage"],
+            ["a prototype property name as code", refusal(409, "toString"), "Erreur lors du renommage"],
+            ["a refusal without a body", refusal(502), "Erreur lors du renommage"],
+            ["a network failure", refusal(0), "Erreur lors du renommage"],
+            ["an error that is not an HTTP response", new Error("boom"), "Erreur lors du renommage"],
+        ])("says so inline and keeps the dialog open on %s", async (_label, failure, message) => {
+            const { fixture, element, fakeDialogRef } = await createRenameDialog(() => Promise.reject(failure));
+            type(element, "Géographie du monde");
+
+            await submit(fixture);
+
+            expect(textOf(element, "name-error")).toBe(message);
+            expect(fakeDialogRef.close).not.toHaveBeenCalled();
+        });
+
+        it("can be sent again once the hub has refused it", async () => {
+            const { fixture, element, rename } = await createRenameDialog(() => Promise.reject(refusal(409, "THEME_ALREADY_EXISTS")));
+            type(element, "Géographie du monde");
+
+            await submit(fixture);
+            await submit(fixture);
+
+            expect(rename).toHaveBeenCalledTimes(2);
+        });
+    });
+
     describe("Layout", () => {
         it("sets the check icon of the submit button beside its label, 8px apart", async () => {
             const { element } = await createThemeNameDialog();

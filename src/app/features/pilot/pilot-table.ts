@@ -110,12 +110,13 @@ export class PilotTable {
     });
   }
 
-  // Lâchée, la tuile garde sa place ; toutes les tuiles du plan sont gardées dans le navigateur à leur place du moment, en proportion du plan
-  // (`pointerup` de la maquette, CA-82).
+  // Lâchée, la tuile garde sa place ; toutes les tuiles du plan sont gardées dans le navigateur à leur place du moment, en proportion du plan,
+  // avec les places gardées des buzzers absents de la partie (`pointerup` de la maquette, CA-82).
   protected drop(): void {
     const drag = this.drag();
     if (drag === null) return;
-    const positions = Object.fromEntries(this.places().map(({ seat, place }) => [seat.order, positionOf(place, drag.plan.width, drag.plan.height)]));
+    const dropped = this.places().map(({ seat, place }) => [seat.order, positionOf(place, drag.plan.width, drag.plan.height)]);
+    const positions = { ...this.kept(), ...Object.fromEntries(dropped) };
     this.storage.setItem(LAYOUT_KEY, JSON.stringify(positions));
     this.kept.set(positions);
     this.drag.set(null);

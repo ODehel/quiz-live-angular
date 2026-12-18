@@ -3,7 +3,7 @@ import { FakeBuzzer } from './fake-buzzer';
 import { createShortGame, deleteGame } from './hub';
 import { startGameWithBuzzers } from './lobby';
 import { playMcqToCorrection } from './pilot';
-import { expectRows, showRanking } from './ranking';
+import { expectRows, rankingRows, sendRanking, timeOfRow } from './ranking';
 
 // Les classements où le score ne départage pas les joueurs, contre le vrai hub. Un joueur qui ne répond pas reçoit le temps
 // limite entier de la question (5 s ici, le minimum du hub) et une SPEED sans gagnant n'ajoute aucun temps : les temps de ces
@@ -14,7 +14,7 @@ import { expectRows, showRanking } from './ranking';
 // Le temps de chaque MCQ du quiz, en secondes.
 const TIME_LIMIT = 5;
 
-test('ranks players with the same score by their total time and shows the singular before the last question', async ({ page }) => {
+test('ranks players with the same score by their total time and broadcasts the ranking three times', async ({ page }) => {
     // Neuf questions dont deux attendent la fin de leur temps : la marge du délai par défaut (30 s) serait trop mince sur un runner lent.
     test.setTimeout(90_000);
     const game = await createShortGame(TIME_LIMIT);
@@ -41,16 +41,16 @@ test('ranks players with the same score by their total time and shows the singul
             await playMcqToCorrection(page, buzzers, game.mcq.title, [undefined, undefined]);
         });
 
-        await test.step('US-014 CA-6, US-ANG-008 CA-36, CA-70: same score and same time, both players are first, the click sends one request', async () => {
-            const names = await showRanking(page, buzzers);
+        await test.step('US-014 CA-6, US-ANG-008 CA-36, CA-70, CA-83, CA-85: same score and same time, both players are first and gold, the click sends one request', async () => {
+            const names = await sendRanking(page, buzzers);
             expect(names).toEqual([alice, bob]);
             expect(rankingRequests().map(payload => JSON.parse(payload))).toEqual([{ type: 'trigger_intermediate_ranking' }]);
-            await expectRows(page.getByTestId('ranking-row'), [
-                { rank: '1', name: alice, buzzer: '1', delta: '—', score: '0', time: '5,0 s' },
-                { rank: '1', name: bob, buzzer: '2', delta: '—', score: '0', time: '5,0 s' },
+            await expectRows(page, [
+                { rank: '1', name: alice, buzzer: '1', move: '=', score: '0 pts', time: '5,0 s' },
+                { rank: '1', name: bob, buzzer: '2', move: '=', score: '0 pts', time: '5,0 s' },
             ]);
-            await page.keyboard.press('Escape');
-            await expect(page.getByTestId('ranking-title')).toHaveCount(0);
+            // Or selon la valeur du rang du hub, pas la place de la ligne (décision #312).
+            await expect(rankingRows(page).nth(1)).toHaveAttribute('data-podium', '1');
         });
 
         await test.step('the SPEED is played: both buzz, both are invalidated, nobody wins and no time is added', async () => {
@@ -74,20 +74,18 @@ test('ranks players with the same score by their total time and shows the singul
             await playFiller(3, [undefined, game.mcq.wrongLetter]);
         });
 
-        await test.step('US-014 CA-6: same score, the shorter total time of Bob puts him ahead of Alice', async () => {
-            const names = await showRanking(page, buzzers);
+        await test.step('US-014 CA-6, US-ANG-008 CA-84: same score, the shorter total time of Bob puts him ahead of Alice, who loses a place', async () => {
+            const names = await sendRanking(page, buzzers);
             expect(names).toEqual([bob, alice]);
             expect(rankingRequests()).toHaveLength(2);
-            await expectRows(page.getByTestId('ranking-row'), [
-                { rank: '1', name: bob, buzzer: '2', delta: '—', score: '0' },
-                { rank: '2', name: alice, buzzer: '1', delta: '—', score: '0', time: '10,0 s' },
+            await expectRows(page, [
+                { rank: '1', name: bob, buzzer: '2', move: '=', score: '0 pts' },
+                { rank: '2', name: alice, buzzer: '1', move: '▼1', score: '0 pts', time: '10,0 s' },
             ]);
             // Le temps de Bob : le sien (moins de 5 s), ajouté aux 5 s de la 1re question.
-            const bobTime = Number.parseFloat((await page.getByTestId('ranking-time').first().innerText()).replace(',', '.'));
+            const bobTime = await timeOfRow(rankingRows(page).first());
             expect(bobTime).toBeGreaterThanOrEqual(5);
             expect(bobTime).toBeLessThan(10);
-            await page.getByTestId('close').click();
-            await expect(page.getByTestId('ranking-title')).toHaveCount(0);
         });
 
         await test.step('the questions 4 to 9 are answered wrong by both players', async () => {
@@ -96,14 +94,11 @@ test('ranks players with the same score by their total time and shows the singul
             }
         });
 
-        await test.step('US-ANG-008 CA-38: before the last question, the ranking says "1 question restante"', async () => {
-            await showRanking(page, buzzers);
+        await test.step('US-ANG-008 CA-83, CA-85: before the last question, a third broadcast flashes the ranking after the question played', async () => {
+            await sendRanking(page, buzzers);
             expect(rankingRequests()).toHaveLength(3);
-            await expect(page.getByTestId('ranking-played')).toHaveText(`Après ${questionCount - 1} questions sur ${questionCount}`);
-            await expect(page.getByTestId('ranking-remaining')).toHaveText('1 question restante');
-            await expect(page.getByTestId('ranking-question-head')).toHaveText(`Q.${questionCount - 1}`);
+            await expect(page.getByTestId('ranking-meta')).toHaveText(`après la question ${questionCount - 1}`);
             expect(buzzers[0].receivedTypes().filter(type => type === 'intermediate_ranking')).toHaveLength(3);
-            await page.getByTestId('close').click();
         });
 
         await test.step('the game is abandoned, which frees the hub', async () => {

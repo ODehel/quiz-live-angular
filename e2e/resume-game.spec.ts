@@ -3,7 +3,7 @@ import { FakeBuzzer } from './fake-buzzer';
 import { createShortGame, deleteGame, gameStatus } from './hub';
 import { startGameWithBuzzers } from './lobby';
 import { playMcqToCorrection } from './pilot';
-import { showRanking } from './ranking';
+import { expectRows, sendRanking } from './ranking';
 
 // La reprise d'une partie ouverte par « Voir » contre le vrai hub (US-ANG-006 CA-6, US-ANG-008 CA-45, décision #306) : la partie
 // est démarrée depuis le lobby, la MCQ est jouée (Alice juste, Bob faux), le maître passe à la question suivante, puis recharge la
@@ -44,13 +44,22 @@ test('resumes an open game from the list after a reload and plays it to the fina
             await expect(page.getByTestId('show-ranking')).toBeVisible();
         });
 
-        await test.step('decision #306 (a), US-ANG-008 CA-38: the ranking counts one question played, with the scores of the hub', async () => {
-            const names = await showRanking(page, buzzers);
+        await test.step('US-ANG-008 CA-84, decision #312 A: the ranking shows the scores of the hub at the resume, without rank, time nor move', async () => {
+            await expect(page.getByTestId('ranking-meta')).toHaveText('à la reprise de la partie');
+            await expectRows(page, [
+                { rank: '—', name: alice, buzzer: '1', move: '=', score: `${game.mcq.points} pts`, time: null },
+                { rank: '—', name: bob, buzzer: '2', move: '=', score: '0 pts', time: null },
+            ]);
+        });
+
+        await test.step('US-ANG-008 CA-85, decision #312 A: the ranking broadcast to the buzzers gives the ranks of the hub, after one question played', async () => {
+            const names = await sendRanking(page, buzzers);
             expect(names).toEqual([alice, bob]);
-            await expect(page.getByTestId('ranking-played')).toHaveText(`Après 1 question sur ${questionCount}`);
-            await expect(page.getByTestId('ranking-score')).toHaveText([`${game.mcq.points}`, '0']);
-            await page.getByTestId('back-to-piloting').click();
-            await expect(page.getByTestId('ranking-title')).toHaveCount(0);
+            await expect(page.getByTestId('ranking-meta')).toHaveText('après la question 1');
+            await expectRows(page, [
+                { rank: '1', name: alice, buzzer: '1', move: '=', score: `${game.mcq.points} pts` },
+                { rank: '2', name: bob, buzzer: '2', move: '=', score: '0 pts' },
+            ]);
         });
 
         await test.step('US-ANG-008 CA-23, CA-51: the next question is the second one of the quiz, the SPEED', async () => {

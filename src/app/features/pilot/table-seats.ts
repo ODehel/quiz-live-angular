@@ -78,9 +78,11 @@ const buzzerSeat = (participant: Participant, points: number | null): SeatState 
   spotlight: { rank: rankLabel(participant.rank), score: participant.cumulative_score, gain: points },
 });
 
-// Un buzzer déconnecté ou non assigné garde sa place, en pointillés, dans tous les états (CA-80, #167) ; entre deux questions, les tuiles sont neutres.
-function seatStateOf(state: GameState, participant: Participant, connected: readonly number[], points: number | null): SeatState {
-  if (!connected.includes(participant.order)) return OFFLINE;
+// Un buzzer déconnecté ou non assigné garde sa place, en pointillés, dans tous les états (CA-80, #167) ; tant que la liste des buzzers est inconnue
+// (`known` à faux, règle du CA-13b), aucune tuile ne l'est : chacune prend son état comme si son buzzer était connecté (CA-80, décision #310).
+// Entre deux questions, les tuiles sont neutres.
+function seatStateOf(state: GameState, participant: Participant, connected: readonly number[], known: boolean, points: number | null): SeatState {
+  if (known && !connected.includes(participant.order)) return OFFLINE;
   if (!isQuestionStatus(state.status)) return NEUTRAL;
   switch (state.questionType) {
     case 'MCQ':
@@ -93,12 +95,12 @@ function seatStateOf(state: GameState, participant: Participant, connected: read
 }
 
 // Les tuiles de la table, dans l'ordre des participants. `connected` : les ordres des participants dont le buzzer est assigné et connecté ;
-// `points` : les points de la question en cours, `null` tant qu'ils sont inconnus (CA-53).
-export function seatsOf(state: GameState, connected: readonly number[], points: number | null): Seat[] {
+// `known` : la liste des buzzers est connue (CA-13b) ; `points` : les points de la question en cours, `null` tant qu'ils sont inconnus (CA-53).
+export function seatsOf(state: GameState, connected: readonly number[], known: boolean, points: number | null): Seat[] {
   return state.participants.map(participant => ({
     order: participant.order,
     name: participant.name,
     initial: initialOf(participant.name),
-    ...seatStateOf(state, participant, connected, points),
+    ...seatStateOf(state, participant, connected, known, points),
   }));
 }

@@ -43,7 +43,7 @@ export class PilotTable {
   private readonly connected = computed(() => this.gameState.connectedParticipants().map(({ order }) => order));
   // Les points de la question en cours, lus du hub par `Play` (CA-53) : le gain potentiel du buzzeur (CA-79), absent tant qu'ils sont inconnus.
   readonly points = input<number | null>(null);
-  protected readonly seats = computed(() => seatsOf(this.gameState.state(), this.connected(), this.points()));
+  protected readonly seats = computed(() => seatsOf(this.gameState.state(), this.connected(), this.buzzersKnown(), this.points()));
   protected readonly places = computed(() => this.seats().map((seat, index, seats) => placeOf(seat, index, seats.length)));
   // Seuls les états visibles ; « a buzzé » prend la couleur du buzzeur (`legend` de « SPEED · buzz reçu »).
   protected readonly legend = computed(() => {

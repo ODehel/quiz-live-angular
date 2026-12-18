@@ -61,7 +61,7 @@ describe('ThemeList', () => {
 
     await fixture.whenStable();
 
-    const icons = fixture.debugElement.queryAll(By.css('[data-testid="theme-card"] app-icon'));
+    const icons = fixture.debugElement.queryAll(By.css('[data-testid="theme-card"] .theme-icon-wrap app-icon'));
     expect(icons.map(icon => icon.componentInstance.name())).toEqual(['folder-tree', 'folder-tree', 'folder-tree']);
   });
 

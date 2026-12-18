@@ -46,7 +46,7 @@ function messageOf(code: unknown, failure: string): string {
 export class ThemeNameDialog {
     protected readonly titleId = THEME_NAME_DIALOG_TITLE_ID;
     // Le thème à renommer ; absent à la création.
-    private readonly theme = inject<Theme | null>(DIALOG_DATA, { optional: true });
+    private readonly theme = inject<Theme | null | undefined>(DIALOG_DATA, { optional: true }) ?? null;
     protected readonly wording = this.theme === null ? WORDING.create : WORDING.rename;
     private readonly themes = inject(ThemeService);
     // Fermé avec le thème créé ; sans résultat quand le maître renonce.

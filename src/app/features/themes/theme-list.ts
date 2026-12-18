@@ -2,6 +2,7 @@ import { Dialog } from '@angular/cdk/dialog';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter, Observable } from 'rxjs';
 import { THEME_NAME_DIALOG_TITLE_ID, ThemeNameDialog } from './theme-name-dialog';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Theme, ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
@@ -41,10 +42,21 @@ export class ThemeList {
 
     // La modale se ferme avec le thème créé (`201`) : la liste est relue, avec un toast (CA-7) ; sans résultat, rien.
     protected openNewThemeDialog(): void {
-        this.dialog.open<Theme>(ThemeNameDialog, { ariaLabelledBy: THEME_NAME_DIALOG_TITLE_ID }).closed.subscribe(theme => {
-            if (theme === undefined) return;
+        this.openNameDialog(undefined).subscribe(() => {
             this.toast.add({ message: 'Thème créé', type: 'success', duration: TOAST_DURATION });
             this.load();
         });
+    }
+
+    // Même modale, ouverte sur le thème de la carte (CA-11).
+    protected openRenameDialog(theme: Theme): void {
+        this.openNameDialog(theme).subscribe(() => undefined);
+    }
+
+    // Le même `ThemeNameDialog` sert la création et le renommage ; le nom de la modale suit son titre (CA-20).
+    private openNameDialog(theme: Theme | undefined): Observable<Theme> {
+        return this.dialog
+            .open<Theme>(ThemeNameDialog, { ariaLabelledBy: THEME_NAME_DIALOG_TITLE_ID, data: theme })
+            .closed.pipe(filter((result): result is Theme => result !== undefined));
     }
 }

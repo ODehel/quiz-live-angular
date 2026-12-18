@@ -16,12 +16,13 @@ describe('PilotTable', () => {
   let socketConnected: WritableSignal<boolean>;
   // Le stockage du navigateur (`localStorage`), vide au début de chaque test.
   let stored: Map<string, string>;
-  const storage = { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value) };
+  let storage: { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void };
   // La clé de la disposition gardée (celle de la maquette).
   const LAYOUT_KEY = 'quizbuzzer.pilot.seats.v2';
 
   beforeEach(() => {
     stored = new Map();
+    storage = { getItem: key => stored.get(key) ?? null, setItem: (key, value) => void stored.set(key, value) };
   });
 
   // Une partie démarrée de trois participants, comme le lobby la laisse : Léa (buzzer 01), Tom (02) et Max (03) ; seuls 01 et 02 sont connectés.
@@ -650,6 +651,36 @@ describe('PilotTable', () => {
       await fixture.whenStable();
 
       expect(places(fixture)).toEqual([['0.1', '0', '0.2', '0'], ['0.933', '-170.26', '0.75', '-55'], ['0.8', '0', '0.25', '0']]);
+    });
+
+    // Constat reporté d'office (décision #311) : une valeur illisible ou mal formée est ignorée en entier, sans erreur : l'ovale par défaut.
+    it.each([
+      { what: 'unreadable JSON', value: '{"1": {"x": 0.1,' },
+      { what: 'null', value: 'null' },
+      { what: 'a string', value: '"0.5"' },
+      { what: 'an array', value: '[{"x": 0.1, "y": 0.2}, {"x": 0.3, "y": 0.4}]' },
+      { what: 'a position that is not an object', value: '{"1": null}' },
+      { what: 'a coordinate that is not a number', value: '{"1": {"x": "0.1", "y": 0.2}}' },
+      { what: 'a missing coordinate', value: '{"1": {"x": 0.1}}' },
+      { what: 'one malformed position among good ones', value: '{"1": {"x": 0.1, "y": 0.2}, "2": {"x": 0.3, "y": false}}' },
+    ])('ignores a kept layout that is $what: the default oval', async ({ value }) => {
+      stored.set(LAYOUT_KEY, value);
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(places(fixture)).toEqual([['0.5', '-75', '0', '35'], ['0.933', '-170.26', '0.75', '-55'], ['0.067', '20.26', '0.75', '-55']]);
+    });
+
+    it('ignores a storage that cannot be read: the default oval', async () => {
+      storage.getItem = () => {
+        throw new DOMException('The operation is insecure.', 'SecurityError');
+      };
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(places(fixture)[0]).toEqual(['0.5', '-75', '0', '35']);
     });
   });
 

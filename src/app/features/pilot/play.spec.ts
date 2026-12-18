@@ -1008,9 +1008,9 @@ describe('Play', () => {
     });
   });
 
-  describe('the intermediate ranking (US-ANG-008 CA-3, CA-35 to CA-40)', () => {
+  describe('the ranking sent to the buzzers (US-ANG-008 CA-35, CA-36, CA-40, CA-85)', () => {
     const rankingButton = (fixture: ComponentFixture<Play>) => element(fixture).querySelector<HTMLButtonElement>('[data-testid="show-ranking"]');
-    const overlay = (fixture: ComponentFixture<Play>) => element(fixture).querySelector('app-ranking');
+    const overlay = (fixture: ComponentFixture<Play>) => element(fixture).querySelector('[role="dialog"]');
     const receive = async (fixture: ComponentFixture<Play>, ...messages: Record<string, unknown>[]) => {
       messages.forEach(message => incoming.next(JSON.stringify(message)));
       await fixture.whenStable();
@@ -1103,54 +1103,6 @@ describe('Play', () => {
         expect(element(fixture).querySelector('app-ranking-panel')?.getAttribute('data-flash')).toBe('odd');
         expect(TestBed.inject(GameStateService).status()).toBe('QUESTION_CLOSED');
         expect(rankingButton(fixture)).not.toBeNull();
-      });
-    });
-
-    describe('the overlay (CA-3, CA-37, CA-39)', () => {
-      it('is not there until the hub sends the ranking', async () => {
-        const fixture = render();
-
-        await receive(fixture, ...closedMcq);
-
-        expect(overlay(fixture)).toBeNull();
-      });
-
-      it('shows the ranking of the hub on top of the screen, which stays in its state', async () => {
-        const fixture = render();
-        await receive(fixture, ...closedMcq);
-
-        await receive(fixture, intermediateRanking());
-
-        expect(textsOf(fixture, 'ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
-        expect(TestBed.inject(GameStateService).status()).toBe('QUESTION_CLOSED');
-        expect(rankingButton(fixture)).not.toBeNull();
-      });
-
-      it('names the quiz and its progress, from the quiz read at the start of the game (#278)', async () => {
-        const fixture = render();
-
-        await receive(fixture, ...closedMcq, intermediateRanking());
-
-        expect(textsOf(fixture, 'ranking-quiz')).toEqual(['Géographie']);
-        expect(textsOf(fixture, 'ranking-played')).toEqual(['Après 1 question sur 3']);
-      });
-
-      it('goes away when the master closes it', async () => {
-        const fixture = render();
-        await receive(fixture, ...closedMcq, intermediateRanking());
-
-        await click(fixture, 'close');
-
-        expect(overlay(fixture)).toBeNull();
-      });
-
-      it('stays open when the master goes on to the next question: only he closes it', async () => {
-        const fixture = render();
-        await receive(fixture, ...closedMcq, intermediateRanking());
-
-        await click(fixture, 'next-question');
-
-        expect(overlay(fixture)).not.toBeNull();
       });
     });
 

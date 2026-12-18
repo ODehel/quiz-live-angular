@@ -565,6 +565,16 @@ describe('PilotTable', () => {
         expect(places(fixture)[1]).toEqual(['0', '430', '0', '320']);
         expect(seats(fixture)[1].classList).toContain('dragging');
       });
+
+      it('does not move while the plan is locked', async () => {
+        const fixture = render();
+        await fixture.whenStable();
+
+        await drag(fixture, 537, 384);
+
+        expect(places(fixture)[1]).toEqual(['0.933', '-170.26', '0.75', '-55']);
+        expect(seats(fixture)[1].classList).not.toContain('dragging');
+      });
     });
   });
 

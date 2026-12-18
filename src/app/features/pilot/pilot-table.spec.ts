@@ -609,6 +609,18 @@ describe('PilotTable', () => {
         expect(seats(fixture)[1].classList).not.toContain('dragging');
       });
 
+      it('keeps the place of the buzzers that are not in this game', async () => {
+        stored.set(LAYOUT_KEY, JSON.stringify({ 7: { x: 0.3, y: 0.4 } }));
+        const fixture = await unlocked();
+        await drag(fixture, 537, 384);
+
+        pointer(document, 'pointerup', 537, 384);
+
+        const kept = JSON.parse(stored.get(LAYOUT_KEY)!);
+        expect(Object.keys(kept)).toEqual(['1', '2', '3', '7']);
+        expect(kept[7]).toEqual({ x: 0.3, y: 0.4 });
+      });
+
       it('does not move while the plan is locked', async () => {
         const fixture = render();
         await fixture.whenStable();

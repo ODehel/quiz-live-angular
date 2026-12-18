@@ -10,7 +10,7 @@
     </span>
 </div>
 <div class="plan-wrap">
-    <div class="plan" #plan [class.editing]="editing()">
+    <div class="plan" #plan [class.editing]="editing()" [style.--seat-width]="seatSize.width" [style.--seat-height]="seatSize.height" [style.--plan-top]="planTop">
         @for (place of places(); track place.seat.order) {
             <app-table-seat [seat]="place.seat" [editing]="editing()" [class.dragging]="dragged() === place.seat.order" (pointerdown)="grab($event, place.seat.order)" [style.--seat-x]="place.place.x.ratio" [style.--seat-dx]="place.place.x.offset" [style.--seat-y]="place.place.y.ratio" [style.--seat-dy]="place.place.y.offset" />
         }

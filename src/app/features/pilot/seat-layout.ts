@@ -44,7 +44,9 @@ export const positionOf = ({ x, y }: Place, width: number, height: number): Posi
 // Une place en pixels depuis le coin haut gauche du plan : celle d'une tuile glissée.
 export const pixelPlace = (x: number, y: number): Place => ({ x: { ratio: 0, offset: x }, y: { ratio: 0, offset: y } });
 
-// La marge gardée en haut du plan pour l'étiquette du buzzeur (`px` de la maquette, CA-82).
+// La taille d'une tuile (`.seat` de la maquette) et la marge gardée en haut du plan pour l'étiquette du buzzeur (`px` de la maquette,
+// CA-82), écrites ici seulement : `PilotTable` les pose sur le plan (`--seat-width`, `--seat-height`, `--plan-top`), les feuilles les y lisent.
+export const SEAT = { width: 150, height: 58 };
 export const PLAN_TOP = 14;
 
 // L'aimant du glisser : la position arrondie aux 10 px les plus proches (`Math.round(x / 10) * 10` de la maquette, CA-81), puis gardée

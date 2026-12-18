@@ -5,7 +5,7 @@ import { injectBuzzersKnown } from './buzzers-known';
 import { KeptLayout } from './kept-layout';
 import { TableSeat } from './table-seat';
 import { tableMetaOf } from './table-meta';
-import { PLAN_TOP, keptPlace, ovalPlace, pixelPlace, positionOf, snapWithin } from './seat-layout';
+import { PLAN_TOP, SEAT, keptPlace, ovalPlace, pixelPlace, positionOf, snapWithin } from './seat-layout';
 import { SeatKind, seatsOf } from './table-seats';
 
 // La légende des états (`legend` de chaque état de la maquette), dans son ordre ; une tuile neutre n'y figure pas (CA-77).
@@ -54,6 +54,9 @@ export class PilotTable {
   readonly points = input<number | null>(null);
   // Le plan est verrouillé à chaque ouverture de l'écran ; « Déplacer » le déverrouille, « Terminer » le reverrouille (CA-81). Jamais gardé.
   protected readonly editing = signal(false);
+  // La taille d'une tuile et la marge du haut, posées sur le plan pour les feuilles.
+  protected readonly seatSize = SEAT;
+  protected readonly planTop = PLAN_TOP;
   protected readonly seats = computed(() => seatsOf(this.gameState.state(), this.connected(), this.buzzersKnown(), this.points()));
   private readonly layout = inject(KeptLayout);
   private readonly plan = viewChild.required<ElementRef<HTMLElement>>('plan');

@@ -48,6 +48,11 @@ export class ThemeService {
         return toTheme(await firstValueFrom(this.http.post<ThemeResponse>('/api/v1/themes', { name })));
     }
 
+    // `200` attendu avec le thème mis à jour ; le hub n'accepte que `name` en plus de `id` (US-ANG-009 CA-14), le refus remonte tel quel.
+    async rename(id: string, name: string): Promise<Theme> {
+        return toTheme(await firstValueFrom(this.http.put<ThemeResponse>(`/api/v1/themes/${id}`, { name })));
+    }
+
     list(): Observable<ThemeList> {
         return this.http
             .get<ThemeListResponse>('/api/v1/themes', { params: { page: 1, limit: 100 } })

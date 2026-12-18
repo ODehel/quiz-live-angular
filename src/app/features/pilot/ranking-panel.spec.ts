@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
-import { questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
+import { intermediateRanking, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { RankingPanel } from './ranking-panel';
 
@@ -154,6 +154,42 @@ describe('RankingPanel', () => {
       await fixture.whenStable();
 
       expect(rows(fixture).map(row => row.getAttribute('data-podium'))).toEqual(podium);
+    });
+  });
+
+  // L'évolution : les places gagnées depuis le résumé précédent, sur les rangs du hub (CA-84, lecture annoncée à Olivier).
+  describe('the move of each line (CA-83, CA-84)', () => {
+    const secondCorrection = () =>
+      [questionOpen({ question_index: 1 }), speedResultSummary({ ranking: [
+        { rank: 1, participant_name: 'Léa', cumulative_score: 110, total_time_ms: 12000 },
+        { rank: 2, participant_name: 'Max', cumulative_score: 100, total_time_ms: 33000 },
+        { rank: 3, participant_name: 'Tom', cumulative_score: 120, total_time_ms: 35000 },
+      ] })].forEach(receive);
+
+    it('shows the places won « ▲k » and lost « ▼k » since the previous correction', async () => {
+      const fixture = render();
+      correctMcq();
+      secondCorrection();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'ranking-move')).toEqual(['▲1', '▲1', '▼2']);
+      expect(attributesOf(fixture, 'ranking-move', 'data-move')).toEqual(['up', 'up', 'down']);
+    });
+
+    it('keeps the moves of the corrections when the hub broadcasts an intermediate ranking (decision #312 D)', async () => {
+      const fixture = render();
+      correctMcq();
+      secondCorrection();
+
+      receive(intermediateRanking({ ranking: [
+        { rank: 1, participant_name: 'Léa', participant_order: 1, cumulative_score: 110, total_time_ms: 12000 },
+        { rank: 2, participant_name: 'Max', participant_order: 3, cumulative_score: 100, total_time_ms: 33000 },
+        { rank: 3, participant_name: 'Tom', participant_order: 2, cumulative_score: 120, total_time_ms: 35000 },
+      ] }));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'ranking-move')).toEqual(['▲1', '▲1', '▼2']);
     });
   });
 });

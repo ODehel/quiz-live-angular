@@ -478,6 +478,16 @@ describe('PilotTable', () => {
         ['0.067', '20.26', '0.75', '-55'],
       ]);
     });
+
+    // La taille d'une tuile et la marge du haut ne sont écrites qu'en TypeScript (`seat-layout.ts`) : la feuille les lit sur le plan.
+    it('gives the sheets the size of a tile, 150 × 58 px, and the 14 px kept at the top of the plan', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const plan = element(fixture).querySelector<HTMLElement>('.plan')!;
+      expect(['--seat-width', '--seat-height', '--plan-top'].map(name => plan.style.getPropertyValue(name))).toEqual(['150', '58', '14']);
+    });
   });
 
   describe('moving the tiles (CA-81)', () => {

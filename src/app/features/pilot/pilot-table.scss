@@ -33,6 +33,23 @@
   color: var(--accent-primary);
 }
 
+// Le compteur et le bouton « Déplacer », à droite de la tête (`span` en flex de `.panel-head` dans la maquette).
+.panel-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+// Le bouton qui déverrouille le plan (`.btn-lock` de la maquette, CA-81) : un bouton secondaire compact, icône et libellé.
+.btn-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .panel-meta {
   font-family: var(--font-mono);
   font-size: 11px;

@@ -198,6 +198,15 @@ describe("Theme Name Dialog", () => {
             expect(getComputedStyle(element.querySelector("form") as HTMLFormElement).display).toBe("contents");
         });
 
+        // jsdom ne calcule aucune largeur : la règle est lue dans le style du composant ; le pixel est mesuré en navigateur (PR).
+        // Le panneau de CDK se cale sur son contenu : un `width: 100%` y vaut la largeur du contenu, la modale veut les 540px de la maquette.
+        it("asks for the 540px of the mockup frame, narrowed to the viewport minus a 16px margin each side", async () => {
+            const { element } = await createThemeNameDialog();
+
+            const style = getComputedStyle(element);
+            expect([style.width, style.maxWidth]).toEqual(["min(540px, calc(100vw - 32px))", "none"]);
+        });
+
         it.each([
             ["the dialog frame", ":scope"],
             ["the name field", '[data-testid="name-field"]']

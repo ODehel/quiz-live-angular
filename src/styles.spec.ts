@@ -718,6 +718,16 @@ describe('screen styles: the intermediate ranking covers the whole screen (pilot
   });
 });
 
+// Le glisser se fait aux événements pointeur, à la souris comme au doigt (CA-81, choix 3 de la session) : sans `touch-action: none`, un
+// navigateur tactile prend le geste pour un défilement et annule le glisser (`pointercancel`). La maquette n'a pas cette règle.
+describe('screen styles: an unlocked tile follows the finger, not the scroll of the page (CA-81)', () => {
+  const seat = screenSheets.find(([path]) => path === 'features/pilot/table-seat.scss')?.[1] ?? '';
+
+  it('keeps the touch gestures of an unlocked tile for the drag', () => {
+    expect(rulesFor(seat, ':host(.editing)')[':host(.editing)']).toMatchObject({ 'touch-action': 'none' });
+  });
+});
+
 // Maquette `quiz-buzzer-toasts.html` et design system § 16 : les règles du rendu d'un toast. jsdom ne calcule pas les styles : on lit les feuilles.
 describe('screen styles: a toast takes the mockup look (toasts, design system § 16)', () => {
   const toastSheet = screenSheets.find(([path]) => path === 'core/toast/toast.scss')?.[1] ?? '';

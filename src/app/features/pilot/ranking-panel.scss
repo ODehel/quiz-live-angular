@@ -22,7 +22,7 @@
   border-radius: 12px;
 }
 
-// Deux éclats en 1,2 s à chaque `intermediate_ranking` (choix de l'agent, CA-85 : « clignote brièvement »).
+// Deux éclats en 1,2 s à chaque `intermediate_ranking` (choix F d'Olivier, décision #312, CA-85).
 :host([data-flash='odd']) {
   animation: flash-odd 1.2s ease-out;
 }
@@ -71,7 +71,8 @@
 }
 
 // Une ligne de 30 px, qui se resserre comme celles de la maquette (`flex` de `.rank-list`) quand une bande question haute (textes au maximum,
-// CA-73) laisse moins de hauteur : les dix lignes tiennent sans défilement (CA-71, CA-83).
+// CA-73) laisse moins de hauteur : les dix lignes tiennent sans défilement (CA-71, CA-83). Jamais sous 22 px, la hauteur de l'avatar (choix G
+// de la décision #312) : la hauteur minimale d'un élément flex est celle de son contenu.
 .rank-row {
   display: grid;
   grid-template-columns: 22px 22px 1fr 16px 92px 28px;

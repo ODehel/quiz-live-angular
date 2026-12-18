@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { LOCAL_STORAGE } from '../../core/storage/local-storage';
 import { Icon } from '../../shared/ui/icon/icon';
 import { injectBuzzersKnown } from './buzzers-known';
 import { TableSeat } from './table-seat';
 import { tableMetaOf } from './table-meta';
-import { ovalPlace, pixelPlace, snapWithin } from './seat-layout';
+import { Position, keptPlace, ovalPlace, pixelPlace, positionOf, snapWithin } from './seat-layout';
 import { SeatKind, seatsOf } from './table-seats';
 
 // La légende des états (`legend` de chaque état de la maquette), dans son ordre ; une tuile neutre n'y figure pas (CA-77).
@@ -42,7 +43,7 @@ interface Drag {
   templateUrl: './pilot-table.html',
   styleUrl: './pilot-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:pointermove)': 'move($event)' },
+  host: { '(document:pointermove)': 'move($event)', '(document:pointerup)': 'drop()' },
 })
 export class PilotTable {
   private readonly gameState = inject(GameStateService);
@@ -53,15 +54,20 @@ export class PilotTable {
   // Le plan est verrouillé à chaque ouverture de l'écran ; « Déplacer » le déverrouille, « Terminer » le reverrouille (CA-81). Jamais gardé.
   protected readonly editing = signal(false);
   protected readonly seats = computed(() => seatsOf(this.gameState.state(), this.connected(), this.buzzersKnown(), this.points()));
+  private readonly storage = inject(LOCAL_STORAGE);
+  // Les places gardées, par numéro de buzzer (CA-82).
+  private readonly kept = signal<Record<number, Position>>({});
   private readonly plan = viewChild.required<ElementRef<HTMLElement>>('plan');
   private readonly drag = signal<Drag | null>(null);
   protected readonly dragged = computed(() => this.drag()?.order ?? null);
   protected readonly places = computed(() => {
     const drag = this.drag();
-    return this.seats().map((seat, index, seats) => ({
-      seat,
-      place: drag?.order === seat.order ? pixelPlace(drag.x, drag.y) : ovalPlace(index, seats.length),
-    }));
+    const kept = this.kept();
+    return this.seats().map((seat, index, seats) => {
+      if (drag?.order === seat.order) return { seat, place: pixelPlace(drag.x, drag.y) };
+      const position = kept[seat.order];
+      return { seat, place: position === undefined ? ovalPlace(index, seats.length) : keptPlace(position) };
+    });
   });
   // Seuls les états visibles ; « a buzzé » prend la couleur du buzzeur (`legend` de « SPEED · buzz reçu »).
   protected readonly legend = computed(() => {
@@ -99,5 +105,16 @@ export class PilotTable {
       x: snapWithin(event.clientX - drag.plan.left - drag.dx, drag.maxX),
       y: snapWithin(event.clientY - drag.plan.top - drag.dy, drag.maxY),
     });
+  }
+
+  // Lâchée, la tuile garde sa place ; toutes les tuiles du plan sont gardées dans le navigateur à leur place du moment, en proportion du plan
+  // (`pointerup` de la maquette, CA-82).
+  protected drop(): void {
+    const drag = this.drag();
+    if (drag === null) return;
+    const positions = Object.fromEntries(this.places().map(({ seat, place }) => [seat.order, positionOf(place, drag.plan.width, drag.plan.height)]));
+    this.storage.setItem('quizbuzzer.pilot.seats.v2', JSON.stringify(positions));
+    this.kept.set(positions);
+    this.drag.set(null);
   }
 }

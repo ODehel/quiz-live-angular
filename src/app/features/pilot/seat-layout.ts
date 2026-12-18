@@ -26,6 +26,21 @@ export function ovalPlace(index: number, count: number): Place {
   };
 }
 
+// Une place gardée dans le navigateur, en proportion de la largeur et de la hauteur du plan (CA-82).
+export interface Position {
+  x: number;
+  y: number;
+}
+
+// La place d'une position gardée.
+export const keptPlace = ({ x, y }: Position): Place => ({ x: { ratio: x, offset: 0 }, y: { ratio: y, offset: 0 } });
+
+// La position d'une place dans un plan de `width` × `height` px : ce qui est gardé dans le navigateur.
+export const positionOf = ({ x, y }: Place, width: number, height: number): Position => ({
+  x: x.ratio + x.offset / width,
+  y: y.ratio + y.offset / height,
+});
+
 // Une place en pixels depuis le coin haut gauche du plan : celle d'une tuile glissée.
 export const pixelPlace = (x: number, y: number): Place => ({ x: { ratio: 0, offset: x }, y: { ratio: 0, offset: y } });
 

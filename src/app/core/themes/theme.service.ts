@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { firstValueFrom, map, Observable } from 'rxjs';
 
-interface Theme {
+export interface Theme {
     id: string;
     name: string;
     createdAt: string;
@@ -35,6 +35,12 @@ export class ThemeService {
         return this.http
             .get<ThemeListResponse['data'][number]>(`/api/v1/themes/${id}`)
             .pipe(map(({ name }) => ({ name })));
+    }
+
+    // `201` attendu avec le thème créé ; le refus du hub remonte tel quel, le dialogue lit son code (US-ANG-009 CA-7, CA-8).
+    async create(name: string): Promise<Theme> {
+        const created = await firstValueFrom(this.http.post<ThemeListResponse['data'][number]>('/api/v1/themes', { name }));
+        return { id: created.id, name: created.name, createdAt: created.created_at, lastUpdatedAt: created.last_updated_at };
     }
 
     list(): Observable<ThemeList> {

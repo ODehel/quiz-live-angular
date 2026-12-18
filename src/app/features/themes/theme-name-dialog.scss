@@ -97,3 +97,10 @@ form {
   background: var(--bg-surface-2);
   color: var(--text-primary);
 }
+
+// `.btn-primary` global (styles.scss) ne range pas une icône ; la maquette (`.btn`) la met à gauche du libellé, à 8px.
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

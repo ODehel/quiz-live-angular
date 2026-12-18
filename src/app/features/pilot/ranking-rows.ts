@@ -10,18 +10,34 @@ export interface RankingRow {
   buzzer: number | null;
   rank: number | null;
   score: number;
+  move: Move;
   tooltip: string;
+}
+
+// L'évolution d'une ligne : « ▲k », « ▼k » ou « = » (CA-83), et son sens pour la couleur.
+interface Move {
+  text: string;
+  way: 'up' | 'down' | 'same';
+}
+
+// Les places gagnées depuis la correction précédente (`move` du participant, rangs du hub) ; 0 sans participant de ce nom (CA-84).
+function moveOf(places = 0): Move {
+  if (places > 0) return { text: `▲${places}`, way: 'up' };
+  if (places < 0) return { text: `▼${-places}`, way: 'down' };
+  return { text: '=', way: 'same' };
 }
 
 // Une ligne du classement du hub, rapprochée du participant par son nom pour la couleur, sauf si le hub donne son ordre (CA-84).
 function hubRowOf(state: GameState, entry: IntermediateRankingEntry): RankingRow {
   const name = entry.participant_name;
+  const participant = state.participants.find(candidate => candidate.name === name);
   return {
     name,
     initial: initialOf(name),
-    buzzer: entry.participant_order ?? state.participants.find(participant => participant.name === name)?.order ?? null,
+    buzzer: entry.participant_order ?? participant?.order ?? null,
     rank: entry.rank,
     score: entry.cumulative_score,
+    move: moveOf(participant?.move),
     tooltip: `${name} · temps cumulé ${timeOf(entry.total_time_ms)}`,
   };
 }
@@ -35,6 +51,7 @@ export function rankingRowsOf(state: GameState): RankingRow[] {
     buzzer: participant.order,
     rank: null,
     score: participant.cumulative_score,
+    move: moveOf(participant.move),
     tooltip: participant.name,
   }));
 }

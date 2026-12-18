@@ -10,7 +10,7 @@
             <span class="rank-name" data-testid="ranking-name">{{row.name}}</span>
             <span class="rank-live"></span>
             <span class="rank-score" data-testid="ranking-score">{{row.score}} pts</span>
-            <span class="rank-evo" data-testid="ranking-move" data-move="same">=</span>
+            <span class="rank-evo" data-testid="ranking-move" [attr.data-move]="row.move.way">{{row.move.text}}</span>
         </li>
     }
 </ol>

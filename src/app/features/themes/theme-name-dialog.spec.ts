@@ -188,7 +188,8 @@ describe("Theme Name Dialog", () => {
             const { element } = await createThemeNameDialog();
 
             const style = getComputedStyle(element.querySelector('[data-testid="submit"]') as HTMLElement);
-            expect([style.display, style.alignItems, style.columnGap]).toEqual(["inline-flex", "center", "8px"]);
+            // jsdom computes `inline-flex` as `flex` : the test reads the flex container, the centring and the gap.
+            expect([style.display, style.alignItems, style.columnGap]).toEqual(["flex", "center", "8px"]);
         });
 
         it("lets the header, the body and the footer sit in the frame, the form taking no box of its own", async () => {

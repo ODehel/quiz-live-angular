@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { LOCAL_STORAGE } from '../../core/storage/local-storage';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { buzzLocked, buzzUnlocked, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
@@ -13,6 +14,15 @@ import { TableSeat } from './table-seat';
 describe('PilotTable', () => {
   let incoming: Subject<string>;
   let socketConnected: WritableSignal<boolean>;
+  // Le stockage du navigateur (`localStorage`), vide au début de chaque test.
+  let stored: Map<string, string>;
+  const storage = { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value) };
+  // La clé de la disposition gardée (celle de la maquette).
+  const LAYOUT_KEY = 'quizbuzzer.pilot.seats.v2';
+
+  beforeEach(() => {
+    stored = new Map();
+  });
 
   // Une partie démarrée de trois participants, comme le lobby la laisse : Léa (buzzer 01), Tom (02) et Max (03) ; seuls 01 et 02 sont connectés.
   // `connected` à `null` : aucun `game_state_sync` reçu, la liste des buzzers est inconnue (CA-13b).
@@ -24,6 +34,7 @@ describe('PilotTable', () => {
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
         // Socket authentifiée par défaut ; `socketConnected.set(false)` rend une coupure (reconnexion en cours).
         { provide: WebSocketService, useValue: { isConnected: socketConnected.asReadonly() } },
+        { provide: LOCAL_STORAGE, useValue: storage },
       ],
     });
     stubIconIn(PilotTable);
@@ -579,6 +590,23 @@ describe('PilotTable', () => {
         await drag(fixture, x + 110, y + 60);
 
         expect(places(fixture)[1]).toEqual(['0', expected[0], '0', expected[1]]);
+      });
+
+      it('keeps the place of every tile in the browser once dropped, by buzzer, in proportions of the plan', async () => {
+        const fixture = await unlocked();
+        await drag(fixture, 537, 384);
+
+        pointer(document, 'pointerup', 537, 384);
+        await fixture.whenStable();
+
+        // Tom à (430, 320) ; Léa et Max gardent leur place de l'ovale (−90° et 150°) : 50 % − 75 px, 0 % + 35 px ; 6,7 % + 20,26 px, 75 % − 55 px.
+        expect(JSON.parse(stored.get(LAYOUT_KEY)!)).toEqual({
+          1: { x: expect.closeTo(0.5 - 75 / 800, 9), y: expect.closeTo(35 / 500, 9) },
+          2: { x: expect.closeTo(430 / 800, 9), y: expect.closeTo(320 / 500, 9) },
+          3: { x: expect.closeTo(0.067 + 20.26 / 800, 9), y: expect.closeTo(0.75 - 55 / 500, 9) },
+        });
+        expect(places(fixture)[1]).toEqual(['0.5375', '0', '0.64', '0']);
+        expect(seats(fixture)[1].classList).not.toContain('dragging');
       });
 
       it('does not move while the plan is locked', async () => {

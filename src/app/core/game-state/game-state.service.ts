@@ -20,6 +20,8 @@ interface ParticipantState {
     buzzer_username?: string | null;
     // Le rang du dernier `question_result_summary` ; absent avant la première correction (US-ANG-008 CA-79).
     rank?: number;
+    // Les places gagnées depuis la correction précédente (rang d'avant moins rang), 0 à la première (CA-84).
+    move?: number;
 }
 
 export interface GameState {
@@ -565,7 +567,8 @@ function isQuestionTitle(message: unknown): message is QuestionOpening {
 function withScoresOf(ranking: RankingEntry[], participants: ParticipantState[]): ParticipantState[] {
     return participants.map(participant => {
         const entry = ranking.find(({ participant_name }) => participant_name === participant.name);
-        return { ...participant, cumulative_score: entry?.cumulative_score ?? participant.cumulative_score, rank: entry?.rank };
+        const move = entry === undefined || participant.rank === undefined ? 0 : participant.rank - entry.rank;
+        return { ...participant, cumulative_score: entry?.cumulative_score ?? participant.cumulative_score, rank: entry?.rank, move };
     });
 }
 

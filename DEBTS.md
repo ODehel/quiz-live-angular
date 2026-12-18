@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-18 (`feat(pilot): show the top-down table and its tiles`, avant : 2026-12-17, `feat(pilot): show the question band at the top of the piloting screen`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-18 (`feat(pilot): drag the buzzers on the table and keep their layout`, avant : 2026-12-18, `feat(pilot): show the top-down table and its tiles`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -1109,6 +1109,12 @@ La liste des violations connues de `npm run layers` (`.dependency-cruiser-known-
 
 ## Mesurées pendant `feat(pilot): show the top-down table and its tiles` (#310)
 
-- **Styles de la table et des tuiles sans test, vus dans Chrome seulement** 🟡 : panneau, plan pointillé, ovale en `clamp()`/`calc()` depuis `--seat-cos` et `--seat-sin`, états des tuiles, légende : jsdom ne calcule rien ; vus aux captures Chrome for Testing 1440 × 900 (images fixes : l'onde, la pulsation et le « pop » du badge ne sont pas vus en mouvement), Firefox non vu ; l'e2e mesure l'ovale, la bordure pointillée et la place gardée d'une tuile déconnectée. Réouverture : une régression vue à l'écran ; pas séparé : un test lisant les feuilles, comme `styles.spec.ts`.
-- **`table-seat.scss` au-dessus du budget d'avertissement** 🟡 : 4,96 kB contre 4 kB (`ng build` avertit, l'erreur est à 8 kB) : douze états de tuile repris de la maquette. Réouverture : l'erreur de budget approchée ou la poignée du glisser (session 3) ; pas séparé : les états SPEED dans une feuille à part.
+- **Styles de la table et des tuiles sans test, vus dans Chrome seulement** 🟡 : panneau, plan pointillé, place en `clamp()`/`calc()` depuis `--seat-x`, `--seat-dx`, `--seat-y` et `--seat-dy` (#311), états des tuiles, légende : jsdom ne calcule rien ; vus aux captures Chrome for Testing 1440 × 900 (images fixes : l'onde, la pulsation et le « pop » du badge ne sont pas vus en mouvement), Firefox non vu ; l'e2e mesure l'ovale, la bordure pointillée et la place gardée d'une tuile déconnectée. Réouverture : une régression vue à l'écran ; pas séparé : un test lisant les feuilles, comme `styles.spec.ts`.
+- **`table-seat.scss` au-dessus du budget d'avertissement** 🟡 : 5,19 kB contre 4 kB (`ng build` avertit, l'erreur est à 8 kB) : douze états de tuile repris de la maquette, plus la poignée et le mode Déplacer (#311, réouverture atteinte, non traitée : hors périmètre). Réouverture : l'erreur de budget approchée ; pas séparé : les états SPEED dans une feuille à part.
 - **Score et rang invisibles hors tuile du buzzeur jusqu'au classement permanent** 🟡 : contrepartie acceptée par Olivier (#310, point 1) : le bandeau qui les portait est retiré ; seuls la tuile du buzzeur SPEED (CA-79) et le classement intermédiaire les montrent. Le jeu complet (`app.config.whole-game.spec.ts`) ne vérifie plus les scores calculés à la main question par question, seulement le score de chaque buzzeur. Réouverture : la session du classement permanent (CA-83, CA-84) ; pas séparé : le classement de droite et ses vérifications dans le jeu complet.
+
+## Mesurées pendant `feat(pilot): drag the buzzers on the table and keep their layout` (#311)
+
+- **Glisser au clavier absent** 🟠 : une tuile ne se déplace qu'au pointeur (souris, doigt, choix 3 de la session) ; ni focus ni flèches. Réouverture : une demande d'accessibilité ou un poste sans pointeur ; pas séparé : tuiles focalisables en mode Déplacer, flèches par pas de 10 px, sauvegarde au relâchement de la touche.
+- **Tactile réel et `pointercancel` non vus** 🟡 : le glisser au doigt n'est prouvé que par `touch-action: none` lu dans la feuille (`styles.spec.ts`) ; aucune tablette essayée, `pointercancel` non traité (la tuile resterait saisie jusqu'au prochain `pointerup`). Réouverture : un essai sur tablette ; pas séparé : `pointercancel` traité comme un lâcher.
+- **Écriture refusée de `localStorage` non traitée** 🟡 : un `setItem` qui lève (quota, stockage interdit) part au gestionnaire d'erreurs global ; la tuile est lâchée, la place n'est pas gardée, rien ne le dit. Réouverture : une erreur vue en jeu réel ; pas séparé : un `try` dans `KeptLayout.keep` et un toast.

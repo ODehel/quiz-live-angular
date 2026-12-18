@@ -28,8 +28,10 @@ interface Live {
 }
 
 // L'icône de chaque état de tuile pendant une question (CA-84) et pour un buzzer déconnecté (CA-80) : la règle des états ne vit
-// que dans `seatsOf` ; un invalidé est « bloqué » (lecture annoncée à Olivier). Les autres états (neutre, corrigé, gagnant) n'en ont pas.
-const LIVE: Partial<Record<SeatKind, Live>> = {
+// que dans `seatsOf` ; un invalidé est « bloqué » (lecture annoncée à Olivier). Les autres états (neutre, corrigé, gagnant) n'en ont pas :
+// chaque état est écrit, un état de tuile ajouté ne compile pas tant que sa ligne n'a pas dit son icône.
+const LIVE: Record<SeatKind, Live | null> = {
+  neutral: null,
   offline: { icon: 'wifi-off', tone: 'off' },
   waiting: { icon: 'hourglass', tone: 'wait' },
   voted: { icon: 'check-circle-2', tone: 'ok' },
@@ -37,12 +39,16 @@ const LIVE: Partial<Record<SeatKind, Live>> = {
   buzzed: { icon: 'zap', tone: 'buzz' },
   locked: { icon: 'lock', tone: 'wait' },
   invalidated: { icon: 'lock', tone: 'wait' },
+  correct: null,
+  wrong: null,
+  novote: null,
+  won: null,
 };
 
 // Ce que la tuile du participant dit de la ligne : son icône d'état et le surlignage du buzzeur.
 function liveOf(seats: readonly Seat[], order: number | undefined): Pick<RankingRow, 'live' | 'holds'> {
   const kind = seats.find(seat => seat.order === order)?.kind;
-  return { live: kind === undefined ? null : (LIVE[kind] ?? null), holds: kind === 'buzzed' };
+  return { live: kind === undefined ? null : LIVE[kind], holds: kind === 'buzzed' };
 }
 
 // L'évolution d'une ligne : « ▲k », « ▼k » ou « = » (CA-83), et son sens pour la couleur.

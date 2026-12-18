@@ -322,4 +322,73 @@ describe('RankingPanel', () => {
       expect(flashes).toEqual([null, 'odd', 'even']);
     });
   });
+
+  // Reprise d'une partie `OPEN` par « Voir » (#306, #307), aucun résumé reçu depuis : les scores du hub, du plus haut au plus bas (à égalité,
+  // par ordre), sans rang ni temps, « = », jusqu'à la prochaine correction ou au prochain classement (décision #312 A).
+  describe('a game resumed by « Voir » (decision #312 A)', () => {
+    const resume = async (fixture: ComponentFixture<RankingPanel>, question_index: number) => {
+      const resumed = TestBed.inject(GameStateService).resumeOpenGame('game-1');
+      receive({
+        type: 'game_state_sync',
+        game_id: 'game-1',
+        status: 'OPEN',
+        question_index,
+        quiz_id: 'quiz-1',
+        participants: [
+          { order: 1, name: 'Léa', cumulative_score: 10, buzzer_username: 'quiz_buzzer_01' },
+          { order: 2, name: 'Tom', cumulative_score: 60, buzzer_username: 'quiz_buzzer_02' },
+          { order: 3, name: 'Max', cumulative_score: 60, buzzer_username: 'quiz_buzzer_03' },
+        ],
+        connected_buzzers: ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03'],
+      });
+      await resumed;
+      await fixture.whenStable();
+    };
+
+    it('lists the scores of the hub from the highest, by order on a tie, without rank, time nor move', async () => {
+      const fixture = render();
+
+      await resume(fixture, 2);
+
+      expect(textsOf(fixture, 'ranking-name')).toEqual(['Tom', 'Max', 'Léa']);
+      expect(textsOf(fixture, 'ranking-score')).toEqual(['60 pts', '60 pts', '10 pts']);
+      expect(textsOf(fixture, 'ranking-rank')).toEqual(['—', '—', '—']);
+      expect(textsOf(fixture, 'ranking-move')).toEqual(['=', '=', '=']);
+      expect(rows(fixture).map(row => row.title)).toEqual(['Tom', 'Max', 'Léa']);
+    });
+
+    it('says « à la reprise de la partie », also while the next question runs', async () => {
+      const fixture = render();
+      await resume(fixture, 2);
+
+      receive(questionTitle({ question_index: 2 }));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'ranking-meta')).toEqual(['à la reprise de la partie']);
+    });
+
+    it('says « avant la première question » for a game resumed before its first question', async () => {
+      const fixture = render();
+
+      await resume(fixture, 0);
+
+      expect(textsOf(fixture, 'ranking-meta')).toEqual(['avant la première question']);
+    });
+
+    it('takes the ranks and times of the hub at the next ranking broadcast, still without move', async () => {
+      const fixture = render();
+      await resume(fixture, 2);
+
+      receive(intermediateRanking({ ranking: [
+        { rank: 1, participant_name: 'Tom', participant_order: 2, cumulative_score: 60, total_time_ms: 20000 },
+        { rank: 2, participant_name: 'Max', participant_order: 3, cumulative_score: 60, total_time_ms: 24000 },
+        { rank: 3, participant_name: 'Léa', participant_order: 1, cumulative_score: 10, total_time_ms: 30000 },
+      ] }));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'ranking-rank')).toEqual(['1', '2', '3']);
+      expect(textsOf(fixture, 'ranking-move')).toEqual(['=', '=', '=']);
+      expect(textsOf(fixture, 'ranking-meta')).toEqual(['après la question 2']);
+    });
+  });
 });

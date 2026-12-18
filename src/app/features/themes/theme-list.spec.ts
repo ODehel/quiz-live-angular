@@ -424,6 +424,7 @@ describe('ThemeList', () => {
     const renamed = { id: 'theme-2', name: 'Histoire de France', createdAt: '2026-10-15T12:00:00.000Z', lastUpdatedAt: '2026-12-18T10:00:00.000Z' };
     const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration }));
     const openDialog = () => document.querySelector('.cdk-dialog-container');
+    const dialogText = (testId: string) => openDialog()?.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
 
     const renderWith = (rename: () => Promise<unknown>) => {
       const list = vi.fn().mockReturnValue(of({ themes, total: 3 }));
@@ -496,9 +497,8 @@ describe('ThemeList', () => {
 
         await openRename(fixture);
 
-        expect(openDialog()?.querySelector('[data-testid="title"]')?.textContent?.trim()).toBe('Renommer le thème');
+        expect([dialogText('title'), dialogText('submit')]).toEqual(['Renommer le thème', 'Enregistrer']);
         expect(openDialog()?.querySelector<HTMLInputElement>('[data-testid="name-field"]')?.value).toBe('Histoire');
-        expect(openDialog()?.querySelector('[data-testid="submit"]')?.textContent?.trim()).toBe('Enregistrer');
       });
 
       it('names the dialog by its title, whatever the text of the title (CA-20)', async () => {

@@ -418,4 +418,108 @@ describe('ThemeList', () => {
       expect(list).toHaveBeenCalledOnce();
     });
   });
+
+  describe('renaming a theme', () => {
+    const renamed = { id: 'theme-2', name: 'Histoire de France', createdAt: '2026-10-15T12:00:00.000Z', lastUpdatedAt: '2026-12-18T10:00:00.000Z' };
+    const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration }));
+    const openDialog = () => document.querySelector('.cdk-dialog-container');
+
+    const renderWith = (rename: () => Promise<unknown>) => {
+      const list = vi.fn().mockReturnValue(of({ themes, total: 3 }));
+      const renameSpy = vi.fn(rename);
+      TestBed.configureTestingModule({
+        providers: [{ provide: ThemeService, useValue: { list, rename: renameSpy } }],
+      });
+      stubIconIn(ThemeList);
+      stubIconIn(ThemeNameDialog);
+      return { fixture: TestBed.createComponent(ThemeList), list, rename: renameSpy };
+    };
+
+    const pencils = (fixture: ComponentFixture<ThemeList>) =>
+      Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="rename-theme"]'));
+
+    // The user clicks the pencil of a card (the second, « Histoire », by default).
+    const openRename = async (fixture: ComponentFixture<ThemeList>, index = 1) => {
+      await fixture.whenStable();
+      pencils(fixture)[index].click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+
+    const typeAndSubmit = async (fixture: ComponentFixture<ThemeList>, name: string) => {
+      const input = openDialog()?.querySelector<HTMLInputElement>('[data-testid="name-field"]') as HTMLInputElement;
+      input.value = name;
+      input.dispatchEvent(new Event('input'));
+      openDialog()?.querySelector<HTMLButtonElement>('[data-testid="submit"]')?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    afterEach(() => {
+      TestBed.inject(Dialog).closeAll();
+      vi.restoreAllMocks();
+    });
+
+    describe('the pencil of a card (US-ANG-009 CA-11)', () => {
+      it('offers one pencil button per card, named after its theme', async () => {
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+
+        await fixture.whenStable();
+
+        expect(pencils(fixture).map(button => button.getAttribute('aria-label')))
+          .toEqual(['Renommer le thème Géographie', 'Renommer le thème Histoire', 'Renommer le thème Cinéma']);
+        expect(pencils(fixture).map(button => [button.title, button.type])).toEqual(Array(3).fill(['Renommer', 'button']));
+      });
+
+      it('draws the pencil icon at 14px inside each button', async () => {
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+
+        await fixture.whenStable();
+
+        const icons = fixture.debugElement.queryAll(By.css('[data-testid="rename-theme"] app-icon'));
+        expect(icons.map(icon => [icon.componentInstance.name(), icon.componentInstance.size()])).toEqual(Array(3).fill(['pencil', 14]));
+      });
+
+      it('offers nothing else than the pencil to click on a card (no trash before CA-17)', async () => {
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+        await fixture.whenStable();
+
+        const buttons = Array.from(element(fixture).querySelectorAll('[data-testid="theme-card"] button'));
+
+        expect(buttons).toHaveLength(3);
+        expect(buttons.every(button => button.getAttribute('data-testid') === 'rename-theme')).toBe(true);
+      });
+
+      it('opens the dialog "Renommer le thème" on the theme of the card, its name in the field', async () => {
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+
+        await openRename(fixture);
+
+        expect(openDialog()?.querySelector('[data-testid="title"]')?.textContent?.trim()).toBe('Renommer le thème');
+        expect(openDialog()?.querySelector<HTMLInputElement>('[data-testid="name-field"]')?.value).toBe('Histoire');
+        expect(openDialog()?.querySelector('[data-testid="submit"]')?.textContent?.trim()).toBe('Enregistrer');
+      });
+
+      it('names the dialog by its title, whatever the text of the title (CA-20)', async () => {
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+
+        await openRename(fixture);
+
+        const dialog = document.querySelector('[role="dialog"]');
+        const title = document.getElementById(dialog?.getAttribute('aria-labelledby') ?? '');
+        expect(title?.textContent?.trim()).toBe('Renommer le thème');
+        expect(title).toBe(dialog?.querySelector('[data-testid="title"]'));
+      });
+
+      it('puts the focus on the field filled with the original name', async () => {
+        // jsdom has no layout: without a geometry, CDK treats every element as hidden and cannot focus any.
+        vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+
+        await openRename(fixture);
+
+        expect(document.activeElement).toBe(openDialog()?.querySelector('[data-testid="name-field"]'));
+      });
+    });
+  });
 });

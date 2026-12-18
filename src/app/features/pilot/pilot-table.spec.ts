@@ -479,6 +479,35 @@ describe('PilotTable', () => {
       expect(iconsOf(fixture, '[data-testid="table-lock"]')).toEqual(['lock']);
       expect(lock(fixture).classList).not.toContain('on');
     });
+
+    it('unlocks the plan: « Terminer » with its check, the banner that says how, and the plan accented', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      lock(fixture).click();
+      await fixture.whenStable();
+
+      expect(lock(fixture).textContent?.trim()).toBe('Terminer');
+      expect(iconsOf(fixture, '[data-testid="table-lock"]')).toEqual(['check']);
+      expect(lock(fixture).classList).toContain('on');
+      expect(textsOf(fixture, 'edit-banner')).toEqual(['Glissez chaque buzzer à la place de son joueur · gardé dans ce navigateur']);
+      expect(iconsOf(fixture, '[data-testid="edit-banner"]')).toEqual(['move']);
+      expect(element(fixture).querySelector('.plan')?.classList).toContain('editing');
+    });
+
+    it('locks the plan again with « Terminer »', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      lock(fixture).click();
+      await fixture.whenStable();
+
+      lock(fixture).click();
+      await fixture.whenStable();
+
+      expect(lock(fixture).textContent?.trim()).toBe('Déplacer');
+      expect(textsOf(fixture, 'edit-banner')).toEqual([]);
+      expect(element(fixture).querySelector('.plan')?.classList).not.toContain('editing');
+    });
   });
 
   describe('the legend (CA-77)', () => {

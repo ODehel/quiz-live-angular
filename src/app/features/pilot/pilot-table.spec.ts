@@ -530,6 +530,42 @@ describe('PilotTable', () => {
       expect(seats(fixture).map(seat => seat.querySelectorAll('[data-testid="seat-grip"]').length)).toEqual([1, 1, 1]);
       expect(iconsOf(fixture, '[data-testid="seat-grip"]')).toEqual(['grip-vertical']);
     });
+
+    describe('dragging a tile (CA-81)', () => {
+      // Le plan à (100, 50), de 800 × 500 px ; la tuile de Tom à (400, 300) dans la fenêtre, 150 × 58 px. jsdom ne mesure rien.
+      const measure = (fixture: ComponentFixture<PilotTable>) => {
+        rectOf(element(fixture).querySelector('.plan')!, { left: 100, top: 50, width: 800, height: 500 });
+        rectOf(seats(fixture)[1], { left: 400, top: 300, width: 150, height: 58 });
+      };
+      const rectOf = (node: Element, { left, top, width, height }: { left: number; top: number; width: number; height: number }) =>
+        vi.spyOn(node, 'getBoundingClientRect').mockReturnValue({ left, top, width, height, x: left, y: top, right: left + width, bottom: top + height, toJSON: () => ({}) });
+      const pointer = (target: EventTarget, type: string, clientX: number, clientY: number) =>
+        target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, clientY }));
+      // Tom saisi à 10 px de son coin haut gauche, puis le pointeur va en (x, y).
+      const drag = async (fixture: ComponentFixture<PilotTable>, x: number, y: number) => {
+        measure(fixture);
+        pointer(seats(fixture)[1], 'pointerdown', 410, 310);
+        pointer(document, 'pointermove', x, y);
+        await fixture.whenStable();
+      };
+      const unlocked = async () => {
+        const fixture = render();
+        await fixture.whenStable();
+        lock(fixture).click();
+        await fixture.whenStable();
+        return fixture;
+      };
+
+      it('follows the pointer, snapped on 10 px, raised while it is dragged', async () => {
+        const fixture = await unlocked();
+
+        // 537 − 100 − 10 = 427 → 430 ; 384 − 50 − 10 = 324 → 320.
+        await drag(fixture, 537, 384);
+
+        expect(places(fixture)[1]).toEqual(['0', '430', '0', '320']);
+        expect(seats(fixture)[1].classList).toContain('dragging');
+      });
+    });
   });
 
   describe('the legend (CA-77)', () => {

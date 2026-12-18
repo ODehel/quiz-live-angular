@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
+import { questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { RankingPanel } from './ranking-panel';
 
@@ -90,6 +91,69 @@ describe('RankingPanel', () => {
       await fixture.whenStable();
 
       expect(textsOf(fixture, 'ranking-meta')).toEqual(['avant la première question']);
+    });
+  });
+
+  // Le classement du hub après une MCQ corrigée : Tom premier, Léa deuxième, Max troisième (rangs, scores et temps cumulés du hub).
+  const ranking = (ranks: [number, number, number] = [1, 2, 3]) => [
+    { rank: ranks[0], participant_name: 'Tom', cumulative_score: 120, total_time_ms: 15000 },
+    { rank: ranks[1], participant_name: 'Léa', cumulative_score: 10, total_time_ms: 9000 },
+    { rank: ranks[2], participant_name: 'Max', cumulative_score: 0, total_time_ms: 30000 },
+  ];
+  const correctMcq = (ranks?: [number, number, number]) =>
+    [questionTitle(), questionChoices(), questionResultSummary({ ranking: ranking(ranks) })].forEach(receive);
+
+  describe('after a correction (CA-84)', () => {
+    it('lists the ranking of the hub in its order, with the rank and the score of each line', async () => {
+      const fixture = render();
+      correctMcq();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
+      expect(textsOf(fixture, 'ranking-rank')).toEqual(['1', '2', '3']);
+      expect(textsOf(fixture, 'ranking-score')).toEqual(['120 pts', '10 pts', '0 pts']);
+    });
+
+    it('colors each avatar with the buzzer of the participant of the same name (CA-70)', async () => {
+      const fixture = render();
+      correctMcq();
+
+      await fixture.whenStable();
+
+      expect(attributesOf(fixture, 'ranking-avatar', 'data-buzzer')).toEqual(['2', '1', '3']);
+    });
+
+    it('gives the total time in the tooltip of the row, after the name (CA-83)', async () => {
+      const fixture = render();
+      correctMcq();
+
+      await fixture.whenStable();
+
+      expect(rows(fixture).map(row => row.title)).toEqual(['Tom · temps cumulé 15,0 s', 'Léa · temps cumulé 9,0 s', 'Max · temps cumulé 30,0 s']);
+    });
+
+    it('says after which question the ranking was given (CA-83)', async () => {
+      const fixture = render();
+      correctMcq();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'ranking-meta')).toEqual(['après la question 1']);
+    });
+
+    // Or, argent, bronze selon la valeur du rang du hub, pas la place de la ligne (lecture annoncée à Olivier) : deux premiers ex æquo sont en or.
+    it.each([
+      { ranks: [1, 2, 3] as [number, number, number], podium: ['1', '2', '3'] },
+      { ranks: [1, 1, 3] as [number, number, number], podium: ['1', '1', '3'] },
+      { ranks: [1, 2, 4] as [number, number, number], podium: ['1', '2', null] },
+    ])('puts the ranks $ranks on the podium as $podium', async ({ ranks, podium }) => {
+      const fixture = render();
+      correctMcq(ranks);
+
+      await fixture.whenStable();
+
+      expect(rows(fixture).map(row => row.getAttribute('data-podium'))).toEqual(podium);
     });
   });
 });

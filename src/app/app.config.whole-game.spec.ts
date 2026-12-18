@@ -457,8 +457,15 @@ describe('a whole game on the wired application', () => {
     if (question.buzzes.length === 0) await expire();
   };
 
-  const playQuestion = (index: number, question: Question) =>
-    question.type === 'MCQ' ? playMcq(index, question) : playSpeed(index, question);
+  // Après chaque correction, le classement de droite est celui du hub : ordre, rangs et scores cumulés (US-ANG-008 CA-83, CA-84).
+  const playQuestion = async (index: number, question: Question) => {
+    await (question.type === 'MCQ' ? playMcq(index, question) : playSpeed(index, question));
+    const ranking = scoreboard.ranking();
+    expect(texts('ranking-name')).toEqual(ranking.map(({ participant_name }) => participant_name));
+    expect(texts('ranking-rank')).toEqual(ranking.map(({ rank }) => `${rank}`));
+    expect(texts('ranking-score')).toEqual(ranking.map(({ cumulative_score }) => `${cumulative_score} pts`));
+    expect(text('ranking-meta')).toBe(`après la question ${index + 1}`);
+  };
 
   // « Question suivante » ne reçoit aucune réponse du hub : la partie rouvre d'elle-même sur « Déclencher la question ».
   // Après la dernière question, le hub répond par `game_completed` : l'écran d'entre-deux n'est pas épinglé.

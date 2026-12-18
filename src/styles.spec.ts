@@ -691,6 +691,67 @@ describe('screen styles: after a SPEED buzz, the ambient background and the zap 
   });
 });
 
+// Le classement permanent (`.ranking`, `.rank-*` de `docs/quiz-buzzer-pilotage.html`, US-ANG-008 CA-83 à CA-85). jsdom ne calcule pas les styles :
+// on lit la feuille. Les dix lignes de 30 px tiennent sans défilement (CA-71, CA-83).
+describe('screen styles: the permanent ranking takes the mockup look (CA-83 to CA-85)', () => {
+  const panel = screenSheets.find(([path]) => path === 'features/pilot/ranking-panel.scss')?.[1] ?? '';
+  const ruleOf = (selector: string): Declarations => rulesFor(panel, selector)[selector] ?? {};
+
+  it('lays each line on the grid of the mockup: rank, avatar, name, live state, score, move, 30 px high', () => {
+    expect(ruleOf('.rank-row')).toMatchObject({ display: 'grid', 'grid-template-columns': '22px 22px 1fr 16px 92px 28px', height: '30px' });
+  });
+
+  // Les noms jusqu'à 50 caractères du hub tiennent sur une ligne, coupés par « … » (décision #312 B) ; le nom entier est dans l'infobulle.
+  it('cuts a long name with an ellipsis on one line', () => {
+    expect(ruleOf('.rank-name')).toMatchObject({ 'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis' });
+  });
+
+  // Or, argent, bronze selon la valeur du rang du hub (`data-podium`), pas la place de la ligne (`:nth-child` de la maquette).
+  it.each([
+    ['1', '#fbbf24'],
+    ['2', '#cbd5e1'],
+    ['3', '#d97706'],
+  ])('writes the rank %s in its podium color %s', (rank, color) => {
+    expect(ruleOf(`.rank-row[data-podium='${rank}'] .rank-pos`)).toMatchObject({ color, 'font-weight': '700' });
+  });
+
+  it('draws the avatar in the flat color of the buzzer, neutral without buzzer of 1 to 10 (CA-70)', () => {
+    expect(ruleOf('.rank-av')).toMatchObject({ background: 'var(--player-color, var(--bg-surface-3))' });
+  });
+
+  it.each([
+    ['ok', 'var(--semantic-success)'],
+    ['wait', 'var(--text-muted)'],
+    ['off', 'var(--semantic-warning)'],
+    ['buzz', 'var(--accent-vivid)'],
+  ])('colors the live icon of tone %s with %s', (tone, color) => {
+    expect(ruleOf(`.rank-live[data-tone='${tone}']`)).toMatchObject({ color });
+  });
+
+  it.each([
+    ['up', 'var(--semantic-success)'],
+    ['down', 'var(--semantic-danger)'],
+    ['same', 'var(--text-muted)'],
+  ])('colors the move %s with %s', (move, color) => {
+    expect(ruleOf(`.rank-evo[data-move='${move}']`)).toMatchObject({ color });
+  });
+
+  it('highlights the buzzer and greens the winners', () => {
+    expect(ruleOf('.rank-row.hl')).toMatchObject({
+      background: 'color-mix(in srgb, var(--accent-vivid) 14%, transparent)',
+      'box-shadow': 'inset 2px 0 0 var(--accent-vivid)',
+    });
+    expect(ruleOf('.rank-row.won')).toMatchObject({ background: 'var(--semantic-success-soft)' });
+    expect(ruleOf('.gain')).toMatchObject({ color: 'var(--semantic-success)' });
+  });
+
+  // Le même clignotement sous deux noms : le nom qui change relance l'animation à chaque classement diffusé (CA-85).
+  it('runs the same flash under the name of each broadcast', () => {
+    expect(ruleOf(":host([data-flash='odd'])")['animation']).toBe('flash-odd 1.2s ease-out');
+    expect(ruleOf(":host([data-flash='even'])")['animation']).toBe('flash-even 1.2s ease-out');
+  });
+});
+
 // Le glisser se fait aux événements pointeur, à la souris comme au doigt (CA-81, choix 3 de la session) : sans `touch-action: none`, un
 // navigateur tactile prend le geste pour un défilement et annule le glisser (`pointercancel`). La maquette n'a pas cette règle.
 describe('screen styles: an unlocked tile follows the finger, not the scroll of the page (CA-81)', () => {

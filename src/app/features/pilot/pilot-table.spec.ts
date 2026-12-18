@@ -377,6 +377,9 @@ describe('PilotTable', () => {
         buzz(2, 'Tom');
         await fixture.whenStable();
 
+        // Contrôle positif : le buzzeur est bien mis en avant avec son score, seul le gain manque.
+        expect(textOf(fixture, 'seat-flag')).toBe('A buzzé');
+        expect(textOf(fixture, 'seat-score')).toBe('Score 0 pts');
         expect(textOf(fixture, 'seat-gain')).toBeNull();
       });
     });

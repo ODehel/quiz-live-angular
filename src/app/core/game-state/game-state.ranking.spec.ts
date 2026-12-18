@@ -34,6 +34,27 @@ describe('GameStateService, intermediate ranking', () => {
 
             expect(service.state().standing).toEqual({ entries: ranking, afterQuestion: 3 });
         });
+
+        // L'évolution est le gain de places d'un résumé au suivant, sur les rangs du hub (CA-84) : « = » au premier.
+        it('gives no move at the first correction', () => {
+            startGame();
+
+            [questionTitle(), questionChoices(), questionResultSummary()].forEach(receive);
+
+            expect(service.state().participants).toMatchObject([{ name: 'Léa', move: 0 }, { name: 'Tom', move: 0 }]);
+        });
+
+        it('gives each participant the places won since the previous correction: previous rank minus rank', () => {
+            startGame();
+            [questionTitle(), questionChoices(), questionResultSummary()].forEach(receive);
+
+            [questionOpen({ question_index: 1 }), speedResultSummary({ ranking: [
+                { rank: 1, participant_name: 'Léa', cumulative_score: 210, total_time_ms: 12000 },
+                { rank: 2, participant_name: 'Tom', cumulative_score: 120, total_time_ms: 35000 },
+            ] })].forEach(receive);
+
+            expect(service.state().participants).toMatchObject([{ name: 'Léa', move: 1 }, { name: 'Tom', move: -1 }]);
+        });
     });
 
     describe('intermediate_ranking', () => {

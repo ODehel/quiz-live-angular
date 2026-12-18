@@ -1,6 +1,7 @@
 import { GameState } from '../../core/game-state/game-state.service';
 import { unitOf } from '../../shared/format/plural';
 import { armedCount } from './armed-count';
+import { tallyOf } from './mcq-tally';
 import { Seat } from './table-seats';
 import { voteCount } from './vote-count';
 
@@ -55,10 +56,8 @@ function mcqMeta(state: GameState, connected: readonly number[], known: boolean)
       return [bold(voteCount(state.playerAnswers.length, connected.length, known)), plain(' ont voté')];
     case 'QUESTION_CLOSED': {
       if (state.lastSummaryMcq === null) return null;
-      const { results } = state.lastSummaryMcq;
-      const right = results.filter(({ correct }) => correct).length;
-      const silent = results.filter(({ answer }) => answer === null).length;
-      return [bold(String(right)), plain(` ${unitOf(right, 'juste')} · `), bold(String(results.length - right - silent)), plain(' faux · '), bold(String(silent)), plain(' sans vote')];
+      const { right, wrong, silent } = tallyOf(state.lastSummaryMcq.results);
+      return [bold(String(right)), plain(` ${unitOf(right, 'juste')} · `), bold(String(wrong)), plain(' faux · '), bold(String(silent)), plain(' sans vote')];
     }
     default:
       return null;

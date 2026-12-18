@@ -4,6 +4,7 @@ import { unitOf } from '../../shared/format/plural';
 import { Icon } from '../../shared/ui/icon/icon';
 import { injectBuzzersKnown } from './buzzers-known';
 import { voteCount } from './vote-count';
+import { tallyOf } from './mcq-tally';
 import { ChoiceCard, McqChoice } from './mcq-choice';
 import { PilotFooter } from '../../shared/ui/pilot-footer/pilot-footer';
 import { QuestionBanner, QuestionLine } from './question-line';
@@ -66,7 +67,7 @@ export class McqControl {
     const { lastSummaryMcq, choices } = this.gameState.state();
     if (lastSummaryMcq === null) return null;
     const { correct_answer, results } = lastSummaryMcq;
-    const right = results.filter(({ correct }) => correct).length;
+    const { right, silent } = tallyOf(results);
     return {
       answer: correct_answer === null ? null : { text: choices[LETTERS.indexOf(correct_answer)], letter: correct_answer },
       right,
@@ -74,7 +75,7 @@ export class McqControl {
       points: results.reduce((sum, { points_earned }) => sum + points_earned, 0),
       rate: results.length === 0 ? '—' : `${Math.round((right / results.length) * 100)} %`,
       winners: unitOf(right, 'gagnant'),
-      silent: results.filter(({ answer }) => answer === null).length,
+      silent,
     };
   });
   readonly waiting = input(false);

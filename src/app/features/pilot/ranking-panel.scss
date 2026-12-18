@@ -70,13 +70,14 @@
   list-style: none;
 }
 
+// Une ligne de 30 px, qui se resserre comme celles de la maquette (`flex` de `.rank-list`) quand une bande question haute (textes au maximum,
+// CA-73) laisse moins de hauteur : les dix lignes tiennent sans défilement (CA-71, CA-83).
 .rank-row {
   display: grid;
   grid-template-columns: 22px 22px 1fr 16px 92px 28px;
   align-items: center;
   gap: 8px;
   height: 30px;
-  flex-shrink: 0;
   padding: 0 8px;
   border-radius: 7px;
   font-size: 13px;

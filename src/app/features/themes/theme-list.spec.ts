@@ -1,4 +1,5 @@
 import { Dialog } from '@angular/cdk/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Observable, of, Subject, throwError } from 'rxjs';
@@ -519,6 +520,127 @@ describe('ThemeList', () => {
         await openRename(fixture);
 
         expect(document.activeElement).toBe(openDialog()?.querySelector('[data-testid="name-field"]'));
+      });
+    });
+
+    describe('saving another name (US-ANG-009 CA-14)', () => {
+      it('shows the renamed theme in place of its card, without reading the list again, and keeps the total', async () => {
+        const { fixture, list } = renderWith(() => Promise.resolve(renamed));
+        await openRename(fixture);
+
+        await typeAndSubmit(fixture, 'Histoire de France');
+
+        const names = cards(fixture).map(card => card.querySelector('[data-testid="theme-name"]')?.textContent?.trim());
+        expect(names).toEqual(['Géographie', 'Histoire de France', 'Cinéma']);
+        expect(list).toHaveBeenCalledOnce();
+        expect(textOf(fixture, 'theme-total')).toBe('3 au total');
+      });
+
+      it('shows when the theme was modified on its card', async () => {
+        const { fixture } = renderWith(() => Promise.resolve({ ...renamed, id: 'theme-1', name: 'Géographie du monde' }));
+        await openRename(fixture, 0);
+
+        await typeAndSubmit(fixture, 'Géographie du monde');
+
+        const dates = cards(fixture).map(card => card.querySelector('[data-testid="theme-updated"]')?.textContent?.trim());
+        expect(dates).toEqual(['Modifié le 18/12/2026', 'Modifié le 05/11/2026', undefined]);
+      });
+
+      it('sends the id of the theme of the card and the typed name', async () => {
+        const { fixture, rename } = renderWith(() => Promise.resolve(renamed));
+        await openRename(fixture);
+
+        await typeAndSubmit(fixture, 'Histoire de France');
+
+        expect(rename).toHaveBeenCalledExactlyOnceWith('theme-2', 'Histoire de France');
+      });
+
+      it('closes the dialog and says "Thème renommé" in a toast of 4 seconds', async () => {
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+        await openRename(fixture);
+
+        await typeAndSubmit(fixture, 'Histoire de France');
+
+        expect(openDialog()).toBeNull();
+        expect(toasts()).toEqual([{ message: 'Thème renommé', type: 'success', duration: 4000 }]);
+      });
+
+      it('renames the card of the theme the hub answered for, whichever card was clicked', async () => {
+        const { fixture } = renderWith(() => Promise.resolve({ ...renamed, id: 'theme-3', name: 'Cinéma français' }));
+        await openRename(fixture, 2);
+
+        await typeAndSubmit(fixture, 'Cinéma français');
+
+        const names = cards(fixture).map(card => card.querySelector('[data-testid="theme-name"]')?.textContent?.trim());
+        expect(names).toEqual(['Géographie', 'Histoire', 'Cinéma français']);
+      });
+    });
+
+    describe('saving the same name (US-ANG-009 CA-13)', () => {
+      it.each([['as it is', 'Histoire'], ['in another case', 'HISTOIRE'], ['with blanks around', '  Histoire ']])(
+        'sends nothing, says nothing and closes the dialog when the name is kept %s', async (_label, typed) => {
+          const { fixture, rename, list } = renderWith(() => Promise.resolve(renamed));
+          await openRename(fixture);
+
+          await typeAndSubmit(fixture, typed);
+
+          expect(rename).not.toHaveBeenCalled();
+          expect(list).toHaveBeenCalledOnce();
+          expect(toasts()).toEqual([]);
+          expect(openDialog()).toBeNull();
+          expect(cards(fixture).map(card => card.querySelector('[data-testid="theme-name"]')?.textContent?.trim()))
+            .toEqual(['Géographie', 'Histoire', 'Cinéma']);
+        });
+    });
+
+    describe('when the hub refuses (US-ANG-009 CA-15)', () => {
+      it('keeps the dialog open on its message, the card as it was, and says nothing in a toast', async () => {
+        const conflict = new HttpErrorResponse({ status: 409, error: { status: 409, error: 'THEME_ALREADY_EXISTS', message: '…' } });
+        const { fixture } = renderWith(() => Promise.reject(conflict));
+        await openRename(fixture);
+
+        await typeAndSubmit(fixture, 'Cinéma');
+
+        expect(openDialog()?.querySelector('[data-testid="name-error"]')?.textContent?.trim()).toBe('Un thème porte déjà ce nom');
+        expect(toasts()).toEqual([]);
+        expect(cards(fixture).map(card => card.querySelector('[data-testid="theme-name"]')?.textContent?.trim()))
+          .toEqual(['Géographie', 'Histoire', 'Cinéma']);
+      });
+    });
+
+    describe('giving up (US-ANG-009 CA-16)', () => {
+      it('closes on Escape without any call, the original name stays on the card and nothing is said', async () => {
+        const { fixture, rename, list } = renderWith(() => Promise.resolve(renamed));
+        await openRename(fixture);
+        const input = openDialog()?.querySelector<HTMLInputElement>('[data-testid="name-field"]') as HTMLInputElement;
+        input.value = 'Histoire de France';
+        input.dispatchEvent(new Event('input'));
+
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(openDialog()).toBeNull();
+        expect(rename).not.toHaveBeenCalled();
+        expect(list).toHaveBeenCalledOnce();
+        expect(toasts()).toEqual([]);
+        expect(cards(fixture)[1].querySelector('[data-testid="theme-name"]')?.textContent?.trim()).toBe('Histoire');
+      });
+
+      it('opens on the original name again after a typed name was given up', async () => {
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+        await openRename(fixture);
+        const input = openDialog()?.querySelector<HTMLInputElement>('[data-testid="name-field"]') as HTMLInputElement;
+        input.value = 'Histoire de France';
+        input.dispatchEvent(new Event('input'));
+        openDialog()?.querySelector<HTMLButtonElement>('[data-testid="cancel"]')?.click();
+        await fixture.whenStable();
+
+        pencils(fixture)[1].click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(openDialog()?.querySelector<HTMLInputElement>('[data-testid="name-field"]')?.value).toBe('Histoire');
       });
     });
   });

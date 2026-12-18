@@ -48,9 +48,13 @@ export class ThemeList {
         });
     }
 
-    // Même modale, ouverte sur le thème de la carte (CA-11).
+    // Même modale, ouverte sur le thème de la carte (CA-11). Elle se ferme avec le thème mis à jour (`200`) : sa carte est remplacée
+    // sur place, sans relire la liste, le total ne change pas (CA-14). Nom inchangé ou renoncement : sans résultat, rien.
     protected openRenameDialog(theme: Theme): void {
-        this.openNameDialog(theme).subscribe(() => undefined);
+        this.openNameDialog(theme).subscribe(renamed => {
+            this.page.update(page => page && { ...page, themes: page.themes.map(t => (t.id === renamed.id ? renamed : t)) });
+            this.toast.add({ message: 'Thème renommé', type: 'success', duration: TOAST_DURATION });
+        });
     }
 
     // Le même `ThemeNameDialog` sert la création et le renommage ; le nom de la modale suit son titre (CA-20).

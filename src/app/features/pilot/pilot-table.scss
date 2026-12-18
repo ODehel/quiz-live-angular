@@ -1,5 +1,5 @@
-// La table vue de dessus (`.panel`, `.panel-head`, `.plan-wrap`, `.plan`, `.legend` de `docs/quiz-buzzer-pilotage.html`, CA-77) :
-// un panneau qui prend toute la hauteur de sa zone (CA-71).
+// La table vue de dessus (`.panel`, `.plan-wrap`, `.plan`, `.legend` de `docs/quiz-buzzer-pilotage.html`, CA-77) :
+// un panneau qui prend toute la hauteur de sa zone (CA-71). Sa tête (`.panel-head`, `.panel-title`, `.panel-meta`) est globale, dans `styles.scss`.
 :host {
   display: flex;
   flex-direction: column;
@@ -7,30 +7,6 @@
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
-}
-
-.panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 14px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.panel-title {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.panel-title app-icon {
-  color: var(--accent-primary);
 }
 
 // Le compteur et le bouton « Déplacer », à droite de la tête (`span` en flex de `.panel-head` dans la maquette).
@@ -55,16 +31,6 @@
   background: var(--accent-primary);
   border-color: var(--accent-primary);
   color: #fff;
-}
-
-.panel-meta {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
-.panel-meta b {
-  color: var(--text-primary);
 }
 
 .plan-wrap {

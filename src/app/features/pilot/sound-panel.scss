@@ -10,28 +10,6 @@
   border-radius: 12px;
 }
 
-.panel-head {
-  display: flex;
-  align-items: center;
-  padding: 9px 14px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.panel-title {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.panel-title app-icon {
-  color: var(--accent-primary);
-}
-
 .sound-body {
   display: flex;
   flex-direction: column;

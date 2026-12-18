@@ -79,10 +79,13 @@ export class PilotTable {
   protected readonly meta = computed(() => tableMetaOf(this.gameState.state(), this.seats(), this.connected(), this.buzzersKnown()));
 
   // Le glisser (`pointerdown`, `pointermove` de la maquette, CA-81), plan déverrouillé seulement : la tuile suit le pointeur, aimantée
-  // sur 10 px, sans sortir du plan. Événements pointeur : la souris comme le tactile.
+  // sur 10 px, sans sortir du plan. Événements pointeur : la souris comme le tactile. La tuile capture le pointeur qui la saisit
+  // (`setPointerCapture` de la maquette) : relâché hors de la fenêtre, il est encore lâché.
   protected grab(event: PointerEvent, order: number): void {
     if (!this.editing()) return;
-    const tile = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const seat = event.currentTarget as HTMLElement;
+    seat.setPointerCapture(event.pointerId);
+    const tile = seat.getBoundingClientRect();
     const plan = this.plan().nativeElement.getBoundingClientRect();
     this.drag.set({
       order,

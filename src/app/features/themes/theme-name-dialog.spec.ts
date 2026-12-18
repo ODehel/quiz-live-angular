@@ -204,7 +204,7 @@ describe("Theme Name Dialog", () => {
             const { element } = await createThemeNameDialog();
 
             const style = getComputedStyle(element);
-            expect([style.width, style.maxWidth]).toEqual(["min(540px, calc(100vw - 32px))", "none"]);
+            expect([style.width, style.maxWidth]).toEqual(["540px", `${window.innerWidth - 32}px`]);
         });
 
         it.each([

@@ -6,8 +6,9 @@
 :host {
   display: flex;
   flex-direction: column;
-  width: 100%;
-  max-width: 540px;
+  // Le panneau de CDK se cale sur son contenu : `width: 100%` n'y donnait que la largeur du champ ; les 540px de `.modal`, une marge de 16px de chaque côté en deçà.
+  width: 540px;
+  max-width: calc(100vw - 32px);
   max-height: 90vh;
   overflow: hidden;
   background: var(--bg-surface);

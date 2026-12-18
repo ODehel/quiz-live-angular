@@ -643,5 +643,46 @@ describe('ThemeList', () => {
         expect(openDialog()?.querySelector<HTMLInputElement>('[data-testid="name-field"]')?.value).toBe('Histoire');
       });
     });
+
+    // jsdom ne dessine rien : les règles de la feuille sont lues, le rendu (position, survol, focus) est vu au navigateur (PR).
+    describe('the style of the pencil (mockup .theme-card-action)', () => {
+      const styleOf = async (testId: string) => {
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+        await fixture.whenStable();
+        return getComputedStyle(element(fixture).querySelector(testId) as HTMLElement);
+      };
+      const rules = () => Array.from(document.styleSheets)
+        .flatMap(sheet => Array.from(sheet.cssRules))
+        .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule);
+
+      it('sits at the right end of the card, centred by the card, hidden until the card is hovered or holds the focus', async () => {
+        const style = await styleOf('.theme-card-actions');
+
+        expect([style.marginLeft, style.opacity, style.transition]).toEqual(['auto', '0', 'opacity 0.15s ease']);
+      });
+
+      it('shows the pencil when the card is hovered and when the button has the focus', async () => {
+        await styleOf('.theme-card-actions');
+
+        const shown = rules().filter(rule => rule.style.opacity === '1').map(rule => rule.selectorText);
+        expect(shown.some(selector => selector.includes('.theme-card:hover'))).toBe(true);
+        expect(shown.some(selector => selector.includes(':focus-within'))).toBe(true);
+      });
+
+      it('is a 28px square button of 6px radius, the icon centred, as the mockup draws it', async () => {
+        const style = await styleOf('[data-testid="rename-theme"]');
+
+        expect([style.width, style.height, style.borderRadius, style.display, style.alignItems, style.justifyContent, style.cursor])
+          .toEqual(['28px', '28px', '6px', 'flex', 'center', 'center', 'pointer']);
+      });
+
+      it('has the hover of the mockup: soft background, primary text, default border', async () => {
+        await styleOf('[data-testid="rename-theme"]');
+
+        const hover = rules().find(rule => rule.selectorText.includes('.theme-card-action:hover'));
+        expect([hover?.style.background, hover?.style.color, hover?.style.borderColor])
+          .toEqual(['var(--bg-surface-2)', 'var(--text-primary)', 'var(--border-default)']);
+      });
+    });
   });
 });

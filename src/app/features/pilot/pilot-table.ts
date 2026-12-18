@@ -23,15 +23,13 @@ const LEGEND: [SeatKind, string][] = [
   ['offline', 'déconnecté'],
 ];
 
-// Une tuile en cours de glisser : son buzzer, le point où le pointeur l'a saisie, le plan mesuré à la saisie, les plus grandes places qui la
-// gardent dans le plan et sa place, en pixels depuis le coin haut gauche du plan.
+// Une tuile en cours de glisser : son buzzer, le point où le pointeur l'a saisie, le plan mesuré à la saisie et sa place, en pixels depuis
+// le coin haut gauche du plan.
 interface Drag {
   order: number;
   dx: number;
   dy: number;
   plan: DOMRect;
-  maxX: number;
-  maxY: number;
   x: number;
   y: number;
 }
@@ -95,8 +93,6 @@ export class PilotTable {
       dx: event.clientX - tile.left,
       dy: event.clientY - tile.top,
       plan,
-      maxX: plan.width - tile.width,
-      maxY: plan.height - tile.height,
       x: tile.left - plan.left,
       y: tile.top - plan.top,
     });
@@ -107,8 +103,7 @@ export class PilotTable {
     if (drag === null) return;
     this.drag.set({
       ...drag,
-      x: snapWithin(event.clientX - drag.plan.left - drag.dx, 0, drag.maxX),
-      y: snapWithin(event.clientY - drag.plan.top - drag.dy, PLAN_TOP, drag.maxY),
+      ...snapWithin(event.clientX - drag.plan.left - drag.dx, event.clientY - drag.plan.top - drag.dy, drag.plan.width, drag.plan.height),
     });
   }
 

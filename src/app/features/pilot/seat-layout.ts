@@ -1,3 +1,8 @@
+// La taille d'une tuile (`.seat` de la maquette) et la marge gardée en haut du plan pour l'étiquette du buzzeur (`px` de la maquette,
+// CA-82), écrites ici seulement : `PilotTable` les pose sur le plan (`--seat-width`, `--seat-height`, `--plan-top`), les feuilles les y lisent.
+export const SEAT = { width: 150, height: 58 };
+export const PLAN_TOP = 14;
+
 // La place d'une tuile sur un axe du plan : une proportion de sa largeur (ou de sa hauteur) plus un décalage en pixels. La feuille la
 // rend sans mesurer le plan (`left` et `top` de `pilot-table.scss`), et la borne dans le plan comme `px` de la maquette (CA-82).
 interface Axis {
@@ -5,7 +10,7 @@ interface Axis {
   offset: number;
 }
 
-// Le coin haut gauche d'une tuile de 150 × 58 px.
+// Le coin haut gauche d'une tuile (`SEAT`).
 export interface Place {
   x: Axis;
   y: Axis;
@@ -21,8 +26,8 @@ export function ovalPlace(index: number, count: number): Place {
   const cos = round(Math.cos(angle));
   const sin = round(Math.sin(angle));
   return {
-    x: { ratio: round(0.5 + cos / 2), offset: round(-110 * cos - 75) },
-    y: { ratio: round(0.5 + sin / 2), offset: round(4 - 60 * sin - 29) },
+    x: { ratio: round(0.5 + cos / 2), offset: round(-110 * cos - SEAT.width / 2) },
+    y: { ratio: round(0.5 + sin / 2), offset: round(4 - 60 * sin - SEAT.height / 2) },
   };
 }
 
@@ -44,11 +49,12 @@ export const positionOf = ({ x, y }: Place, width: number, height: number): Posi
 // Une place en pixels depuis le coin haut gauche du plan : celle d'une tuile glissée.
 export const pixelPlace = (x: number, y: number): Place => ({ x: { ratio: 0, offset: x }, y: { ratio: 0, offset: y } });
 
-// La taille d'une tuile (`.seat` de la maquette) et la marge gardée en haut du plan pour l'étiquette du buzzeur (`px` de la maquette,
-// CA-82), écrites ici seulement : `PilotTable` les pose sur le plan (`--seat-width`, `--seat-height`, `--plan-top`), les feuilles les y lisent.
-export const SEAT = { width: 150, height: 58 };
-export const PLAN_TOP = 14;
+// L'aimant du glisser : la place arrondie aux 10 px les plus proches (`Math.round(x / 10) * 10` de la maquette, CA-81), puis gardée dans
+// un plan de `width` × `height` px, entre 0 et le plan moins la tuile, `PLAN_TOP` en haut : les bornes du rendu (`pilot-table.scss`).
+export const snapWithin = (x: number, y: number, width: number, height: number): { x: number; y: number } => ({
+  x: within(snap(x), 0, width - SEAT.width),
+  y: within(snap(y), PLAN_TOP, height - SEAT.height),
+});
 
-// L'aimant du glisser : la position arrondie aux 10 px les plus proches (`Math.round(x / 10) * 10` de la maquette, CA-81), puis gardée
-// entre `min` et `max` (le plan moins la tuile) pour ne pas sortir du plan.
-export const snapWithin = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, Math.round(value / 10) * 10));
+const snap = (value: number): number => Math.round(value / 10) * 10;
+const within = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));

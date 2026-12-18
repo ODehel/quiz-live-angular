@@ -52,12 +52,12 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-11 | Le bouton crayon d'une carte ouvre la même modale qu'à la création, en mode renommage | Titre « Renommer le thème », bouton « Enregistrer » ; le champ prérempli reçoit le focus — le nom original est conservé comme valeur initiale |
-| CA-12 | Les mêmes règles de validation locale qu'à la création s'appliquent | Non vide, majuscule initiale, 3–40 caractères |
-| CA-13 | Si les données sont identiques au nom original (comparaison insensible à la casse), aucun appel réseau n'est émis | La modale se ferme — conformité avec US-004 CA-22 côté serveur |
-| CA-14 | Si modifié, `PUT /api/v1/themes/:id` est appelé avec `{ "name": "<nouveau_nom>" }` | En cas de `200` : la liste est mise à jour localement, toast "Thème renommé" |
-| CA-15 | En cas de `409 THEME_ALREADY_EXISTS` : message d'erreur inline "Un thème porte déjà ce nom" | La modale reste ouverte |
-| CA-16 | La touche `Échap` ferme la modale sans appel réseau | Le nom original reste affiché sur la carte |
+| CA-11 | Le bouton crayon d'une carte ouvre la même modale qu'à la création, en mode renommage | Titre « Renommer le thème », bouton « Enregistrer » ; le champ prérempli reçoit le focus — le nom original est conservé comme valeur initiale. **Implémenté le 2026-12-18** (`feat(themes): rename a theme`, décision #316) : `theme-name-dialog.spec.ts` « Renaming - the dialog opened on a theme », `theme-list.spec.ts` « the pencil of a card ». Le crayon (`title="Renommer"`, `aria-label="Renommer le thème <nom>"`, icône `pencil` 14 px, bouton 28 × 28) est à l'extrémité droite de la carte, caché au repos, visible au survol de la carte et au focus clavier (CA-20 : `aria-labelledby` suit le titre). |
+| CA-12 | Les mêmes règles de validation locale qu'à la création s'appliquent | Non vide, majuscule initiale, 3–40 caractères. Messages exacts de CA-6, à la soumission, bouton toujours actif ; le nom est jugé avant d'être comparé à l'original (CA-13). **Implémenté le 2026-12-18** : `theme-name-dialog.spec.ts` « Renaming - local validation ». |
+| CA-13 | Si les données sont identiques au nom original (comparaison insensible à la casse), aucun appel réseau n'est émis | La modale se ferme — conformité avec US-004 CA-22 côté serveur. Le nom nettoyé, valide, est comparé à l'original sans tenir compte de la casse ; aucun toast. Conséquence : ne changer que la casse d'un nom est impossible. **Implémenté le 2026-12-18** : `theme-name-dialog.spec.ts` « Renaming - unchanged name », `theme-list.spec.ts` « saving the same name ». |
+| CA-14 | Si modifié, `PUT /api/v1/themes/:id` est appelé avec `{ "name": "<nouveau_nom>" }` | En cas de `200` : la liste est mise à jour localement, toast "Thème renommé". La carte est remplacée sur place (pas de relecture, total inchangé), toast « Thème renommé » (succès, 4 s), modale fermée ; la carte affiche « Modifié le jj/mm/aaaa ». Seul `name` est envoyé. **Implémenté le 2026-12-18** : `theme.service.spec.ts` « rename », `theme-name-dialog.spec.ts` « Renaming - sending », `theme-list.spec.ts` « saving another name ». |
+| CA-15 | En cas de `409 THEME_ALREADY_EXISTS` : message d'erreur inline "Un thème porte déjà ce nom" | La modale reste ouverte. Un `400 VALIDATION_ERROR` affiche « Nom invalide » ; tout autre échec (500, réseau, `404`, code inconnu) « Erreur lors du renommage » ; la modale reste ouverte et peut être renvoyée (constat reporté d'office : CDC muet, hors partie jouée). **Implémenté le 2026-12-18** : `theme-name-dialog.spec.ts` « Renaming - refusal of the hub », `theme-list.spec.ts` « when the hub refuses ». |
+| CA-16 | La touche `Échap` ferme la modale sans appel réseau | Le nom original reste affiché sur la carte. Aucun appel, aucun toast, la liste n'est pas relue. **Implémenté le 2026-12-18** : `theme-list.spec.ts` « giving up ». |
 
 ---
 
@@ -214,6 +214,6 @@ Après une suppression réussie (`204`), la liste est mise à jour localement vi
 
 ---
 
-**Dernière mise à jour** : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`, CA-6 à CA-8, CA-10 et aide du champ)
-**Statut** : en cours. Faits : CA-1 à CA-5, CA-9, CA-20, CA-21 (sessions précédentes) et, par `feat(themes): create a theme from the new theme dialog` (décision #315), CA-6 (`theme-name-dialog.spec.ts`, « Local validation »), CA-7 (`theme-name-dialog.spec.ts` « Creating », `theme.service.spec.ts`, `theme-list.spec.ts`), CA-8 (`theme-name-dialog.spec.ts`, « Refusal of the hub ») et CA-10 (`theme-name-dialog.spec.ts`, « Submit button »). Non faits : CA-11 à CA-19 (renommage et suppression).
+**Dernière mise à jour** : 2026-12-18 (`feat(themes): rename a theme`, CA-11 à CA-16)
+**Statut** : en cours. Faits : CA-1 à CA-5, CA-9, CA-20, CA-21 (sessions précédentes), CA-6 à CA-8 et CA-10 (`feat(themes): create a theme from the new theme dialog`, décision #315) et, par `feat(themes): rename a theme` (décision #316), CA-11 (`theme-name-dialog.spec.ts`, `theme-list.spec.ts`), CA-12 (`theme-name-dialog.spec.ts`), CA-13 (`theme-name-dialog.spec.ts`, `theme-list.spec.ts`), CA-14 (`theme.service.spec.ts`, `theme-name-dialog.spec.ts`, `theme-list.spec.ts`), CA-15 (`theme-name-dialog.spec.ts`, `theme-list.spec.ts`), CA-16 (`theme-list.spec.ts`). Non faits : CA-17 à CA-19 (suppression).
 **Sprint** : 2

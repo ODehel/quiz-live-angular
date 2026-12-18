@@ -631,6 +631,17 @@ describe('PilotTable', () => {
         expect(places(fixture)[1]).toEqual(['0.933', '-170.26', '0.75', '-55']);
         expect(seats(fixture)[1].classList).not.toContain('dragging');
       });
+
+      it('keeps nothing in the browser while the plan is locked', async () => {
+        const fixture = render();
+        await fixture.whenStable();
+        await drag(fixture, 537, 384);
+
+        pointer(document, 'pointerup', 537, 384);
+        await fixture.whenStable();
+
+        expect(stored.has(LAYOUT_KEY)).toBe(false);
+      });
     });
   });
 

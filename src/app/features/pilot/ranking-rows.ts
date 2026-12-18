@@ -1,6 +1,7 @@
 import { GameState, IntermediateRankingEntry } from '../../core/game-state/game-state.service';
 import { initialOf } from '../../shared/domain/player-avatar/initial';
 import { timeOf } from '../../shared/format/seconds';
+import { Seat, SeatKind } from './table-seats';
 
 // Une ligne du classement permanent (US-ANG-008 CA-83) : rang (`null` sans classement du hub), avatar à l'initiale dans la couleur du
 // buzzer (`buzzer`, CA-70, `null` pour un nom qu'aucun participant ne porte), nom, score cumulé, et l'infobulle de la ligne.
@@ -13,7 +14,35 @@ export interface RankingRow {
   move: Move;
   // Les points gagnés à la question qui vient d'être corrigée par un gagnant (CA-84) ; `null` pour les autres et hors `QUESTION_CLOSED`.
   gain: number | null;
+  // L'icône d'état en direct, lue de l'état de la tuile du participant (CA-84, CA-80) ; `null` sans icône.
+  live: Live | null;
+  // Le participant tient la question SPEED : la ligne est surlignée (CA-84).
+  holds: boolean;
   tooltip: string;
+}
+
+// Une icône d'état et son ton (`.rank-live .ok`, `.wait`, `.off`, `.buzz` de la maquette).
+interface Live {
+  icon: string;
+  tone: 'ok' | 'wait' | 'off' | 'buzz';
+}
+
+// L'icône de chaque état de tuile pendant une question (CA-84) et pour un buzzer déconnecté (CA-80) : la règle des états ne vit
+// que dans `seatsOf` ; un invalidé est « bloqué » (lecture annoncée à Olivier). Les autres états (neutre, corrigé, gagnant) n'en ont pas.
+const LIVE: Partial<Record<SeatKind, Live>> = {
+  offline: { icon: 'wifi-off', tone: 'off' },
+  waiting: { icon: 'hourglass', tone: 'wait' },
+  voted: { icon: 'check-circle-2', tone: 'ok' },
+  ready: { icon: 'circle-dot', tone: 'ok' },
+  buzzed: { icon: 'zap', tone: 'buzz' },
+  locked: { icon: 'lock', tone: 'wait' },
+  invalidated: { icon: 'lock', tone: 'wait' },
+};
+
+// Ce que la tuile du participant dit de la ligne : son icône d'état et le surlignage du buzzeur.
+function liveOf(seats: readonly Seat[], order: number | undefined): Pick<RankingRow, 'live' | 'holds'> {
+  const kind = seats.find(seat => seat.order === order)?.kind;
+  return { live: kind === undefined ? null : (LIVE[kind] ?? null), holds: kind === 'buzzed' };
 }
 
 // L'évolution d'une ligne : « ▲k », « ▼k » ou « = » (CA-83), et son sens pour la couleur.
@@ -40,7 +69,7 @@ function gainOf(state: GameState, order: number | undefined): number | null {
 }
 
 // Une ligne du classement du hub, rapprochée du participant par son nom pour la couleur, sauf si le hub donne son ordre (CA-84).
-function hubRowOf(state: GameState, entry: IntermediateRankingEntry): RankingRow {
+function hubRowOf(state: GameState, seats: readonly Seat[], entry: IntermediateRankingEntry): RankingRow {
   const name = entry.participant_name;
   const participant = state.participants.find(candidate => candidate.name === name);
   return {
@@ -51,13 +80,15 @@ function hubRowOf(state: GameState, entry: IntermediateRankingEntry): RankingRow
     score: entry.cumulative_score,
     move: moveOf(participant?.move),
     gain: gainOf(state, participant?.order),
+    ...liveOf(seats, participant?.order),
     tooltip: `${name} · temps cumulé ${timeOf(entry.total_time_ms)}`,
   };
 }
 
 // Les lignes du classement : le dernier classement du hub ; avant la première correction, les participants dans leur ordre, sans rang (CA-84).
-export function rankingRowsOf(state: GameState): RankingRow[] {
-  if (state.standing !== null) return state.standing.entries.map(entry => hubRowOf(state, entry));
+// `seats` : les tuiles de la table (`seatsOf`), qui disent l'état en direct de chaque participant.
+export function rankingRowsOf(state: GameState, seats: readonly Seat[]): RankingRow[] {
+  if (state.standing !== null) return state.standing.entries.map(entry => hubRowOf(state, seats, entry));
   return state.participants.map(participant => ({
     name: participant.name,
     initial: initialOf(participant.name),
@@ -66,6 +97,7 @@ export function rankingRowsOf(state: GameState): RankingRow[] {
     score: participant.cumulative_score,
     move: moveOf(participant.move),
     gain: null,
+    ...liveOf(seats, participant.order),
     tooltip: participant.name,
   }));
 }

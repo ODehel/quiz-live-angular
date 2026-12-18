@@ -508,6 +508,24 @@ describe('PilotTable', () => {
       expect(textsOf(fixture, 'edit-banner')).toEqual([]);
       expect(element(fixture).querySelector('.plan')?.classList).not.toContain('editing');
     });
+
+    it('hides the legend and the letters of the votes, and gives each tile its grip, while unlocked', async () => {
+      const fixture = render();
+      receive(questionTitle());
+      receive(questionChoices());
+      receive(playerAnswered({ participant_order: 1, participant_name: 'Léa' }));
+      await fixture.whenStable();
+      expect(textsOf(fixture, 'seat-badge')).toHaveLength(1);
+      expect(textsOf(fixture, 'seat-grip')).toEqual([]);
+
+      lock(fixture).click();
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'legend-item')).toEqual([]);
+      expect(textsOf(fixture, 'seat-badge')).toEqual([]);
+      expect(seats(fixture).map(seat => seat.querySelectorAll('[data-testid="seat-grip"]').length)).toEqual([1, 1, 1]);
+      expect(iconsOf(fixture, '[data-testid="seat-grip"]')).toEqual(['grip-vertical']);
+    });
   });
 
   describe('the legend (CA-77)', () => {

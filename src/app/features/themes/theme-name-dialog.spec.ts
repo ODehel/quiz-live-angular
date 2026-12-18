@@ -246,6 +246,29 @@ describe("Theme Name Dialog", () => {
         });
     });
 
+    describe("Renaming - sending (US-ANG-009 CA-14)", () => {
+        it("renames the theme by its id with the cleaned name, and closes with the theme the hub updated", async () => {
+            const { fixture, element, rename, fakeDialogRef } = await createRenameDialog();
+            type(element, "  Géographie   du monde ");
+
+            await submit(fixture);
+
+            expect(rename).toHaveBeenCalledExactlyOnceWith("theme-1", "Géographie du monde");
+            expect(fakeDialogRef.close).toHaveBeenCalledExactlyOnceWith(renamed);
+        });
+
+        it("sends once while the hub has not answered, however often the form is submitted", async () => {
+            const pending = new Promise<Theme>(() => undefined);
+            const { fixture, element, rename } = await createRenameDialog(() => pending);
+            type(element, "Géographie du monde");
+
+            await submit(fixture);
+            await submit(fixture);
+
+            expect(rename).toHaveBeenCalledOnce();
+        });
+    });
+
     describe("Layout", () => {
         it("sets the check icon of the submit button beside its label, 8px apart", async () => {
             const { element } = await createThemeNameDialog();

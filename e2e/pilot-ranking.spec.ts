@@ -123,7 +123,10 @@ test('keeps the ranking beside the table from the first question to the broadcas
 // CA-71, CA-83 : à 1440 × 900 (la fenêtre des tests), les dix lignes tiennent sans défilement, ni du classement ni de la page.
 test('fits ten lines of the ranking without scrolling', async ({ page }) => {
     const names = ['Alice', 'Bob', 'Chloé', 'David', 'Emma', 'Farid', 'Gaëlle', 'Hugo', 'Inès', 'Jules'];
-    const game = await createShortGame(20, ['Alice', 'Bob', ...names.slice(2)]);
+    // Un titre de MCQ près du maximum du hub (250 caractères) : la bande question au plus haut (CA-73) laisse le moins de hauteur au classement.
+    const longTitle = 'Parmi les villes suivantes, laquelle est la capitale fédérale de l’Australie, choisie en 1908 comme compromis entre Sydney et '
+        + 'Melbourne, deux rivales, et officiellement inaugurée en 1913 avant d’accueillir le Parlement en 1927 ?';
+    const game = await createShortGame(20, ['Alice', 'Bob', ...names.slice(2)], longTitle);
     const buzzers: FakeBuzzer[] = [];
 
     try {

@@ -31,7 +31,6 @@ interface Drag {
   pointerId: number;
   // Le pointeur a quitté le carré d'aimant de la saisie : un simple clic ne déplace rien et ne garde rien.
   moved: boolean;
-  order2?: never;
   dx: number;
   dy: number;
   plan: DOMRect;

@@ -64,7 +64,7 @@ const EXPECTATIONS: Record<string, Expectation> = {
     expect(state(session)).toMatchObject({ status: 'QUESTION_BUZZED', currentBuzzer: { order: example['participant_order'], name: example['participant_name'] } }),
   buzz_unlocked: (session, example) => expect(state(session)).toMatchObject({ status: 'QUESTION_OPEN', remainingSeconds: example['remaining_seconds'] }),
   game_completed: (session, example) => expect(state(session)).toMatchObject({ status: 'COMPLETED', finalRanking: example['ranking'] }),
-  intermediate_ranking: (session, example) => expect(state(session).ranking).toEqual(example['ranking']),
+  intermediate_ranking: (session, example) => expect(state(session).standing?.entries).toEqual(example['ranking']),
   error: (session, example) => expect(session.errors).toEqual([example['code']]),
 };
 

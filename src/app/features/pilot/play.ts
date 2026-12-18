@@ -16,7 +16,7 @@ import { McqControl } from './mcq-control';
 import { PilotHeader } from './pilot-header';
 import { PilotTable } from './pilot-table';
 import { isQuestionStatus } from './question-status';
-import { Ranking } from './ranking';
+import { RankingPanel } from './ranking-panel';
 import { SoundPanel } from './sound-panel';
 import { SpeedControl } from './speed-control';
 
@@ -38,7 +38,7 @@ const RANKING_REFUSAL = 'Classement indisponible dans cet état';
 
 @Component({
   selector: 'app-play',
-  imports: [Chrono, Icon, McqControl, NgTemplateOutlet, PilotHeader, PilotTable, Ranking, SoundPanel, SpeedControl],
+  imports: [Chrono, Icon, McqControl, NgTemplateOutlet, PilotHeader, PilotTable, RankingPanel, SoundPanel, SpeedControl],
   templateUrl: './play.html',
   styleUrl: './play.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,8 +62,6 @@ export class Play {
   );
   private readonly questionIds = computed(() => this.quiz()?.question_ids ?? null);
   protected readonly total = computed(() => this.questionIds()?.length ?? null);
-  // Le nom du quiz pour la barre du classement intermédiaire (#278) ; `null` sans lecture.
-  protected readonly quizName = computed(() => this.quiz()?.name ?? null);
   // Aucune question jouée : le bouton lance la première (CA-5), le résumé dit ce que le maître lance.
   protected readonly beforeFirstQuestion = computed(() => this.gameState.state().questionIndex === null);
   protected readonly quizSummary = computed(() => {

@@ -30,21 +30,19 @@
         }
     }
 </section>
-<!-- Sous la bande question : la table vue de dessus à gauche, la colonne de droite (340 px) avec le panneau des sons (CA-71) ;
-     le classement permanent y viendra au-dessus des sons (CA-83). -->
+<!-- Sous la bande question : la table vue de dessus à gauche, la colonne de droite (340 px) avec le classement permanent au-dessus
+     du panneau des sons (CA-71, CA-83). -->
 <div class="zones">
     <app-pilot-table [points]="points()" />
     <div class="right-col">
+        <app-ranking-panel />
         <app-sound-panel />
     </div>
 </div>
-@if (gameState.state().ranking !== null) {
-    <app-ranking [quizName]="quizName()" [total]="total()" />
-}
-<!-- « Afficher le classement » et « Abandonner la partie » : dans le pied d'actions des scènes MCQ et SPEED (CA-61, CA-69), sinon en bas de la scène, sans icône. -->
+<!-- « Classement aux buzzers » et « Abandonner la partie » : dans le pied d'actions des scènes MCQ et SPEED (CA-61, CA-69), sinon en bas de la scène, sans icône. -->
 <ng-template #gameActions let-inFooter>
     @if (canShowRanking()) {
-        <button type="button" class="btn-secondary" data-testid="show-ranking" (click)="showRanking()">@if (inFooter) {<app-icon name="bar-chart-3" [size]="14" />}Afficher le classement</button>
+        <button type="button" class="btn-secondary" data-testid="show-ranking" (click)="showRanking()">@if (inFooter) {<app-icon name="bar-chart-3" [size]="14" />}Classement aux buzzers</button>
     }
     <button type="button" class="btn-secondary abandon" data-testid="abandon-game" [disabled]="abandoning()" (click)="onAbandonClick()">Abandonner la partie</button>
 </ng-template>

@@ -20,6 +20,8 @@ interface ParticipantState {
     buzzer_username?: string | null;
     // Le rang du dernier `question_result_summary` ; absent avant la première correction (US-ANG-008 CA-79).
     rank?: number;
+    // Les places gagnées depuis la correction précédente (rang d'avant moins rang), 0 à la première (CA-84).
+    move?: number;
 }
 
 export interface GameState {
@@ -46,12 +48,20 @@ export interface GameState {
     invalidatedOrders: number[];
     // Le classement final de `game_completed` : tous les participants, sans `participant_order` ; `null` tant que la partie n'est pas finie (décision #136).
     finalRanking: RankingEntry[] | null;
-    // Le dernier `intermediate_ranking` du hub, tant que le maître ne l'a pas fermé : `null` sinon (US-ANG-008 CA-37 à CA-39).
-    ranking: IntermediateRankingEntry[] | null;
     // Le détail de chaque question jouée, des `question_result_summary` reçus : en mémoire seulement, trié par `questionIndex` (US-ANG-008 CA-45, décision #256).
     questionDetails: QuestionDetail[];
     // La prochaine question du sync `OPEN` qui a repris la partie (« Voir », décision #306) ; `null` pour une partie qui n'a pas été reprise.
     resumedAt: number | null;
+    // Le classement de droite (US-ANG-008 CA-83, CA-84) : le dernier reçu du hub ; `null` tant qu'aucune correction n'en a donné.
+    standing: Standing | null;
+    // Le nombre d'`intermediate_ranking` reçus pendant la partie : le classement de droite clignote à chacun (CA-85).
+    rankingBroadcasts: number;
+}
+
+// Un classement du hub et la question après laquelle il vaut (« après la question N », CA-83).
+interface Standing {
+    entries: IntermediateRankingEntry[];
+    afterQuestion: number;
 }
 
 export type QuestionDetail = { questionIndex: number; title: string } & DetailOfSummary;
@@ -154,9 +164,10 @@ const INITIAL_STATE: GameState = {
     invalidatedOrders: [],
     lastSummarySpeed: null,
     finalRanking: null,
-    ranking: null,
     questionDetails: [],
     resumedAt: null,
+    standing: null,
+    rankingBroadcasts: 0,
 };
 
 export class GameStateService {
@@ -204,7 +215,7 @@ export class GameStateService {
         ['timer_end', () => this.state.update(state => ({ ...state, timerEnded: true }))],
         ['question_result_summary', data => this.onResultSummary(data)],
         ['game_completed', data => this.when(data, hasRanking, message => this.complete(message))],
-        ['intermediate_ranking', data => this.when(data, hasIntermediateRanking, message => this.showRanking(message))],
+        ['intermediate_ranking', data => this.when(data, hasIntermediateRanking, message => this.broadcastRanking(message))],
         ['error', data => this.when(data, isHubError, message => this.onHubError(message))],
     ]);
 
@@ -329,6 +340,7 @@ export class GameStateService {
             status: 'QUESTION_CLOSED',
             lastSummaryMcq: { correct_answer: message.correct_answer, results: message.results },
             participants: withScoresOf(message.ranking, state.participants),
+            standing: standingOf(state, message.ranking),
             questionDetails: withDetail(state, { type: 'MCQ', results: message.results }),
         }));
     }
@@ -340,6 +352,7 @@ export class GameStateService {
             status: 'QUESTION_CLOSED',
             lastSummarySpeed: { winner },
             participants: withScoresOf(message.ranking, state.participants),
+            standing: standingOf(state, message.ranking),
             questionDetails: withDetail(state, { type: 'SPEED', winner }),
         }));
     }
@@ -348,8 +361,13 @@ export class GameStateService {
         this.state.update(state => ({ ...state, status: 'COMPLETED', finalRanking: message.ranking, nextQuestionRequested: false }));
     }
 
-    private showRanking(message: { ranking: IntermediateRankingEntry[] }): void {
-        this.state.update(state => ({ ...state, ranking: message.ranking }));
+    // Le classement diffusé aux buzzers remplace le classement de droite, sans changer les évolutions (CA-85, décision #312 D).
+    private broadcastRanking(message: { ranking: IntermediateRankingEntry[] }): void {
+        this.state.update(state => ({
+            ...state,
+            standing: standingOf(state, message.ranking),
+            rankingBroadcasts: state.rankingBroadcasts + 1,
+        }));
     }
 
     private onHubError(message: { code: string }): void {
@@ -412,9 +430,10 @@ export class GameStateService {
             startedAt: null,
             timeLimit: null,
             finalRanking: null,
-            ranking: null,
             questionDetails: [],
             resumedAt: null,
+            standing: null,
+            rankingBroadcasts: 0,
         }));
     }
 
@@ -431,10 +450,6 @@ export class GameStateService {
 
     beginNextQuestion(): void {
         this.state.update(state => ({ ...state, status: 'OPEN', nextQuestionRequested: true }));
-    }
-
-    dismissRanking(): void {
-        this.state.update(state => ({ ...state, ranking: null }));
     }
 
     reset(): void {
@@ -554,8 +569,14 @@ function isQuestionTitle(message: unknown): message is QuestionOpening {
 function withScoresOf(ranking: RankingEntry[], participants: ParticipantState[]): ParticipantState[] {
     return participants.map(participant => {
         const entry = ranking.find(({ participant_name }) => participant_name === participant.name);
-        return { ...participant, cumulative_score: entry?.cumulative_score ?? participant.cumulative_score, rank: entry?.rank };
+        const move = entry === undefined || participant.rank === undefined ? 0 : participant.rank - entry.rank;
+        return { ...participant, cumulative_score: entry?.cumulative_score ?? participant.cumulative_score, rank: entry?.rank, move };
     });
+}
+
+// Le classement reçu vaut après la question de l'état, par son numéro (`questionIndex + 1`) ; le hub n'en envoie pas avant la première question.
+function standingOf(state: GameState, entries: IntermediateRankingEntry[]): Standing {
+    return { entries, afterQuestion: (state.questionIndex ?? 0) + 1 };
 }
 
 // Le résumé n'a pas de `question_index` : la question est celle de l'état, sans elle (index ou titre `null`) rien n'est ajouté (décision #257).

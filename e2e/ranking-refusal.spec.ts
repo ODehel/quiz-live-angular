@@ -5,7 +5,7 @@ import { HeldCommand, HubSocketProxy } from './hub-socket';
 import { startGameWithBuzzers } from './lobby';
 import { playMcqToCorrection, playSpeedToWinner } from './pilot';
 
-// Le refus du classement contre le vrai hub (US-ANG-008 CA-40). L'application ne propose « Afficher le classement » qu'entre deux
+// Le refus du classement contre le vrai hub (US-ANG-008 CA-40). L'application ne propose « Classement aux buzzers » qu'entre deux
 // questions (CA-35), états que le hub accepte (US-014 CA-2) : pour qu'il le refuse, le test proxifie la WebSocket de la page,
 // retient la demande de classement, fait annoncer le titre de la question suivante au hub par la même connexion (le hub passe en
 // QUESTION_TITLE) puis relâche la demande. L'application croit toujours avoir demandé le classement : seul le hub a changé d'état.
@@ -27,7 +27,7 @@ test('shows a discreet toast and no ranking when the hub refuses the ranking', a
             await expect(page.getByTestId('show-ranking')).toBeVisible();
         });
 
-        await test.step('US-ANG-008 CA-36: the click on "Afficher le classement" is held on its way to the hub', async () => {
+        await test.step('US-ANG-008 CA-36: the click on "Classement aux buzzers" is held on its way to the hub', async () => {
             const held = proxy.holdNext('trigger_intermediate_ranking');
             await page.getByTestId('show-ranking').click();
             command = await held;
@@ -43,7 +43,8 @@ test('shows a discreet toast and no ranking when the hub refuses the ranking', a
         await test.step('US-ANG-008 CA-40, US-014 CA-2: the hub refuses the ranking, the toast says so and no ranking opens', async () => {
             command.release();
             await expect(page.getByTestId('toast-message')).toHaveText('Classement indisponible dans cet état');
-            await expect(page.getByTestId('ranking-title')).toHaveCount(0);
+            await expect(page.getByRole('dialog')).toHaveCount(0);
+            await expect(page.locator('app-ranking-panel')).not.toHaveAttribute('data-flash', /./);
         });
 
         await test.step('US-014 CA-2: the refusal broadcast no ranking to the buzzers', async () => {

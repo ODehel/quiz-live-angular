@@ -123,14 +123,14 @@ describe('Play', () => {
       { moment: 'once a buzzer holds a SPEED question', messages: [questionOpen(), buzzLocked()], next: false },
       { moment: 'once a SPEED question is closed', messages: [questionOpen(), buzzLocked(), speedResultSummary()], next: false },
       { moment: 'between two questions', messages: [questionTitle(), questionChoices(), questionResultSummary()], next: true },
-    ])('puts the table on the left and the sound panel alone in the right column, under the band, $moment', async ({ messages, next }) => {
+    ])('puts the table on the left and, in the right column, the ranking above the sound panel, under the band, $moment (CA-71, CA-83)', async ({ messages, next }) => {
       const fixture = render();
       messages.forEach(message => incoming.next(JSON.stringify(message)));
       await fixture.whenStable();
       if (next) await click(fixture, 'next-question');
 
       expect(blocks(fixture).at(-1)).toBe('zones');
-      expect(zones(fixture)).toEqual(['app-pilot-table', ['right-col', 'app-sound-panel']]);
+      expect(zones(fixture)).toEqual(['app-pilot-table', ['right-col', 'app-ranking-panel', 'app-sound-panel']]);
     });
 
     it('shows no player strip any more (CA-71)', async () => {
@@ -851,7 +851,7 @@ describe('Play', () => {
       expect(element(fixture).querySelectorAll('[data-testid="abandon-game"]')).toHaveLength(1);
     });
 
-    it('puts "Afficher le classement", with its icon, in the footer of the actions once the MCQ question is corrected (CA-35, CA-61)', async () => {
+    it('puts "Classement aux buzzers", with its icon, in the footer of the actions once the MCQ question is corrected (CA-35, CA-61)', async () => {
       const fixture = render();
 
       await receive(fixture, questionTitle(), questionChoices(), correction);
@@ -865,7 +865,7 @@ describe('Play', () => {
       { moment: 'while a SPEED question is open', messages: [questionOpen()], ranking: false },
       { moment: 'once a buzzer holds a SPEED question', messages: [questionOpen(), buzzLocked()], ranking: false },
       { moment: 'once a SPEED question is closed', messages: [questionOpen(), buzzLocked(), speedResultSummary()], ranking: true },
-    ])('puts "Abandonner la partie", and "Afficher le classement" once allowed, in the footer of the actions $moment (CA-35, CA-69)', async ({ messages, ranking }) => {
+    ])('puts "Abandonner la partie", and "Classement aux buzzers" once allowed, in the footer of the actions $moment (CA-35, CA-69)', async ({ messages, ranking }) => {
       const fixture = render();
 
       await receive(fixture, ...messages);
@@ -1008,9 +1008,9 @@ describe('Play', () => {
     });
   });
 
-  describe('the intermediate ranking (US-ANG-008 CA-3, CA-35 to CA-40)', () => {
+  describe('the ranking sent to the buzzers (US-ANG-008 CA-35, CA-36, CA-40, CA-85)', () => {
     const rankingButton = (fixture: ComponentFixture<Play>) => element(fixture).querySelector<HTMLButtonElement>('[data-testid="show-ranking"]');
-    const overlay = (fixture: ComponentFixture<Play>) => element(fixture).querySelector('app-ranking');
+    const overlay = (fixture: ComponentFixture<Play>) => element(fixture).querySelector('[role="dialog"]');
     const receive = async (fixture: ComponentFixture<Play>, ...messages: Record<string, unknown>[]) => {
       messages.forEach(message => incoming.next(JSON.stringify(message)));
       await fixture.whenStable();
@@ -1034,7 +1034,7 @@ describe('Play', () => {
 
         await receive(fixture, ...messages);
 
-        expect(rankingButton(fixture)?.textContent?.trim()).toBe('Afficher le classement');
+        expect(rankingButton(fixture)?.textContent?.trim()).toBe('Classement aux buzzers');
       });
 
       it('is shown between two questions, once a question has been played', async () => {
@@ -1091,51 +1091,18 @@ describe('Play', () => {
       });
     });
 
-    describe('the overlay (CA-3, CA-37, CA-39)', () => {
-      it('is not there until the hub sends the ranking', async () => {
-        const fixture = render();
-
-        await receive(fixture, ...closedMcq);
-
-        expect(overlay(fixture)).toBeNull();
-      });
-
-      it('shows the ranking of the hub on top of the screen, which stays in its state', async () => {
+    // Le plein écran est retiré : le classement de droite est mis à jour et clignote, rien ne s'ouvre (CA-85, décision #312).
+    describe('the ranking broadcast to the buzzers (CA-85)', () => {
+      it('opens nothing: no dialog, the ranking of the right column flashes and the piloting stays', async () => {
         const fixture = render();
         await receive(fixture, ...closedMcq);
 
         await receive(fixture, intermediateRanking());
 
-        expect(textsOf(fixture, 'ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
+        expect(element(fixture).querySelector('[role="dialog"]')).toBeNull();
+        expect(element(fixture).querySelector('app-ranking-panel')?.getAttribute('data-flash')).toBe('odd');
         expect(TestBed.inject(GameStateService).status()).toBe('QUESTION_CLOSED');
         expect(rankingButton(fixture)).not.toBeNull();
-      });
-
-      it('names the quiz and its progress, from the quiz read at the start of the game (#278)', async () => {
-        const fixture = render();
-
-        await receive(fixture, ...closedMcq, intermediateRanking());
-
-        expect(textsOf(fixture, 'ranking-quiz')).toEqual(['Géographie']);
-        expect(textsOf(fixture, 'ranking-played')).toEqual(['Après 1 question sur 3']);
-      });
-
-      it('goes away when the master closes it', async () => {
-        const fixture = render();
-        await receive(fixture, ...closedMcq, intermediateRanking());
-
-        await click(fixture, 'close');
-
-        expect(overlay(fixture)).toBeNull();
-      });
-
-      it('stays open when the master goes on to the next question: only he closes it', async () => {
-        const fixture = render();
-        await receive(fixture, ...closedMcq, intermediateRanking());
-
-        await click(fixture, 'next-question');
-
-        expect(overlay(fixture)).not.toBeNull();
       });
     });
 

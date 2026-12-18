@@ -321,9 +321,10 @@ describe('GameStateService', () => {
             invalidatedOrders: [],
             lastSummarySpeed: null,
             finalRanking: null,
-            ranking: null,
             questionDetails: [],
             resumedAt: null,
+            standing: null,
+            rankingBroadcasts: 0,
         });
     });
     it('should take the start time and the time limit of a full game_state_sync that carries them', () => {

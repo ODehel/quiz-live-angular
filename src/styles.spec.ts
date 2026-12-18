@@ -691,30 +691,64 @@ describe('screen styles: after a SPEED buzz, the ambient background and the zap 
   });
 });
 
-describe('screen styles: the intermediate ranking covers the whole screen (pilotage-ranking, .ranking-overlay, CA-3, decision #278)', () => {
-  const ranking = screenSheets.find(([path]) => path === 'features/pilot/ranking.scss')?.[1] ?? '';
+// Le classement permanent (`.ranking`, `.rank-*` de `docs/quiz-buzzer-pilotage.html`, US-ANG-008 CA-83 à CA-85). jsdom ne calcule pas les styles :
+// on lit la feuille. Les dix lignes de 30 px tiennent sans défilement (CA-71, CA-83).
+describe('screen styles: the permanent ranking takes the mockup look (CA-83 to CA-85)', () => {
+  const panel = screenSheets.find(([path]) => path === 'features/pilot/ranking-panel.scss')?.[1] ?? '';
+  const ruleOf = (selector: string): Declarations => rulesFor(panel, selector)[selector] ?? {};
 
-  // Par-dessus la barre du haut, la barre latérale et le pied d'actions fixe du pilotage (`z-index: 60`), avec le fond ambiant accentué de la maquette.
-  it('lays the overlay over the sidebar, the top bar and the footer of the actions, on the accented ambient background', () => {
-    const overlay = rulesFor(ranking, '.overlay')['.overlay'] ?? {};
-
-    expect(overlay).toMatchObject({ position: 'fixed', inset: '0', 'z-index': '100', 'overflow-y': 'auto' });
-    expect(overlay['background']?.replace(/\s+/g, ' ')).toBe(
-      'radial-gradient(ellipse 60% 40% at 50% 0%, rgba(157, 107, 255, 0.18), transparent 65%), radial-gradient(ellipse 80% 50% at 50% 100%, rgba(255, 77, 143, 0.10), transparent 70%), var(--bg-base)',
-    );
+  it('lays each line on the grid of the mockup: rank, avatar, name, live state, score, move, 30 px high', () => {
+    expect(ruleOf('.rank-row')).toMatchObject({ display: 'grid', 'grid-template-columns': '22px 22px 1fr 16px 92px 28px', height: '30px' });
   });
 
-  // `.ranking-avatar` : fond uni `--player-color` (et non le dégradé des autres avatars), halo à 40 %, 50 % sur le podium ; neutre sans buzzer de 1 à 10.
-  it('draws each avatar in the flat color of its buzzer with its glow, stronger on the podium, neutral without buzzer (CA-70)', () => {
-    expect(rulesFor(ranking, '.avatar')).toMatchObject({
-      '.avatar': {
-        background: 'var(--player-color, var(--bg-surface-3))',
-        'box-shadow': '0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 14px color-mix(in srgb, var(--player-color, transparent) 40%, transparent)',
-      },
-      '.row[data-podium] .avatar': {
-        'box-shadow': '0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 14px color-mix(in srgb, var(--player-color, transparent) 50%, transparent)',
-      },
+  // Les noms jusqu'à 50 caractères du hub tiennent sur une ligne, coupés par « … » (décision #312 B) ; le nom entier est dans l'infobulle.
+  it('cuts a long name with an ellipsis on one line', () => {
+    expect(ruleOf('.rank-name')).toMatchObject({ 'white-space': 'nowrap', overflow: 'hidden', 'text-overflow': 'ellipsis' });
+  });
+
+  // Or, argent, bronze selon la valeur du rang du hub (`data-podium`), pas la place de la ligne (`:nth-child` de la maquette).
+  it.each([
+    ['1', '#fbbf24'],
+    ['2', '#cbd5e1'],
+    ['3', '#d97706'],
+  ])('writes the rank %s in its podium color %s', (rank, color) => {
+    expect(ruleOf(`.rank-row[data-podium='${rank}'] .rank-pos`)).toMatchObject({ color, 'font-weight': '700' });
+  });
+
+  it('draws the avatar in the flat color of the buzzer, neutral without buzzer of 1 to 10 (CA-70)', () => {
+    expect(ruleOf('.rank-av')).toMatchObject({ background: 'var(--player-color, var(--bg-surface-3))' });
+  });
+
+  it.each([
+    ['ok', 'var(--semantic-success)'],
+    ['wait', 'var(--text-muted)'],
+    ['off', 'var(--semantic-warning)'],
+    ['buzz', 'var(--accent-vivid)'],
+  ])('colors the live icon of tone %s with %s', (tone, color) => {
+    expect(ruleOf(`.rank-live[data-tone='${tone}']`)).toMatchObject({ color });
+  });
+
+  it.each([
+    ['up', 'var(--semantic-success)'],
+    ['down', 'var(--semantic-danger)'],
+    ['same', 'var(--text-muted)'],
+  ])('colors the move %s with %s', (move, color) => {
+    expect(ruleOf(`.rank-evo[data-move='${move}']`)).toMatchObject({ color });
+  });
+
+  it('highlights the buzzer and greens the winners', () => {
+    expect(ruleOf('.rank-row.hl')).toMatchObject({
+      background: 'color-mix(in srgb, var(--accent-vivid) 14%, transparent)',
+      'box-shadow': 'inset 2px 0 0 var(--accent-vivid)',
     });
+    expect(ruleOf('.rank-row.won')).toMatchObject({ background: 'var(--semantic-success-soft)' });
+    expect(ruleOf('.gain')).toMatchObject({ color: 'var(--semantic-success)' });
+  });
+
+  // Le même clignotement sous deux noms : le nom qui change relance l'animation à chaque classement diffusé (CA-85).
+  it('runs the same flash under the name of each broadcast', () => {
+    expect(ruleOf(":host([data-flash='odd'])")['animation']).toBe('flash-odd 1.2s ease-out');
+    expect(ruleOf(":host([data-flash='even'])")['animation']).toBe('flash-even 1.2s ease-out');
   });
 });
 

@@ -83,6 +83,18 @@ describe('GameStateService, resuming an open game (US-ANG-006 CA-6, decision #30
         });
     });
 
+    // La reprise montre les scores du sync, sans rang, jusqu'à la prochaine correction ou au prochain classement (US-ANG-008 CA-84, décision #312 A).
+    it('forgets the standing of an earlier game and its broadcasts: the resumed game has none yet', async () => {
+        gameAt(service, receive, 'QUESTION_CLOSED');
+        receive({ type: 'intermediate_ranking', ranking: [] });
+        const resumed = service.resumeOpenGame('game-2');
+
+        receive(openSync({ game_id: 'game-2', question_index: 3 }));
+        await resumed;
+
+        expect(service.state()).toMatchObject({ standing: null, rankingBroadcasts: 0 });
+    });
+
     describe('the question the game was resumed at (US-ANG-008 CA-45)', () => {
         it('is not known for a game that was not resumed', () => {
             expect(service.state().resumedAt).toBeNull();

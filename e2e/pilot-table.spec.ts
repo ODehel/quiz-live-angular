@@ -64,7 +64,7 @@ test('shows the participants on the table and the state of each tile', async ({ 
             // Chloé ne vote pas : « Corriger » s'active à la fin du temps (CA-15).
             await expect(page.getByTestId('correct')).toBeEnabled({ timeout: 15_000 });
             await page.getByTestId('correct').click();
-            await expect(page.getByTestId('table-meta')).toHaveText('1 justes · 1 faux · 1 sans vote');
+            await expect(page.getByTestId('table-meta')).toHaveText('1 juste · 1 faux · 1 sans vote');
             expect(await kinds(page)).toEqual(['correct', 'wrong', 'novote']);
             await expect(seatOf(page, alice).getByTestId('seat-status')).toHaveText(new RegExp(`^\\+${game.mcq.points} pts · \\d+,\\d s$`));
             await expect(seatOf(page, bob).getByTestId('seat-status')).toHaveText(/^0 pt · \d+,\d s$/);
@@ -125,7 +125,7 @@ test('shows the participants on the table and the state of each tile', async ({ 
             buzzers[1].buzz();
             await buzzers[1].waitFor('buzz_accepted');
             expect(await kindsWhenBuzzed(page)).toEqual(['invalidated', 'buzzed', 'locked']);
-            await expect(page.getByTestId('table-meta')).toHaveText(`${bob} a la main · 1 bloqués`);
+            await expect(page.getByTestId('table-meta')).toHaveText(`${bob} a la main · 1 bloqué`);
             await expect(legend(page)).toHaveText(['a buzzé', 'bloqué', 'invalidé']);
         });
 

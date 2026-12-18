@@ -198,11 +198,33 @@ describe('PilotTable', () => {
         expect(badges(fixture)).toEqual(['B', 'C', null]);
       });
 
-      it('counts « Y justes · F faux · K sans vote »', async () => {
+      it('counts « Y juste(s) · F faux · K sans vote », singular below 2 like « vote(s) » (CA-74)', async () => {
         const fixture = await corrected();
 
-        expect(textsOf(fixture, 'table-meta')).toEqual(['1 justes · 1 faux · 1 sans vote']);
+        expect(textsOf(fixture, 'table-meta')).toEqual(['1 juste · 1 faux · 1 sans vote']);
       });
+    });
+
+    // Accord de « juste » des deux côtés de la borne (singulier quand Y < 2) ; « faux » et « sans vote » sont invariables.
+    it.each([
+      { right: 0, expected: '0 juste · 2 faux · 1 sans vote' },
+      { right: 2, expected: '2 justes · 0 faux · 1 sans vote' },
+    ])('counts « $expected » once corrected with $right right answers', async ({ right, expected }) => {
+      const fixture = render(ALL);
+      receive(questionTitle());
+      receive(questionChoices());
+      receive(questionResultSummary({
+        correct_answer: 'C',
+        results: [
+          { participant_order: 1, participant_name: 'Léa', answer: right === 2 ? 'C' : 'B', time_ms: 4200, correct: right === 2, points_earned: right === 2 ? 30 : 0, cumulative_score: 10 },
+          { participant_order: 2, participant_name: 'Tom', answer: right === 2 ? 'C' : 'A', time_ms: 5000, correct: right === 2, points_earned: right === 2 ? 30 : 0, cumulative_score: 120 },
+          { participant_order: 3, participant_name: 'Max', answer: null, time_ms: 30000, correct: false, points_earned: 0, cumulative_score: 0 },
+        ],
+      }));
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'table-meta')).toEqual([expected]);
     });
   });
   describe('the tiles of a SPEED question (CA-79)', () => {
@@ -251,14 +273,18 @@ describe('PilotTable', () => {
         expect(textOf(fixture, 'seat-flag')).toBe('A buzzé');
       });
 
-      it('counts « Nom a la main · B bloqués »', async () => {
-        const fixture = render();
+      // Accord de « bloqué » des deux côtés de la borne (singulier quand B < 2), comme « vote(s) » (CA-74) ; « 0 bloqué » est plus bas (invalidé).
+      it.each([
+        { connected: ['quiz_buzzer_01', 'quiz_buzzer_02'], expected: 'Tom a la main · 1 bloqué' },
+        { connected: ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03'], expected: 'Tom a la main · 2 bloqués' },
+      ])('counts « $expected »', async ({ connected, expected }) => {
+        const fixture = render(connected);
         receive(questionOpen());
 
         buzz(2, 'Tom');
         await fixture.whenStable();
 
-        expect(textsOf(fixture, 'table-meta')).toEqual(['Tom a la main · 1 bloqués']);
+        expect(textsOf(fixture, 'table-meta')).toEqual([expected]);
       });
 
       it('shows the score of the buzzer and no rank before the first correction', async () => {
@@ -329,7 +355,7 @@ describe('PilotTable', () => {
         await fixture.whenStable();
 
         expect(kinds(fixture)).toEqual(['invalidated', 'buzzed', 'offline']);
-        expect(textsOf(fixture, 'table-meta')).toEqual(['Tom a la main · 0 bloqués']);
+        expect(textsOf(fixture, 'table-meta')).toEqual(['Tom a la main · 0 bloqué']);
       });
     });
 

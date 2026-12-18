@@ -360,7 +360,9 @@ describe('a whole game on the wired application', () => {
     const states = Array.from(page().querySelectorAll('[data-testid="choice"]')).map(choice => choice.getAttribute('data-state'));
     expect(states).toEqual(['A', 'B', 'C', 'D'].map(letter => (letter === question.correct ? 'correct' : 'wrong')));
     // Qui a voté quoi se lit sur la table (CA-78).
-    expect(texts('table-meta')).toEqual([`${question.answers.filter(({ letter }) => letter === question.correct).length} justes · ${question.answers.filter(({ letter }) => letter !== question.correct).length} faux · ${SEATS.length - question.answers.length} sans vote`]);
+    // « juste » au singulier sous 2 (CA-77) ; « faux » et « sans vote » sont invariables.
+    const right = question.answers.filter(({ letter }) => letter === question.correct).length;
+    expect(texts('table-meta')).toEqual([`${right} ${right < 2 ? 'juste' : 'justes'} · ${question.answers.length - right} faux · ${SEATS.length - question.answers.length} sans vote`]);
   };
 
   // --- une question SPEED, du buzz à la décision

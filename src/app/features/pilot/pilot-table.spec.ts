@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { LOCAL_STORAGE } from '../../core/storage/local-storage';
+import { BrowserStorage, LOCAL_STORAGE } from '../../core/storage/local-storage';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { buzzLocked, buzzUnlocked, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
@@ -16,7 +16,7 @@ describe('PilotTable', () => {
   let socketConnected: WritableSignal<boolean>;
   // Le stockage du navigateur (`localStorage`), vide au début de chaque test.
   let stored: Map<string, string>;
-  let storage: { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void };
+  let storage: BrowserStorage;
   // La clé de la disposition gardée (celle de la maquette).
   const LAYOUT_KEY = 'quizbuzzer.pilot.seats.v2';
 
@@ -59,10 +59,10 @@ describe('PilotTable', () => {
     Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
   const seats = (fixture: ComponentFixture<PilotTable>) => Array.from(element(fixture).querySelectorAll<HTMLElement>('[data-testid="seat"]'));
   const kinds = (fixture: ComponentFixture<PilotTable>) => seats(fixture).map(seat => seat.getAttribute('data-kind'));
-  // La ligne d'état de chaque tuile, `null` pour une tuile qui n'en a pas.
   // La place de chaque tuile : proportion et décalage en pixels de chaque axe, que la feuille rapporte à la largeur et à la hauteur du plan.
   const places = (fixture: ComponentFixture<PilotTable>) =>
     seats(fixture).map(seat => ['--seat-x', '--seat-dx', '--seat-y', '--seat-dy'].map(name => seat.style.getPropertyValue(name)));
+  // La ligne d'état de chaque tuile, `null` pour une tuile qui n'en a pas.
   const statuses = (fixture: ComponentFixture<PilotTable>) =>
     seats(fixture).map(seat => seat.querySelector('[data-testid="seat-status"]')?.textContent?.trim() ?? null);
 

@@ -1,19 +1,34 @@
-import { GameState } from '../../core/game-state/game-state.service';
+import { GameState, IntermediateRankingEntry } from '../../core/game-state/game-state.service';
 import { initialOf } from '../../shared/domain/player-avatar/initial';
+import { timeOf } from '../../shared/format/seconds';
 
 // Une ligne du classement permanent (US-ANG-008 CA-83) : rang (`null` sans classement du hub), avatar à l'initiale dans la couleur du
-// buzzer (`buzzer`, CA-70), nom, score cumulé, évolution, et l'infobulle de la ligne.
+// buzzer (`buzzer`, CA-70, `null` pour un nom qu'aucun participant ne porte), nom, score cumulé, et l'infobulle de la ligne.
 export interface RankingRow {
   name: string;
   initial: string;
-  buzzer: number;
+  buzzer: number | null;
   rank: number | null;
   score: number;
   tooltip: string;
 }
 
-// Les lignes du classement : avant la première correction, les participants dans leur ordre, sans rang (CA-84).
+// Une ligne du classement du hub, rapprochée du participant par son nom pour la couleur, sauf si le hub donne son ordre (CA-84).
+function hubRowOf(state: GameState, entry: IntermediateRankingEntry): RankingRow {
+  const name = entry.participant_name;
+  return {
+    name,
+    initial: initialOf(name),
+    buzzer: entry.participant_order ?? state.participants.find(participant => participant.name === name)?.order ?? null,
+    rank: entry.rank,
+    score: entry.cumulative_score,
+    tooltip: `${name} · temps cumulé ${timeOf(entry.total_time_ms)}`,
+  };
+}
+
+// Les lignes du classement : le dernier classement du hub ; avant la première correction, les participants dans leur ordre, sans rang (CA-84).
 export function rankingRowsOf(state: GameState): RankingRow[] {
+  if (state.standing !== null) return state.standing.entries.map(entry => hubRowOf(state, entry));
   return state.participants.map(participant => ({
     name: participant.name,
     initial: initialOf(participant.name),
@@ -25,6 +40,6 @@ export function rankingRowsOf(state: GameState): RankingRow[] {
 }
 
 // La méta de la tête du panneau (CA-83).
-export function rankingMetaOf(): string {
-  return 'avant la première question';
+export function rankingMetaOf(state: GameState): string {
+  return state.standing === null ? 'avant la première question' : `après la question ${state.standing.afterQuestion}`;
 }

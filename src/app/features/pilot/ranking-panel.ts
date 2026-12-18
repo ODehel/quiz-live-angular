@@ -15,5 +15,5 @@ import { rankingMetaOf, rankingRowsOf } from './ranking-rows';
 export class RankingPanel {
   private readonly gameState = inject(GameStateService);
   protected readonly rows = computed(() => rankingRowsOf(this.gameState.state()));
-  protected readonly meta = computed(() => rankingMetaOf());
+  protected readonly meta = computed(() => rankingMetaOf(this.gameState.state()));
 }

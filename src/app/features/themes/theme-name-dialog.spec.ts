@@ -117,6 +117,7 @@ describe("Theme Name Dialog", () => {
 
         it.each([
             ["3 characters", "Abc", "Abc"],
+            ["an accented capital first", "Élan", "Élan"],
             ["40 characters", "A" + "b".repeat(39), "A" + "b".repeat(39)],
             ["blanks around and inside, 3 characters once cleaned", "  A     b ", "A b"],
         ])("sends the cleaned name when it has %s", async (_label, typed, sent) => {

@@ -1,9 +1,11 @@
 import { WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { buzzLocked, buzzUnlocked, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
+import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { PilotTable } from './pilot-table';
 import { TableSeat } from './table-seat';
@@ -459,6 +461,23 @@ describe('PilotTable', () => {
       await fixture.whenStable();
 
       expect(angles(fixture)).toEqual([['0', '-1'], ['0.866', '0.5'], ['-0.866', '0.5']]);
+    });
+  });
+
+  describe('moving the tiles (CA-81)', () => {
+    const lock = (fixture: ComponentFixture<PilotTable>) => element(fixture).querySelector<HTMLButtonElement>('[data-testid="table-lock"]')!;
+    const iconsOf = (fixture: ComponentFixture<PilotTable>, selector: string) =>
+      fixture.debugElement.query(By.css(selector)).queryAll(By.directive(IconStub)).map(icon => (icon.componentInstance as IconStub).name());
+
+    it('is locked by default: the button « Déplacer » with its lock offers to unlock the plan', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(lock(fixture).textContent?.trim()).toBe('Déplacer');
+      expect(lock(fixture).title).toBe('Déverrouiller pour glisser les buzzers');
+      expect(iconsOf(fixture, '[data-testid="table-lock"]')).toEqual(['lock']);
+      expect(lock(fixture).classList).not.toContain('on');
     });
   });
 

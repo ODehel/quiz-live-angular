@@ -44,6 +44,9 @@ export const positionOf = ({ x, y }: Place, width: number, height: number): Posi
 // Une place en pixels depuis le coin haut gauche du plan : celle d'une tuile glissée.
 export const pixelPlace = (x: number, y: number): Place => ({ x: { ratio: 0, offset: x }, y: { ratio: 0, offset: y } });
 
+// La marge gardée en haut du plan pour l'étiquette du buzzeur (`px` de la maquette, CA-82).
+export const PLAN_TOP = 14;
+
 // L'aimant du glisser : la position arrondie aux 10 px les plus proches (`Math.round(x / 10) * 10` de la maquette, CA-81), puis gardée
-// entre 0 et `max` (le plan moins la tuile) pour ne pas sortir du plan.
-export const snapWithin = (value: number, max: number): number => Math.max(0, Math.min(max, Math.round(value / 10) * 10));
+// entre `min` et `max` (le plan moins la tuile) pour ne pas sortir du plan.
+export const snapWithin = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, Math.round(value / 10) * 10));

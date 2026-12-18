@@ -5,7 +5,7 @@ import { injectBuzzersKnown } from './buzzers-known';
 import { KeptLayout } from './kept-layout';
 import { TableSeat } from './table-seat';
 import { tableMetaOf } from './table-meta';
-import { keptPlace, ovalPlace, pixelPlace, positionOf, snapWithin } from './seat-layout';
+import { PLAN_TOP, keptPlace, ovalPlace, pixelPlace, positionOf, snapWithin } from './seat-layout';
 import { SeatKind, seatsOf } from './table-seats';
 
 // La légende des états (`legend` de chaque état de la maquette), dans son ordre ; une tuile neutre n'y figure pas (CA-77).
@@ -104,8 +104,8 @@ export class PilotTable {
     if (drag === null) return;
     this.drag.set({
       ...drag,
-      x: snapWithin(event.clientX - drag.plan.left - drag.dx, drag.maxX),
-      y: snapWithin(event.clientY - drag.plan.top - drag.dy, drag.maxY),
+      x: snapWithin(event.clientX - drag.plan.left - drag.dx, 0, drag.maxX),
+      y: snapWithin(event.clientY - drag.plan.top - drag.dy, PLAN_TOP, drag.maxY),
     });
   }
 

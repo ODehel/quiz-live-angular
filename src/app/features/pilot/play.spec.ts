@@ -123,14 +123,14 @@ describe('Play', () => {
       { moment: 'once a buzzer holds a SPEED question', messages: [questionOpen(), buzzLocked()], next: false },
       { moment: 'once a SPEED question is closed', messages: [questionOpen(), buzzLocked(), speedResultSummary()], next: false },
       { moment: 'between two questions', messages: [questionTitle(), questionChoices(), questionResultSummary()], next: true },
-    ])('puts the table on the left and the sound panel alone in the right column, under the band, $moment', async ({ messages, next }) => {
+    ])('puts the table on the left and, in the right column, the ranking above the sound panel, under the band, $moment (CA-71, CA-83)', async ({ messages, next }) => {
       const fixture = render();
       messages.forEach(message => incoming.next(JSON.stringify(message)));
       await fixture.whenStable();
       if (next) await click(fixture, 'next-question');
 
       expect(blocks(fixture).at(-1)).toBe('zones');
-      expect(zones(fixture)).toEqual(['app-pilot-table', ['right-col', 'app-sound-panel']]);
+      expect(zones(fixture)).toEqual(['app-pilot-table', ['right-col', 'app-ranking-panel', 'app-sound-panel']]);
     });
 
     it('shows no player strip any more (CA-71)', async () => {
@@ -1034,7 +1034,7 @@ describe('Play', () => {
 
         await receive(fixture, ...messages);
 
-        expect(rankingButton(fixture)?.textContent?.trim()).toBe('Afficher le classement');
+        expect(rankingButton(fixture)?.textContent?.trim()).toBe('Classement aux buzzers');
       });
 
       it('is shown between two questions, once a question has been played', async () => {
@@ -1088,6 +1088,21 @@ describe('Play', () => {
         await click(fixture, 'show-ranking');
 
         expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="next-question"]')?.disabled).toBe(false);
+      });
+    });
+
+    // Le plein écran est retiré : le classement de droite est mis à jour et clignote, rien ne s'ouvre (CA-85, décision #312).
+    describe('the ranking broadcast to the buzzers (CA-85)', () => {
+      it('opens nothing: no dialog, the ranking of the right column flashes and the piloting stays', async () => {
+        const fixture = render();
+        await receive(fixture, ...closedMcq);
+
+        await receive(fixture, intermediateRanking());
+
+        expect(element(fixture).querySelector('[role="dialog"]')).toBeNull();
+        expect(element(fixture).querySelector('app-ranking-panel')?.getAttribute('data-flash')).toBe('odd');
+        expect(TestBed.inject(GameStateService).status()).toBe('QUESTION_CLOSED');
+        expect(rankingButton(fixture)).not.toBeNull();
       });
     });
 

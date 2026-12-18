@@ -18,6 +18,11 @@
     0 0 0 1px var(--border-subtle);
 }
 
+// Le formulaire (Entrée, CA-10) n'est pas une boîte : en-tête, corps et pied restent les enfants de la colonne de la modale.
+form {
+  display: contents;
+}
+
 .dialog-header {
   display: flex;
   align-items: center;

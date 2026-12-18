@@ -1,10 +1,11 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { THEME_NAME_DIALOG_TITLE_ID, ThemeNameDialog } from './theme-name-dialog';
 import { Icon } from '../../shared/ui/icon/icon';
-import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
+import { Theme, ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
+import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 
 @Component({
     selector: 'app-theme-list',
@@ -15,20 +16,35 @@ import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/them
 })
 export class ThemeList {
     private readonly dialog = inject(Dialog);
+    private readonly themes = inject(ThemeService);
+    private readonly toast = inject(ToastService);
+    private readonly destroyRef = inject(DestroyRef);
     protected readonly page = signal<ThemeListData | null>(null);
     // Un échec laisse la page sans rien à montrer : ni cartes, ni « Aucun thème » (la liste est inconnue, pas vide).
     protected readonly failed = signal(false);
 
     constructor() {
-        inject(ThemeService).list()
-            .pipe(takeUntilDestroyed())
+        this.load();
+    }
+
+    private load(): void {
+        this.themes.list()
+            .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe({
-                next: page => this.page.set(page),
+                next: page => {
+                    this.page.set(page);
+                    this.failed.set(false);
+                },
                 error: () => this.failed.set(true)
             });
     }
 
+    // La modale se ferme avec le thème créé (`201`) : la liste est relue, avec un toast (CA-7) ; sans résultat, rien.
     protected openNewThemeDialog(): void {
-        this.dialog.open(ThemeNameDialog, { ariaLabelledBy: THEME_NAME_DIALOG_TITLE_ID });
+        this.dialog.open<Theme>(ThemeNameDialog, { ariaLabelledBy: THEME_NAME_DIALOG_TITLE_ID }).closed.subscribe(theme => {
+            if (theme === undefined) return;
+            this.toast.add({ message: 'Thème créé', type: 'success', duration: TOAST_DURATION });
+            this.load();
+        });
     }
 }

@@ -851,7 +851,7 @@ describe('Play', () => {
       expect(element(fixture).querySelectorAll('[data-testid="abandon-game"]')).toHaveLength(1);
     });
 
-    it('puts "Afficher le classement", with its icon, in the footer of the actions once the MCQ question is corrected (CA-35, CA-61)', async () => {
+    it('puts "Classement aux buzzers", with its icon, in the footer of the actions once the MCQ question is corrected (CA-35, CA-61)', async () => {
       const fixture = render();
 
       await receive(fixture, questionTitle(), questionChoices(), correction);
@@ -865,7 +865,7 @@ describe('Play', () => {
       { moment: 'while a SPEED question is open', messages: [questionOpen()], ranking: false },
       { moment: 'once a buzzer holds a SPEED question', messages: [questionOpen(), buzzLocked()], ranking: false },
       { moment: 'once a SPEED question is closed', messages: [questionOpen(), buzzLocked(), speedResultSummary()], ranking: true },
-    ])('puts "Abandonner la partie", and "Afficher le classement" once allowed, in the footer of the actions $moment (CA-35, CA-69)', async ({ messages, ranking }) => {
+    ])('puts "Abandonner la partie", and "Classement aux buzzers" once allowed, in the footer of the actions $moment (CA-35, CA-69)', async ({ messages, ranking }) => {
       const fixture = render();
 
       await receive(fixture, ...messages);

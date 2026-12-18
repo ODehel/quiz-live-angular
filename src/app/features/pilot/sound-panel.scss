@@ -1,5 +1,6 @@
 // Le panneau « Son » en bas de la colonne de droite (`.panel.sound`, `.sound-body`, `.sound-row` de `docs/quiz-buzzer-pilotage.html`, CA-71) :
-// les sons système sur une rangée, le jingle et « Envoyer » sur la suivante. La liste garde l'habillage des autres listes (`field-input`, US-ANG-005 CA-23).
+// les sons système sur une rangée (deux boutons de même largeur), le jingle et « Envoyer » sur la suivante (le select prend la place que le
+// bouton laisse ; à parts égales, il coupait son texte, « — Choisir un jingl »). La liste garde l'habillage des autres listes (`field-input`, US-ANG-005 CA-23).
 :host {
   display: flex;
   flex-direction: column;
@@ -54,4 +55,8 @@
 .jingle-select {
   flex: 1;
   min-width: 0;
+}
+
+.sound-row > button[data-testid='send-jingle'] {
+  flex: none;
 }

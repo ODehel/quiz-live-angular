@@ -52,14 +52,15 @@ const MIN_QUIZ_QUESTIONS = 10;
 // passage : le hub refuse les thèmes, titres de question et noms de quiz en double, et peut déjà contenir des données.
 // `mcqTimeLimit` : le temps des MCQ en secondes (5 au moins pour le hub) ; un scénario où un joueur ne vote pas attend la fin de ce temps
 // avant de pouvoir corriger. `mcqTitle` : le titre de la première MCQ, sans le suffixe du passage (un titre long fait grandir la bande question).
+// `choices` : les quatre propositions des MCQ (40 caractères au plus pour le hub ; des propositions longues font grandir la bande question).
 export async function createShortGame(
     mcqTimeLimit = 20,
     participants: ShortGame['participants'] = ['Alice', 'Bob'],
     mcqTitle = "Quelle est la capitale de l'Italie ?",
+    choices = ['Milan', 'Rome', 'Naples', 'Turin'],
 ): Promise<ShortGame> {
     const run = randomUUID().slice(0, 8);
     const token = await tokenOf(environment.username, environment.password);
-    const choices = ['Milan', 'Rome', 'Naples', 'Turin'];
     const correctLetter = 'B';
     const game: Omit<ShortGame, 'id'> = {
         quizName: `E2E quiz ${run}`,

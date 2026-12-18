@@ -120,13 +120,21 @@ test('keeps the ranking beside the table from the first question to the broadcas
     }
 });
 
-// CA-71, CA-83 : à 1440 × 900 (la fenêtre des tests), les dix lignes tiennent sans défilement, ni du classement ni de la page.
-test('fits ten lines of the ranking without scrolling', async ({ page }) => {
+// CA-71, CA-83 : à 1440 × 900 (la fenêtre des tests), les dix lignes tiennent sans défilement, ni du classement ni de la page, et aucune
+// ne descend sous la hauteur de son avatar (22 px, plancher de la décision #312).
+test('fits ten lines of the ranking without scrolling, up to a corrected MCQ with the longest texts', async ({ page }) => {
     const names = ['Alice', 'Bob', 'Chloé', 'David', 'Emma', 'Farid', 'Gaëlle', 'Hugo', 'Inès', 'Jules'];
-    // Un titre de MCQ près du maximum du hub (250 caractères) : la bande question au plus haut (CA-73) laisse le moins de hauteur au classement.
+    // Le plus haut des états de la bande question (CA-73, CA-75) : une MCQ corrigée, un titre près du maximum du hub (239 caractères
+    // avec le suffixe du passage, 250 au plus), quatre propositions au maximum (40 caractères) et la ligne de statistiques.
     const longTitle = 'Parmi les villes suivantes, laquelle est la capitale fédérale de l’Australie, choisie en 1908 comme compromis entre Sydney et '
         + 'Melbourne, deux rivales, et officiellement inaugurée en 1913 avant d’accueillir le Parlement en 1927 ?';
-    const game = await createShortGame(20, ['Alice', 'Bob', ...names.slice(2)], longTitle);
+    const longChoices = [
+        'Sydney, la plus grande ville du pays NSW',
+        'Canberra, choisie en 1908 par compromis.',
+        'Melbourne, capitale provisoire 1901-1927',
+        'Brisbane, au nord-est dans le Queensland',
+    ];
+    const game = await createShortGame(20, ['Alice', 'Bob', ...names.slice(2)], longTitle, longChoices);
     const buzzers: FakeBuzzer[] = [];
 
     try {
@@ -134,15 +142,29 @@ test('fits ten lines of the ranking without scrolling', async ({ page }) => {
             buzzers.push(...await startGameWithBuzzers(page, game, ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10']));
         });
 
-        for (const moment of ['before the first question', 'during the vote of the MCQ']) {
-            await test.step(`US-ANG-008 CA-71, CA-83: ten lines, all visible, nothing scrolls, ${moment}`, async () => {
-                if (moment !== 'before the first question') {
-                    await page.getByTestId('trigger-title').click();
-                    await page.getByTestId('show-choices').click();
-                    await Promise.all(buzzers.map(buzzer => buzzer.waitFor('question_choices')));
-                }
+        const moments: [string, () => Promise<void>][] = [
+            ['before the first question', async () => undefined],
+            ['during the vote of the MCQ', async () => {
+                await page.getByTestId('trigger-title').click();
+                await page.getByTestId('show-choices').click();
+                await Promise.all(buzzers.map(buzzer => buzzer.waitFor('question_choices')));
+            }],
+            ['once the MCQ is corrected, with its statistics line', async () => {
+                buzzers.forEach((buzzer, index) => buzzer.answer(index % 2 === 0 ? game.mcq.correctLetter : game.mcq.wrongLetter));
+                await Promise.all(buzzers.map(buzzer => buzzer.waitFor('answer_received')));
+                await page.getByTestId('correct').click();
+                await expect(page.getByTestId('stats-line')).toBeVisible();
+            }],
+        ];
+        for (const [moment, reach] of moments) {
+            await test.step(`US-ANG-008 CA-71, CA-83: ten lines, all visible, none under 22 px, nothing scrolls, ${moment}`, async () => {
+                await reach();
                 await expect(rankingRows(page)).toHaveCount(10);
-                await expect(rankingRows(page).nth(9)).toBeInViewport({ ratio: 1 });
+                for (let index = 0; index < 10; index++) {
+                    await expect(rankingRows(page).nth(index)).toBeInViewport({ ratio: 1 });
+                }
+                const heights = await rankingRows(page).evaluateAll(rows => rows.map(row => row.getBoundingClientRect().height));
+                expect(Math.min(...heights)).toBeGreaterThanOrEqual(22);
                 const list = page.locator('.rank-list');
                 expect(await list.evaluate(element => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(0);
                 expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);

@@ -77,6 +77,11 @@ export class ThemeNameDialog {
             this.error.set(refusal);
             return;
         }
+        // CA-13 : le nom nettoyé, valide, ne change rien (casse ignorée) : pas d'appel, la modale se ferme sans résultat.
+        if (this.theme?.name.toLowerCase() === name.toLowerCase()) {
+            this.dialogRef.close();
+            return;
+        }
         this.sending = true;
         try {
             this.dialogRef.close(await this.send(name));

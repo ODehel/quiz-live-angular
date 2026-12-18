@@ -115,12 +115,11 @@
   color: var(--accent-primary);
 }
 
-// Disposition par défaut (`defaultLayout` et `px` de la maquette, CA-82) : une tuile de 150 × 58 px centrée sur l'ovale de rayons
-// « demi-largeur − 110 px » et « demi-hauteur − 60 px », centre abaissé de 4 px, gardée dans le plan (14 px en haut pour l'étiquette du buzzeur).
-// `--seat-cos` et `--seat-sin` : l'angle de la tuile, posé par la table ; les pourcentages suivent la largeur et la hauteur du plan.
+// La place d'une tuile de 150 × 58 px (`Place` de `seat-layout.ts`) : `--seat-x` et `--seat-y` en proportion de la largeur et de la hauteur du plan,
+// `--seat-dx` et `--seat-dy` en pixels ; gardée dans le plan, 14 px en haut pour l'étiquette du buzzeur (`px` de la maquette, CA-82).
 app-table-seat {
-  left: clamp(0px, calc(50% + (50% - 110px) * var(--seat-cos) - 75px), calc(100% - 150px));
-  top: clamp(14px, calc(50% + 4px + (50% - 60px) * var(--seat-sin) - 29px), calc(100% - 58px));
+  left: clamp(0px, calc(var(--seat-x) * 100% + var(--seat-dx) * 1px), calc(100% - 150px));
+  top: clamp(14px, calc(var(--seat-y) * 100% + var(--seat-dy) * 1px), calc(100% - 58px));
 }
 
 // Légende des états visibles, en bas à gauche (CA-77).

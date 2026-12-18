@@ -48,6 +48,9 @@ describe('PilotTable', () => {
   const seats = (fixture: ComponentFixture<PilotTable>) => Array.from(element(fixture).querySelectorAll<HTMLElement>('[data-testid="seat"]'));
   const kinds = (fixture: ComponentFixture<PilotTable>) => seats(fixture).map(seat => seat.getAttribute('data-kind'));
   // La ligne d'état de chaque tuile, `null` pour une tuile qui n'en a pas.
+  // La place de chaque tuile : proportion et décalage en pixels de chaque axe, que la feuille rapporte à la largeur et à la hauteur du plan.
+  const places = (fixture: ComponentFixture<PilotTable>) =>
+    seats(fixture).map(seat => ['--seat-x', '--seat-dx', '--seat-y', '--seat-dy'].map(name => seat.style.getPropertyValue(name)));
   const statuses = (fixture: ComponentFixture<PilotTable>) =>
     seats(fixture).map(seat => seat.querySelector('[data-testid="seat-status"]')?.textContent?.trim() ?? null);
 
@@ -451,16 +454,17 @@ describe('PilotTable', () => {
     });
   });
   describe('the default layout (CA-82)', () => {
-    // La position d'une tuile sur l'ovale : cosinus et sinus de son angle, que la feuille rapporte à la largeur et à la hauteur du plan.
-    const angles = (fixture: ComponentFixture<PilotTable>) =>
-      seats(fixture).map(seat => [seat.style.getPropertyValue('--seat-cos'), seat.style.getPropertyValue('--seat-sin')]);
-
     it('lays the tiles on an oval in the order of the participants, the first at the top', async () => {
       const fixture = render();
 
       await fixture.whenStable();
 
-      expect(angles(fixture)).toEqual([['0', '-1'], ['0.866', '0.5'], ['-0.866', '0.5']]);
+      // Angles −90°, 30° et 150° : x = 50 % + (50 % − 110 px) × cos − 75 px, y = 50 % + 4 px + (50 % − 60 px) × sin − 29 px.
+      expect(places(fixture)).toEqual([
+        ['0.5', '-75', '0', '35'],
+        ['0.933', '-170.26', '0.75', '-55'],
+        ['0.067', '20.26', '0.75', '-55'],
+      ]);
     });
   });
 

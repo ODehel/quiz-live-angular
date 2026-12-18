@@ -4,7 +4,8 @@ import { Icon } from '../../shared/ui/icon/icon';
 import { injectBuzzersKnown } from './buzzers-known';
 import { TableSeat } from './table-seat';
 import { tableMetaOf } from './table-meta';
-import { Seat, SeatKind, seatsOf } from './table-seats';
+import { ovalPlace } from './seat-layout';
+import { SeatKind, seatsOf } from './table-seats';
 
 // La légende des états (`legend` de chaque état de la maquette), dans son ordre ; une tuile neutre n'y figure pas (CA-77).
 const LEGEND: [SeatKind, string][] = [
@@ -20,14 +21,6 @@ const LEGEND: [SeatKind, string][] = [
   ['won', 'gagnant'],
   ['offline', 'déconnecté'],
 ];
-
-// L'angle de la tuile de rang `index` sur l'ovale par défaut (`defaultLayout` de la maquette, CA-82) : la première en haut, puis dans le sens
-// des aiguilles d'une montre. La feuille en tire la position, en proportion de la largeur et de la hauteur du plan.
-const round = (value: number): number => Math.round(value * 1000) / 1000;
-function placeOf(seat: Seat, index: number, count: number) {
-  const angle = -Math.PI / 2 + (index / count) * Math.PI * 2;
-  return { seat, cos: round(Math.cos(angle)), sin: round(Math.sin(angle)) };
-}
 
 // La table vue de dessus (`.panel` et `.plan` de `docs/quiz-buzzer-pilotage.html`, CA-77 à CA-80) : un participant par tuile, lecture seule.
 @Component({
@@ -46,7 +39,7 @@ export class PilotTable {
   // Le plan est verrouillé à chaque ouverture de l'écran ; « Déplacer » le déverrouille, « Terminer » le reverrouille (CA-81). Jamais gardé.
   protected readonly editing = signal(false);
   protected readonly seats = computed(() => seatsOf(this.gameState.state(), this.connected(), this.buzzersKnown(), this.points()));
-  protected readonly places = computed(() => this.seats().map((seat, index, seats) => placeOf(seat, index, seats.length)));
+  protected readonly places = computed(() => this.seats().map((seat, index, seats) => ({ seat, place: ovalPlace(index, seats.length) })));
   // Seuls les états visibles ; « a buzzé » prend la couleur du buzzeur (`legend` de « SPEED · buzz reçu »).
   protected readonly legend = computed(() => {
     const seats = this.seats();

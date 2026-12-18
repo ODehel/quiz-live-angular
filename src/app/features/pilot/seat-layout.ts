@@ -1,0 +1,27 @@
+// La place d'une tuile sur un axe du plan : une proportion de sa largeur (ou de sa hauteur) plus un décalage en pixels. La feuille la
+// rend sans mesurer le plan (`left` et `top` de `pilot-table.scss`), et la borne dans le plan comme `px` de la maquette (CA-82).
+export interface Axis {
+  ratio: number;
+  offset: number;
+}
+
+// Le coin haut gauche d'une tuile de 150 × 58 px.
+export interface Place {
+  x: Axis;
+  y: Axis;
+}
+
+const round = (value: number): number => Math.round(value * 1000) / 1000;
+
+// La place de la tuile de rang `index` sur l'ovale par défaut (`defaultLayout` de la maquette, CA-82) : la première en haut, puis dans le
+// sens des aiguilles d'une montre ; ovale de rayons « demi-largeur − 110 px » et « demi-hauteur − 60 px », centre abaissé de 4 px,
+// tuile centrée sur son point.
+export function ovalPlace(index: number, count: number): Place {
+  const angle = -Math.PI / 2 + (index / count) * Math.PI * 2;
+  const cos = round(Math.cos(angle));
+  const sin = round(Math.sin(angle));
+  return {
+    x: { ratio: round(0.5 + cos / 2), offset: round(-110 * cos - 75) },
+    y: { ratio: round(0.5 + sin / 2), offset: round(4 - 60 * sin - 29) },
+  };
+}

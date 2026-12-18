@@ -1,4 +1,4 @@
-import { DialogRef } from "@angular/cdk/dialog";
+import { DIALOG_DATA, DialogRef } from "@angular/cdk/dialog";
 import { HttpErrorResponse } from "@angular/common/http";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { Mock } from "vitest";
@@ -224,6 +224,28 @@ describe("Theme Name Dialog", () => {
         });
     });
 
+    describe("Renaming - the dialog opened on a theme (US-ANG-009 CA-11)", () => {
+        it("is titled 'Renommer le thème'", async () => {
+            const { element } = await createRenameDialog();
+
+            expect(textOf(element, "title")).toBe("Renommer le thème");
+        });
+
+        it("offers 'Enregistrer' in place of 'Créer le thème'", async () => {
+            const { element } = await createRenameDialog();
+
+            const labels = Array.from(element.querySelectorAll('button')).map(button => button.textContent?.trim());
+            expect(labels).toEqual(["", "Annuler", "Enregistrer"]);
+            expect(element.querySelector('[data-testid="submit"]')?.classList.contains("btn-primary")).toBe(true);
+        });
+
+        it("fills the field with the original name of the theme", async () => {
+            const { element } = await createRenameDialog();
+
+            expect(element.querySelector<HTMLInputElement>('[data-testid="name-field"]')?.value).toBe("Géographie");
+        });
+    });
+
     describe("Layout", () => {
         it("sets the check icon of the submit button beside its label, 8px apart", async () => {
             const { element } = await createThemeNameDialog();
@@ -260,6 +282,8 @@ describe("Theme Name Dialog", () => {
     });
 
     const created: Theme = { id: "theme-9", name: "Gastronomie", createdAt: "2026-12-18T09:00:00.000Z", lastUpdatedAt: null };
+    const original: Theme = { id: "theme-1", name: "Géographie", createdAt: "2026-10-14T09:00:00.000Z", lastUpdatedAt: null };
+    const renamed: Theme = { ...original, name: "Géographie du monde", lastUpdatedAt: "2026-12-18T10:00:00.000Z" };
 
     function refusal(status: number, code?: string): HttpErrorResponse {
         return new HttpErrorResponse({ status, error: code === undefined ? null : { status, error: code, message: "…" } });
@@ -280,17 +304,27 @@ describe("Theme Name Dialog", () => {
         element.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
 
     async function createThemeNameDialog(answer: () => Promise<Theme> = () => Promise.resolve(created)) {
-        const fakeDialogRef: { close: Mock } = { close: vi.fn() };
         const create = vi.fn(answer);
+        return { ...(await mount({ create }, null)), create };
+    }
+
+    async function createRenameDialog(answer: () => Promise<Theme> = () => Promise.resolve(renamed), theme: Theme = original) {
+        const rename = vi.fn(answer);
+        return { ...(await mount({ rename }, theme)), rename };
+    }
+
+    async function mount(service: Partial<Record<"create" | "rename", Mock>>, data: Theme | null) {
+        const fakeDialogRef: { close: Mock } = { close: vi.fn() };
         await TestBed.configureTestingModule({
             providers: [
                 { provide: DialogRef, useValue: fakeDialogRef },
-                { provide: ThemeService, useValue: { create } }
+                { provide: DIALOG_DATA, useValue: data },
+                { provide: ThemeService, useValue: service }
             ]
         }).compileComponents();
         stubIconIn(ThemeNameDialog);
         const fixture = TestBed.createComponent(ThemeNameDialog);
         await fixture.whenStable();
-        return { fixture, element: fixture.nativeElement as HTMLElement, fakeDialogRef, create };
+        return { fixture, element: fixture.nativeElement as HTMLElement, fakeDialogRef };
     }
 });

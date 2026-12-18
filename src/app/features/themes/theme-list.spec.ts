@@ -658,15 +658,17 @@ describe('ThemeList', () => {
       it('sits at the right end of the card, centred by the card, hidden until the card is hovered or holds the focus', async () => {
         const style = await styleOf('.theme-card-actions');
 
-        expect([style.marginLeft, style.opacity, style.transition]).toEqual(['auto', '0', 'opacity 0.15s ease']);
+        // jsdom ramène `opacity 0.15s ease` à `opacity 0.15s` (`ease` est la valeur par défaut).
+        expect([style.marginLeft, style.opacity, style.transition]).toEqual(['auto', '0', 'opacity 0.15s']);
       });
 
       it('shows the pencil when the card is hovered and when the button has the focus', async () => {
         await styleOf('.theme-card-actions');
 
         const shown = rules().filter(rule => rule.style.opacity === '1').map(rule => rule.selectorText);
-        expect(shown.some(selector => selector.includes('.theme-card:hover'))).toBe(true);
-        expect(shown.some(selector => selector.includes(':focus-within'))).toBe(true);
+        // Le sélecteur est lu avec l'attribut d'encapsulation d'Angular (`.theme-card[_ngcontent-…]:hover`).
+        expect(shown.some(selector => /\.theme-card\[[^\]]+\]:hover \.theme-card-actions/.test(selector))).toBe(true);
+        expect(shown.some(selector => /\.theme-card\[[^\]]+\]:focus-within \.theme-card-actions/.test(selector))).toBe(true);
       });
 
       it('is a 28px square button of 6px radius, the icon centred, as the mockup draws it', async () => {
@@ -679,8 +681,8 @@ describe('ThemeList', () => {
       it('has the hover of the mockup: soft background, primary text, default border', async () => {
         await styleOf('[data-testid="rename-theme"]');
 
-        const hover = rules().find(rule => rule.selectorText.includes('.theme-card-action:hover'));
-        expect([hover?.style.background, hover?.style.color, hover?.style.borderColor])
+        const hover = rules().find(rule => /\.theme-card-action\[[^\]]+\]:hover$/.test(rule.selectorText));
+        expect(['background', 'color', 'border-color'].map(property => hover?.style.getPropertyValue(property)))
           .toEqual(['var(--bg-surface-2)', 'var(--text-primary)', 'var(--border-default)']);
       });
     });

@@ -105,3 +105,38 @@
   font-size: 14px;
   color: var(--text-secondary);
 }
+
+// `.theme-card-actions` de la maquette, à l'extrémité droite de la carte (écart 2 : la carte actuelle est gardée) : caché au repos, visible au survol de la carte et quand le bouton a le focus clavier.
+.theme-card-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.theme-card:hover .theme-card-actions,
+.theme-card:focus-within .theme-card-actions {
+  opacity: 1;
+}
+
+// `.theme-card-action` de la maquette ; l'icône (14px) est dimensionnée par `app-icon`.
+.theme-card-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.theme-card-action:hover {
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+  border-color: var(--border-default);
+}

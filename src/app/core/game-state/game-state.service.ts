@@ -436,6 +436,8 @@ export class GameStateService {
             ranking: null,
             questionDetails: [],
             resumedAt: null,
+            standing: null,
+            rankingBroadcasts: 0,
         }));
     }
 

@@ -63,6 +63,10 @@ export class ThemeNameDialog {
         this.name.set((event.target as HTMLInputElement).value);
     }
 
+    private send(name: string): Promise<Theme> {
+        return this.theme === null ? this.themes.create(name) : this.themes.rename(this.theme.id, name);
+    }
+
     // Le nom part nettoyé comme le hub le stockera (CA-7) ; la modale reste ouverte tant que le hub refuse (CA-8).
     protected async onSubmit(event: Event): Promise<void> {
         event.preventDefault();
@@ -75,7 +79,7 @@ export class ThemeNameDialog {
         }
         this.sending = true;
         try {
-            this.dialogRef.close(await this.themes.create(name));
+            this.dialogRef.close(await this.send(name));
         } catch (error) {
             this.error.set(messageOf(hubCodeOf(error)));
         } finally {

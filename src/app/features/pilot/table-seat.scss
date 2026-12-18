@@ -1,0 +1,276 @@
+// Une tuile de la table (`.seat`, `.seat-*` de `docs/quiz-buzzer-pilotage.html`, CA-77 à CA-80). `--c` : la couleur du buzzer du participant
+// (`data-buzzer`, règle globale de `styles.scss`, CA-70), neutre sans buzzer de 1 à 10.
+@keyframes ripple {
+  0% { box-shadow: 0 0 0 0 var(--c-glow); }
+  70% { box-shadow: 0 0 0 14px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes buzz-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--c-glow), 0 0 30px var(--c-glow); }
+  50% { box-shadow: 0 0 0 10px transparent, 0 0 50px var(--c-glow); }
+}
+
+@keyframes pop {
+  0% { transform: scale(0.9); }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+
+:host {
+  --c: var(--player-color, var(--bg-surface-3));
+  --c-soft: color-mix(in srgb, var(--c) 16%, transparent);
+  --c-glow: color-mix(in srgb, var(--c) 55%, transparent);
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  width: 150px;
+  height: 58px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-default);
+  transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+  user-select: none;
+}
+
+.seat-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--c);
+  color: #0b0a10;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.seat-body {
+  min-width: 0;
+}
+
+.seat-name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.seat-status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.seat-badge {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--c);
+  color: #0b0a10;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+  animation: pop 0.35s ease;
+}
+
+// MCQ : en attente, atténuée, point pulsé (CA-78).
+:host([data-kind='waiting']) {
+  opacity: 0.55;
+}
+
+:host([data-kind='waiting']) .seat-avatar {
+  background: color-mix(in srgb, var(--c) 35%, var(--bg-surface-3));
+  color: var(--text-primary);
+}
+
+:host([data-kind='waiting']) .seat-status {
+  color: var(--text-secondary);
+}
+
+:host([data-kind='waiting']) .seat-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  animation: pulse-soft 1.4s infinite;
+}
+
+// MCQ : allumée à sa couleur avec une onde (CA-78).
+:host([data-kind='voted']) {
+  background: linear-gradient(135deg, var(--c-soft), var(--bg-surface-2));
+  border-color: var(--c);
+  animation: ripple 2.4s ease-out infinite;
+}
+
+:host([data-kind='voted']) .seat-status {
+  color: var(--c);
+}
+
+// MCQ corrigée : juste (halo vert), faux (teinte rouge), pas voté (atténuée) (CA-78).
+:host([data-kind='correct']),
+:host([data-kind='won']) {
+  border-color: var(--semantic-success);
+  background: linear-gradient(135deg, var(--semantic-success-soft), var(--bg-surface-2));
+  box-shadow: 0 0 0 1px var(--semantic-success), 0 0 22px rgba(74, 222, 128, 0.25);
+}
+
+:host([data-kind='correct']) .seat-status,
+:host([data-kind='won']) .seat-status {
+  color: var(--semantic-success);
+}
+
+:host([data-kind='correct']) .seat-badge {
+  background: var(--semantic-success);
+}
+
+:host([data-kind='wrong']) {
+  border-color: rgba(248, 113, 113, 0.6);
+  background: linear-gradient(135deg, var(--semantic-danger-soft), var(--bg-surface-2));
+}
+
+:host([data-kind='wrong']) .seat-status {
+  color: var(--semantic-danger);
+}
+
+:host([data-kind='wrong']) .seat-badge {
+  background: var(--bg-surface-3);
+  color: var(--semantic-danger);
+  box-shadow: inset 0 0 0 1px var(--semantic-danger);
+}
+
+:host([data-kind='novote']) {
+  opacity: 0.45;
+}
+
+:host([data-kind='novote']) .seat-avatar,
+:host([data-kind='locked']) .seat-avatar,
+:host([data-kind='invalidated']) .seat-avatar {
+  background: var(--bg-surface-3);
+  color: var(--text-secondary);
+}
+
+// SPEED : prêt (CA-79).
+:host([data-kind='ready']) {
+  border-color: color-mix(in srgb, var(--c) 50%, var(--border-default));
+}
+
+:host([data-kind='ready']) .seat-status {
+  color: var(--semantic-success);
+}
+
+// SPEED : bloqué, ou invalidé (atténuée, décision #310, point 4), pendant qu'un autre tient la question (CA-79).
+:host([data-kind='locked']),
+:host([data-kind='invalidated']) {
+  opacity: 0.4;
+  filter: saturate(0.4);
+}
+
+// Déconnecté ou non assigné : transparente, bordure pointillée, à sa place (CA-80).
+:host([data-kind='offline']) {
+  opacity: 0.7;
+  background: transparent;
+  border: 1.5px dashed var(--border-strong);
+}
+
+:host([data-kind='offline']) .seat-avatar {
+  background: transparent;
+  border: 1.5px dashed var(--border-strong);
+  color: var(--text-muted);
+}
+
+:host([data-kind='offline']) .seat-name {
+  color: var(--text-muted);
+}
+
+:host([data-kind='offline']) .seat-status {
+  color: var(--semantic-warning);
+}
+
+// SPEED : le buzzeur mis en avant à sa place, agrandi et pulsé à sa couleur (CA-79).
+:host([data-kind='buzzed']) {
+  z-index: 4;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+  width: 250px;
+  height: 112px;
+  margin-left: -50px;
+  margin-top: -27px;
+  padding: 0 14px;
+  border: 2px solid var(--c);
+  background: linear-gradient(135deg, var(--c-soft), var(--bg-surface-2) 70%);
+  animation: buzz-pulse 1.4s ease-in-out infinite;
+}
+
+:host([data-kind='buzzed']) .seat-avatar {
+  width: 64px;
+  height: 64px;
+  font-size: 28px;
+  box-shadow: 0 0 22px var(--c-glow);
+}
+
+:host([data-kind='buzzed']) .seat-name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--c);
+}
+
+:host([data-kind='buzzed']) .seat-status {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+:host([data-kind='buzzed']) .seat-status b {
+  color: var(--text-primary);
+}
+
+.gain {
+  color: var(--semantic-success);
+  font-weight: 600;
+}
+
+.seat-flag {
+  position: absolute;
+  top: -12px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--c);
+  color: #0b0a10;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}

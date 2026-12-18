@@ -4,6 +4,7 @@ import { catchError, map, of } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
 import { SystemSoundId, WebSocketService } from '../../core/websocket/websocket.service';
 import { SoundService } from '../../core/sounds/sound.service';
+import { Icon } from '../../shared/ui/icon/icon';
 
 // Une seule page, lue au montage : au-delà de 100 jingles, les suivants ne sont pas proposés (US-ANG-005 CA-15, voir DEBTS).
 const JINGLE_LIMIT = 100;
@@ -12,6 +13,7 @@ const JINGLE_LIMIT = 100;
 // Après un envoi, le jingle choisi reste et rien n'est affiché, comme pour les sons système ; un refus du hub est dit par `Play` (`hubErrors$`).
 @Component({
   selector: 'app-sound-panel',
+  imports: [Icon],
   templateUrl: './sound-panel.html',
   styleUrl: './sound-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

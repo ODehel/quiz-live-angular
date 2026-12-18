@@ -1,0 +1,119 @@
+// La table vue de dessus (`.panel`, `.panel-head`, `.plan-wrap`, `.plan`, `.legend` de `docs/quiz-buzzer-pilotage.html`, CA-77) :
+// un panneau qui prend toute la hauteur de sa zone (CA-71).
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.panel-title app-icon {
+  color: var(--accent-primary);
+}
+
+.panel-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.panel-meta b {
+  color: var(--text-primary);
+}
+
+.plan-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 0 0 12px 12px;
+}
+
+// Zone libre à fond pointillé, grille de 20 px, sans table dessinée (CA-77).
+.plan {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(168, 163, 189, 0.1) 1px, transparent 1.2px);
+  background-size: 20px 20px;
+}
+
+// Disposition par défaut (`defaultLayout` et `px` de la maquette, CA-82) : une tuile de 150 × 58 px centrée sur l'ovale de rayons
+// « demi-largeur − 110 px » et « demi-hauteur − 60 px », centre abaissé de 4 px, gardée dans le plan (14 px en haut pour l'étiquette du buzzeur).
+// `--seat-cos` et `--seat-sin` : l'angle de la tuile, posé par la table ; les pourcentages suivent la largeur et la hauteur du plan.
+app-table-seat {
+  left: clamp(0px, calc(50% + (50% - 110px) * var(--seat-cos) - 75px), calc(100% - 150px));
+  top: clamp(14px, calc(50% + 4px + (50% - 60px) * var(--seat-sin) - 29px), calc(100% - 58px));
+}
+
+// Légende des états visibles, en bas à gauche (CA-77).
+.legend {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  z-index: 1;
+  display: flex;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-item i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--bg-surface-3);
+}
+
+.legend-item[data-kind='voted'] i {
+  background: var(--accent-primary);
+}
+
+.legend-item[data-kind='correct'] i,
+.legend-item[data-kind='ready'] i,
+.legend-item[data-kind='won'] i {
+  background: var(--semantic-success);
+}
+
+.legend-item[data-kind='wrong'] i {
+  background: var(--semantic-danger);
+}
+
+// « a buzzé » : la couleur du buzzeur (`data-buzzer`, CA-70).
+.legend-item[data-kind='buzzed'] i {
+  background: var(--player-color, var(--accent-vivid));
+}
+
+.legend-item[data-kind='offline'] i {
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+}

@@ -1,27 +1,54 @@
-// Rangée pleine largeur sous le bandeau des joueurs (sous la scène en MCQ) : les sons système, puis le jingle (CA-63). Sans maquette : la carte de la scène.
+// Le panneau « Son » en bas de la colonne de droite (`.panel.sound`, `.sound-body`, `.sound-row` de `docs/quiz-buzzer-pilotage.html`, CA-71) :
+// les sons système sur une rangée, le jingle et « Envoyer » sur la suivante. La liste garde l'habillage des autres listes (`field-input`, US-ANG-005 CA-23).
 :host {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-  padding: 14px 18px;
+  flex-direction: column;
+  flex-shrink: 0;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
 }
 
-.sounds {
+.panel-head {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.panel-title app-icon {
+  color: var(--accent-primary);
+}
+
+.sound-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+}
+
+.sound-row {
+  display: flex;
   gap: 8px;
 }
 
-.jingle {
-  display: flex;
+.sound-row > button {
+  display: inline-flex;
   flex: 1;
-  gap: 8px;
-  min-width: 280px;
-  max-width: 480px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 
 .jingle-select {

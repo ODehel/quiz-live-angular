@@ -1,0 +1,530 @@
+import { WritableSignal, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { WebSocketService } from '../../core/websocket/websocket.service';
+import { buzzLocked, buzzUnlocked, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
+import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
+import { PilotTable } from './pilot-table';
+import { TableSeat } from './table-seat';
+
+describe('PilotTable', () => {
+  let incoming: Subject<string>;
+  let socketConnected: WritableSignal<boolean>;
+
+  // Une partie démarrée de trois participants, comme le lobby la laisse : Léa (buzzer 01), Tom (02) et Max (03) ; seuls 01 et 02 sont connectés.
+  // `connected` à `null` : aucun `game_state_sync` reçu, la liste des buzzers est inconnue (CA-13b).
+  const render = (connected: string[] | null = ['quiz_buzzer_01', 'quiz_buzzer_02']) => {
+    incoming = new Subject<string>();
+    socketConnected = signal(true);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
+        // Socket authentifiée par défaut ; `socketConnected.set(false)` rend une coupure (reconnexion en cours).
+        { provide: WebSocketService, useValue: { isConnected: socketConnected.asReadonly() } },
+      ],
+    });
+    stubIconIn(PilotTable);
+    stubIconIn(TableSeat);
+    const gameState = TestBed.inject(GameStateService);
+    gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }, { order: 3, name: 'Max' }] });
+    gameState.applyStart({
+      participants: [
+        { order: 1, buzzer_username: 'quiz_buzzer_01' },
+        { order: 2, buzzer_username: 'quiz_buzzer_02' },
+        { order: 3, buzzer_username: 'quiz_buzzer_03' },
+      ],
+    });
+    // La liste des buzzers connectés, connue par un sync (CA-13b).
+    if (connected !== null) receive({ type: 'game_state_sync', connected_buzzers: connected });
+    return TestBed.createComponent(PilotTable);
+  };
+  const receive = (message: Record<string, unknown>) => incoming.next(JSON.stringify(message));
+  const element = (fixture: ComponentFixture<PilotTable>) => fixture.nativeElement as HTMLElement;
+  const textsOf = (fixture: ComponentFixture<PilotTable>, testId: string) =>
+    Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
+  const seats = (fixture: ComponentFixture<PilotTable>) => Array.from(element(fixture).querySelectorAll<HTMLElement>('[data-testid="seat"]'));
+  const kinds = (fixture: ComponentFixture<PilotTable>) => seats(fixture).map(seat => seat.getAttribute('data-kind'));
+  // La ligne d'état de chaque tuile, `null` pour une tuile qui n'en a pas.
+  const statuses = (fixture: ComponentFixture<PilotTable>) =>
+    seats(fixture).map(seat => seat.querySelector('[data-testid="seat-status"]')?.textContent?.trim() ?? null);
+
+  describe('the panel (CA-77)', () => {
+    it('is titled « Table · vue de dessus »', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'table-title')).toEqual(['Table · vue de dessus']);
+    });
+
+    it('shows one tile per participant, in their order: the initial in the avatar, the name, and the buzzer that gives its color (CA-70)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'seat-name')).toEqual(['Léa', 'Tom', 'Max']);
+      expect(textsOf(fixture, 'seat-initial')).toEqual(['L', 'T', 'M']);
+      expect(seats(fixture).map(seat => seat.getAttribute('data-buzzer'))).toEqual(['1', '2', '3']);
+    });
+  });
+
+  describe('between two questions (decision #310, point 3, CA-77)', () => {
+    it('shows neutral tiles without a status line, and no counter', async () => {
+      const fixture = render(['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03']);
+
+      await fixture.whenStable();
+
+      expect(kinds(fixture)).toEqual(['neutral', 'neutral', 'neutral']);
+      expect(statuses(fixture)).toEqual([null, null, null]);
+      expect(textsOf(fixture, 'table-meta')).toEqual([]);
+    });
+  });
+
+  describe('a participant whose buzzer is not connected (CA-80, #167)', () => {
+    it('keeps its place with « Déconnecté »', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(kinds(fixture)).toEqual(['neutral', 'neutral', 'offline']);
+      expect(statuses(fixture)).toEqual([null, null, 'Déconnecté']);
+    });
+
+    it('takes its normal state back when its buzzer reconnects', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      receive({ type: 'buzzer_connected', username: 'quiz_buzzer_03' });
+      await fixture.whenStable();
+
+      expect(kinds(fixture)).toEqual(['neutral', 'neutral', 'neutral']);
+    });
+
+    it('shows « Déconnecté » for a participant to whom no buzzer was assigned (#167)', async () => {
+      const fixture = render();
+      TestBed.inject(GameStateService).applyStart({
+        participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: null }, { order: 3, buzzer_username: 'quiz_buzzer_03' }],
+      });
+      receive({ type: 'buzzer_connected', username: 'quiz_buzzer_03' });
+
+      await fixture.whenStable();
+
+      expect(kinds(fixture)).toEqual(['neutral', 'offline', 'neutral']);
+    });
+
+    // Règle du CA-13b (`!buzzersKnown() || !isConnected()`) : tant que la liste est inconnue, aucune tuile n'est « Déconnecté » ;
+    // chacune prend son état comme si son buzzer était connecté (CA-80, précisé le 2026-12-18).
+    describe('while the list of the buzzers is unknown (CA-13b)', () => {
+      it('marks no tile « Déconnecté » before the first sync', async () => {
+        const fixture = render(null);
+
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(['neutral', 'neutral', 'neutral']);
+      });
+
+      it.each([
+        { state: 'between two questions', messages: [], expected: ['neutral', 'neutral', 'neutral'] },
+        { state: 'during the vote of an MCQ', messages: [questionTitle(), questionChoices()], expected: ['waiting', 'waiting', 'waiting'] },
+        { state: 'while a SPEED is open', messages: [questionOpen()], expected: ['ready', 'ready', 'ready'] },
+      ])('marks no tile « Déconnecté » $state while the socket reconnects', async ({ messages, expected }) => {
+        const fixture = render();
+        messages.forEach(receive);
+
+        socketConnected.set(false);
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(expected);
+      });
+
+      it('locks every other tile at the buzz and counts them', async () => {
+        const fixture = render();
+        receive(questionOpen());
+        receive(buzzLocked({ buzzer_username: 'quiz_buzzer_02', participant_order: 2, participant_name: 'Tom' }));
+
+        socketConnected.set(false);
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(['locked', 'buzzed', 'locked']);
+        expect(textsOf(fixture, 'table-meta')).toEqual(['Tom a la main · 2 bloqués']);
+      });
+
+      it('marks the tile « Déconnecté » again once the list is known', async () => {
+        const fixture = render();
+        socketConnected.set(false);
+        await fixture.whenStable();
+
+        socketConnected.set(true);
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(['neutral', 'neutral', 'offline']);
+      });
+    });
+  });
+  describe('the tiles of an MCQ question (CA-78)', () => {
+    const ALL = ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03'];
+    const badges = (fixture: ComponentFixture<PilotTable>) =>
+      seats(fixture).map(seat => seat.querySelector('[data-testid="seat-badge"]')?.textContent?.trim() ?? null);
+
+    it('shows every tile « En attente » at the title, without a counter (decision #310, point 3)', async () => {
+      const fixture = render(ALL);
+      receive(questionTitle());
+
+      await fixture.whenStable();
+
+      expect(kinds(fixture)).toEqual(['waiting', 'waiting', 'waiting']);
+      expect(statuses(fixture)).toEqual(['En attente', 'En attente', 'En attente']);
+      expect(textsOf(fixture, 'table-meta')).toEqual([]);
+    });
+
+    it('lights the tile of a player who answered, with the time of the answer and the letter chosen, the others still waiting', async () => {
+      const fixture = render(ALL);
+      receive(questionTitle());
+      receive(questionChoices());
+
+      receive(playerAnswered({ participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200 }));
+      await fixture.whenStable();
+
+      expect(kinds(fixture)).toEqual(['voted', 'waiting', 'waiting']);
+      expect(statuses(fixture)).toEqual(['4,2 s', 'En attente', 'En attente']);
+      expect(badges(fixture)).toEqual(['B', null, null]);
+    });
+
+    it('keeps the tile of a disconnected participant dashed during the vote (CA-80)', async () => {
+      const fixture = render();
+      receive(questionTitle());
+      receive(questionChoices());
+
+      await fixture.whenStable();
+
+      expect(kinds(fixture)).toEqual(['waiting', 'waiting', 'offline']);
+    });
+
+    it('counts « N / M ont voté » during the vote, M the players whose buzzer is connected (CA-13)', async () => {
+      const fixture = render();
+      receive(questionTitle());
+      receive(questionChoices());
+
+      receive(playerAnswered({ participant_order: 2, participant_name: 'Tom' }));
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'table-meta')).toEqual(['1 / 2 ont voté']);
+    });
+
+    it('counts « N / — ont voté » while the list of the buzzers is unknown (CA-13b)', async () => {
+      const fixture = render();
+      receive(questionTitle());
+      receive(questionChoices());
+
+      socketConnected.set(false);
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'table-meta')).toEqual(['0 / — ont voté']);
+    });
+
+    describe('once corrected (the results of the hub)', () => {
+      const corrected = async () => {
+        const fixture = render(ALL);
+        receive(questionTitle());
+        receive(questionChoices());
+        receive(questionResultSummary({
+          correct_answer: 'C',
+          results: [
+            { participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 10 },
+            { participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 5000, correct: true, points_earned: 30, cumulative_score: 120 },
+            { participant_order: 3, participant_name: 'Max', answer: null, time_ms: 30000, correct: false, points_earned: 0, cumulative_score: 0 },
+          ],
+        }));
+        await fixture.whenStable();
+        return fixture;
+      };
+
+      it('shows right, wrong and no vote: « +P pts · temps », « 0 pt · temps », « Pas voté »', async () => {
+        const fixture = await corrected();
+
+        expect(kinds(fixture)).toEqual(['wrong', 'correct', 'novote']);
+        expect(statuses(fixture)).toEqual(['0 pt · 4,2 s', '+30 pts · 5,0 s', 'Pas voté']);
+        expect(badges(fixture)).toEqual(['B', 'C', null]);
+      });
+
+      it('counts « Y juste(s) · F faux · K sans vote », singular below 2 like « vote(s) » (CA-74)', async () => {
+        const fixture = await corrected();
+
+        expect(textsOf(fixture, 'table-meta')).toEqual(['1 juste · 1 faux · 1 sans vote']);
+      });
+    });
+
+    // Accord de « juste » des deux côtés de la borne (singulier quand Y < 2) ; « faux » et « sans vote » sont invariables.
+    it.each([
+      { right: 0, expected: '0 juste · 2 faux · 1 sans vote' },
+      { right: 2, expected: '2 justes · 0 faux · 1 sans vote' },
+    ])('counts « $expected » once corrected with $right right answers', async ({ right, expected }) => {
+      const fixture = render(ALL);
+      receive(questionTitle());
+      receive(questionChoices());
+      receive(questionResultSummary({
+        correct_answer: 'C',
+        results: [
+          { participant_order: 1, participant_name: 'Léa', answer: right === 2 ? 'C' : 'B', time_ms: 4200, correct: right === 2, points_earned: right === 2 ? 30 : 0, cumulative_score: 10 },
+          { participant_order: 2, participant_name: 'Tom', answer: right === 2 ? 'C' : 'A', time_ms: 5000, correct: right === 2, points_earned: right === 2 ? 30 : 0, cumulative_score: 120 },
+          { participant_order: 3, participant_name: 'Max', answer: null, time_ms: 30000, correct: false, points_earned: 0, cumulative_score: 0 },
+        ],
+      }));
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'table-meta')).toEqual([expected]);
+    });
+  });
+  describe('the tiles of a SPEED question (CA-79)', () => {
+    const textOf = (fixture: ComponentFixture<PilotTable>, testId: string) => element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim() ?? null;
+    const buzz = (order: number, name: string) => receive(buzzLocked({ buzzer_username: `quiz_buzzer_0${order}`, participant_order: order, participant_name: name }));
+
+    it('shows « Prêt » on each tile whose buzzer is connected while nobody has buzzed (CA-27)', async () => {
+      const fixture = render();
+      receive(questionOpen());
+
+      await fixture.whenStable();
+
+      expect(kinds(fixture)).toEqual(['ready', 'ready', 'offline']);
+      expect(statuses(fixture)).toEqual(['Prêt', 'Prêt', 'Déconnecté']);
+    });
+
+    it('counts « N / M prêts », M the players whose buzzer is connected', async () => {
+      const fixture = render();
+      receive(questionOpen());
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'table-meta')).toEqual(['2 / 2 prêts']);
+    });
+
+    it('counts « N / — prêts » while the list of the buzzers is unknown (CA-13b)', async () => {
+      const fixture = render();
+      receive(questionOpen());
+
+      socketConnected.set(false);
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'table-meta')).toEqual(['2 / — prêts']);
+    });
+
+    describe('once a buzzer holds the question', () => {
+      it('puts the buzzer forward at its place, « A buzzé », and locks the others', async () => {
+        const fixture = render();
+        receive(questionOpen());
+
+        buzz(2, 'Tom');
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(['locked', 'buzzed', 'offline']);
+        expect(statuses(fixture)[0]).toBe('Bloqué');
+        expect(textOf(fixture, 'seat-flag')).toBe('A buzzé');
+      });
+
+      // Accord de « bloqué » des deux côtés de la borne (singulier quand B < 2), comme « vote(s) » (CA-74) ; « 0 bloqué » est plus bas (invalidé).
+      it.each([
+        { connected: ['quiz_buzzer_01', 'quiz_buzzer_02'], expected: 'Tom a la main · 1 bloqué' },
+        { connected: ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03'], expected: 'Tom a la main · 2 bloqués' },
+      ])('counts « $expected »', async ({ connected, expected }) => {
+        const fixture = render(connected);
+        receive(questionOpen());
+
+        buzz(2, 'Tom');
+        await fixture.whenStable();
+
+        expect(textsOf(fixture, 'table-meta')).toEqual([expected]);
+      });
+
+      it('shows the score of the buzzer and no rank before the first correction', async () => {
+        const fixture = render();
+        receive(questionOpen());
+
+        buzz(2, 'Tom');
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'seat-score')).toBe('Score 0 pts');
+      });
+
+      it('shows the rank of the last ranking and the cumulative score of the buzzer', async () => {
+        const fixture = render();
+        receive(questionOpen());
+        receive(speedResultSummary());
+        receive(questionOpen({ question_index: 1 }));
+
+        buzz(2, 'Tom');
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'seat-score')).toBe('#1 · Score 220 pts');
+      });
+
+      it('shows the potential gain, the points of the question', async () => {
+        const fixture = render();
+        fixture.componentRef.setInput('points', 40);
+        receive(questionOpen());
+
+        buzz(2, 'Tom');
+        await fixture.whenStable();
+
+        expect(textOf(fixture, 'seat-gain')).toBe('Gain potentiel +40 pts');
+      });
+
+      it('shows no potential gain while the points of the question are unknown', async () => {
+        const fixture = render();
+        receive(questionOpen());
+
+        buzz(2, 'Tom');
+        await fixture.whenStable();
+
+        // Contrôle positif : le buzzeur est bien mis en avant avec son score, seul le gain manque.
+        expect(textOf(fixture, 'seat-flag')).toBe('A buzzé');
+        expect(textOf(fixture, 'seat-score')).toBe('Score 0 pts');
+        expect(textOf(fixture, 'seat-gain')).toBeNull();
+      });
+    });
+
+    describe('a participant invalidated on the question (decision #310, point 4)', () => {
+      it('shows « Invalidé » once the question is open again, and does not count among the ready players', async () => {
+        const fixture = render();
+        receive(questionOpen());
+        buzz(1, 'Léa');
+
+        receive(buzzUnlocked());
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(['invalidated', 'ready', 'offline']);
+        expect(statuses(fixture)).toEqual(['Invalidé', 'Prêt', 'Déconnecté']);
+        expect(textsOf(fixture, 'table-meta')).toEqual(['1 / 2 prêts']);
+      });
+
+      it('stays « Invalidé » when another buzzer holds the question, and is not counted as locked', async () => {
+        const fixture = render();
+        receive(questionOpen());
+        buzz(1, 'Léa');
+        receive(buzzUnlocked());
+
+        buzz(2, 'Tom');
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(['invalidated', 'buzzed', 'offline']);
+        expect(textsOf(fixture, 'table-meta')).toEqual(['Tom a la main · 0 bloqué']);
+      });
+    });
+
+    describe('once the question is closed', () => {
+      it('gives the winner the green halo and « +P pts », the others neutral', async () => {
+        const fixture = render();
+        receive(questionOpen());
+        buzz(2, 'Tom');
+
+        receive(speedResultSummary());
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(['neutral', 'won', 'offline']);
+        expect(statuses(fixture)).toEqual([null, '+100 pts', 'Déconnecté']);
+      });
+
+      it('counts « Gagnant : Nom » (decision #310, point 3)', async () => {
+        const fixture = render();
+        receive(questionOpen());
+        buzz(2, 'Tom');
+
+        receive(speedResultSummary());
+        await fixture.whenStable();
+
+        expect(textsOf(fixture, 'table-meta')).toEqual(['Gagnant : Tom']);
+      });
+
+      it('counts « Aucun gagnant » and keeps every tile neutral without a winner', async () => {
+        const fixture = render();
+        receive(questionOpen());
+
+        receive(speedResultSummary({ winner: null, buzzers: [] }));
+        await fixture.whenStable();
+
+        expect(kinds(fixture)).toEqual(['neutral', 'neutral', 'offline']);
+        expect(textsOf(fixture, 'table-meta')).toEqual(['Aucun gagnant']);
+      });
+    });
+  });
+  describe('the default layout (CA-82)', () => {
+    // La position d'une tuile sur l'ovale : cosinus et sinus de son angle, que la feuille rapporte à la largeur et à la hauteur du plan.
+    const angles = (fixture: ComponentFixture<PilotTable>) =>
+      seats(fixture).map(seat => [seat.style.getPropertyValue('--seat-cos'), seat.style.getPropertyValue('--seat-sin')]);
+
+    it('lays the tiles on an oval in the order of the participants, the first at the top', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(angles(fixture)).toEqual([['0', '-1'], ['0.866', '0.5'], ['-0.866', '0.5']]);
+    });
+  });
+
+  describe('the legend (CA-77)', () => {
+    const legend = (fixture: ComponentFixture<PilotTable>) => textsOf(fixture, 'legend-item');
+
+    it('names only the states visible on the table, in the order of the mockup', async () => {
+      const fixture = render();
+      receive(questionTitle());
+      receive(questionChoices());
+
+      receive(playerAnswered({ participant_order: 1, participant_name: 'Léa' }));
+      await fixture.whenStable();
+
+      expect(legend(fixture)).toEqual(['a voté (lettre + temps)', 'en attente', 'déconnecté']);
+    });
+
+    it('names nothing for neutral tiles', async () => {
+      const fixture = render(['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03']);
+
+      await fixture.whenStable();
+
+      expect(legend(fixture)).toEqual([]);
+    });
+
+    it('names right, wrong and no vote once an MCQ is corrected', async () => {
+      const fixture = render(['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03']);
+      receive(questionTitle());
+      receive(questionChoices());
+
+      receive(questionResultSummary({
+        results: [
+          { participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200, correct: false, points_earned: 0, cumulative_score: 10 },
+          { participant_order: 2, participant_name: 'Tom', answer: 'C', time_ms: 5000, correct: true, points_earned: 30, cumulative_score: 120 },
+          { participant_order: 3, participant_name: 'Max', answer: null, time_ms: 30000, correct: false, points_earned: 0, cumulative_score: 0 },
+        ],
+      }));
+      await fixture.whenStable();
+
+      expect(legend(fixture)).toEqual(['juste', 'faux', 'pas voté']);
+    });
+
+    it('names the buzzer in its color, then the invalidated player, during a SPEED buzz', async () => {
+      const fixture = render();
+      receive(questionOpen());
+      receive(buzzLocked({ buzzer_username: 'quiz_buzzer_01', participant_order: 1, participant_name: 'Léa' }));
+      receive(buzzUnlocked());
+
+      receive(buzzLocked());
+      await fixture.whenStable();
+
+      expect(legend(fixture)).toEqual(['a buzzé', 'invalidé', 'déconnecté']);
+      const buzzed = element(fixture).querySelector('[data-testid="legend-item"][data-kind="buzzed"]');
+      expect(buzzed?.getAttribute('data-buzzer')).toBe('2');
+    });
+
+    it('names the ready players, then the winner once the SPEED is closed', async () => {
+      const fixture = render();
+      receive(questionOpen());
+      await fixture.whenStable();
+      expect(legend(fixture)).toEqual(['prêt', 'déconnecté']);
+
+      receive(speedResultSummary());
+      await fixture.whenStable();
+
+      expect(legend(fixture)).toEqual(['gagnant', 'déconnecté']);
+    });
+  });
+});

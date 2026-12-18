@@ -1,0 +1,20 @@
+<div class="panel-head">
+    <span class="panel-title" data-testid="table-title"><app-icon name="armchair" [size]="13" />Table · vue de dessus</span>
+    @if (meta(); as parts) {
+        <span class="panel-meta" data-testid="table-meta">@for (part of parts; track $index) {@if (part.strong) {<b>{{part.text}}</b>} @else {{{part.text}}}}</span>
+    }
+</div>
+<div class="plan-wrap">
+    <div class="plan">
+        @for (place of places(); track place.seat.order) {
+            <app-table-seat [seat]="place.seat" [style.--seat-cos]="place.cos" [style.--seat-sin]="place.sin" />
+        }
+    </div>
+    @if (legend().length > 0) {
+        <div class="legend">
+            @for (item of legend(); track item.kind) {
+                <span class="legend-item" data-testid="legend-item" [attr.data-kind]="item.kind" [attr.data-buzzer]="item.buzzer"><i></i>{{item.label}}</span>
+            }
+        </div>
+    }
+</div>

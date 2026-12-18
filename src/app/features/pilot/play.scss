@@ -1,8 +1,12 @@
-// Cadre des maquettes de pilotage (`.content` : 18 × 28 px, 1400 px au plus ; 110 px en bas pour le pied d'actions fixe) et fond ambiant (CA-62).
+// Cadre des maquettes de pilotage (`.content` : 18 × 28 px, 1400 px au plus, CA-62) et fond ambiant ; l'écran tient à la hauteur de la fenêtre
+// sans défilement (CA-71, `.content` de `quiz-buzzer-pilotage.html` : 78 px en bas pour le pied d'actions fixe) : la bande question en tête,
+// puis les zones, qui prennent la hauteur restante.
 :host {
-  display: block;
-  min-height: calc(100vh - var(--topbar-height));
-  padding: 18px 28px 110px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: calc(100vh - var(--topbar-height));
+  padding: 18px 28px 78px;
   background-color: var(--bg-base);
   background-image:
     radial-gradient(ellipse 80% 60% at 50% -10%, var(--accent-primary-soft), transparent 60%),
@@ -42,18 +46,35 @@
   --player-gradient: initial;
 }
 
-// La carte de l'en-tête et de la jauge ouvre la bande question ; la ligne de la question et le contenu du type suivent à 10 px (`.band`, CA-72).
-app-pilot-header {
+// Les blocs de la page, empilés à 10 px (`.content`, `.band` de la maquette) : la carte de l'en-tête et de la jauge, la scène (fin de la bande question),
+// puis les zones (CA-71, CA-72).
+app-pilot-header,
+.stage,
+.zones {
+  width: 100%;
   max-width: 1400px;
-  margin: 0 auto 10px;
+  margin: 0 auto;
 }
 
-// Les blocs de la page, empilés pleine largeur à 14 px : la scène (fin de la bande question), puis, sous la bande, bandeau des joueurs et sons (CA-63, CA-71).
-.stage,
-app-player-list,
-app-sound-panel {
-  max-width: 1400px;
-  margin: 0 auto 14px;
+app-pilot-header,
+.stage {
+  flex-shrink: 0;
+}
+
+// Sous la bande : la table à gauche, qui prend toute la hauteur restante, et la colonne de droite de 340 px (`.zones`, `.right-col`, CA-71).
+.zones {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
 }
 
 .stage {

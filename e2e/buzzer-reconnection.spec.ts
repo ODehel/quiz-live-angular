@@ -4,7 +4,7 @@ import { createShortGame, deleteGame } from './hub';
 import { startGameWithBuzzers } from './lobby';
 
 // Un buzzer qui tombe puis revient en pleine question, contre le vrai hub : sur la MCQ ouverte (Alice), puis sur la SPEED
-// ouverte (Bob). L'application suit la connexion de chaque joueur (compteurs, carte du bandeau) et le faux buzzer revenu lit
+// ouverte (Bob). L'application suit la connexion de chaque joueur (compteurs, tuile de la table) et le faux buzzer revenu lit
 // le rejeu de la question par le hub avant de jouer. La partie est abandonnée après la SPEED, ce qui libère le hub.
 // Chaque étape cite les critères d'acceptation qu'elle prouve (US-ANG-* : l'application ; US-019 : le hub).
 test('follows a buzzer that drops and comes back in the middle of a question', async ({ page }) => {
@@ -61,13 +61,13 @@ test('follows a buzzer that drops and comes back in the middle of a question', a
             await page.getByTestId('trigger-title').click();
             await Promise.all(buzzers.map(buzzer => buzzer.waitFor('question_open')));
             await expect(page.getByTestId('question-title')).toHaveText(game.speed.title);
-            await expect(page.getByTestId('players-counter')).toHaveText('2 / 2 armés');
+            await expect(page.getByTestId('table-meta')).toHaveText('2 / 2 prêts');
         });
 
-        await test.step('US-ANG-008 CA-64, CA-65: the buzzer of Bob drops, his card shows « — » and one player is armed', async () => {
+        await test.step('US-ANG-008 CA-77, CA-80: the buzzer of Bob drops, his tile shows « Déconnecté » and one player is ready', async () => {
             buzzers[1].close();
-            await expect(page.getByTestId('players-counter')).toHaveText('1 / 1 armés');
-            await expect(statusOf(page, bob)).toHaveText('—');
+            await expect(page.getByTestId('table-meta')).toHaveText('1 / 1 prêts');
+            await expect(statusOf(page, bob)).toHaveText('Déconnecté');
             await expect(statusOf(page, alice)).toHaveText('Prêt');
         });
 
@@ -78,9 +78,9 @@ test('follows a buzzer that drops and comes back in the middle of a question', a
             expect(open).toMatchObject({ question_type: 'SPEED', title: game.speed.title });
         });
 
-        await test.step('US-ANG-008 CA-64, CA-65: Bob is ready again, both players are armed', async () => {
+        await test.step('US-ANG-008 CA-77, CA-79, CA-80: Bob is ready again, both players are ready', async () => {
             await expect(statusOf(page, bob)).toHaveText('Prêt');
-            await expect(page.getByTestId('players-counter')).toHaveText('2 / 2 armés');
+            await expect(page.getByTestId('table-meta')).toHaveText('2 / 2 prêts');
         });
 
         await test.step('US-ANG-008 CA-26: the buzz of Bob is shown with the decision buttons', async () => {
@@ -102,7 +102,7 @@ test('follows a buzzer that drops and comes back in the middle of a question', a
     }
 });
 
-// Le statut de la carte du bandeau d'un joueur (US-ANG-008 CA-64).
+// La ligne d'état de la tuile d'un joueur sur la table (US-ANG-008 CA-77).
 function statusOf(page: Page, name: string) {
-    return page.getByTestId('player-row').filter({ has: page.getByTestId('player-name').getByText(name, { exact: true }) }).getByTestId('player-status');
+    return page.getByTestId('seat').filter({ has: page.getByTestId('seat-name').getByText(name, { exact: true }) }).getByTestId('seat-status');
 }

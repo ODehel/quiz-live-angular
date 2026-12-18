@@ -18,7 +18,7 @@ interface ParticipantState {
     name: string;
     cumulative_score: number;
     buzzer_username?: string | null;
-    // Le rang du dernier `question_result_summary` ; absent avant la première correction (US-ANG-008 CA-64).
+    // Le rang du dernier `question_result_summary` ; absent avant la première correction (US-ANG-008 CA-79).
     rank?: number;
 }
 

@@ -14,7 +14,7 @@ import { ThemeService } from '../../core/themes/theme.service';
 import { Chrono } from './chrono';
 import { McqControl } from './mcq-control';
 import { PilotHeader } from './pilot-header';
-import { PlayerList } from './player-list';
+import { PilotTable } from './pilot-table';
 import { isQuestionStatus } from './question-status';
 import { Ranking } from './ranking';
 import { SoundPanel } from './sound-panel';
@@ -38,7 +38,7 @@ const RANKING_REFUSAL = 'Classement indisponible dans cet état';
 
 @Component({
   selector: 'app-play',
-  imports: [Chrono, Icon, McqControl, NgTemplateOutlet, PilotHeader, PlayerList, Ranking, SoundPanel, SpeedControl],
+  imports: [Chrono, Icon, McqControl, NgTemplateOutlet, PilotHeader, PilotTable, Ranking, SoundPanel, SpeedControl],
   templateUrl: './play.html',
   styleUrl: './play.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

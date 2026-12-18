@@ -16,7 +16,7 @@ import { QuestionBanner, QuestionLine } from './question-line';
 export class SpeedControl {
   protected readonly gameState = inject(GameStateService);
   private readonly buzzersKnown = injectBuzzersKnown();
-  // « N / M armés » du pied, comptés comme le bandeau des joueurs (CA-65, CA-69).
+  // « N / M armés » du pied (CA-69), comptés comme les « N / M prêts » de la table (CA-77).
   protected readonly armed = computed(() =>
     armedCount(this.gameState.connectedParticipants().map(({ order }) => order), this.gameState.state().invalidatedOrders, this.buzzersKnown()),
   );

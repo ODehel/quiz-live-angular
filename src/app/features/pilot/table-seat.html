@@ -1,0 +1,21 @@
+@let tile = seat();
+@if (tile.spotlight) {
+    <span class="seat-flag" data-testid="seat-flag"><app-icon name="zap" [size]="11" />A buzzé</span>
+}
+<span class="seat-avatar" data-testid="seat-initial">{{tile.initial}}</span>
+<div class="seat-body">
+    <div class="seat-name" data-testid="seat-name">{{tile.name}}</div>
+    @if (tile.spotlight; as spotlight) {
+        <div class="seat-status">
+            <span data-testid="seat-score">@if (spotlight.rank; as rank) {{{rank}} · }Score <b>{{spotlight.score}} pts</b></span>
+            @if (spotlight.gain !== null) {
+                <span class="gain" data-testid="seat-gain">Gain potentiel +{{spotlight.gain}} pts</span>
+            }
+        </div>
+    } @else if (tile.status; as status) {
+        <div class="seat-status" data-testid="seat-status">@if (icon(); as name) {<app-icon [name]="name" [size]="11" />}{{status}}</div>
+    }
+</div>
+@if (tile.badge; as badge) {
+    <span class="seat-badge" data-testid="seat-badge">{{badge}}</span>
+}

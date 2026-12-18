@@ -274,3 +274,25 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
+
+// Plan déverrouillé (`.plan.editing .seat` de la maquette, CA-81) : chaque tuile pleinement visible, sans filtre ni animation, prête à saisir ;
+// la poignée à droite à la place du badge. Après tous les états, qu'elle remplace.
+:host(.editing) {
+  opacity: 1;
+  filter: none;
+  animation: none;
+  cursor: grab;
+}
+
+:host(.editing:active) {
+  cursor: grabbing;
+}
+
+.seat-grip {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: flex;
+  color: var(--text-muted);
+  transform: translateY(-50%);
+}

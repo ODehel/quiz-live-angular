@@ -12,13 +12,13 @@
 <div class="plan-wrap">
     <div class="plan" [class.editing]="editing()">
         @for (place of places(); track place.seat.order) {
-            <app-table-seat [seat]="place.seat" [style.--seat-cos]="place.cos" [style.--seat-sin]="place.sin" />
+            <app-table-seat [seat]="place.seat" [editing]="editing()" [style.--seat-cos]="place.cos" [style.--seat-sin]="place.sin" />
         }
     </div>
     @if (editing()) {
         <div class="edit-banner" data-testid="edit-banner"><app-icon name="move" [size]="13" />Glissez chaque buzzer à la place de son joueur · gardé dans ce navigateur</div>
     }
-    @if (legend().length > 0) {
+    @if (!editing() && legend().length > 0) {
         <div class="legend">
             @for (item of legend(); track item.kind) {
                 <span class="legend-item" data-testid="legend-item" [attr.data-kind]="item.kind" [attr.data-buzzer]="item.buzzer"><i></i>{{item.label}}</span>

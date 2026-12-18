@@ -327,6 +327,48 @@ describe("Theme Name Dialog", () => {
         });
     });
 
+    describe("Renaming - local validation (US-ANG-009 CA-12)", () => {
+        it.each([
+            ["is emptied", "", "Le nom est obligatoire"],
+            ["is only blanks", "   ", "Le nom est obligatoire"],
+            ["starts with a lowercase letter", "géographie du monde", "Le nom doit commencer par une majuscule"],
+            ["starts with a digit", "1abc", "Le nom doit commencer par une majuscule"],
+            ["has 2 characters", "Gé", "Le nom doit faire entre 3 et 40 caractères"],
+            ["has 41 characters", "G" + "é".repeat(40), "Le nom doit faire entre 3 et 40 caractères"],
+        ])("says so inline and sends nothing when the name %s", async (_label, name, message) => {
+            const { fixture, element, rename, fakeDialogRef } = await createRenameDialog();
+            type(element, name);
+
+            await submit(fixture);
+
+            expect(textOf(element, "name-error")).toBe(message);
+            expect(rename).not.toHaveBeenCalled();
+            expect(fakeDialogRef.close).not.toHaveBeenCalled();
+        });
+
+        it("judges the name before comparing it with the original: an original that is itself refused is refused again", async () => {
+            const lowercase: Theme = { ...original, name: "histoire" };
+            const { fixture, rename, element, fakeDialogRef } = await createRenameDialog(undefined, lowercase);
+
+            await submit(fixture);
+
+            expect(textOf(element, "name-error")).toBe("Le nom doit commencer par une majuscule");
+            expect(rename).not.toHaveBeenCalled();
+            expect(fakeDialogRef.close).not.toHaveBeenCalled();
+        });
+
+        it("accepts the bounds: 3 and 40 characters", async () => {
+            const { fixture, element, rename } = await createRenameDialog();
+            type(element, "Gée");
+            await submit(fixture);
+            type(element, "G" + "é".repeat(39));
+            await submit(fixture);
+
+            expect(rename).toHaveBeenNthCalledWith(1, "theme-1", "Gée");
+            expect(rename).toHaveBeenNthCalledWith(2, "theme-1", "G" + "é".repeat(39));
+        });
+    });
+
     describe("Layout", () => {
         it("sets the check icon of the submit button beside its label, 8px apart", async () => {
             const { element } = await createThemeNameDialog();

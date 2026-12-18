@@ -31,6 +31,40 @@ describe("Theme Name Dialog", () => {
         });
     });
 
+    describe("Hint", () => {
+        it("shows the rule of the mockup under the field", async () => {
+            const { element } = await createThemeNameDialog();
+
+            expect(textOf(element, "name-hint")).toBe("3 à 40 caractères, commence par une majuscule.");
+        });
+
+        it("describes the field by the hint alone while nothing is refused", async () => {
+            const { element } = await createThemeNameDialog();
+
+            const hint = element.querySelector('[data-testid="name-hint"]');
+            expect(hint?.id).not.toBe("");
+            expect(element.querySelector('[data-testid="name-field"]')?.getAttribute("aria-describedby")).toBe(hint?.id);
+        });
+
+        it("describes the field by the hint and then the message once a refusal shows", async () => {
+            const { fixture, element } = await createThemeNameDialog();
+            type(element, "ab");
+
+            await submit(fixture);
+
+            const ids = [element.querySelector('[data-testid="name-hint"]')?.id, element.querySelector('[data-testid="name-error"]')?.id];
+            expect(ids.every(id => id !== undefined && id !== "")).toBe(true);
+            expect(element.querySelector('[data-testid="name-field"]')?.getAttribute("aria-describedby")).toBe(ids.join(" "));
+        });
+
+        it("sets the hint in the 12px muted style of the mockup, 6px under the field", async () => {
+            const { element } = await createThemeNameDialog();
+
+            const style = getComputedStyle(element.querySelector('[data-testid="name-hint"]') as HTMLElement);
+            expect([style.fontSize, style.color, style.marginTop]).toEqual(["12px", "var(--text-muted)", "6px"]);
+        });
+    });
+
     describe("Closing", () => {
         it.each(["cancel", "close"])("closes the dialog without a result from the '%s' button", async (testId) => {
             const { element, fakeDialogRef } = await createThemeNameDialog();

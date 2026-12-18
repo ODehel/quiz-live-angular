@@ -13,6 +13,7 @@ import { seatsOf } from './table-seats';
   templateUrl: './ranking-panel.html',
   styleUrl: './ranking-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[attr.data-flash]': 'flash()' },
 })
 export class RankingPanel {
   private readonly gameState = inject(GameStateService);
@@ -23,5 +24,11 @@ export class RankingPanel {
     return seatsOf(this.gameState.state(), connected, this.buzzersKnown(), null);
   });
   protected readonly rows = computed(() => rankingRowsOf(this.gameState.state(), this.seats()));
+  // À chaque classement diffusé aux buzzers, le panneau clignote (CA-85) : le nom alterne pour relancer l'animation de la feuille.
+  protected readonly flash = computed(() => {
+    const broadcasts = this.gameState.state().rankingBroadcasts;
+    if (broadcasts === 0) return null;
+    return broadcasts % 2 === 1 ? 'odd' : 'even';
+  });
   protected readonly meta = computed(() => rankingMetaOf(this.gameState.state()));
 }

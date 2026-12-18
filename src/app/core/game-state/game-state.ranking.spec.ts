@@ -144,5 +144,14 @@ describe('GameStateService, intermediate ranking', () => {
 
             expect(service.state().ranking).toBeNull();
         });
+
+        it('forgets the standing of the previous game and its broadcasts when a game is created (CA-84)', () => {
+            receive(intermediateRanking());
+
+            service.initFromGame({ id: 'game-2', quizId: 'quiz-1', participants: [{ order: 1, name: 'Zoé' }] });
+
+            expect(service.state().standing).toBeNull();
+            expect(service.state().rankingBroadcasts).toBe(0);
+        });
     });
 });

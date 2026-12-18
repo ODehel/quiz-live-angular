@@ -89,7 +89,10 @@ function hubRowOf(state: GameState, seats: readonly Seat[], entry: IntermediateR
 // `seats` : les tuiles de la table (`seatsOf`), qui disent l'état en direct de chaque participant.
 export function rankingRowsOf(state: GameState, seats: readonly Seat[]): RankingRow[] {
   if (state.standing !== null) return state.standing.entries.map(entry => hubRowOf(state, seats, entry));
-  return state.participants.map(participant => ({
+  // Sans classement du hub, les scores des participants du plus haut au plus bas, à égalité par ordre : tous à 0 avant la première question,
+  // ceux du sync pour une partie reprise (décision #312 A).
+  const participants = [...state.participants].sort((a, b) => b.cumulative_score - a.cumulative_score || a.order - b.order);
+  return participants.map(participant => ({
     name: participant.name,
     initial: initialOf(participant.name),
     buzzer: participant.order,
@@ -102,7 +105,9 @@ export function rankingRowsOf(state: GameState, seats: readonly Seat[]): Ranking
   }));
 }
 
-// La méta de la tête du panneau (CA-83).
+// La méta de la tête du panneau (CA-83) ; une partie reprise après au moins une question jouée, tant qu'aucun classement n'est venu du hub,
+// le dit (décision #312 A). Reprise avant la première question : rien n'a été joué, comme une partie neuve.
 export function rankingMetaOf(state: GameState): string {
-  return state.standing === null ? 'avant la première question' : `après la question ${state.standing.afterQuestion}`;
+  if (state.standing !== null) return `après la question ${state.standing.afterQuestion}`;
+  return state.resumedAt !== null && state.resumedAt > 0 ? 'à la reprise de la partie' : 'avant la première question';
 }

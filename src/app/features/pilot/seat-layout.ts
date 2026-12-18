@@ -25,3 +25,9 @@ export function ovalPlace(index: number, count: number): Place {
     y: { ratio: round(0.5 + sin / 2), offset: round(4 - 60 * sin - 29) },
   };
 }
+
+// Une place en pixels depuis le coin haut gauche du plan : celle d'une tuile glissée.
+export const pixelPlace = (x: number, y: number): Place => ({ x: { ratio: 0, offset: x }, y: { ratio: 0, offset: y } });
+
+// L'aimant du glisser : la position arrondie aux 10 px les plus proches (`Math.round(x / 10) * 10` de la maquette, CA-81).
+export const snap = (value: number): number => Math.round(value / 10) * 10;

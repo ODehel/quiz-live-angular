@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { injectBuzzersKnown } from './buzzers-known';
 import { TableSeat } from './table-seat';
 import { tableMetaOf } from './table-meta';
-import { ovalPlace } from './seat-layout';
+import { ovalPlace, pixelPlace, snap } from './seat-layout';
 import { SeatKind, seatsOf } from './table-seats';
 
 // La légende des états (`legend` de chaque état de la maquette), dans son ordre ; une tuile neutre n'y figure pas (CA-77).
@@ -22,6 +22,17 @@ const LEGEND: [SeatKind, string][] = [
   ['offline', 'déconnecté'],
 ];
 
+// Une tuile en cours de glisser : son buzzer, le point où le pointeur l'a saisie, le plan mesuré à la saisie et la place de la tuile, en pixels
+// depuis le coin haut gauche du plan.
+interface Drag {
+  order: number;
+  dx: number;
+  dy: number;
+  plan: DOMRect;
+  x: number;
+  y: number;
+}
+
 // La table vue de dessus (`.panel` et `.plan` de `docs/quiz-buzzer-pilotage.html`, CA-77 à CA-80) : un participant par tuile, lecture seule.
 @Component({
   selector: 'app-pilot-table',
@@ -29,6 +40,7 @@ const LEGEND: [SeatKind, string][] = [
   templateUrl: './pilot-table.html',
   styleUrl: './pilot-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:pointermove)': 'move($event)' },
 })
 export class PilotTable {
   private readonly gameState = inject(GameStateService);
@@ -39,7 +51,16 @@ export class PilotTable {
   // Le plan est verrouillé à chaque ouverture de l'écran ; « Déplacer » le déverrouille, « Terminer » le reverrouille (CA-81). Jamais gardé.
   protected readonly editing = signal(false);
   protected readonly seats = computed(() => seatsOf(this.gameState.state(), this.connected(), this.buzzersKnown(), this.points()));
-  protected readonly places = computed(() => this.seats().map((seat, index, seats) => ({ seat, place: ovalPlace(index, seats.length) })));
+  private readonly plan = viewChild.required<ElementRef<HTMLElement>>('plan');
+  private readonly drag = signal<Drag | null>(null);
+  protected readonly dragged = computed(() => this.drag()?.order ?? null);
+  protected readonly places = computed(() => {
+    const drag = this.drag();
+    return this.seats().map((seat, index, seats) => ({
+      seat,
+      place: drag?.order === seat.order ? pixelPlace(drag.x, drag.y) : ovalPlace(index, seats.length),
+    }));
+  });
   // Seuls les états visibles ; « a buzzé » prend la couleur du buzzeur (`legend` de « SPEED · buzz reçu »).
   protected readonly legend = computed(() => {
     const seats = this.seats();
@@ -49,4 +70,18 @@ export class PilotTable {
     });
   });
   protected readonly meta = computed(() => tableMetaOf(this.gameState.state(), this.seats(), this.connected(), this.buzzersKnown()));
+
+  // Le glisser (`pointerdown`, `pointermove` de la maquette, CA-81) : la tuile suit le pointeur, aimantée sur 10 px. Événements pointeur :
+  // la souris comme le tactile.
+  protected grab(event: PointerEvent, order: number): void {
+    const tile = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const plan = this.plan().nativeElement.getBoundingClientRect();
+    this.drag.set({ order, dx: event.clientX - tile.left, dy: event.clientY - tile.top, plan, x: tile.left - plan.left, y: tile.top - plan.top });
+  }
+
+  protected move(event: PointerEvent): void {
+    const drag = this.drag();
+    if (drag === null) return;
+    this.drag.set({ ...drag, x: snap(event.clientX - drag.plan.left - drag.dx), y: snap(event.clientY - drag.plan.top - drag.dy) });
+  }
 }

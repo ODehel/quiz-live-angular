@@ -122,6 +122,13 @@ app-table-seat {
   top: clamp(14px, calc(var(--seat-y) * 100% + var(--seat-dy) * 1px), calc(100% - 58px));
 }
 
+// La tuile en cours de glisser, soulevée au-dessus des autres (`.seat.dragging` de la maquette, CA-81).
+app-table-seat.dragging {
+  z-index: 10;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+  transform: scale(1.04);
+}
+
 // Légende des états visibles, en bas à gauche (CA-77).
 .legend {
   position: absolute;

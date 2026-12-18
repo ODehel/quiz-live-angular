@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { LOCAL_STORAGE } from '../../core/storage/local-storage';
 import { Icon } from '../../shared/ui/icon/icon';
 import { injectBuzzersKnown } from './buzzers-known';
+import { KeptLayout } from './kept-layout';
 import { TableSeat } from './table-seat';
 import { tableMetaOf } from './table-meta';
-import { Position, keptPlace, ovalPlace, pixelPlace, positionOf, snapWithin } from './seat-layout';
+import { keptPlace, ovalPlace, pixelPlace, positionOf, snapWithin } from './seat-layout';
 import { SeatKind, seatsOf } from './table-seats';
 
 // La légende des états (`legend` de chaque état de la maquette), dans son ordre ; une tuile neutre n'y figure pas (CA-77).
@@ -23,9 +23,6 @@ const LEGEND: [SeatKind, string][] = [
   ['offline', 'déconnecté'],
 ];
 
-// La clé de la disposition gardée dans le navigateur (celle de la maquette).
-const LAYOUT_KEY = 'quizbuzzer.pilot.seats.v2';
-
 // Une tuile en cours de glisser : son buzzer, le point où le pointeur l'a saisie, le plan mesuré à la saisie, les plus grandes places qui la
 // gardent dans le plan et sa place, en pixels depuis le coin haut gauche du plan.
 interface Drag {
@@ -39,7 +36,8 @@ interface Drag {
   y: number;
 }
 
-// La table vue de dessus (`.panel` et `.plan` de `docs/quiz-buzzer-pilotage.html`, CA-77 à CA-80) : un participant par tuile, lecture seule.
+// La table vue de dessus (`.panel` et `.plan` de `docs/quiz-buzzer-pilotage.html`, CA-77 à CA-82) : un participant par tuile, que le maître
+// peut glisser une fois le plan déverrouillé ; rien n'est envoyé au hub, la disposition est gardée dans le navigateur (`KeptLayout`).
 @Component({
   selector: 'app-pilot-table',
   imports: [Icon, TableSeat],
@@ -57,15 +55,13 @@ export class PilotTable {
   // Le plan est verrouillé à chaque ouverture de l'écran ; « Déplacer » le déverrouille, « Terminer » le reverrouille (CA-81). Jamais gardé.
   protected readonly editing = signal(false);
   protected readonly seats = computed(() => seatsOf(this.gameState.state(), this.connected(), this.buzzersKnown(), this.points()));
-  private readonly storage = inject(LOCAL_STORAGE);
-  // Les places gardées, par numéro de buzzer (CA-82).
-  private readonly kept = signal(this.read());
+  private readonly layout = inject(KeptLayout);
   private readonly plan = viewChild.required<ElementRef<HTMLElement>>('plan');
   private readonly drag = signal<Drag | null>(null);
   protected readonly dragged = computed(() => this.drag()?.order ?? null);
   protected readonly places = computed(() => {
     const drag = this.drag();
-    const kept = this.kept();
+    const kept = this.layout.positions();
     return this.seats().map((seat, index, seats) => {
       if (drag?.order === seat.order) return { seat, place: pixelPlace(drag.x, drag.y) };
       const position = kept[seat.order];
@@ -110,30 +106,13 @@ export class PilotTable {
     });
   }
 
-  // Lâchée, la tuile garde sa place ; toutes les tuiles du plan sont gardées dans le navigateur à leur place du moment, en proportion du plan,
-  // avec les places gardées des buzzers absents de la partie (`pointerup` de la maquette, CA-82).
+  // Lâchée, la tuile garde sa place ; toutes les tuiles du plan sont gardées dans le navigateur à leur place du moment, en proportion du plan
+  // (`pointerup` de la maquette, CA-82).
   protected drop(): void {
     const drag = this.drag();
     if (drag === null) return;
     const dropped = this.places().map(({ seat, place }) => [seat.order, positionOf(place, drag.plan.width, drag.plan.height)]);
-    const positions = { ...this.kept(), ...Object.fromEntries(dropped) };
-    this.storage.setItem(LAYOUT_KEY, JSON.stringify(positions));
-    this.kept.set(positions);
     this.drag.set(null);
-  }
-
-  // La disposition gardée ; une valeur illisible ou mal formée, ou un stockage qui ne se lit pas, est ignorée en entier : l'ovale par défaut
-  // (décision #311).
-  private read(): Record<number, Position> {
-    try {
-      const value: unknown = JSON.parse(this.storage.getItem(LAYOUT_KEY) ?? '{}');
-      return isLayout(value) ? value : {};
-    } catch {
-      return {};
-    }
+    this.layout.keep(Object.fromEntries(dropped));
   }
 }
-
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-const isPosition = (value: unknown): value is Position => isObject(value) && typeof value['x'] === 'number' && typeof value['y'] === 'number';
-const isLayout = (value: unknown): value is Record<number, Position> => isObject(value) && Object.values(value).every(isPosition);

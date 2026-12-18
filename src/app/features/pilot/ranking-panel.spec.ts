@@ -192,4 +192,33 @@ describe('RankingPanel', () => {
       expect(textsOf(fixture, 'ranking-move')).toEqual(['▲1', '▲1', '▼2']);
     });
   });
+
+  // En `QUESTION_CLOSED`, chaque gagnant a sa ligne en vert et « +P » devant son score (CA-84).
+  describe('the winners of the question just corrected (CA-84)', () => {
+    const won = (fixture: ComponentFixture<RankingPanel>) => rows(fixture).map(row => row.classList.contains('won'));
+
+    it.each([
+      { type: 'MCQ', messages: [questionTitle(), questionChoices(), questionResultSummary({ ranking: ranking() })] },
+      { type: 'SPEED', messages: [questionOpen(), speedResultSummary({ ranking: ranking() })] },
+    ])('puts the line of the winner of the $type in green, with the points won before the score', async ({ messages }) => {
+      const fixture = render();
+      messages.forEach(receive);
+
+      await fixture.whenStable();
+
+      expect(won(fixture)).toEqual([true, false, false]);
+      expect(rows(fixture).map(row => row.querySelector('[data-testid="ranking-gain"]')?.textContent?.trim() ?? null)).toEqual(['+100', null, null]);
+    });
+
+    it('shows no winner any more once the next question is asked for', async () => {
+      const fixture = render();
+      correctMcq();
+
+      TestBed.inject(GameStateService).beginNextQuestion();
+      await fixture.whenStable();
+
+      expect(won(fixture)).toEqual([false, false, false]);
+      expect(textsOf(fixture, 'ranking-gain')).toEqual([]);
+    });
+  });
 });

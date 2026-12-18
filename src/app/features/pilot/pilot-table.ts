@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { injectBuzzersKnown } from './buzzers-known';
@@ -43,6 +43,8 @@ export class PilotTable {
   private readonly connected = computed(() => this.gameState.connectedParticipants().map(({ order }) => order));
   // Les points de la question en cours, lus du hub par `Play` (CA-53) : le gain potentiel du buzzeur (CA-79), absent tant qu'ils sont inconnus.
   readonly points = input<number | null>(null);
+  // Le plan est verrouillé à chaque ouverture de l'écran ; « Déplacer » le déverrouille, « Terminer » le reverrouille (CA-81). Jamais gardé.
+  protected readonly editing = signal(false);
   protected readonly seats = computed(() => seatsOf(this.gameState.state(), this.connected(), this.buzzersKnown(), this.points()));
   protected readonly places = computed(() => this.seats().map((seat, index, seats) => placeOf(seat, index, seats.length)));
   // Seuls les états visibles ; « a buzzé » prend la couleur du buzzeur (`legend` de « SPEED · buzz reçu »).

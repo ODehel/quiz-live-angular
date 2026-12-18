@@ -50,6 +50,13 @@
   white-space: nowrap;
 }
 
+// Déverrouillé (`.btn-lock.on` de la maquette) : le bouton prend l'accent.
+.btn-lock.on {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #fff;
+}
+
 .panel-meta {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -74,6 +81,38 @@
   inset: 0;
   background-image: radial-gradient(circle, rgba(168, 163, 189, 0.1) 1px, transparent 1.2px);
   background-size: 20px 20px;
+}
+
+// Déverrouillé (`.plan.editing` de la maquette, CA-81) : grille accentuée, fond teinté, cadre pointillé.
+.plan.editing {
+  background-color: rgba(157, 107, 255, 0.04);
+  background-image: radial-gradient(circle, rgba(157, 107, 255, 0.45) 1.2px, transparent 1.4px);
+  outline: 1px dashed var(--accent-primary);
+  outline-offset: -6px;
+}
+
+// Le bandeau du mode Déplacer, centré en bas du plan (`.edit-banner` de la maquette, CA-81).
+.edit-banner {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--accent-primary);
+  border-radius: 999px;
+  background: var(--accent-primary-soft);
+  color: var(--text-primary);
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  backdrop-filter: blur(4px);
+}
+
+.edit-banner app-icon {
+  color: var(--accent-primary);
 }
 
 // Disposition par défaut (`defaultLayout` et `px` de la maquette, CA-82) : une tuile de 150 × 58 px centrée sur l'ovale de rayons

@@ -4,15 +4,20 @@
         @if (meta(); as parts) {
             <span class="panel-meta" data-testid="table-meta">@for (part of parts; track $index) {@if (part.strong) {<b>{{part.text}}</b>} @else {{{part.text}}}}</span>
         }
-        <button type="button" class="btn-secondary btn-lock" data-testid="table-lock" title="Déverrouiller pour glisser les buzzers"><app-icon name="lock" [size]="14" /><span>Déplacer</span></button>
+        <button type="button" class="btn-secondary btn-lock" data-testid="table-lock" title="Déverrouiller pour glisser les buzzers" [class.on]="editing()" (click)="editing.set(!editing())">
+            @if (editing()) {<app-icon name="check" [size]="14" /><span>Terminer</span>} @else {<app-icon name="lock" [size]="14" /><span>Déplacer</span>}
+        </button>
     </span>
 </div>
 <div class="plan-wrap">
-    <div class="plan">
+    <div class="plan" [class.editing]="editing()">
         @for (place of places(); track place.seat.order) {
             <app-table-seat [seat]="place.seat" [style.--seat-cos]="place.cos" [style.--seat-sin]="place.sin" />
         }
     </div>
+    @if (editing()) {
+        <div class="edit-banner" data-testid="edit-banner"><app-icon name="move" [size]="13" />Glissez chaque buzzer à la place de son joueur · gardé dans ce navigateur</div>
+    }
     @if (legend().length > 0) {
         <div class="legend">
             @for (item of legend(); track item.kind) {

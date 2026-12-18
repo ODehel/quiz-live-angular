@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { importProvidersFrom } from '@angular/core';
-import { Armchair, ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, CircleDot, Drum, Hourglass, List, Lock, LucideAngularModule, Pause, ShieldCheck, Timer, TimerOff, Trophy, Users, Volume2, WifiOff, X, Zap } from 'lucide-angular';
+import { Armchair, ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, CircleDot, Drum, Hourglass, List, Lock, LucideAngularModule, Pause, ShieldCheck, Timer, TimerOff, Trophy, Move, Users, Volume2, WifiOff, X, Zap } from 'lucide-angular';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, Subject, throwError } from 'rxjs';
@@ -54,7 +54,7 @@ describe('Play', () => {
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ Armchair, ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, CircleDot, Drum, Hourglass, List, Lock, Pause, ShieldCheck, Timer, TimerOff, Trophy, Users, Volume2, WifiOff, X, Zap })),
+        importProvidersFrom(LucideAngularModule.pick({ Armchair, ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, CircleDot, Drum, Hourglass, List, Lock, Pause, ShieldCheck, Timer, TimerOff, Trophy, Move, Users, Volume2, WifiOff, X, Zap })),
         provideRouter([{ path: 'pilot/play', component: Play }, { path: 'pilot/results', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
         { provide: GameService, useValue: { delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
@@ -1369,8 +1369,9 @@ describe('Play', () => {
       TestBed.inject(GameStateService).initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }] });
       await fixture.whenStable();
 
-      // Le panneau de sons est toujours là (US-ANG-005 CA-11 à CA-19) : « seul bouton » vaut pour les boutons de partie.
-      expect(element(fixture).querySelectorAll('button:not(app-sound-panel button)')).toHaveLength(1);
+      // Le panneau de sons (US-ANG-005 CA-11 à CA-19) et le bouton « Déplacer » de la table (US-ANG-008 CA-81, possible dans tous les états)
+      // sont toujours là : « seul bouton » vaut pour les boutons de partie.
+      expect(element(fixture).querySelectorAll('button:not(app-sound-panel button, app-pilot-table button)')).toHaveLength(1);
       expect(abandonButton(fixture)).not.toBeNull();
     });
 

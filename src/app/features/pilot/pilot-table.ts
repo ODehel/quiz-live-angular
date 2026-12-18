@@ -27,9 +27,16 @@ const LEGEND: [SeatKind, string][] = [
 // le coin haut gauche du plan.
 interface Drag {
   order: number;
+  // Le pointeur qui tient la tuile : tout autre est ignoré jusqu'au lâcher.
+  pointerId: number;
+  // Le pointeur a quitté le carré d'aimant de la saisie : un simple clic ne déplace rien et ne garde rien.
+  moved: boolean;
+  order2?: never;
   dx: number;
   dy: number;
   plan: DOMRect;
+  startX: number;
+  startY: number;
   x: number;
   y: number;
 }
@@ -42,7 +49,7 @@ interface Drag {
   templateUrl: './pilot-table.html',
   styleUrl: './pilot-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:pointermove)': 'move($event)', '(document:pointerup)': 'drop()' },
+  host: { '(document:pointermove)': 'move($event)', '(document:pointerup)': 'drop($event)', '(document:pointercancel)': 'drop($event)' },
 })
 export class PilotTable {
   private readonly gameState = inject(GameStateService);
@@ -83,35 +90,44 @@ export class PilotTable {
   // sur 10 px, sans sortir du plan. Événements pointeur : la souris comme le tactile. La tuile capture le pointeur qui la saisit
   // (`setPointerCapture` de la maquette) : relâché hors de la fenêtre, il est encore lâché.
   protected grab(event: PointerEvent, order: number): void {
-    if (!this.editing()) return;
+    if (!this.editing() || this.drag() !== null) return;
     const seat = event.currentTarget as HTMLElement;
     seat.setPointerCapture(event.pointerId);
     const tile = seat.getBoundingClientRect();
     const plan = this.plan().nativeElement.getBoundingClientRect();
     this.drag.set({
       order,
+      pointerId: event.pointerId,
+      moved: false,
       dx: event.clientX - tile.left,
       dy: event.clientY - tile.top,
       plan,
       x: tile.left - plan.left,
       y: tile.top - plan.top,
+      startX: tile.left - plan.left,
+      startY: tile.top - plan.top,
     });
   }
 
   protected move(event: PointerEvent): void {
     const drag = this.drag();
-    if (drag === null) return;
-    this.drag.set({
-      ...drag,
-      ...snapWithin(event.clientX - drag.plan.left - drag.dx, event.clientY - drag.plan.top - drag.dy, drag.plan.width, drag.plan.height),
-    });
+    if (drag === null || event.pointerId !== drag.pointerId) return;
+    const { plan } = drag;
+    const next = snapWithin(event.clientX - plan.left - drag.dx, event.clientY - plan.top - drag.dy, plan.width, plan.height);
+    const start = snapWithin(drag.startX, drag.startY, plan.width, plan.height);
+    this.drag.set({ ...drag, ...next, moved: drag.moved || next.x !== start.x || next.y !== start.y });
   }
 
-  // Lâchée, la tuile garde sa place ; toutes les tuiles du plan sont gardées dans le navigateur à leur place du moment, en proportion du plan
-  // (`pointerup` de la maquette, CA-82).
-  protected drop(): void {
+  // Lâchée (`pointerup`) ou interrompue par le système (`pointercancel`), la tuile garde sa place ; si elle a bougé, toutes les tuiles du plan
+  // sont gardées dans le navigateur à leur place du moment, en proportion du plan (`pointerup` de la maquette, CA-82) ; un simple clic ne
+  // garde rien, l'ovale par défaut reste suivi.
+  protected drop(event: PointerEvent): void {
     const drag = this.drag();
-    if (drag === null) return;
+    if (drag === null || event.pointerId !== drag.pointerId) return;
+    if (!drag.moved) {
+      this.drag.set(null);
+      return;
+    }
     const dropped = this.places().map(({ seat, place }) => [seat.order, positionOf(place, drag.plan.width, drag.plan.height)]);
     this.drag.set(null);
     this.layout.keep(Object.fromEntries(dropped));

@@ -12,10 +12,15 @@ export class KeptLayout {
   private readonly kept = signal(this.read());
   readonly positions = this.kept.asReadonly();
 
-  // Garde ces positions, avec celles déjà gardées des autres buzzers (absents de la partie).
+  // Garde ces positions, avec celles déjà gardées des autres buzzers (absents de la partie). Un stockage qui refuse l'écriture (quota, accès
+  // interdit) est ignoré sans bruit, comme à la lecture : la disposition vaut pour cette visite, elle n'est pas gardée au rechargement.
   keep(positions: Record<number, Position>): void {
     this.kept.update(kept => ({ ...kept, ...positions }));
-    this.storage.setItem(LAYOUT_KEY, JSON.stringify(this.kept()));
+    try {
+      this.storage.setItem(LAYOUT_KEY, JSON.stringify(this.kept()));
+    } catch {
+      // Rien à faire : voir ci-dessus.
+    }
   }
 
   // Une valeur illisible ou mal formée, ou un stockage qui ne se lit pas, est ignorée en entier : l'ovale par défaut (décision #311).

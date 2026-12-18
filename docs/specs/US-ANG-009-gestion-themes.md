@@ -38,10 +38,10 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-5 | Un bouton "Nouveau thème" ouvre une modale ne contenant que le champ « Nom du thème » | Le champ reçoit le focus automatiquement à l'ouverture ; ni description ni icône (le hub n'accepte que `name`, voir US-004) |
-| CA-6 | La saisie est validée localement : non vide, commence par une majuscule, entre 3 et 40 caractères | Message d'erreur inline si invalide — aucun appel réseau |
-| CA-7 | Si valide, `POST /api/v1/themes` est appelé avec `{ "name": "<nom>" }` | En cas de `201` : la liste est rechargée, toast "Thème créé", modale fermée |
-| CA-8 | En cas de `409 THEME_ALREADY_EXISTS` : message d'erreur inline "Un thème porte déjà ce nom" | La modale reste ouverte |
+| CA-5 | Un bouton "Nouveau thème" ouvre une modale ne contenant que le champ « Nom du thème » | Le champ reçoit le focus automatiquement à l'ouverture ; ni description ni icône (le hub n'accepte que `name`, voir US-004). La modale mesure 540 px de large (viewport moins 32 px en deçà), comme `.modal` de la maquette. Sous le champ, l'aide fixe « 3 à 40 caractères, commence par une majuscule. » (style `.field-hint` de la maquette), reliée au champ par `aria-describedby` avec le message d'erreur quand il s'affiche ; pas de placeholder |
+| CA-6 | La saisie est validée localement : non vide, commence par une majuscule, entre 3 et 40 caractères | Message d'erreur inline si invalide — aucun appel réseau. La validation se fait à la soumission (clic sur « Créer le thème » ou `Entrée`), pas à la frappe, sur le nom nettoyé (espaces de bord retirés, comme le hub). Messages : « Le nom est obligatoire », « Le nom doit commencer par une majuscule », « Le nom doit faire entre 3 et 40 caractères » (dans cet ordre de priorité) |
+| CA-7 | Si valide, `POST /api/v1/themes` est appelé avec `{ "name": "<nom>" }` | En cas de `201` : la liste est rechargée, toast "Thème créé", modale fermée. Si la relecture échoue après le `201`, la page affiche le message de CA-21 (le thème existe côté hub, la liste est inconnue) |
+| CA-8 | En cas de `409 THEME_ALREADY_EXISTS` : message d'erreur inline "Un thème porte déjà ce nom" | La modale reste ouverte. Un `400 VALIDATION_ERROR` affiche « Nom invalide » ; tout autre échec (500, réseau) « Erreur lors de la création » ; la modale reste ouverte et le formulaire peut être renvoyé |
 | CA-9 | La touche `Échap` ferme la modale sans appel réseau | Comportement clavier natif |
 | CA-10 | La touche `Entrée` soumet le formulaire (équivalent au clic sur "Créer le thème" ou "Enregistrer") | Comportement clavier natif |
 | CA-20 | La modale ouverte par le bouton "Nouveau thème" a pour nom accessible le texte de son titre | Le conteneur `role="dialog"` porte `aria-labelledby` pointant l'`id` du titre ; le lien suit le titre, pas son texte (« Renommer le thème » au CA-11) |
@@ -214,6 +214,6 @@ Après une suppression réussie (`204`), la liste est mise à jour localement vi
 
 ---
 
-**Dernière mise à jour** : 2026-12-16 (`fix(themes): show a message when the list cannot be loaded`, CA-21)
-**Statut** : Implémentée
+**Dernière mise à jour** : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`, CA-6 à CA-8, CA-10 et aide du champ)
+**Statut** : en cours. Faits : CA-1 à CA-5, CA-9, CA-20, CA-21 (sessions précédentes) et, par `feat(themes): create a theme from the new theme dialog` (décision #315), CA-6 (`theme-name-dialog.spec.ts`, « Local validation »), CA-7 (`theme-name-dialog.spec.ts` « Creating », `theme.service.spec.ts`, `theme-list.spec.ts`), CA-8 (`theme-name-dialog.spec.ts`, « Refusal of the hub ») et CA-10 (`theme-name-dialog.spec.ts`, « Submit button »). Non faits : CA-11 à CA-19 (renommage et suppression).
 **Sprint** : 2

@@ -59,7 +59,7 @@ export class PilotTable {
   protected readonly seats = computed(() => seatsOf(this.gameState.state(), this.connected(), this.buzzersKnown(), this.points()));
   private readonly storage = inject(LOCAL_STORAGE);
   // Les places gardées, par numéro de buzzer (CA-82).
-  private readonly kept = signal<Record<number, Position>>(JSON.parse(this.storage.getItem(LAYOUT_KEY) ?? '{}'));
+  private readonly kept = signal(this.read());
   private readonly plan = viewChild.required<ElementRef<HTMLElement>>('plan');
   private readonly drag = signal<Drag | null>(null);
   protected readonly dragged = computed(() => this.drag()?.order ?? null);
@@ -121,4 +121,19 @@ export class PilotTable {
     this.kept.set(positions);
     this.drag.set(null);
   }
+
+  // La disposition gardée ; une valeur illisible ou mal formée, ou un stockage qui ne se lit pas, est ignorée en entier : l'ovale par défaut
+  // (décision #311).
+  private read(): Record<number, Position> {
+    try {
+      const value: unknown = JSON.parse(this.storage.getItem(LAYOUT_KEY) ?? '{}');
+      return isLayout(value) ? value : {};
+    } catch {
+      return {};
+    }
+  }
 }
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isPosition = (value: unknown): value is Position => isObject(value) && typeof value['x'] === 'number' && typeof value['y'] === 'number';
+const isLayout = (value: unknown): value is Record<number, Position> => isObject(value) && Object.values(value).every(isPosition);

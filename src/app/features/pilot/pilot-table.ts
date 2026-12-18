@@ -4,7 +4,7 @@ import { Icon } from '../../shared/ui/icon/icon';
 import { injectBuzzersKnown } from './buzzers-known';
 import { TableSeat } from './table-seat';
 import { tableMetaOf } from './table-meta';
-import { ovalPlace, pixelPlace, snap } from './seat-layout';
+import { ovalPlace, pixelPlace, snapWithin } from './seat-layout';
 import { SeatKind, seatsOf } from './table-seats';
 
 // La légende des états (`legend` de chaque état de la maquette), dans son ordre ; une tuile neutre n'y figure pas (CA-77).
@@ -22,13 +22,15 @@ const LEGEND: [SeatKind, string][] = [
   ['offline', 'déconnecté'],
 ];
 
-// Une tuile en cours de glisser : son buzzer, le point où le pointeur l'a saisie, le plan mesuré à la saisie et la place de la tuile, en pixels
-// depuis le coin haut gauche du plan.
+// Une tuile en cours de glisser : son buzzer, le point où le pointeur l'a saisie, le plan mesuré à la saisie, les plus grandes places qui la
+// gardent dans le plan et sa place, en pixels depuis le coin haut gauche du plan.
 interface Drag {
   order: number;
   dx: number;
   dy: number;
   plan: DOMRect;
+  maxX: number;
+  maxY: number;
   x: number;
   y: number;
 }
@@ -72,17 +74,30 @@ export class PilotTable {
   protected readonly meta = computed(() => tableMetaOf(this.gameState.state(), this.seats(), this.connected(), this.buzzersKnown()));
 
   // Le glisser (`pointerdown`, `pointermove` de la maquette, CA-81), plan déverrouillé seulement : la tuile suit le pointeur, aimantée
-  // sur 10 px. Événements pointeur : la souris comme le tactile.
+  // sur 10 px, sans sortir du plan. Événements pointeur : la souris comme le tactile.
   protected grab(event: PointerEvent, order: number): void {
     if (!this.editing()) return;
     const tile = (event.currentTarget as HTMLElement).getBoundingClientRect();
     const plan = this.plan().nativeElement.getBoundingClientRect();
-    this.drag.set({ order, dx: event.clientX - tile.left, dy: event.clientY - tile.top, plan, x: tile.left - plan.left, y: tile.top - plan.top });
+    this.drag.set({
+      order,
+      dx: event.clientX - tile.left,
+      dy: event.clientY - tile.top,
+      plan,
+      maxX: plan.width - tile.width,
+      maxY: plan.height - tile.height,
+      x: tile.left - plan.left,
+      y: tile.top - plan.top,
+    });
   }
 
   protected move(event: PointerEvent): void {
     const drag = this.drag();
     if (drag === null) return;
-    this.drag.set({ ...drag, x: snap(event.clientX - drag.plan.left - drag.dx), y: snap(event.clientY - drag.plan.top - drag.dy) });
+    this.drag.set({
+      ...drag,
+      x: snapWithin(event.clientX - drag.plan.left - drag.dx, drag.maxX),
+      y: snapWithin(event.clientY - drag.plan.top - drag.dy, drag.maxY),
+    });
   }
 }

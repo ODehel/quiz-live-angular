@@ -274,7 +274,7 @@ describe("Theme Name Dialog", () => {
             ["the original name as it is", "Géographie"],
             ["the original name in other cases", "GÉOGRAPHIE"],
             ["the original name with blanks around", "  Géographie "],
-            ["only the case of the first letter changed", "géographie"],
+            ["the original name with another letter in capital", "GéoGraphie"],
         ])("closes without a result and sends nothing when the name is %s", async (_label, typed) => {
             const { fixture, element, rename, fakeDialogRef } = await createRenameDialog();
             type(element, typed);

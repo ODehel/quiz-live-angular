@@ -728,6 +728,28 @@ describe('screen styles: an unlocked tile follows the finger, not the scroll of 
   });
 });
 
+// La taille d'une tuile (150 × 58 px) et la marge du haut du plan (14 px) ne sont écrites que dans `seat-layout.ts` (`SEAT`, `PLAN_TOP`) :
+// `PilotTable` les pose sur le plan, les feuilles les y lisent, pour rendre et borner une tuile comme pendant le glisser (CA-81, CA-82).
+describe('screen styles: a tile is sized and bounded from the plan (CA-81, CA-82)', () => {
+  const seat = screenSheets.find(([path]) => path === 'features/pilot/table-seat.scss')?.[1] ?? '';
+  const table = screenSheets.find(([path]) => path === 'features/pilot/pilot-table.scss')?.[1] ?? '';
+
+  it('takes the size of a tile from the plan, and centres the enlarged buzzer on it', () => {
+    expect(rulesFor(seat, ':host')[':host']).toMatchObject({ width: 'calc(var(--seat-width) * 1px)', height: 'calc(var(--seat-height) * 1px)' });
+    expect(rulesFor(seat, ":host([data-kind='buzzed'])")[":host([data-kind='buzzed'])"]).toMatchObject({
+      'margin-left': 'calc((var(--seat-width) - 250) * 0.5px)',
+      'margin-top': 'calc((var(--seat-height) - 112) * 0.5px)',
+    });
+  });
+
+  it('bounds a tile within the plan with the size of a tile and the margin at the top', () => {
+    expect(rulesFor(table, 'app-table-seat')['app-table-seat']).toEqual({
+      left: 'clamp(0px, calc(var(--seat-x) * 100% + var(--seat-dx) * 1px), calc(100% - var(--seat-width) * 1px))',
+      top: 'clamp(calc(var(--plan-top) * 1px), calc(var(--seat-y) * 100% + var(--seat-dy) * 1px), calc(100% - var(--seat-height) * 1px))',
+    });
+  });
+});
+
 // Maquette `quiz-buzzer-toasts.html` et design system § 16 : les règles du rendu d'un toast. jsdom ne calcule pas les styles : on lit les feuilles.
 describe('screen styles: a toast takes the mockup look (toasts, design system § 16)', () => {
   const toastSheet = screenSheets.find(([path]) => path === 'core/toast/toast.scss')?.[1] ?? '';

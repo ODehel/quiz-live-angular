@@ -183,6 +183,12 @@ describe("Theme Name Dialog", () => {
     });
 
     describe("Layout", () => {
+        it("lets the header, the body and the footer sit in the frame, the form taking no box of its own", async () => {
+            const { element } = await createThemeNameDialog();
+
+            expect(getComputedStyle(element.querySelector("form") as HTMLFormElement).display).toBe("contents");
+        });
+
         it.each([
             ["the dialog frame", ":scope"],
             ["the name field", '[data-testid="name-field"]']

@@ -1,4 +1,4 @@
-import { DialogRef } from "@angular/cdk/dialog";
+import { DIALOG_DATA, DialogRef } from "@angular/cdk/dialog";
 import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import { hubCodeOf } from "../../core/hub/hub-code";
 import { Theme, ThemeService } from "../../core/themes/theme.service";
@@ -19,6 +19,12 @@ function nameRefusal(cleaned: string): string | null {
     if (!/^\p{Lu}/u.test(cleaned)) return NAME_REFUSALS.NO_CAPITAL;
     return cleaned.length < NAME_MIN_LENGTH || cleaned.length > NAME_MAX_LENGTH ? NAME_REFUSALS.BAD_LENGTH : null;
 }
+
+// Les textes de la modale selon son mode : la création (aucune donnée) ou le renommage (le thème à renommer, CA-11).
+const WORDING = {
+    create: { title: 'Nouveau thème', submit: 'Créer le thème' },
+    rename: { title: 'Renommer le thème', submit: 'Enregistrer' },
+};
 
 // Le message inline de chaque refus du hub (CA-8 ; « Nom invalide » : point de vigilance de la spec).
 const HUB_MESSAGES: Record<string, string> = {
@@ -41,10 +47,13 @@ function messageOf(code: unknown): string {
 })
 export class ThemeNameDialog {
     protected readonly titleId = THEME_NAME_DIALOG_TITLE_ID;
+    // Le thème à renommer ; absent à la création.
+    private readonly theme = inject<Theme | null>(DIALOG_DATA, { optional: true });
+    protected readonly wording = this.theme === null ? WORDING.create : WORDING.rename;
     private readonly themes = inject(ThemeService);
     // Fermé avec le thème créé ; sans résultat quand le maître renonce.
     private readonly dialogRef: DialogRef<Theme> = inject(DialogRef);
-    protected readonly name = signal('');
+    protected readonly name = signal(this.theme?.name ?? '');
     protected readonly error = signal<string | null>(null);
     private sending = false;
 

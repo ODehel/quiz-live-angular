@@ -38,6 +38,12 @@ describe("Theme Name Dialog", () => {
             expect(textOf(element, "name-hint")).toBe("3 à 40 caractères, commence par une majuscule.");
         });
 
+        it("keeps the placeholder of the mockup out of the field", async () => {
+            const { element } = await createThemeNameDialog();
+
+            expect(element.querySelector('[data-testid="name-field"]')?.hasAttribute("placeholder")).toBe(false);
+        });
+
         it("describes the field by the hint alone while nothing is refused", async () => {
             const { element } = await createThemeNameDialog();
 

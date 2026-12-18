@@ -1,4 +1,5 @@
 import { GameState } from '../../core/game-state/game-state.service';
+import { unitOf } from '../../shared/format/plural';
 import { armedCount } from './armed-count';
 import { voteCount } from './vote-count';
 
@@ -24,7 +25,7 @@ export function tableMetaOf(state: GameState, connected: readonly number[], know
   }
 }
 
-// SPEED : « N / M prêts » (un invalidé n'est pas prêt, décision #310, point 4), « Nom a la main · B bloqués » (B : les tuiles « Bloqué »),
+// SPEED : « N / M prêts » (un invalidé n'est pas prêt, décision #310, point 4), « Nom a la main · B bloqué(s) » (B : les tuiles « Bloqué »),
 // puis « Gagnant : Nom » ou « Aucun gagnant » (décision #310, point 3).
 function speedMeta(state: GameState, connected: readonly number[], known: boolean): MetaPart[] | null {
   const { invalidatedOrders, currentBuzzer } = state;
@@ -34,7 +35,7 @@ function speedMeta(state: GameState, connected: readonly number[], known: boolea
     case 'QUESTION_BUZZED': {
       if (currentBuzzer === null) return null;
       const locked = connected.filter(order => order !== currentBuzzer.order && !invalidatedOrders.includes(order)).length;
-      return [bold(currentBuzzer.name), plain(` a la main · ${locked} bloqués`)];
+      return [bold(currentBuzzer.name), plain(` a la main · ${locked} ${unitOf(locked, 'bloqué')}`)];
     }
     case 'QUESTION_CLOSED': {
       if (state.lastSummarySpeed === null) return null;
@@ -55,7 +56,7 @@ function mcqMeta(state: GameState, connected: readonly number[], known: boolean)
       const { results } = state.lastSummaryMcq;
       const right = results.filter(({ correct }) => correct).length;
       const silent = results.filter(({ answer }) => answer === null).length;
-      return [bold(String(right)), plain(' justes · '), bold(String(results.length - right - silent)), plain(' faux · '), bold(String(silent)), plain(' sans vote')];
+      return [bold(String(right)), plain(` ${unitOf(right, 'juste')} · `), bold(String(results.length - right - silent)), plain(' faux · '), bold(String(silent)), plain(' sans vote')];
     }
     default:
       return null;

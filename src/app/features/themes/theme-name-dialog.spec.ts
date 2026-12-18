@@ -1,6 +1,8 @@
 import { DialogRef } from "@angular/cdk/dialog";
-import { TestBed } from "@angular/core/testing";
+import { HttpErrorResponse } from "@angular/common/http";
+import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { Mock } from "vitest";
+import { Theme, ThemeService } from "../../core/themes/theme.service";
 import { stubIconIn } from "../../shared/ui/icon/icon.test-helpers";
 import { ThemeNameDialog } from "./theme-name-dialog";
 
@@ -44,11 +46,139 @@ describe("Theme Name Dialog", () => {
             expect(element.querySelector('[data-testid="cancel"]')?.textContent?.trim()).toBe("Annuler");
         });
 
-        it("offers no way to submit yet", async () => {
+        it("offers the buttons 'Annuler' and 'Créer le thème' next to the close cross", async () => {
             const { element } = await createThemeNameDialog();
 
             const labels = Array.from(element.querySelectorAll('button')).map(button => button.textContent?.trim());
-            expect(labels).toEqual(["", "Annuler"]);
+            expect(labels).toEqual(["", "Annuler", "Créer le thème"]);
+        });
+    });
+
+    describe("Submit button (US-ANG-009 CA-6, CA-10)", () => {
+        it("is the primary button of the dialog, enabled whatever the field holds", async () => {
+            const { element } = await createThemeNameDialog();
+
+            const button = element.querySelector<HTMLButtonElement>('[data-testid="submit"]');
+            expect(button?.classList.contains("btn-primary")).toBe(true);
+            expect(button?.disabled).toBe(false);
+        });
+
+        it("submits the form the name field belongs to, as Enter does in the field", async () => {
+            const { element } = await createThemeNameDialog();
+
+            const form = element.querySelector("form");
+            expect(form?.contains(element.querySelector('[data-testid="name-field"]'))).toBe(true);
+            expect(element.querySelector<HTMLButtonElement>('[data-testid="submit"]')?.type).toBe("submit");
+            expect(element.querySelector('[data-testid="cancel"]')?.getAttribute("type")).toBe("button");
+            expect(element.querySelector('[data-testid="close"]')?.getAttribute("type")).toBe("button");
+        });
+
+        it("sends from the submit event of the form, without leaving the page", async () => {
+            const { fixture, element, create } = await createThemeNameDialog();
+            type(element, "Gastronomie");
+
+            const event = new Event("submit", { cancelable: true });
+            element.querySelector("form")?.dispatchEvent(event);
+            await fixture.whenStable();
+
+            expect(create).toHaveBeenCalledExactlyOnceWith("Gastronomie");
+            expect(event.defaultPrevented).toBe(true);
+        });
+    });
+
+    describe("Local validation (US-ANG-009 CA-6)", () => {
+        it.each([
+            ["is empty", "", "Le nom est obligatoire"],
+            ["is only blanks", "   ", "Le nom est obligatoire"],
+            ["starts with a lowercase letter", "gastronomie", "Le nom doit commencer par une majuscule"],
+            ["starts with an accented lowercase letter", "élan", "Le nom doit commencer par une majuscule"],
+            ["starts with a digit", "1abc", "Le nom doit commencer par une majuscule"],
+            ["has 2 characters", "Ab", "Le nom doit faire entre 3 et 40 caractères"],
+            ["has 2 characters once cleaned of its blanks", "  Ab        ", "Le nom doit faire entre 3 et 40 caractères"],
+            ["has 41 characters", "A" + "b".repeat(40), "Le nom doit faire entre 3 et 40 caractères"],
+        ])("says so inline and sends nothing when the name %s", async (_label, name, message) => {
+            const { fixture, element, create, fakeDialogRef } = await createThemeNameDialog();
+            type(element, name);
+
+            await submit(fixture);
+
+            expect(textOf(element, "name-error")).toBe(message);
+            expect(create).not.toHaveBeenCalled();
+            expect(fakeDialogRef.close).not.toHaveBeenCalled();
+        });
+
+        it("says nothing before the form is submitted", async () => {
+            const { fixture, element } = await createThemeNameDialog();
+            type(element, "a");
+            await fixture.whenStable();
+
+            expect(textOf(element, "name-error")).toBeUndefined();
+        });
+
+        it.each([
+            ["3 characters", "Abc", "Abc"],
+            ["40 characters", "A" + "b".repeat(39), "A" + "b".repeat(39)],
+            ["blanks around and inside, 3 characters once cleaned", "  A     b ", "A b"],
+        ])("sends the cleaned name when it has %s", async (_label, typed, sent) => {
+            const { fixture, element, create } = await createThemeNameDialog();
+            type(element, typed);
+
+            await submit(fixture);
+
+            expect(create).toHaveBeenCalledExactlyOnceWith(sent);
+        });
+    });
+
+    describe("Creating (US-ANG-009 CA-7)", () => {
+        it("closes the dialog with the theme the hub created", async () => {
+            const { fixture, element, fakeDialogRef } = await createThemeNameDialog();
+            type(element, "Gastronomie");
+
+            await submit(fixture);
+
+            expect(fakeDialogRef.close).toHaveBeenCalledExactlyOnceWith(created);
+        });
+
+        it("sends once while the hub has not answered, however often the form is submitted", async () => {
+            const pending = new Promise<Theme>(() => undefined);
+            const { fixture, element, create } = await createThemeNameDialog(() => pending);
+            type(element, "Gastronomie");
+
+            await submit(fixture);
+            await submit(fixture);
+
+            expect(create).toHaveBeenCalledOnce();
+        });
+
+        it("can be sent again once the hub has refused it", async () => {
+            const { fixture, element, create } = await createThemeNameDialog(() => Promise.reject(refusal(500)));
+            type(element, "Gastronomie");
+
+            await submit(fixture);
+            await submit(fixture);
+
+            expect(create).toHaveBeenCalledTimes(2);
+        });
+    });
+
+    describe("Refusal of the hub (US-ANG-009 CA-8)", () => {
+        it.each([
+            ["a 409 THEME_ALREADY_EXISTS", refusal(409, "THEME_ALREADY_EXISTS"), "Un thème porte déjà ce nom"],
+            ["a 400 VALIDATION_ERROR", refusal(400, "VALIDATION_ERROR"), "Nom invalide"],
+            ["a 500", refusal(500, "INTERNAL_ERROR"), "Erreur lors de la création"],
+            ["an unknown code", refusal(409, "SOMETHING_ELSE"), "Erreur lors de la création"],
+            ["a prototype property name as code", refusal(409, "toString"), "Erreur lors de la création"],
+            ["a refusal without a body", refusal(502), "Erreur lors de la création"],
+            ["a network failure", refusal(0), "Erreur lors de la création"],
+            ["an error that is not an HTTP response", new Error("boom"), "Erreur lors de la création"],
+        ])("says so inline and keeps the dialog open on %s", async (_label, failure, message) => {
+            const { fixture, element, fakeDialogRef } = await createThemeNameDialog(() => Promise.reject(failure));
+            type(element, "Gastronomie");
+
+            await submit(fixture);
+
+            expect(textOf(element, "name-error")).toBe(message);
+            expect(fakeDialogRef.close).not.toHaveBeenCalled();
         });
     });
 
@@ -64,14 +194,38 @@ describe("Theme Name Dialog", () => {
         });
     });
 
-    async function createThemeNameDialog() {
+    const created: Theme = { id: "theme-9", name: "Gastronomie", createdAt: "2026-12-18T09:00:00.000Z", lastUpdatedAt: null };
+
+    function refusal(status: number, code?: string): HttpErrorResponse {
+        return new HttpErrorResponse({ status, error: code === undefined ? null : { status, error: code, message: "…" } });
+    }
+
+    function type(element: HTMLElement, value: string): void {
+        const input = element.querySelector<HTMLInputElement>('[data-testid="name-field"]') as HTMLInputElement;
+        input.value = value;
+        input.dispatchEvent(new Event("input"));
+    }
+
+    async function submit(fixture: ComponentFixture<ThemeNameDialog>): Promise<void> {
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="submit"]')?.click();
+        await fixture.whenStable();
+    }
+
+    const textOf = (element: HTMLElement, testId: string) =>
+        element.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+
+    async function createThemeNameDialog(answer: () => Promise<Theme> = () => Promise.resolve(created)) {
         const fakeDialogRef: { close: Mock } = { close: vi.fn() };
+        const create = vi.fn(answer);
         await TestBed.configureTestingModule({
-            providers: [{ provide: DialogRef, useValue: fakeDialogRef }]
+            providers: [
+                { provide: DialogRef, useValue: fakeDialogRef },
+                { provide: ThemeService, useValue: { create } }
+            ]
         }).compileComponents();
         stubIconIn(ThemeNameDialog);
         const fixture = TestBed.createComponent(ThemeNameDialog);
         await fixture.whenStable();
-        return { fixture, element: fixture.nativeElement as HTMLElement, fakeDialogRef };
+        return { fixture, element: fixture.nativeElement as HTMLElement, fakeDialogRef, create };
     }
 });

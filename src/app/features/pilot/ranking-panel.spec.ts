@@ -1,9 +1,11 @@
 import { WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
-import { intermediateRanking, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, intermediateRanking, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
+import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { RankingPanel } from './ranking-panel';
 
@@ -219,6 +221,72 @@ describe('RankingPanel', () => {
 
       expect(won(fixture)).toEqual([false, false, false]);
       expect(textsOf(fixture, 'ranking-gain')).toEqual([]);
+    });
+  });
+
+  // L'icône d'état en direct de chaque ligne, dans l'ordre des lignes : son nom et son ton, `null` sans icône (CA-84, CA-80).
+  const liveOf = (fixture: ComponentFixture<RankingPanel>) =>
+    fixture.debugElement.queryAll(By.css('[data-testid="ranking-live"]')).map(live => {
+      const icon = live.query(By.directive(IconStub));
+      return icon === null ? null : `${(icon.componentInstance as IconStub).name()} ${live.nativeElement.getAttribute('data-tone')}`;
+    });
+
+  // Pendant le chrono seuls changent les icônes d'état (CA-84) ; hors question et une fois la question close, aucune (lecture annoncée à Olivier).
+  describe('the live state of each line (CA-84)', () => {
+    it.each([
+      { moment: 'before the first question', messages: [] as Record<string, unknown>[], live: [null, null, null] },
+      { moment: 'at the title of an MCQ', messages: [questionTitle()], live: ['hourglass wait', 'hourglass wait', 'hourglass wait'] },
+      {
+        moment: 'during the vote, once Léa has answered',
+        messages: [questionTitle(), questionChoices(), playerAnswered()],
+        live: ['check-circle-2 ok', 'hourglass wait', 'hourglass wait'],
+      },
+      { moment: 'once the MCQ is corrected', messages: [questionTitle(), questionChoices(), questionResultSummary({ ranking: ranking() })], live: [null, null, null] },
+      { moment: 'while a SPEED is open', messages: [questionOpen()], live: ['circle-dot ok', 'circle-dot ok', 'circle-dot ok'] },
+      { moment: 'once Tom has buzzed', messages: [questionOpen(), buzzLocked()], live: ['lock wait', 'zap buzz', 'lock wait'] },
+      // Un invalidé est « bloqué » jusqu'à la fin de la question (lecture annoncée à Olivier).
+      { moment: 'once Tom is invalidated', messages: [questionOpen(), buzzLocked(), buzzUnlocked()], live: ['circle-dot ok', 'lock wait', 'circle-dot ok'] },
+      { moment: 'once the SPEED is closed', messages: [questionOpen(), speedResultSummary({ ranking: ranking() })], live: [null, null, null] },
+    ])('is $live $moment', async ({ messages, live }) => {
+      const fixture = render();
+      messages.forEach(receive);
+
+      await fixture.whenStable();
+
+      expect(liveOf(fixture)).toEqual(live);
+    });
+
+    it('highlights the line of the participant who holds the question (CA-84)', async () => {
+      const fixture = render();
+      [questionOpen(), buzzLocked()].forEach(receive);
+
+      await fixture.whenStable();
+
+      expect(rows(fixture).map(row => row.classList.contains('hl'))).toEqual([false, true, false]);
+    });
+
+    // Même règle que la tuile (CA-80, CA-13b) : un buzzer déconnecté ou non assigné, dans tous les états ; rien tant que la liste est inconnue.
+    it.each([
+      { moment: 'between two questions', messages: [] as Record<string, unknown>[], live: [null, null, 'wifi-off off'] },
+      { moment: 'during the vote', messages: [questionTitle(), questionChoices()], live: ['hourglass wait', 'hourglass wait', 'wifi-off off'] },
+    ])('marks a disconnected buzzer with wifi-off $moment (CA-80)', async ({ messages, live }) => {
+      const fixture = render();
+      receive({ type: 'buzzer_disconnected', username: 'quiz_buzzer_03' });
+      messages.forEach(receive);
+
+      await fixture.whenStable();
+
+      expect(liveOf(fixture)).toEqual(live);
+    });
+
+    it('marks no buzzer disconnected while the list of the buzzers is unknown (CA-80, CA-13b)', async () => {
+      const fixture = render();
+      receive({ type: 'buzzer_disconnected', username: 'quiz_buzzer_03' });
+
+      socketConnected.set(false);
+      await fixture.whenStable();
+
+      expect(liveOf(fixture)).toEqual([null, null, null]);
     });
   });
 });

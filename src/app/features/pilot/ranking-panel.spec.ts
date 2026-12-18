@@ -289,4 +289,37 @@ describe('RankingPanel', () => {
       expect(liveOf(fixture)).toEqual([null, null, null]);
     });
   });
+
+  // À la réception d'`intermediate_ranking`, rien ne s'ouvre : le classement de droite est mis à jour depuis ce message et clignote (CA-85).
+  describe('the ranking broadcast to the buzzers (CA-85)', () => {
+    it('updates the lines from the message: order, ranks, scores, times and the buzzer the hub gives', async () => {
+      const fixture = render();
+      correctMcq();
+
+      receive(intermediateRanking());
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
+      expect(textsOf(fixture, 'ranking-score')).toEqual(['220 pts', '90 pts', '0 pts']);
+      expect(attributesOf(fixture, 'ranking-avatar', 'data-buzzer')).toEqual(['2', '1', '3']);
+      expect(rows(fixture).map(row => row.title)).toEqual(['Tom · temps cumulé 18,2 s', 'Léa · temps cumulé 25,0 s', 'Max · temps cumulé 0,0 s']);
+    });
+
+    // Un nom alterné à chaque message relance l'animation de la feuille (deux `@keyframes` identiques), sans minuterie.
+    it('flashes at each message, not before', async () => {
+      const fixture = render();
+      correctMcq();
+      await fixture.whenStable();
+      const flashes = [element(fixture).getAttribute('data-flash')];
+
+      receive(intermediateRanking());
+      await fixture.whenStable();
+      flashes.push(element(fixture).getAttribute('data-flash'));
+      receive(intermediateRanking());
+      await fixture.whenStable();
+      flashes.push(element(fixture).getAttribute('data-flash'));
+
+      expect(flashes).toEqual([null, 'odd', 'even']);
+    });
+  });
 });

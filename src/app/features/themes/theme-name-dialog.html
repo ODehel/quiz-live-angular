@@ -1,13 +1,19 @@
-<div class="dialog-header">
-    <div class="dialog-title" [id]="titleId" data-testid="title">Nouveau thème</div>
-    <button class="dialog-close" data-testid="close" aria-label="Fermer" (click)="cancel()"><app-icon name="x" [size]="16" /></button>
-</div>
-<div class="dialog-body">
-    <div class="field">
-        <label class="field-label" for="name-field">Nom du thème</label>
-        <input class="field-input" id="name-field" data-testid="name-field" type="text" cdkFocusInitial />
+<form (submit)="onSubmit($event)">
+    <div class="dialog-header">
+        <div class="dialog-title" [id]="titleId" data-testid="title">Nouveau thème</div>
+        <button type="button" class="dialog-close" data-testid="close" aria-label="Fermer" (click)="cancel()"><app-icon name="x" [size]="16" /></button>
     </div>
-</div>
-<div class="dialog-footer">
-    <button class="dialog-btn" data-testid="cancel" (click)="cancel()">Annuler</button>
-</div>
+    <div class="dialog-body">
+        <div class="field">
+            <label class="field-label" for="name-field">Nom du thème</label>
+            <input class="field-input" id="name-field" data-testid="name-field" type="text" cdkFocusInitial [value]="name()" (input)="onNameInput($event)" />
+        </div>
+        @if (error(); as message) {
+            <p class="field-error" data-testid="name-error">{{message}}</p>
+        }
+    </div>
+    <div class="dialog-footer">
+        <button type="button" class="dialog-btn" data-testid="cancel" (click)="cancel()">Annuler</button>
+        <button type="submit" class="btn-primary" data-testid="submit"><app-icon name="check" [size]="16" />Créer le thème</button>
+    </div>
+</form>

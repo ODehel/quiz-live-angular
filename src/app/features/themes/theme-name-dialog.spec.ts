@@ -184,6 +184,13 @@ describe("Theme Name Dialog", () => {
     });
 
     describe("Layout", () => {
+        it("sets the check icon of the submit button beside its label, 8px apart", async () => {
+            const { element } = await createThemeNameDialog();
+
+            const style = getComputedStyle(element.querySelector('[data-testid="submit"]') as HTMLElement);
+            expect([style.display, style.alignItems, style.columnGap]).toEqual(["inline-flex", "center", "8px"]);
+        });
+
         it("lets the header, the body and the footer sit in the frame, the form taking no box of its own", async () => {
             const { element } = await createThemeNameDialog();
 

@@ -48,8 +48,6 @@ export interface GameState {
     invalidatedOrders: number[];
     // Le classement final de `game_completed` : tous les participants, sans `participant_order` ; `null` tant que la partie n'est pas finie (décision #136).
     finalRanking: RankingEntry[] | null;
-    // Le dernier `intermediate_ranking` du hub, tant que le maître ne l'a pas fermé : `null` sinon (US-ANG-008 CA-37 à CA-39).
-    ranking: IntermediateRankingEntry[] | null;
     // Le détail de chaque question jouée, des `question_result_summary` reçus : en mémoire seulement, trié par `questionIndex` (US-ANG-008 CA-45, décision #256).
     questionDetails: QuestionDetail[];
     // La prochaine question du sync `OPEN` qui a repris la partie (« Voir », décision #306) ; `null` pour une partie qui n'a pas été reprise.
@@ -61,7 +59,7 @@ export interface GameState {
 }
 
 // Un classement du hub et la question après laquelle il vaut (« après la question N », CA-83).
-export interface Standing {
+interface Standing {
     entries: IntermediateRankingEntry[];
     afterQuestion: number;
 }
@@ -166,7 +164,6 @@ const INITIAL_STATE: GameState = {
     invalidatedOrders: [],
     lastSummarySpeed: null,
     finalRanking: null,
-    ranking: null,
     questionDetails: [],
     resumedAt: null,
     standing: null,
@@ -218,7 +215,7 @@ export class GameStateService {
         ['timer_end', () => this.state.update(state => ({ ...state, timerEnded: true }))],
         ['question_result_summary', data => this.onResultSummary(data)],
         ['game_completed', data => this.when(data, hasRanking, message => this.complete(message))],
-        ['intermediate_ranking', data => this.when(data, hasIntermediateRanking, message => this.showRanking(message))],
+        ['intermediate_ranking', data => this.when(data, hasIntermediateRanking, message => this.broadcastRanking(message))],
         ['error', data => this.when(data, isHubError, message => this.onHubError(message))],
     ]);
 
@@ -364,10 +361,10 @@ export class GameStateService {
         this.state.update(state => ({ ...state, status: 'COMPLETED', finalRanking: message.ranking, nextQuestionRequested: false }));
     }
 
-    private showRanking(message: { ranking: IntermediateRankingEntry[] }): void {
+    // Le classement diffusé aux buzzers remplace le classement de droite, sans changer les évolutions (CA-85, décision #312 D).
+    private broadcastRanking(message: { ranking: IntermediateRankingEntry[] }): void {
         this.state.update(state => ({
             ...state,
-            ranking: message.ranking,
             standing: standingOf(state, message.ranking),
             rankingBroadcasts: state.rankingBroadcasts + 1,
         }));
@@ -433,7 +430,6 @@ export class GameStateService {
             startedAt: null,
             timeLimit: null,
             finalRanking: null,
-            ranking: null,
             questionDetails: [],
             resumedAt: null,
             standing: null,
@@ -454,10 +450,6 @@ export class GameStateService {
 
     beginNextQuestion(): void {
         this.state.update(state => ({ ...state, status: 'OPEN', nextQuestionRequested: true }));
-    }
-
-    dismissRanking(): void {
-        this.state.update(state => ({ ...state, ranking: null }));
     }
 
     reset(): void {

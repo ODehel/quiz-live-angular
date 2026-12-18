@@ -691,33 +691,6 @@ describe('screen styles: after a SPEED buzz, the ambient background and the zap 
   });
 });
 
-describe('screen styles: the intermediate ranking covers the whole screen (pilotage-ranking, .ranking-overlay, CA-3, decision #278)', () => {
-  const ranking = screenSheets.find(([path]) => path === 'features/pilot/ranking.scss')?.[1] ?? '';
-
-  // Par-dessus la barre du haut, la barre latérale et le pied d'actions fixe du pilotage (`z-index: 60`), avec le fond ambiant accentué de la maquette.
-  it('lays the overlay over the sidebar, the top bar and the footer of the actions, on the accented ambient background', () => {
-    const overlay = rulesFor(ranking, '.overlay')['.overlay'] ?? {};
-
-    expect(overlay).toMatchObject({ position: 'fixed', inset: '0', 'z-index': '100', 'overflow-y': 'auto' });
-    expect(overlay['background']?.replace(/\s+/g, ' ')).toBe(
-      'radial-gradient(ellipse 60% 40% at 50% 0%, rgba(157, 107, 255, 0.18), transparent 65%), radial-gradient(ellipse 80% 50% at 50% 100%, rgba(255, 77, 143, 0.10), transparent 70%), var(--bg-base)',
-    );
-  });
-
-  // `.ranking-avatar` : fond uni `--player-color` (et non le dégradé des autres avatars), halo à 40 %, 50 % sur le podium ; neutre sans buzzer de 1 à 10.
-  it('draws each avatar in the flat color of its buzzer with its glow, stronger on the podium, neutral without buzzer (CA-70)', () => {
-    expect(rulesFor(ranking, '.avatar')).toMatchObject({
-      '.avatar': {
-        background: 'var(--player-color, var(--bg-surface-3))',
-        'box-shadow': '0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 14px color-mix(in srgb, var(--player-color, transparent) 40%, transparent)',
-      },
-      '.row[data-podium] .avatar': {
-        'box-shadow': '0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 14px color-mix(in srgb, var(--player-color, transparent) 50%, transparent)',
-      },
-    });
-  });
-});
-
 // Le glisser se fait aux événements pointeur, à la souris comme au doigt (CA-81, choix 3 de la session) : sans `touch-action: none`, un
 // navigateur tactile prend le geste pour un défilement et annule le glisser (`pointercancel`). La maquette n'a pas cette règle.
 describe('screen styles: an unlocked tile follows the finger, not the scroll of the page (CA-81)', () => {

@@ -321,7 +321,6 @@ describe('GameStateService', () => {
             invalidatedOrders: [],
             lastSummarySpeed: null,
             finalRanking: null,
-            ranking: null,
             questionDetails: [],
             resumedAt: null,
             standing: null,

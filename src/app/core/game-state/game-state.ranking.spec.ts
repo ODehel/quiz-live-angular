@@ -81,7 +81,7 @@ describe('GameStateService, intermediate ranking', () => {
 
             receive(intermediateRanking());
 
-            expect({ ...service.state(), ranking: null, standing: null, rankingBroadcasts: 0 }).toEqual({ ...before, ranking: null, standing: null, rankingBroadcasts: 0 });
+            expect({ ...service.state(), standing: null, rankingBroadcasts: 0 }).toEqual({ ...before, standing: null, rankingBroadcasts: 0 });
         });
 
         it.each([
@@ -117,34 +117,7 @@ describe('GameStateService, intermediate ranking', () => {
         });
     });
 
-    describe('dismissRanking', () => {
-        it('takes the ranking away: the overlay goes (CA-39)', () => {
-            receive(intermediateRanking());
-
-            service.dismissRanking();
-
-            expect(service.state().ranking).toBeNull();
-        });
-
-        it('leaves the rest of the game as it is', () => {
-            receive(intermediateRanking());
-            const before = service.state();
-
-            service.dismissRanking();
-
-            expect(service.state()).toEqual({ ...before, ranking: null });
-        });
-    });
-
     describe('a new game', () => {
-        it('forgets the ranking of the previous game when a game is created', () => {
-            receive(intermediateRanking());
-
-            service.initFromGame({ id: 'game-2', quizId: 'quiz-1', participants: [{ order: 1, name: 'Zoé' }] });
-
-            expect(service.state().ranking).toBeNull();
-        });
-
         it('forgets the standing of the previous game and its broadcasts when a game is created (CA-84)', () => {
             receive(intermediateRanking());
 

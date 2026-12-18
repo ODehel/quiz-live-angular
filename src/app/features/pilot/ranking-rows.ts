@@ -62,8 +62,15 @@ function moveOf(places = 0): Move {
 // Un gagnant le reste même si son buzzer tombe : la ligne reste verte.
 function gainOf(state: GameState, order: number | undefined): number | null {
   if (state.status !== 'QUESTION_CLOSED' || order === undefined) return null;
+  return mcqGainOf(state, order) ?? speedGainOf(state, order);
+}
+
+function mcqGainOf(state: GameState, order: number): number | null {
   const result = state.lastSummaryMcq?.results.find(({ participant_order }) => participant_order === order);
-  if (result?.correct) return result.points_earned;
+  return result?.correct ? result.points_earned : null;
+}
+
+function speedGainOf(state: GameState, order: number): number | null {
   const winner = state.lastSummarySpeed?.winner;
   return winner?.participant_order === order ? winner.points_earned : null;
 }

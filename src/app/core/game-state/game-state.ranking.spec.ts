@@ -1,6 +1,6 @@
 import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
-import { gameAt, intermediateRanking } from './game-state.test-helpers';
+import { gameAt, intermediateRanking, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from './game-state.test-helpers';
 
 const tom = { rank: 1, participant_name: 'Tom', participant_order: 2, buzzer_username: 'quiz_buzzer_02', cumulative_score: 220, total_time_ms: 18200 };
 const without = (entry: Record<string, unknown>, field: string) => Object.fromEntries(Object.entries(entry).filter(([name]) => name !== field));
@@ -15,6 +15,25 @@ describe('GameStateService, intermediate ranking', () => {
         incoming = new Subject<string>();
         service = new GameStateService({ messages$: incoming, send: () => {} });
         gameAt(service, receive, 'QUESTION_CLOSED');
+    });
+
+    // Le classement de droite (US-ANG-008 CA-83, CA-84) : le `ranking[]` du dernier `question_result_summary`, et la question après laquelle il vaut.
+    describe('the standing', () => {
+        const startGame = () => {
+            service.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
+            service.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
+        };
+
+        it.each([
+            ['an MCQ question', [questionTitle({ question_index: 2 }), questionChoices(), questionResultSummary()], questionResultSummary()['ranking']],
+            ['a SPEED question', [questionOpen({ question_index: 2 }), speedResultSummary()], speedResultSummary()['ranking']],
+        ])('keeps the ranking of the hub once %s is corrected, after the number of that question (CA-84)', (_name, messages, ranking) => {
+            startGame();
+
+            messages.forEach(receive);
+
+            expect(service.state().standing).toEqual({ entries: ranking, afterQuestion: 3 });
+        });
     });
 
     describe('intermediate_ranking', () => {

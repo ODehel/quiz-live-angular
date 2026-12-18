@@ -621,6 +621,26 @@ describe('PilotTable', () => {
     });
   });
 
+  describe('the layout kept in the browser (CA-82)', () => {
+    it('puts each tile at the place kept for its buzzer when the table opens, as after a reload or in the next game', async () => {
+      stored.set(LAYOUT_KEY, JSON.stringify({ 1: { x: 0.1, y: 0.2 }, 2: { x: 0.45, y: 0.6 }, 3: { x: 0.8, y: 0.25 } }));
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(places(fixture)).toEqual([['0.1', '0', '0.2', '0'], ['0.45', '0', '0.6', '0'], ['0.8', '0', '0.25', '0']]);
+    });
+
+    it('puts a buzzer never placed at its place on the default oval, the others at their kept place (choice 2 of the session)', async () => {
+      stored.set(LAYOUT_KEY, JSON.stringify({ 1: { x: 0.1, y: 0.2 }, 3: { x: 0.8, y: 0.25 } }));
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(places(fixture)).toEqual([['0.1', '0', '0.2', '0'], ['0.933', '-170.26', '0.75', '-55'], ['0.8', '0', '0.25', '0']]);
+    });
+  });
+
   describe('the legend (CA-77)', () => {
     const legend = (fixture: ComponentFixture<PilotTable>) => textsOf(fixture, 'legend-item');
 

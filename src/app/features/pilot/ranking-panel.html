@@ -4,12 +4,12 @@
 </div>
 <ol class="rank-list">
     @for (row of rows(); track row.name) {
-        <li class="rank-row" data-testid="ranking-row" [title]="row.tooltip" [attr.data-podium]="row.rank !== null && row.rank <= 3 ? row.rank : null">
+        <li class="rank-row" data-testid="ranking-row" [class.won]="row.gain !== null" [title]="row.tooltip" [attr.data-podium]="row.rank !== null && row.rank <= 3 ? row.rank : null">
             <span class="rank-pos" data-testid="ranking-rank">{{row.rank ?? '—'}}</span>
             <span class="rank-av" data-testid="ranking-avatar" [attr.data-buzzer]="row.buzzer">{{row.initial}}</span>
             <span class="rank-name" data-testid="ranking-name">{{row.name}}</span>
             <span class="rank-live"></span>
-            <span class="rank-score" data-testid="ranking-score">{{row.score}} pts</span>
+            <span class="rank-score">@if (row.gain !== null) {<span class="gain" data-testid="ranking-gain">+{{row.gain}}</span>}<span data-testid="ranking-score">{{row.score}} pts</span></span>
             <span class="rank-evo" data-testid="ranking-move" [attr.data-move]="row.move.way">{{row.move.text}}</span>
         </li>
     }

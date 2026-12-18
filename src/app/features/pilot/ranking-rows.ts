@@ -11,6 +11,8 @@ export interface RankingRow {
   rank: number | null;
   score: number;
   move: Move;
+  // Les points gagnés à la question qui vient d'être corrigée par un gagnant (CA-84) ; `null` pour les autres et hors `QUESTION_CLOSED`.
+  gain: number | null;
   tooltip: string;
 }
 
@@ -27,6 +29,16 @@ function moveOf(places = 0): Move {
   return { text: '=', way: 'same' };
 }
 
+// Les points d'un gagnant de la question corrigée (CA-84) : une bonne réponse de MCQ (`results`), le gagnant d'une SPEED (`winner`).
+// Un gagnant le reste même si son buzzer tombe : la ligne reste verte.
+function gainOf(state: GameState, order: number | undefined): number | null {
+  if (state.status !== 'QUESTION_CLOSED' || order === undefined) return null;
+  const result = state.lastSummaryMcq?.results.find(({ participant_order }) => participant_order === order);
+  if (result?.correct) return result.points_earned;
+  const winner = state.lastSummarySpeed?.winner;
+  return winner?.participant_order === order ? winner.points_earned : null;
+}
+
 // Une ligne du classement du hub, rapprochée du participant par son nom pour la couleur, sauf si le hub donne son ordre (CA-84).
 function hubRowOf(state: GameState, entry: IntermediateRankingEntry): RankingRow {
   const name = entry.participant_name;
@@ -38,6 +50,7 @@ function hubRowOf(state: GameState, entry: IntermediateRankingEntry): RankingRow
     rank: entry.rank,
     score: entry.cumulative_score,
     move: moveOf(participant?.move),
+    gain: gainOf(state, participant?.order),
     tooltip: `${name} · temps cumulé ${timeOf(entry.total_time_ms)}`,
   };
 }
@@ -52,6 +65,7 @@ export function rankingRowsOf(state: GameState): RankingRow[] {
     rank: null,
     score: participant.cumulative_score,
     move: moveOf(participant.move),
+    gain: null,
     tooltip: participant.name,
   }));
 }

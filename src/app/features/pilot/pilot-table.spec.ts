@@ -8,6 +8,7 @@ import { WebSocketService } from '../../core/websocket/websocket.service';
 import { buzzLocked, buzzUnlocked, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
+import { KeptLayout } from './kept-layout';
 import { PilotTable } from './pilot-table';
 import { TableSeat } from './table-seat';
 
@@ -564,8 +565,8 @@ describe('PilotTable', () => {
       const rectOf = (node: Element, { left, top, width, height }: { left: number; top: number; width: number; height: number }) =>
         vi.spyOn(node, 'getBoundingClientRect').mockReturnValue({ left, top, width, height, x: left, y: top, right: left + width, bottom: top + height, toJSON: () => ({}) });
       // Le pointeur 7, souris ou doigt.
-      const pointer = (target: EventTarget, type: string, clientX: number, clientY: number) =>
-        target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, clientY, pointerId: 7 }));
+      const pointer = (target: EventTarget, type: string, clientX: number, clientY: number, pointerId = 7) =>
+        target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, clientY, pointerId }));
       // Tom saisi à 10 px de son coin haut gauche, puis le pointeur va en (x, y).
       const drag = async (fixture: ComponentFixture<PilotTable>, x: number, y: number) => {
         measure(fixture);
@@ -666,6 +667,96 @@ describe('PilotTable', () => {
         await fixture.whenStable();
 
         expect(stored.has(LAYOUT_KEY)).toBe(false);
+      });
+
+      describe('when the gesture does not go as planned (decision #313)', () => {
+        it('ends the drag at a pointercancel like a drop: the place seen is kept', async () => {
+          const fixture = await unlocked();
+          await drag(fixture, 537, 384);
+
+          pointer(document, 'pointercancel', 537, 384);
+          await fixture.whenStable();
+
+          expect(seats(fixture)[1].classList).not.toContain('dragging');
+          expect(JSON.parse(stored.get(LAYOUT_KEY)!)[2].x).toBeCloseTo(430 / 800, 9);
+        });
+
+        it('does not follow the tile any more once the drag is cancelled', async () => {
+          const fixture = await unlocked();
+          await drag(fixture, 537, 384);
+          pointer(document, 'pointercancel', 537, 384);
+
+          pointer(document, 'pointermove', 700, 500);
+          await fixture.whenStable();
+
+          expect(places(fixture)[1]).toEqual(['0.5375', '0', '0.64', '0']);
+        });
+
+        it('ignores a second pointer that grabs another tile while a drag is on', async () => {
+          const fixture = await unlocked();
+          await drag(fixture, 537, 384);
+
+          pointer(seats(fixture)[0], 'pointerdown', 300, 100, 8);
+          pointer(document, 'pointermove', 600, 400, 8);
+          await fixture.whenStable();
+
+          expect(places(fixture)[1]).toEqual(['0', '430', '0', '320']);
+          expect(seats(fixture)[0].classList).not.toContain('dragging');
+          expect(seats(fixture)[0].setPointerCapture).not.toHaveBeenCalled();
+        });
+
+        it('ignores the move, the drop and the cancel of another pointer than the one that holds the tile', async () => {
+          const fixture = await unlocked();
+          await drag(fixture, 537, 384);
+
+          pointer(document, 'pointermove', 700, 500, 8);
+          pointer(document, 'pointerup', 700, 500, 8);
+          pointer(document, 'pointercancel', 700, 500, 8);
+          await fixture.whenStable();
+
+          expect(places(fixture)[1]).toEqual(['0', '430', '0', '320']);
+          expect(seats(fixture)[1].classList).toContain('dragging');
+          expect(stored.has(LAYOUT_KEY)).toBe(false);
+        });
+
+        it('keeps nothing when the tile is dropped without having moved: a simple click leaves the oval alone', async () => {
+          const fixture = await unlocked();
+          measure(fixture);
+
+          pointer(seats(fixture)[1], 'pointerdown', 410, 310);
+          pointer(document, 'pointerup', 410, 310);
+          await fixture.whenStable();
+
+          expect(stored.has(LAYOUT_KEY)).toBe(false);
+          expect(seats(fixture)[1].classList).not.toContain('dragging');
+          expect(places(fixture)[1]).toEqual(['0.933', '-170.26', '0.75', '-55']);
+        });
+
+        it('keeps nothing either when the pointer only trembles within the same 10 px square', async () => {
+          const fixture = await unlocked();
+          measure(fixture);
+
+          pointer(seats(fixture)[1], 'pointerdown', 410, 310);
+          pointer(document, 'pointermove', 411, 311);
+          pointer(document, 'pointerup', 411, 311);
+          await fixture.whenStable();
+
+          expect(stored.has(LAYOUT_KEY)).toBe(false);
+        });
+
+        it('keeps the layout for the session, without a word, when the browser refuses to write it', async () => {
+          storage.setItem = () => {
+            throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+          };
+          const fixture = await unlocked();
+          const layout = TestBed.inject(KeptLayout);
+
+          expect(() => layout.keep({ 2: { x: 0.5, y: 0.5 } })).not.toThrow();
+
+          expect(layout.positions()[2]).toEqual({ x: 0.5, y: 0.5 });
+          await fixture.whenStable();
+          expect(places(fixture)[1]).toEqual(['0.5', '0', '0.5', '0']);
+        });
       });
     });
   });

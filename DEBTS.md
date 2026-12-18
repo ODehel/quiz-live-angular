@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-18 (`feat(pilot): drag the buzzers on the table and keep their layout`, revue comprise ; avant : 2026-12-18, `feat(pilot): show the top-down table and its tiles`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-18 (`fix(pilot): make the tile drag robust`) ; avant : 2026-12-18, `feat(pilot): show the top-down table and its tiles`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -1109,11 +1109,8 @@ La liste des violations connues de `npm run layers` (`.dependency-cruiser-known-
 ## Mesurées pendant `feat(pilot): drag the buzzers on the table and keep their layout` (#311)
 
 - **Glisser au clavier absent** 🟠 : une tuile ne se déplace qu'au pointeur (souris, doigt, choix 3 de la session) ; ni focus ni flèches. Réouverture : une demande d'accessibilité ou un poste sans pointeur ; pas séparé : tuiles focalisables en mode Déplacer, flèches par pas de 10 px, sauvegarde au relâchement de la touche.
-- **Tactile réel et `pointercancel` non vus** 🟡 : le glisser au doigt n'est prouvé que par `touch-action: none` lu dans la feuille (`styles.spec.ts`) ; aucune tablette essayée, `pointercancel` non traité (la tuile resterait saisie jusqu'au prochain `pointerup`). Réouverture : un essai sur tablette ; pas séparé : `pointercancel` traité comme un lâcher.
-- **Glisser à plusieurs pointeurs** 🟡 : un second doigt posé sur une autre tuile remplace le glisser en cours ; le premier doigt déplace alors la seconde tuile (aucun filtre sur `pointerId`). Réouverture : un essai sur tablette ; pas séparé : ignorer `pointerdown`, `pointermove` et `pointerup` d'un autre pointeur que celui du glisser.
-- **Un simple clic fige toute la disposition** 🟡 : plan déverrouillé, un clic sur une tuile sans la bouger est un lâcher : toutes les tuiles sont gardées à leur place du moment, l'ovale par défaut n'est plus suivi (conforme au choix 2 de la session, à savoir). Réouverture : un retour d'Olivier ; pas séparé : ne garder qu'après un déplacement réel.
+- **Tactile réel non vu** 🟡 : le glisser au doigt n'est prouvé que par `touch-action: none` lu dans la feuille (`styles.spec.ts`) et par des événements pointeur simulés (`pointercancel` et second pointeur compris, #313) ; aucune tablette essayée. Réouverture : un essai sur tablette ; pas séparé : un e2e à pointeur tactile (Playwright `hasTouch`).
 - **Bornage du plan exprimé deux fois** 🟡 : les valeurs n'ont qu'une source (`SEAT`, `PLAN_TOP` de `seat-layout.ts`, posées sur le plan en variables CSS), mais la règle « de 0 et `PLAN_TOP` au plan moins la tuile » s'écrit dans `snapWithin` (pixels, pendant le glisser) et dans le `clamp()` de `pilot-table.scss` (proportions, au rendu, sans mesurer le plan) ; `styles.spec.ts` lit le second. Réouverture : un changement des bornes ; pas séparé : borner au rendu en TypeScript avec un plan mesuré (`ResizeObserver`), et retirer le `clamp()`.
-- **Écriture refusée de `localStorage` non traitée** 🟡 : un `setItem` qui lève (quota, stockage interdit) part au gestionnaire d'erreurs global ; la tuile est lâchée, la place n'est pas gardée, rien ne le dit. Réouverture : une erreur vue en jeu réel ; pas séparé : un `try` dans `KeptLayout.keep` et un toast.
 
 ## Mesurées pendant `feat(pilot): keep the ranking visible beside the table` (#312)
 

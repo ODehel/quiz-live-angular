@@ -566,6 +566,21 @@ describe('PilotTable', () => {
         expect(seats(fixture)[1].classList).toContain('dragging');
       });
 
+      // Dans le plan de 800 × 500 px, le coin haut gauche d'une tuile de 150 × 58 px va de (0, 0) à (650, 442), comme la maquette.
+      it.each([
+        { where: 'inside, near the top left corner', x: 10, y: 10, expected: ['10', '10'] },
+        { where: 'past the top left corner', x: -30, y: -40, expected: ['0', '0'] },
+        { where: 'inside, near the bottom right corner', x: 640, y: 440, expected: ['640', '440'] },
+        { where: 'past the bottom right corner', x: 700, y: 600, expected: ['650', '442'] },
+      ])('stays within the plan: pointer $where', async ({ x, y, expected }) => {
+        const fixture = await unlocked();
+
+        // La tuile est saisie à 10 px de son coin, le plan est à (100, 50).
+        await drag(fixture, x + 110, y + 60);
+
+        expect(places(fixture)[1]).toEqual(['0', expected[0], '0', expected[1]]);
+      });
+
       it('does not move while the plan is locked', async () => {
         const fixture = render();
         await fixture.whenStable();

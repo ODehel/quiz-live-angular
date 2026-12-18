@@ -269,6 +269,32 @@ describe("Theme Name Dialog", () => {
         });
     });
 
+    describe("Renaming - unchanged name (US-ANG-009 CA-13)", () => {
+        it.each([
+            ["the original name as it is", "Géographie"],
+            ["the original name in other cases", "GÉOGRAPHIE"],
+            ["the original name with blanks around", "  Géographie "],
+            ["only the case of the first letter changed", "géographie"],
+        ])("closes without a result and sends nothing when the name is %s", async (_label, typed) => {
+            const { fixture, element, rename, fakeDialogRef } = await createRenameDialog();
+            type(element, typed);
+
+            await submit(fixture);
+
+            expect(rename).not.toHaveBeenCalled();
+            expect(fakeDialogRef.close).toHaveBeenCalledExactlyOnceWith();
+        });
+
+        it("sends the name as soon as one letter differs from the original", async () => {
+            const { fixture, element, rename } = await createRenameDialog();
+            type(element, "Géographies");
+
+            await submit(fixture);
+
+            expect(rename).toHaveBeenCalledExactlyOnceWith("theme-1", "Géographies");
+        });
+    });
+
     describe("Layout", () => {
         it("sets the check icon of the submit button beside its label, 8px apart", async () => {
             const { element } = await createThemeNameDialog();

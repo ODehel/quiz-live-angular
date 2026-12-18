@@ -37,6 +37,9 @@ describe('RankingPanel', () => {
   const element = (fixture: ComponentFixture<RankingPanel>) => fixture.nativeElement as HTMLElement;
   const textsOf = (fixture: ComponentFixture<RankingPanel>, testId: string) =>
     Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
+  const rows = (fixture: ComponentFixture<RankingPanel>) => Array.from(element(fixture).querySelectorAll<HTMLElement>('[data-testid="ranking-row"]'));
+  const attributesOf = (fixture: ComponentFixture<RankingPanel>, testId: string, name: string) =>
+    Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.getAttribute(name));
 
   describe('the panel (CA-83)', () => {
     it('is titled « Classement » and says when the scores change, in every state (decision #312 C)', async () => {
@@ -46,6 +49,47 @@ describe('RankingPanel', () => {
 
       expect(textsOf(fixture, 'ranking-title')).toEqual(['Classement']);
       expect(textsOf(fixture, 'ranking-foot')).toEqual(['Scores mis à jour à la correction']);
+    });
+  });
+
+  describe('before the first correction (CA-84)', () => {
+    it('lists the participants in their order, without rank, at 0 point, without move', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'ranking-name')).toEqual(['Léa', 'Tom', 'Max']);
+      expect(textsOf(fixture, 'ranking-rank')).toEqual(['—', '—', '—']);
+      expect(textsOf(fixture, 'ranking-score')).toEqual(['0 pts', '0 pts', '0 pts']);
+      expect(textsOf(fixture, 'ranking-move')).toEqual(['=', '=', '=']);
+      expect(attributesOf(fixture, 'ranking-move', 'data-move')).toEqual(['same', 'same', 'same']);
+      expect(rows(fixture).map(row => row.getAttribute('data-podium'))).toEqual([null, null, null]);
+    });
+
+    it('draws each avatar with the initial, in the color of the buzzer of the participant (CA-70)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'ranking-avatar')).toEqual(['L', 'T', 'M']);
+      expect(attributesOf(fixture, 'ranking-avatar', 'data-buzzer')).toEqual(['1', '2', '3']);
+    });
+
+    it('names the participant in the tooltip of the row, without a time, unknown before a correction (decision #312 B)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(rows(fixture).map(row => row.title)).toEqual(['Léa', 'Tom', 'Max']);
+    });
+
+    it('says « avant la première question », also while the first question runs', async () => {
+      const fixture = render();
+      receive({ type: 'question_title', question_index: 0, question_type: 'MCQ', title: 'Q1', time_limit: 30 });
+
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'ranking-meta')).toEqual(['avant la première question']);
     });
   });
 });

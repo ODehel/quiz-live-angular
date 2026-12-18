@@ -23,6 +23,9 @@ const LEGEND: [SeatKind, string][] = [
   ['offline', 'déconnecté'],
 ];
 
+// La clé de la disposition gardée dans le navigateur (celle de la maquette).
+const LAYOUT_KEY = 'quizbuzzer.pilot.seats.v2';
+
 // Une tuile en cours de glisser : son buzzer, le point où le pointeur l'a saisie, le plan mesuré à la saisie, les plus grandes places qui la
 // gardent dans le plan et sa place, en pixels depuis le coin haut gauche du plan.
 interface Drag {
@@ -56,7 +59,7 @@ export class PilotTable {
   protected readonly seats = computed(() => seatsOf(this.gameState.state(), this.connected(), this.buzzersKnown(), this.points()));
   private readonly storage = inject(LOCAL_STORAGE);
   // Les places gardées, par numéro de buzzer (CA-82).
-  private readonly kept = signal<Record<number, Position>>({});
+  private readonly kept = signal<Record<number, Position>>(JSON.parse(this.storage.getItem(LAYOUT_KEY) ?? '{}'));
   private readonly plan = viewChild.required<ElementRef<HTMLElement>>('plan');
   private readonly drag = signal<Drag | null>(null);
   protected readonly dragged = computed(() => this.drag()?.order ?? null);
@@ -113,7 +116,7 @@ export class PilotTable {
     const drag = this.drag();
     if (drag === null) return;
     const positions = Object.fromEntries(this.places().map(({ seat, place }) => [seat.order, positionOf(place, drag.plan.width, drag.plan.height)]));
-    this.storage.setItem('quizbuzzer.pilot.seats.v2', JSON.stringify(positions));
+    this.storage.setItem(LAYOUT_KEY, JSON.stringify(positions));
     this.kept.set(positions);
     this.drag.set(null);
   }

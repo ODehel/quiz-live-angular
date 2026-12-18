@@ -52,6 +52,14 @@ export interface GameState {
     questionDetails: QuestionDetail[];
     // La prochaine question du sync `OPEN` qui a repris la partie (« Voir », décision #306) ; `null` pour une partie qui n'a pas été reprise.
     resumedAt: number | null;
+    // Le classement de droite (US-ANG-008 CA-83, CA-84) : le dernier reçu du hub ; `null` tant qu'aucune correction n'en a donné.
+    standing: Standing | null;
+}
+
+// Un classement du hub et la question après laquelle il vaut (« après la question N », CA-83).
+export interface Standing {
+    entries: IntermediateRankingEntry[];
+    afterQuestion: number;
 }
 
 export type QuestionDetail = { questionIndex: number; title: string } & DetailOfSummary;
@@ -157,6 +165,7 @@ const INITIAL_STATE: GameState = {
     ranking: null,
     questionDetails: [],
     resumedAt: null,
+    standing: null,
 };
 
 export class GameStateService {
@@ -329,6 +338,7 @@ export class GameStateService {
             status: 'QUESTION_CLOSED',
             lastSummaryMcq: { correct_answer: message.correct_answer, results: message.results },
             participants: withScoresOf(message.ranking, state.participants),
+            standing: standingOf(state, message.ranking),
             questionDetails: withDetail(state, { type: 'MCQ', results: message.results }),
         }));
     }
@@ -340,6 +350,7 @@ export class GameStateService {
             status: 'QUESTION_CLOSED',
             lastSummarySpeed: { winner },
             participants: withScoresOf(message.ranking, state.participants),
+            standing: standingOf(state, message.ranking),
             questionDetails: withDetail(state, { type: 'SPEED', winner }),
         }));
     }
@@ -556,6 +567,11 @@ function withScoresOf(ranking: RankingEntry[], participants: ParticipantState[])
         const entry = ranking.find(({ participant_name }) => participant_name === participant.name);
         return { ...participant, cumulative_score: entry?.cumulative_score ?? participant.cumulative_score, rank: entry?.rank };
     });
+}
+
+// Le classement reçu vaut après la question de l'état, par son numéro (`questionIndex + 1`) ; le hub n'en envoie pas avant la première question.
+function standingOf(state: GameState, entries: IntermediateRankingEntry[]): Standing {
+    return { entries, afterQuestion: (state.questionIndex ?? 0) + 1 };
 }
 
 // Le résumé n'a pas de `question_index` : la question est celle de l'état, sans elle (index ou titre `null`) rien n'est ajouté (décision #257).

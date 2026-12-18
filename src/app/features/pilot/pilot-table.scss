@@ -33,6 +33,30 @@
   color: var(--accent-primary);
 }
 
+// Le compteur et le bouton « Déplacer », à droite de la tête (`span` en flex de `.panel-head` dans la maquette).
+.panel-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+// Le bouton qui déverrouille le plan (`.btn-lock` de la maquette, CA-81) : un bouton secondaire compact, icône et libellé.
+.btn-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+// Déverrouillé (`.btn-lock.on` de la maquette) : le bouton prend l'accent.
+.btn-lock.on {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #fff;
+}
+
 .panel-meta {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -59,12 +83,51 @@
   background-size: 20px 20px;
 }
 
-// Disposition par défaut (`defaultLayout` et `px` de la maquette, CA-82) : une tuile de 150 × 58 px centrée sur l'ovale de rayons
-// « demi-largeur − 110 px » et « demi-hauteur − 60 px », centre abaissé de 4 px, gardée dans le plan (14 px en haut pour l'étiquette du buzzeur).
-// `--seat-cos` et `--seat-sin` : l'angle de la tuile, posé par la table ; les pourcentages suivent la largeur et la hauteur du plan.
+// Déverrouillé (`.plan.editing` de la maquette, CA-81) : grille accentuée, fond teinté, cadre pointillé.
+.plan.editing {
+  background-color: rgba(157, 107, 255, 0.04);
+  background-image: radial-gradient(circle, rgba(157, 107, 255, 0.45) 1.2px, transparent 1.4px);
+  outline: 1px dashed var(--accent-primary);
+  outline-offset: -6px;
+}
+
+// Le bandeau du mode Déplacer, centré en bas du plan (`.edit-banner` de la maquette, CA-81).
+.edit-banner {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--accent-primary);
+  border-radius: 999px;
+  background: var(--accent-primary-soft);
+  color: var(--text-primary);
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  backdrop-filter: blur(4px);
+}
+
+.edit-banner app-icon {
+  color: var(--accent-primary);
+}
+
+// La place d'une tuile (`Place` de `seat-layout.ts`) : `--seat-x` et `--seat-y` en proportion de la largeur et de la hauteur du plan,
+// `--seat-dx` et `--seat-dy` en pixels ; gardée dans le plan, `--plan-top` en haut pour l'étiquette du buzzeur (`px` de la maquette,
+// CA-82), comme pendant le glisser (`snapWithin`). Taille et marge sont posées sur le plan depuis `seat-layout.ts`.
 app-table-seat {
-  left: clamp(0px, calc(50% + (50% - 110px) * var(--seat-cos) - 75px), calc(100% - 150px));
-  top: clamp(14px, calc(50% + 4px + (50% - 60px) * var(--seat-sin) - 29px), calc(100% - 58px));
+  left: clamp(0px, calc(var(--seat-x) * 100% + var(--seat-dx) * 1px), calc(100% - var(--seat-width) * 1px));
+  top: clamp(calc(var(--plan-top) * 1px), calc(var(--seat-y) * 100% + var(--seat-dy) * 1px), calc(100% - var(--seat-height) * 1px));
+}
+
+// La tuile en cours de glisser, soulevée au-dessus des autres (`.seat.dragging` de la maquette, CA-81).
+app-table-seat.dragging {
+  z-index: 10;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+  transform: scale(1.04);
 }
 
 // Légende des états visibles, en bas à gauche (CA-77).

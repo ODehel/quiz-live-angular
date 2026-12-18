@@ -1,9 +1,12 @@
 import { WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { BrowserStorage, LOCAL_STORAGE } from '../../core/storage/local-storage';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { buzzLocked, buzzUnlocked, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
+import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { PilotTable } from './pilot-table';
 import { TableSeat } from './table-seat';
@@ -11,6 +14,16 @@ import { TableSeat } from './table-seat';
 describe('PilotTable', () => {
   let incoming: Subject<string>;
   let socketConnected: WritableSignal<boolean>;
+  // Le stockage du navigateur (`localStorage`), vide au début de chaque test.
+  let stored: Map<string, string>;
+  let storage: BrowserStorage;
+  // La clé de la disposition gardée (celle de la maquette).
+  const LAYOUT_KEY = 'quizbuzzer.pilot.seats.v2';
+
+  beforeEach(() => {
+    stored = new Map();
+    storage = { getItem: key => stored.get(key) ?? null, setItem: (key, value) => void stored.set(key, value) };
+  });
 
   // Une partie démarrée de trois participants, comme le lobby la laisse : Léa (buzzer 01), Tom (02) et Max (03) ; seuls 01 et 02 sont connectés.
   // `connected` à `null` : aucun `game_state_sync` reçu, la liste des buzzers est inconnue (CA-13b).
@@ -22,6 +35,7 @@ describe('PilotTable', () => {
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
         // Socket authentifiée par défaut ; `socketConnected.set(false)` rend une coupure (reconnexion en cours).
         { provide: WebSocketService, useValue: { isConnected: socketConnected.asReadonly() } },
+        { provide: LOCAL_STORAGE, useValue: storage },
       ],
     });
     stubIconIn(PilotTable);
@@ -45,6 +59,9 @@ describe('PilotTable', () => {
     Array.from(element(fixture).querySelectorAll(`[data-testid="${testId}"]`)).map(node => node.textContent?.trim());
   const seats = (fixture: ComponentFixture<PilotTable>) => Array.from(element(fixture).querySelectorAll<HTMLElement>('[data-testid="seat"]'));
   const kinds = (fixture: ComponentFixture<PilotTable>) => seats(fixture).map(seat => seat.getAttribute('data-kind'));
+  // La place de chaque tuile : proportion et décalage en pixels de chaque axe, que la feuille rapporte à la largeur et à la hauteur du plan.
+  const places = (fixture: ComponentFixture<PilotTable>) =>
+    seats(fixture).map(seat => ['--seat-x', '--seat-dx', '--seat-y', '--seat-dy'].map(name => seat.style.getPropertyValue(name)));
   // La ligne d'état de chaque tuile, `null` pour une tuile qui n'en a pas.
   const statuses = (fixture: ComponentFixture<PilotTable>) =>
     seats(fixture).map(seat => seat.querySelector('[data-testid="seat-status"]')?.textContent?.trim() ?? null);
@@ -449,16 +466,257 @@ describe('PilotTable', () => {
     });
   });
   describe('the default layout (CA-82)', () => {
-    // La position d'une tuile sur l'ovale : cosinus et sinus de son angle, que la feuille rapporte à la largeur et à la hauteur du plan.
-    const angles = (fixture: ComponentFixture<PilotTable>) =>
-      seats(fixture).map(seat => [seat.style.getPropertyValue('--seat-cos'), seat.style.getPropertyValue('--seat-sin')]);
-
     it('lays the tiles on an oval in the order of the participants, the first at the top', async () => {
       const fixture = render();
 
       await fixture.whenStable();
 
-      expect(angles(fixture)).toEqual([['0', '-1'], ['0.866', '0.5'], ['-0.866', '0.5']]);
+      // Angles −90°, 30° et 150° : x = 50 % + (50 % − 110 px) × cos − 75 px, y = 50 % + 4 px + (50 % − 60 px) × sin − 29 px.
+      expect(places(fixture)).toEqual([
+        ['0.5', '-75', '0', '35'],
+        ['0.933', '-170.26', '0.75', '-55'],
+        ['0.067', '20.26', '0.75', '-55'],
+      ]);
+    });
+
+    // La taille d'une tuile et la marge du haut ne sont écrites qu'en TypeScript (`seat-layout.ts`) : la feuille les lit sur le plan.
+    it('gives the sheets the size of a tile, 150 × 58 px, and the 14 px kept at the top of the plan', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const plan = element(fixture).querySelector<HTMLElement>('.plan')!;
+      expect(['--seat-width', '--seat-height', '--plan-top'].map(name => plan.style.getPropertyValue(name))).toEqual(['150', '58', '14']);
+    });
+  });
+
+  describe('moving the tiles (CA-81)', () => {
+    const lock = (fixture: ComponentFixture<PilotTable>) => element(fixture).querySelector<HTMLButtonElement>('[data-testid="table-lock"]')!;
+    const iconsOf = (fixture: ComponentFixture<PilotTable>, selector: string) =>
+      fixture.debugElement.query(By.css(selector)).queryAll(By.directive(IconStub)).map(icon => (icon.componentInstance as IconStub).name());
+
+    it('is locked by default: the button « Déplacer » with its lock offers to unlock the plan', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(lock(fixture).textContent?.trim()).toBe('Déplacer');
+      expect(lock(fixture).title).toBe('Déverrouiller pour glisser les buzzers');
+      expect(iconsOf(fixture, '[data-testid="table-lock"]')).toEqual(['lock']);
+      expect(lock(fixture).classList).not.toContain('on');
+    });
+
+    it('unlocks the plan: « Terminer » with its check, the banner that says how, and the plan accented', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      lock(fixture).click();
+      await fixture.whenStable();
+
+      expect(lock(fixture).textContent?.trim()).toBe('Terminer');
+      expect(iconsOf(fixture, '[data-testid="table-lock"]')).toEqual(['check']);
+      expect(lock(fixture).classList).toContain('on');
+      expect(textsOf(fixture, 'edit-banner')).toEqual(['Glissez chaque buzzer à la place de son joueur · gardé dans ce navigateur']);
+      expect(iconsOf(fixture, '[data-testid="edit-banner"]')).toEqual(['move']);
+      expect(element(fixture).querySelector('.plan')?.classList).toContain('editing');
+    });
+
+    it('locks the plan again with « Terminer »', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      lock(fixture).click();
+      await fixture.whenStable();
+
+      lock(fixture).click();
+      await fixture.whenStable();
+
+      expect(lock(fixture).textContent?.trim()).toBe('Déplacer');
+      expect(textsOf(fixture, 'edit-banner')).toEqual([]);
+      expect(element(fixture).querySelector('.plan')?.classList).not.toContain('editing');
+    });
+
+    it('hides the legend and the letters of the votes, and gives each tile its grip, while unlocked', async () => {
+      const fixture = render();
+      receive(questionTitle());
+      receive(questionChoices());
+      receive(playerAnswered({ participant_order: 1, participant_name: 'Léa' }));
+      await fixture.whenStable();
+      expect(textsOf(fixture, 'seat-badge')).toHaveLength(1);
+      expect(textsOf(fixture, 'seat-grip')).toEqual([]);
+
+      lock(fixture).click();
+      await fixture.whenStable();
+
+      expect(textsOf(fixture, 'legend-item')).toEqual([]);
+      expect(textsOf(fixture, 'seat-badge')).toEqual([]);
+      expect(seats(fixture).map(seat => seat.querySelectorAll('[data-testid="seat-grip"]').length)).toEqual([1, 1, 1]);
+      expect(iconsOf(fixture, '[data-testid="seat-grip"]')).toEqual(['grip-vertical']);
+    });
+
+    describe('dragging a tile (CA-81)', () => {
+      // Le plan à (100, 50), de 800 × 500 px ; la tuile de Tom à (400, 300) dans la fenêtre, 150 × 58 px. jsdom ne mesure rien, et refuse de
+      // capturer un pointeur qu'il ne connaît pas : la capture de chaque tuile est espionnée.
+      const measure = (fixture: ComponentFixture<PilotTable>) => {
+        rectOf(element(fixture).querySelector('.plan')!, { left: 100, top: 50, width: 800, height: 500 });
+        rectOf(seats(fixture)[1], { left: 400, top: 300, width: 150, height: 58 });
+        seats(fixture).forEach(seat => vi.spyOn(seat, 'setPointerCapture').mockImplementation(() => {}));
+      };
+      const rectOf = (node: Element, { left, top, width, height }: { left: number; top: number; width: number; height: number }) =>
+        vi.spyOn(node, 'getBoundingClientRect').mockReturnValue({ left, top, width, height, x: left, y: top, right: left + width, bottom: top + height, toJSON: () => ({}) });
+      // Le pointeur 7, souris ou doigt.
+      const pointer = (target: EventTarget, type: string, clientX: number, clientY: number) =>
+        target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, clientY, pointerId: 7 }));
+      // Tom saisi à 10 px de son coin haut gauche, puis le pointeur va en (x, y).
+      const drag = async (fixture: ComponentFixture<PilotTable>, x: number, y: number) => {
+        measure(fixture);
+        pointer(seats(fixture)[1], 'pointerdown', 410, 310);
+        pointer(document, 'pointermove', x, y);
+        await fixture.whenStable();
+      };
+      const unlocked = async () => {
+        const fixture = render();
+        await fixture.whenStable();
+        lock(fixture).click();
+        await fixture.whenStable();
+        return fixture;
+      };
+
+      it('follows the pointer, snapped on 10 px, raised while it is dragged', async () => {
+        const fixture = await unlocked();
+
+        // 537 − 100 − 10 = 427 → 430 ; 384 − 50 − 10 = 324 → 320.
+        await drag(fixture, 537, 384);
+
+        expect(places(fixture)[1]).toEqual(['0', '430', '0', '320']);
+        expect(seats(fixture)[1].classList).toContain('dragging');
+      });
+
+      // Dans le plan de 800 × 500 px, le coin haut gauche d'une tuile de 150 × 58 px va de (0, 14) à (650, 442) : 14 px en haut pour
+      // l'étiquette du buzzeur, pendant le glisser comme au rendu (`px` de la maquette, CA-82).
+      it.each([
+        { where: 'inside, near the top left corner', x: 10, y: 20, expected: ['10', '20'] },
+        { where: 'inside, within the 14 px kept at the top', x: 10, y: 10, expected: ['10', '14'] },
+        { where: 'past the top left corner', x: -30, y: -40, expected: ['0', '14'] },
+        { where: 'inside, near the bottom right corner', x: 640, y: 440, expected: ['640', '440'] },
+        { where: 'past the bottom right corner', x: 700, y: 600, expected: ['650', '442'] },
+      ])('stays within the plan: pointer $where', async ({ x, y, expected }) => {
+        const fixture = await unlocked();
+
+        // La tuile est saisie à 10 px de son coin, le plan est à (100, 50).
+        await drag(fixture, x + 110, y + 60);
+
+        expect(places(fixture)[1]).toEqual(['0', expected[0], '0', expected[1]]);
+      });
+
+      it('keeps the place of every tile in the browser once dropped, by buzzer, in proportions of the plan', async () => {
+        const fixture = await unlocked();
+        await drag(fixture, 537, 384);
+
+        pointer(document, 'pointerup', 537, 384);
+        await fixture.whenStable();
+
+        // Tom à (430, 320) ; Léa et Max gardent leur place de l'ovale (−90° et 150°) : 50 % − 75 px, 0 % + 35 px ; 6,7 % + 20,26 px, 75 % − 55 px.
+        expect(JSON.parse(stored.get(LAYOUT_KEY)!)).toEqual({
+          1: { x: expect.closeTo(0.5 - 75 / 800, 9), y: expect.closeTo(35 / 500, 9) },
+          2: { x: expect.closeTo(430 / 800, 9), y: expect.closeTo(320 / 500, 9) },
+          3: { x: expect.closeTo(0.067 + 20.26 / 800, 9), y: expect.closeTo(0.75 - 55 / 500, 9) },
+        });
+        expect(places(fixture)[1]).toEqual(['0.5375', '0', '0.64', '0']);
+        expect(seats(fixture)[1].classList).not.toContain('dragging');
+      });
+
+      it('keeps the place of the buzzers that are not in this game', async () => {
+        stored.set(LAYOUT_KEY, JSON.stringify({ 7: { x: 0.3, y: 0.4 } }));
+        const fixture = await unlocked();
+        await drag(fixture, 537, 384);
+
+        pointer(document, 'pointerup', 537, 384);
+
+        const kept = JSON.parse(stored.get(LAYOUT_KEY)!);
+        expect(Object.keys(kept)).toEqual(['1', '2', '3', '7']);
+        expect(kept[7]).toEqual({ x: 0.3, y: 0.4 });
+      });
+
+      // `setPointerCapture` de la maquette : la tuile garde le pointeur qui l'a saisie, même hors de la fenêtre, jusqu'au lâcher.
+      it('captures the pointer that grabs it, so that it keeps it outside the window until the drop', async () => {
+        const fixture = await unlocked();
+
+        await drag(fixture, 537, 384);
+
+        expect(seats(fixture)[1].setPointerCapture).toHaveBeenCalledExactlyOnceWith(7);
+      });
+
+      it('does not move while the plan is locked', async () => {
+        const fixture = render();
+        await fixture.whenStable();
+
+        await drag(fixture, 537, 384);
+
+        expect(places(fixture)[1]).toEqual(['0.933', '-170.26', '0.75', '-55']);
+        expect(seats(fixture)[1].classList).not.toContain('dragging');
+        expect(seats(fixture)[1].setPointerCapture).not.toHaveBeenCalled();
+      });
+
+      it('keeps nothing in the browser while the plan is locked', async () => {
+        const fixture = render();
+        await fixture.whenStable();
+        await drag(fixture, 537, 384);
+
+        pointer(document, 'pointerup', 537, 384);
+        await fixture.whenStable();
+
+        expect(stored.has(LAYOUT_KEY)).toBe(false);
+      });
+    });
+  });
+
+  describe('the layout kept in the browser (CA-82)', () => {
+    it('puts each tile at the place kept for its buzzer when the table opens, as after a reload or in the next game', async () => {
+      stored.set(LAYOUT_KEY, JSON.stringify({ 1: { x: 0.1, y: 0.2 }, 2: { x: 0.45, y: 0.6 }, 3: { x: 0.8, y: 0.25 } }));
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(places(fixture)).toEqual([['0.1', '0', '0.2', '0'], ['0.45', '0', '0.6', '0'], ['0.8', '0', '0.25', '0']]);
+    });
+
+    it('puts a buzzer never placed at its place on the default oval, the others at their kept place (choice 2 of the session)', async () => {
+      stored.set(LAYOUT_KEY, JSON.stringify({ 1: { x: 0.1, y: 0.2 }, 3: { x: 0.8, y: 0.25 } }));
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(places(fixture)).toEqual([['0.1', '0', '0.2', '0'], ['0.933', '-170.26', '0.75', '-55'], ['0.8', '0', '0.25', '0']]);
+    });
+
+    // Constat reporté d'office (décision #311) : une valeur illisible ou mal formée est ignorée en entier, sans erreur : l'ovale par défaut.
+    it.each([
+      { what: 'unreadable JSON', value: '{"1": {"x": 0.1,' },
+      { what: 'null', value: 'null' },
+      { what: 'a string', value: '"0.5"' },
+      { what: 'an array', value: '[{"x": 0.1, "y": 0.2}, {"x": 0.3, "y": 0.4}]' },
+      { what: 'a position that is not an object', value: '{"1": null}' },
+      { what: 'a coordinate that is not a number', value: '{"1": {"x": "0.1", "y": 0.2}}' },
+      { what: 'a missing coordinate', value: '{"1": {"x": 0.1}}' },
+      { what: 'one malformed position among good ones', value: '{"1": {"x": 0.1, "y": 0.2}, "2": {"x": 0.3, "y": false}}' },
+    ])('ignores a kept layout that is $what: the default oval', async ({ value }) => {
+      stored.set(LAYOUT_KEY, value);
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(places(fixture)).toEqual([['0.5', '-75', '0', '35'], ['0.933', '-170.26', '0.75', '-55'], ['0.067', '20.26', '0.75', '-55']]);
+    });
+
+    it('ignores a storage that cannot be read: the default oval', async () => {
+      storage.getItem = () => {
+        throw new DOMException('The operation is insecure.', 'SecurityError');
+      };
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(places(fixture)[0]).toEqual(['0.5', '-75', '0', '35']);
     });
   });
 

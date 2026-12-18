@@ -1,5 +1,6 @@
 // Une tuile de la table (`.seat`, `.seat-*` de `docs/quiz-buzzer-pilotage.html`, CA-77 à CA-80). `--c` : la couleur du buzzer du participant
-// (`data-buzzer`, règle globale de `styles.scss`, CA-70), neutre sans buzzer de 1 à 10.
+// (`data-buzzer`, règle globale de `styles.scss`, CA-70), neutre sans buzzer de 1 à 10. `--seat-width`, `--seat-height` : sa taille, posée sur le
+// plan par `PilotTable` depuis `seat-layout.ts`.
 @keyframes ripple {
   0% { box-shadow: 0 0 0 0 var(--c-glow); }
   70% { box-shadow: 0 0 0 14px transparent; }
@@ -32,8 +33,8 @@
   grid-template-columns: 36px minmax(0, 1fr);
   align-items: center;
   gap: 9px;
-  width: 150px;
-  height: 58px;
+  width: calc(var(--seat-width) * 1px);
+  height: calc(var(--seat-height) * 1px);
   padding: 0 10px;
   border-radius: 12px;
   background: var(--bg-surface-2);
@@ -211,15 +212,15 @@
   color: var(--semantic-warning);
 }
 
-// SPEED : le buzzeur mis en avant à sa place, agrandi et pulsé à sa couleur (CA-79).
+// SPEED : le buzzeur mis en avant à sa place, agrandi autour de son centre et pulsé à sa couleur (CA-79).
 :host([data-kind='buzzed']) {
   z-index: 4;
   grid-template-columns: 64px minmax(0, 1fr);
   gap: 12px;
   width: 250px;
   height: 112px;
-  margin-left: -50px;
-  margin-top: -27px;
+  margin-left: calc((var(--seat-width) - 250) * 0.5px);
+  margin-top: calc((var(--seat-height) - 112) * 0.5px);
   padding: 0 14px;
   border: 2px solid var(--c);
   background: linear-gradient(135deg, var(--c-soft), var(--bg-surface-2) 70%);
@@ -273,4 +274,28 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+// Plan déverrouillé (`.plan.editing .seat` de la maquette, CA-81) : chaque tuile pleinement visible, sans filtre ni animation, prête à saisir ;
+// la poignée à droite à la place du badge. Après tous les états, qu'elle remplace. `touch-action: none` : au doigt, le geste glisse la tuile
+// au lieu de faire défiler la page (absent de la maquette).
+:host(.editing) {
+  opacity: 1;
+  filter: none;
+  animation: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+:host(.editing:active) {
+  cursor: grabbing;
+}
+
+.seat-grip {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: flex;
+  color: var(--text-muted);
+  transform: translateY(-50%);
 }

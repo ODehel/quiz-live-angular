@@ -13,9 +13,11 @@ const ICONS: Partial<Record<SeatKind, string>> = { offline: 'wifi-off', ready: '
   templateUrl: './table-seat.html',
   styleUrl: './table-seat.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { 'data-testid': 'seat', '[attr.data-kind]': 'seat().kind', '[attr.data-buzzer]': 'seat().order' },
+  host: { 'data-testid': 'seat', '[attr.data-kind]': 'seat().kind', '[attr.data-buzzer]': 'seat().order', '[class.editing]': 'editing()' },
 })
 export class TableSeat {
   readonly seat = input.required<Seat>();
+  // Le plan est déverrouillé (CA-81) : la tuile montre sa poignée à la place du badge, pleinement visible, sans animation.
+  readonly editing = input(false);
   protected readonly icon = computed(() => ICONS[this.seat().kind] ?? null);
 }

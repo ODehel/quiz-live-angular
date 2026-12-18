@@ -22,8 +22,8 @@ function nameRefusal(cleaned: string): string | null {
 
 // Les textes de la modale selon son mode : la création (aucune donnée) ou le renommage (le thème à renommer, CA-11).
 const WORDING = {
-    create: { title: 'Nouveau thème', submit: 'Créer le thème' },
-    rename: { title: 'Renommer le thème', submit: 'Enregistrer' },
+    create: { title: 'Nouveau thème', submit: 'Créer le thème', failure: 'Erreur lors de la création' },
+    rename: { title: 'Renommer le thème', submit: 'Enregistrer', failure: 'Erreur lors du renommage' },
 };
 
 // Le message inline de chaque refus du hub (CA-8 ; « Nom invalide » : point de vigilance de la spec).
@@ -32,11 +32,9 @@ const HUB_MESSAGES: Record<string, string> = {
     THEME_ALREADY_EXISTS: 'Un thème porte déjà ce nom',
 };
 
-// Tout autre échec (500, réseau, code inconnu) : constat reporté d'office.
-const CREATE_FAILED_MESSAGE = 'Erreur lors de la création';
-
-function messageOf(code: unknown): string {
-    return typeof code === 'string' && Object.hasOwn(HUB_MESSAGES, code) ? HUB_MESSAGES[code] : CREATE_FAILED_MESSAGE;
+// Tout autre échec (500, réseau, 404, code inconnu) dit le `failure` du mode : constat reporté d'office.
+function messageOf(code: unknown, failure: string): string {
+    return typeof code === 'string' && Object.hasOwn(HUB_MESSAGES, code) ? HUB_MESSAGES[code] : failure;
 }
 
 @Component({
@@ -86,7 +84,7 @@ export class ThemeNameDialog {
         try {
             this.dialogRef.close(await this.send(name));
         } catch (error) {
-            this.error.set(messageOf(hubCodeOf(error)));
+            this.error.set(messageOf(hubCodeOf(error), this.wording.failure));
         } finally {
             this.sending = false;
         }

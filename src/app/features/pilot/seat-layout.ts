@@ -1,6 +1,6 @@
 // La place d'une tuile sur un axe du plan : une proportion de sa largeur (ou de sa hauteur) plus un décalage en pixels. La feuille la
 // rend sans mesurer le plan (`left` et `top` de `pilot-table.scss`), et la borne dans le plan comme `px` de la maquette (CA-82).
-export interface Axis {
+interface Axis {
   ratio: number;
   offset: number;
 }

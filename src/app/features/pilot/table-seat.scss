@@ -276,12 +276,14 @@
 }
 
 // Plan déverrouillé (`.plan.editing .seat` de la maquette, CA-81) : chaque tuile pleinement visible, sans filtre ni animation, prête à saisir ;
-// la poignée à droite à la place du badge. Après tous les états, qu'elle remplace.
+// la poignée à droite à la place du badge. Après tous les états, qu'elle remplace. `touch-action: none` : au doigt, le geste glisse la tuile
+// au lieu de faire défiler la page (absent de la maquette).
 :host(.editing) {
   opacity: 1;
   filter: none;
   animation: none;
   cursor: grab;
+  touch-action: none;
 }
 
 :host(.editing:active) {

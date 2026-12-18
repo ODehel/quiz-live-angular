@@ -544,15 +544,18 @@ describe('PilotTable', () => {
     });
 
     describe('dragging a tile (CA-81)', () => {
-      // Le plan à (100, 50), de 800 × 500 px ; la tuile de Tom à (400, 300) dans la fenêtre, 150 × 58 px. jsdom ne mesure rien.
+      // Le plan à (100, 50), de 800 × 500 px ; la tuile de Tom à (400, 300) dans la fenêtre, 150 × 58 px. jsdom ne mesure rien, et refuse de
+      // capturer un pointeur qu'il ne connaît pas : la capture de chaque tuile est espionnée.
       const measure = (fixture: ComponentFixture<PilotTable>) => {
         rectOf(element(fixture).querySelector('.plan')!, { left: 100, top: 50, width: 800, height: 500 });
         rectOf(seats(fixture)[1], { left: 400, top: 300, width: 150, height: 58 });
+        seats(fixture).forEach(seat => vi.spyOn(seat, 'setPointerCapture').mockImplementation(() => {}));
       };
       const rectOf = (node: Element, { left, top, width, height }: { left: number; top: number; width: number; height: number }) =>
         vi.spyOn(node, 'getBoundingClientRect').mockReturnValue({ left, top, width, height, x: left, y: top, right: left + width, bottom: top + height, toJSON: () => ({}) });
+      // Le pointeur 7, souris ou doigt.
       const pointer = (target: EventTarget, type: string, clientX: number, clientY: number) =>
-        target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, clientY }));
+        target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, clientY, pointerId: 7 }));
       // Tom saisi à 10 px de son coin haut gauche, puis le pointeur va en (x, y).
       const drag = async (fixture: ComponentFixture<PilotTable>, x: number, y: number) => {
         measure(fixture);
@@ -622,6 +625,15 @@ describe('PilotTable', () => {
         expect(kept[7]).toEqual({ x: 0.3, y: 0.4 });
       });
 
+      // `setPointerCapture` de la maquette : la tuile garde le pointeur qui l'a saisie, même hors de la fenêtre, jusqu'au lâcher.
+      it('captures the pointer that grabs it, so that it keeps it outside the window until the drop', async () => {
+        const fixture = await unlocked();
+
+        await drag(fixture, 537, 384);
+
+        expect(seats(fixture)[1].setPointerCapture).toHaveBeenCalledExactlyOnceWith(7);
+      });
+
       it('does not move while the plan is locked', async () => {
         const fixture = render();
         await fixture.whenStable();
@@ -630,6 +642,7 @@ describe('PilotTable', () => {
 
         expect(places(fixture)[1]).toEqual(['0.933', '-170.26', '0.75', '-55']);
         expect(seats(fixture)[1].classList).not.toContain('dragging');
+        expect(seats(fixture)[1].setPointerCapture).not.toHaveBeenCalled();
       });
 
       it('keeps nothing in the browser while the plan is locked', async () => {

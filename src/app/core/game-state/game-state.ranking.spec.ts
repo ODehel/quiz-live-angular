@@ -58,34 +58,30 @@ describe('GameStateService, intermediate ranking', () => {
     });
 
     describe('intermediate_ranking', () => {
-        it('has no ranking before the hub sends one', () => {
-            expect(service.state().ranking).toBeNull();
+        it('keeps the standing of the correction until the hub sends one', () => {
+            expect(service.state().standing?.entries).toEqual(questionResultSummary()['ranking']);
+            expect(service.state().rankingBroadcasts).toBe(0);
         });
 
-        it('keeps the ranking as it comes, every participant (CA-37, CA-38)', () => {
+        it('replaces the standing with the ranking as it comes, every participant with its order, after the question played (CA-85, decision #312 D)', () => {
             receive(intermediateRanking());
 
-            expect(service.state().ranking).toMatchObject([
-                { rank: 1, participant_name: 'Tom', cumulative_score: 220, total_time_ms: 18200 },
-                { rank: 2, participant_name: 'Léa', cumulative_score: 90, total_time_ms: 25000 },
-                { rank: 3, participant_name: 'Max', cumulative_score: 0, total_time_ms: 0 },
-            ]);
+            expect(service.state().standing).toEqual({ entries: intermediateRanking()['ranking'], afterQuestion: 1 });
         });
 
-        it('does not change the game: same status, same participants, same question (CA-37, US-014 CA-13)', () => {
+        it('counts each ranking the hub broadcasts, so that the standing flashes each time (CA-85)', () => {
+            receive(intermediateRanking());
+            receive(intermediateRanking());
+
+            expect(service.state().rankingBroadcasts).toBe(2);
+        });
+
+        it('does not change the game nor the moves: same status, same participants, same question (CA-85, decision #312 D, US-014 CA-13)', () => {
             const before = service.state();
 
             receive(intermediateRanking());
 
-            expect({ ...service.state(), ranking: null }).toEqual({ ...before, ranking: null });
-        });
-
-        it('replaces the ranking already shown when the master asks again', () => {
-            receive(intermediateRanking());
-
-            receive(intermediateRanking({ ranking: [{ rank: 1, participant_name: 'Léa', cumulative_score: 300, total_time_ms: 9000 }] }));
-
-            expect(service.state().ranking).toHaveLength(1);
+            expect({ ...service.state(), ranking: null, standing: null, rankingBroadcasts: 0 }).toEqual({ ...before, ranking: null, standing: null, rankingBroadcasts: 0 });
         });
 
         it.each([
@@ -111,13 +107,13 @@ describe('GameStateService, intermediate ranking', () => {
         it('accepts a ranking without participant_order nor buzzer_username: its avatars stay neutral (CA-70)', () => {
             receive(intermediateRanking({ ranking: [without(without(tom, 'participant_order'), 'buzzer_username')] }));
 
-            expect(service.state().ranking).toHaveLength(1);
+            expect(service.state().standing?.entries).toHaveLength(1);
         });
 
         it('accepts an empty ranking', () => {
             receive(intermediateRanking({ ranking: [] }));
 
-            expect(service.state().ranking).toEqual([]);
+            expect(service.state().standing?.entries).toEqual([]);
         });
     });
 

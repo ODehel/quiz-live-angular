@@ -6,8 +6,9 @@
 :host {
   display: flex;
   flex-direction: column;
-  width: 100%;
-  max-width: 540px;
+  // Le panneau de CDK se cale sur son contenu : `width: 100%` n'y donnait que la largeur du champ ; les 540px de `.modal`, une marge de 16px de chaque côté en deçà.
+  width: 540px;
+  max-width: calc(100vw - 32px);
   max-height: 90vh;
   overflow: hidden;
   background: var(--bg-surface);
@@ -16,6 +17,11 @@
   box-shadow:
     0 25px 60px -15px rgba(0, 0, 0, 0.6),
     0 0 0 1px var(--border-subtle);
+}
+
+// Le formulaire (Entrée, CA-10) n'est pas une boîte : en-tête, corps et pied restent les enfants de la colonne de la modale.
+form {
+  display: contents;
 }
 
 .dialog-header {
@@ -66,6 +72,13 @@
   gap: 8px;
 }
 
+// `.field-hint` de la maquette.
+.field-hint {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
 .dialog-footer {
   display: flex;
   justify-content: flex-end;
@@ -91,4 +104,11 @@
 .dialog-btn:hover {
   background: var(--bg-surface-2);
   color: var(--text-primary);
+}
+
+// `.btn-primary` global (styles.scss) ne range pas une icône ; la maquette (`.btn`) la met à gauche du libellé, à 8px.
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }

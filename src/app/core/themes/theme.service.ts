@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable } from 'rxjs';
+import { firstValueFrom, map, Observable } from 'rxjs';
 
-interface Theme {
+export interface Theme {
     id: string;
     name: string;
     createdAt: string;
@@ -14,9 +14,15 @@ export interface ThemeList {
     total: number;
 }
 
+interface ThemeResponse { id: string; name: string; created_at: string; last_updated_at: string | null }
+
 interface ThemeListResponse {
-    data: { id: string; name: string; created_at: string; last_updated_at: string | null }[];
+    data: ThemeResponse[];
     total: number;
+}
+
+function toTheme({ id, name, created_at, last_updated_at }: ThemeResponse): Theme {
+    return { id, name, createdAt: created_at, lastUpdatedAt: last_updated_at };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -33,20 +39,20 @@ export class ThemeService {
     // Le nom du thème de la question en jeu, pour l'en-tête du pilotage (US-ANG-008 CA-53) ; un échec du hub reste une erreur.
     getById(id: string): Observable<{ name: string }> {
         return this.http
-            .get<ThemeListResponse['data'][number]>(`/api/v1/themes/${id}`)
+            .get<ThemeResponse>(`/api/v1/themes/${id}`)
             .pipe(map(({ name }) => ({ name })));
+    }
+
+    // `201` attendu avec le thème créé ; le refus du hub remonte tel quel, le dialogue lit son code (US-ANG-009 CA-7, CA-8).
+    async create(name: string): Promise<Theme> {
+        return toTheme(await firstValueFrom(this.http.post<ThemeResponse>('/api/v1/themes', { name })));
     }
 
     list(): Observable<ThemeList> {
         return this.http
             .get<ThemeListResponse>('/api/v1/themes', { params: { page: 1, limit: 100 } })
             .pipe(map(response => ({
-                themes: response.data.map(({ id, name, created_at, last_updated_at }) => ({
-                    id,
-                    name,
-                    createdAt: created_at,
-                    lastUpdatedAt: last_updated_at
-                })),
+                themes: response.data.map(toTheme),
                 total: response.total
             })));
     }

@@ -67,6 +67,29 @@ describe('ThemeService', () => {
       total: 12,
     });
   });
+  describe('create (US-ANG-009 CA-7)', () => {
+    const created = { id: 'theme-9', name: 'Gastronomie', created_at: '2026-12-18T09:00:00.000Z', last_updated_at: null };
+
+    it('POSTs the name alone, and gives the theme the hub created', async () => {
+      const result = service.create('Gastronomie');
+
+      const req = httpMock.expectOne('/api/v1/themes');
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ name: 'Gastronomie' });
+      req.flush(created, { status: 201, statusText: 'Created' });
+
+      expect(await result).toEqual({ id: 'theme-9', name: 'Gastronomie', createdAt: '2026-12-18T09:00:00.000Z', lastUpdatedAt: null });
+    });
+
+    it('fails with the refusal of the hub, for the dialog to read its code', async () => {
+      const result = service.create('Gastronomie');
+
+      httpMock.expectOne('/api/v1/themes').flush({ status: 409, error: 'THEME_ALREADY_EXISTS' }, { status: 409, statusText: 'Conflict' });
+
+      await expect(result).rejects.toMatchObject({ status: 409, error: { error: 'THEME_ALREADY_EXISTS' } });
+    });
+  });
+
   describe('getById (the theme of the question in play, CA-53)', () => {
     it('GETs the theme by its id and gives its name, and nothing else: all the header of the piloting shows', () => {
       let result: unknown;

@@ -5,6 +5,7 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { ThemeNameDialog } from './theme-name-dialog';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
+import { ToastService } from '../../core/toast/toast.service';
 import { ThemeList } from './theme-list';
 
 describe('ThemeList', () => {
@@ -337,6 +338,84 @@ describe('ThemeList', () => {
 
       const fields = Array.from(openDialog()?.querySelectorAll<HTMLInputElement>('input, textarea, select') ?? []);
       expect(fields.map(field => field.labels?.[0]?.textContent?.trim())).toEqual(['Nom du thème']);
+    });
+  });
+
+  describe('creating a theme (US-ANG-009 CA-7)', () => {
+    const created = { id: 'theme-4', name: 'Gastronomie', createdAt: '2026-12-18T09:00:00.000Z', lastUpdatedAt: null };
+    const reloaded = { themes: [created, ...themes], total: 4 };
+    const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration }));
+    const openDialog = () => document.querySelector('.cdk-dialog-container');
+
+    const renderWith = (first: Observable<ThemeListData>, create: () => Promise<unknown>) => {
+      const list = vi.fn().mockReturnValueOnce(first).mockReturnValueOnce(of(reloaded));
+      TestBed.configureTestingModule({
+        providers: [{ provide: ThemeService, useValue: { list, create: vi.fn(create) } }],
+      });
+      stubIconIn(ThemeList);
+      stubIconIn(ThemeNameDialog);
+      return { fixture: TestBed.createComponent(ThemeList), list };
+    };
+
+    // The user opens the dialog, types a name and submits the form.
+    const createFrom = async (fixture: ComponentFixture<ThemeList>, name = 'Gastronomie') => {
+      await fixture.whenStable();
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="new-theme"]')?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const input = openDialog()?.querySelector<HTMLInputElement>('[data-testid="name-field"]') as HTMLInputElement;
+      input.value = name;
+      input.dispatchEvent(new Event('input'));
+      openDialog()?.querySelector<HTMLButtonElement>('[data-testid="submit"]')?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    afterEach(() => TestBed.inject(Dialog).closeAll());
+
+    it('closes the dialog, says "Thème créé" in a toast of 4 seconds and shows the list read again', async () => {
+      const { fixture, list } = renderWith(of({ themes, total: 3 }), () => Promise.resolve(created));
+
+      await createFrom(fixture);
+
+      expect(openDialog()).toBeNull();
+      expect(toasts()).toEqual([{ message: 'Thème créé', type: 'success', duration: 4000 }]);
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(textOf(fixture, 'theme-total')).toBe('4 au total');
+      expect(cards(fixture)).toHaveLength(4);
+    });
+
+    it('shows the list read again when the first reading had failed', async () => {
+      const { fixture } = renderWith(throwError(() => new Error('hub unreachable')), () => Promise.resolve(created));
+
+      await createFrom(fixture);
+
+      expect(element(fixture).querySelector('[data-testid="themes-error"]')).toBeNull();
+      expect(cards(fixture)).toHaveLength(4);
+    });
+
+    it('reads nothing again and says nothing when the dialog is given up', async () => {
+      const { fixture, list } = renderWith(of({ themes, total: 3 }), () => Promise.resolve(created));
+      await fixture.whenStable();
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="new-theme"]')?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      openDialog()?.querySelector<HTMLButtonElement>('[data-testid="cancel"]')?.click();
+      await fixture.whenStable();
+
+      expect(toasts()).toEqual([]);
+      expect(list).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the dialog open, reads nothing again and says nothing when the hub refuses', async () => {
+      const { fixture, list } = renderWith(of({ themes, total: 3 }), () => Promise.reject(new Error('refused')));
+
+      await createFrom(fixture);
+
+      expect(openDialog()).not.toBeNull();
+      expect(toasts()).toEqual([]);
+      expect(list).toHaveBeenCalledOnce();
     });
   });
 });

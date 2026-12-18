@@ -1,5 +1,18 @@
 <div class="panel-head">
     <span class="panel-title" data-testid="ranking-title"><app-icon name="trophy" [size]="13" />Classement</span>
+    <span class="panel-meta" data-testid="ranking-meta">{{meta()}}</span>
 </div>
+<ol class="rank-list">
+    @for (row of rows(); track row.name) {
+        <li class="rank-row" data-testid="ranking-row" [title]="row.tooltip" [attr.data-podium]="row.rank !== null && row.rank <= 3 ? row.rank : null">
+            <span class="rank-pos" data-testid="ranking-rank">{{row.rank ?? '—'}}</span>
+            <span class="rank-av" data-testid="ranking-avatar" [attr.data-buzzer]="row.buzzer">{{row.initial}}</span>
+            <span class="rank-name" data-testid="ranking-name">{{row.name}}</span>
+            <span class="rank-live"></span>
+            <span class="rank-score" data-testid="ranking-score">{{row.score}} pts</span>
+            <span class="rank-evo" data-testid="ranking-move" data-move="same">=</span>
+        </li>
+    }
+</ol>
 <!-- Le pied de la maquette sans « ▲▼ depuis QN » ni « Survol : temps cumulé » (décision #312 C). -->
 <div class="rank-foot" data-testid="ranking-foot">Scores mis à jour à la correction</div>

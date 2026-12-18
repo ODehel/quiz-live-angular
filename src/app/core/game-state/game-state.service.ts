@@ -56,6 +56,8 @@ export interface GameState {
     resumedAt: number | null;
     // Le classement de droite (US-ANG-008 CA-83, CA-84) : le dernier reçu du hub ; `null` tant qu'aucune correction n'en a donné.
     standing: Standing | null;
+    // Le nombre d'`intermediate_ranking` reçus pendant la partie : le classement de droite clignote à chacun (CA-85).
+    rankingBroadcasts: number;
 }
 
 // Un classement du hub et la question après laquelle il vaut (« après la question N », CA-83).
@@ -168,6 +170,7 @@ const INITIAL_STATE: GameState = {
     questionDetails: [],
     resumedAt: null,
     standing: null,
+    rankingBroadcasts: 0,
 };
 
 export class GameStateService {
@@ -362,7 +365,12 @@ export class GameStateService {
     }
 
     private showRanking(message: { ranking: IntermediateRankingEntry[] }): void {
-        this.state.update(state => ({ ...state, ranking: message.ranking }));
+        this.state.update(state => ({
+            ...state,
+            ranking: message.ranking,
+            standing: standingOf(state, message.ranking),
+            rankingBroadcasts: state.rankingBroadcasts + 1,
+        }));
     }
 
     private onHubError(message: { code: string }): void {

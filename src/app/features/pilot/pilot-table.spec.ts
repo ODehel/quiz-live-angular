@@ -581,10 +581,12 @@ describe('PilotTable', () => {
         expect(seats(fixture)[1].classList).toContain('dragging');
       });
 
-      // Dans le plan de 800 × 500 px, le coin haut gauche d'une tuile de 150 × 58 px va de (0, 0) à (650, 442), comme la maquette.
+      // Dans le plan de 800 × 500 px, le coin haut gauche d'une tuile de 150 × 58 px va de (0, 14) à (650, 442) : 14 px en haut pour
+      // l'étiquette du buzzeur, pendant le glisser comme au rendu (`px` de la maquette, CA-82).
       it.each([
-        { where: 'inside, near the top left corner', x: 10, y: 10, expected: ['10', '10'] },
-        { where: 'past the top left corner', x: -30, y: -40, expected: ['0', '0'] },
+        { where: 'inside, near the top left corner', x: 10, y: 20, expected: ['10', '20'] },
+        { where: 'inside, within the 14 px kept at the top', x: 10, y: 10, expected: ['10', '14'] },
+        { where: 'past the top left corner', x: -30, y: -40, expected: ['0', '14'] },
         { where: 'inside, near the bottom right corner', x: 640, y: 440, expected: ['640', '440'] },
         { where: 'past the bottom right corner', x: 700, y: 600, expected: ['650', '442'] },
       ])('stays within the plan: pointer $where', async ({ x, y, expected }) => {

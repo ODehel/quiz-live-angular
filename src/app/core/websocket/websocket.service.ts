@@ -53,6 +53,8 @@ const REFRESH_RETRY_DELAY_MS = 5000;
 export class WebSocketService {
   private attempt: number = 0;
   private readonly closedSockets = new WeakSet<SocketLike>();
+  // Sockets dont une boucle de relances tourne : une annonce reçue entre-temps est ignorée.
+  private readonly refreshingSockets = new WeakSet<SocketLike>();
   private currentSocket?: SocketLike;
   private readonly _messages$ = new Subject<string>();
   readonly messages$: Observable<string> = this._messages$.asObservable();
@@ -93,7 +95,10 @@ export class WebSocketService {
         this._isReconnecting.set(false);
       }
       if (this.isTokenExpiringSoon(event.data)) {
-        this.refreshAndSend(websocket);
+        if (!this.refreshingSockets.has(websocket)) {
+          this.refreshingSockets.add(websocket);
+          this.refreshAndSend(websocket);
+        }
       }
     };
     websocket.onclose = async (event) => {
@@ -131,6 +136,7 @@ export class WebSocketService {
     this.tokenProvider.refresh()
       .then(() => {
         if (!this.isClosed(websocket)) websocket.send(this.tokenMessage('auth_refresh'));
+        this.refreshingSockets.delete(websocket);
       })
       .catch(() => {
         if (this.isClosed(websocket)) return;

@@ -103,7 +103,6 @@ export class WebSocketService {
     };
     websocket.onclose = async (event) => {
       this.closedSockets.add(websocket);
-      this.refreshingSockets.delete(websocket);
       this._isConnected.set(false);
       const terminalCause = TERMINAL_CLOSE_CAUSES[event.code];
       if (terminalCause) {
@@ -144,7 +143,6 @@ export class WebSocketService {
         if (attempt < REFRESH_MAX_ATTEMPTS) {
           setTimeout(() => this.refreshAndSend(websocket, attempt + 1), REFRESH_RETRY_DELAY_MS);
         } else {
-          this.refreshingSockets.delete(websocket);
           websocket.close(1000, 'Token refresh failed');
         }
       });

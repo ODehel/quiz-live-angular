@@ -418,6 +418,35 @@ describe("WebSocket service", () => {
             await vi.advanceTimersByTimeAsync(1000);
             expect(callCount).toBe(2);
         });
+        it("should ignore a second expiry announcement while the first token refresh is still running", async () => {
+            let resolveRefresh!: () => void;
+            fakeTokenProvider.refresh.mockImplementation(() => new Promise<void>((resolve) => { resolveRefresh = resolve; }));
+            service.connect();
+            capturedSocket!.simulateOpen();
+
+            capturedSocket!.simulateMessage('{"type":"token_expiring_soon"}');
+            capturedSocket!.simulateMessage('{"type":"token_expiring_soon"}');
+            resolveRefresh();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(fakeTokenProvider.refresh).toHaveBeenCalledTimes(1);
+            expect(capturedSocket!.sent.filter((m) => JSON.parse(m).type === 'auth_refresh')).toHaveLength(1);
+        });
+        it("should ignore a second expiry announcement while a retry of the token refresh is waiting", async () => {
+            fakeTokenProvider.refresh
+                .mockRejectedValueOnce(new Error('network down'))
+                .mockResolvedValue(undefined);
+            service.connect();
+            capturedSocket!.simulateOpen();
+
+            capturedSocket!.simulateMessage('{"type":"token_expiring_soon"}');
+            await vi.advanceTimersByTimeAsync(2000);
+            capturedSocket!.simulateMessage('{"type":"token_expiring_soon"}');
+            await vi.advanceTimersByTimeAsync(10000);
+
+            expect(fakeTokenProvider.refresh).toHaveBeenCalledTimes(2);
+            expect(capturedSocket!.sent.filter((m) => JSON.parse(m).type === 'auth_refresh')).toHaveLength(1);
+        });
         it("should stop retrying the token refresh once the connection has closed", async () => {
             fakeTokenProvider.refresh.mockRejectedValue(new Error('network down'));
             service.connect();

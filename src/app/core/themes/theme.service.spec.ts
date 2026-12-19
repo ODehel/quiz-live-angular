@@ -90,6 +90,31 @@ describe('ThemeService', () => {
     });
   });
 
+  describe('rename (US-ANG-009 CA-14)', () => {
+    const renamed = { id: 'theme-1', name: 'Géographie du monde', created_at: '2026-10-14T09:00:00.000Z', last_updated_at: '2026-12-18T10:00:00.000Z' };
+
+    it('PUTs the name alone to the theme, and gives the theme the hub updated', async () => {
+      const result = service.rename('theme-1', 'Géographie du monde');
+
+      const req = httpMock.expectOne('/api/v1/themes/theme-1');
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toEqual({ name: 'Géographie du monde' });
+      req.flush(renamed);
+
+      expect(await result).toEqual({
+        id: 'theme-1', name: 'Géographie du monde', createdAt: '2026-10-14T09:00:00.000Z', lastUpdatedAt: '2026-12-18T10:00:00.000Z'
+      });
+    });
+
+    it('fails with the refusal of the hub, for the dialog to read its code', async () => {
+      const result = service.rename('theme-1', 'Histoire');
+
+      httpMock.expectOne('/api/v1/themes/theme-1').flush({ status: 409, error: 'THEME_ALREADY_EXISTS' }, { status: 409, statusText: 'Conflict' });
+
+      await expect(result).rejects.toMatchObject({ status: 409, error: { error: 'THEME_ALREADY_EXISTS' } });
+    });
+  });
+
   describe('getById (the theme of the question in play, CA-53)', () => {
     it('GETs the theme by its id and gives its name, and nothing else: all the header of the piloting shows', () => {
       let result: unknown;

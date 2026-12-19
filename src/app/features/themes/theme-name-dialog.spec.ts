@@ -1,4 +1,4 @@
-import { DialogRef } from "@angular/cdk/dialog";
+import { DIALOG_DATA, DialogRef } from "@angular/cdk/dialog";
 import { HttpErrorResponse } from "@angular/common/http";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { Mock } from "vitest";
@@ -224,6 +224,151 @@ describe("Theme Name Dialog", () => {
         });
     });
 
+    describe("Renaming - the dialog opened on a theme (US-ANG-009 CA-11)", () => {
+        it("is titled 'Renommer le thème'", async () => {
+            const { element } = await createRenameDialog();
+
+            expect(textOf(element, "title")).toBe("Renommer le thème");
+        });
+
+        it("offers 'Enregistrer' in place of 'Créer le thème'", async () => {
+            const { element } = await createRenameDialog();
+
+            const labels = Array.from(element.querySelectorAll('button')).map(button => button.textContent?.trim());
+            expect(labels).toEqual(["", "Annuler", "Enregistrer"]);
+            expect(element.querySelector('[data-testid="submit"]')?.classList.contains("btn-primary")).toBe(true);
+        });
+
+        it("fills the field with the original name of the theme", async () => {
+            const { element } = await createRenameDialog();
+
+            expect(element.querySelector<HTMLInputElement>('[data-testid="name-field"]')?.value).toBe("Géographie");
+        });
+    });
+
+    describe("Renaming - sending (US-ANG-009 CA-14)", () => {
+        it("renames the theme by its id with the cleaned name, and closes with the theme the hub updated", async () => {
+            const { fixture, element, rename, fakeDialogRef } = await createRenameDialog();
+            type(element, "  Géographie   du monde ");
+
+            await submit(fixture);
+
+            expect(rename).toHaveBeenCalledExactlyOnceWith("theme-1", "Géographie du monde");
+            expect(fakeDialogRef.close).toHaveBeenCalledExactlyOnceWith(renamed);
+        });
+
+        it("sends once while the hub has not answered, however often the form is submitted", async () => {
+            const pending = new Promise<Theme>(() => undefined);
+            const { fixture, element, rename } = await createRenameDialog(() => pending);
+            type(element, "Géographie du monde");
+
+            await submit(fixture);
+            await submit(fixture);
+
+            expect(rename).toHaveBeenCalledOnce();
+        });
+    });
+
+    describe("Renaming - unchanged name (US-ANG-009 CA-13)", () => {
+        it.each([
+            ["the original name as it is", "Géographie"],
+            ["the original name in other cases", "GÉOGRAPHIE"],
+            ["the original name with blanks around", "  Géographie "],
+            ["the original name with another letter in capital", "GéoGraphie"],
+        ])("closes without a result and sends nothing when the name is %s", async (_label, typed) => {
+            const { fixture, element, rename, fakeDialogRef } = await createRenameDialog();
+            type(element, typed);
+
+            await submit(fixture);
+
+            expect(rename).not.toHaveBeenCalled();
+            expect(fakeDialogRef.close).toHaveBeenCalledExactlyOnceWith();
+        });
+
+        it("sends the name as soon as one letter differs from the original", async () => {
+            const { fixture, element, rename } = await createRenameDialog();
+            type(element, "Géographies");
+
+            await submit(fixture);
+
+            expect(rename).toHaveBeenCalledExactlyOnceWith("theme-1", "Géographies");
+        });
+    });
+
+    describe("Renaming - refusal of the hub (US-ANG-009 CA-15)", () => {
+        it.each([
+            ["a 409 THEME_ALREADY_EXISTS", refusal(409, "THEME_ALREADY_EXISTS"), "Un thème porte déjà ce nom"],
+            ["a 400 VALIDATION_ERROR", refusal(400, "VALIDATION_ERROR"), "Nom invalide"],
+            ["a 404 THEME_NOT_FOUND", refusal(404, "THEME_NOT_FOUND"), "Erreur lors du renommage"],
+            ["a 500", refusal(500, "INTERNAL_ERROR"), "Erreur lors du renommage"],
+            ["an unknown code", refusal(409, "SOMETHING_ELSE"), "Erreur lors du renommage"],
+            ["a prototype property name as code", refusal(409, "toString"), "Erreur lors du renommage"],
+            ["a refusal without a body", refusal(502), "Erreur lors du renommage"],
+            ["a network failure", refusal(0), "Erreur lors du renommage"],
+            ["an error that is not an HTTP response", new Error("boom"), "Erreur lors du renommage"],
+        ])("says so inline and keeps the dialog open on %s", async (_label, failure, message) => {
+            const { fixture, element, fakeDialogRef } = await createRenameDialog(() => Promise.reject(failure));
+            type(element, "Géographie du monde");
+
+            await submit(fixture);
+
+            expect(textOf(element, "name-error")).toBe(message);
+            expect(fakeDialogRef.close).not.toHaveBeenCalled();
+        });
+
+        it("can be sent again once the hub has refused it", async () => {
+            const { fixture, element, rename } = await createRenameDialog(() => Promise.reject(refusal(409, "THEME_ALREADY_EXISTS")));
+            type(element, "Géographie du monde");
+
+            await submit(fixture);
+            await submit(fixture);
+
+            expect(rename).toHaveBeenCalledTimes(2);
+        });
+    });
+
+    describe("Renaming - local validation (US-ANG-009 CA-12)", () => {
+        it.each([
+            ["is emptied", "", "Le nom est obligatoire"],
+            ["is only blanks", "   ", "Le nom est obligatoire"],
+            ["starts with a lowercase letter", "géographie du monde", "Le nom doit commencer par une majuscule"],
+            ["starts with a digit", "1abc", "Le nom doit commencer par une majuscule"],
+            ["has 2 characters", "Gé", "Le nom doit faire entre 3 et 40 caractères"],
+            ["has 41 characters", "G" + "é".repeat(40), "Le nom doit faire entre 3 et 40 caractères"],
+        ])("says so inline and sends nothing when the name %s", async (_label, name, message) => {
+            const { fixture, element, rename, fakeDialogRef } = await createRenameDialog();
+            type(element, name);
+
+            await submit(fixture);
+
+            expect(textOf(element, "name-error")).toBe(message);
+            expect(rename).not.toHaveBeenCalled();
+            expect(fakeDialogRef.close).not.toHaveBeenCalled();
+        });
+
+        it("judges the name before comparing it with the original: an original that is itself refused is refused again", async () => {
+            const lowercase: Theme = { ...original, name: "histoire" };
+            const { fixture, rename, element, fakeDialogRef } = await createRenameDialog(undefined, lowercase);
+
+            await submit(fixture);
+
+            expect(textOf(element, "name-error")).toBe("Le nom doit commencer par une majuscule");
+            expect(rename).not.toHaveBeenCalled();
+            expect(fakeDialogRef.close).not.toHaveBeenCalled();
+        });
+
+        it("accepts the bounds: 3 and 40 characters", async () => {
+            const { fixture, element, rename } = await createRenameDialog();
+            type(element, "Gée");
+            await submit(fixture);
+            type(element, "G" + "é".repeat(39));
+            await submit(fixture);
+
+            expect(rename).toHaveBeenNthCalledWith(1, "theme-1", "Gée");
+            expect(rename).toHaveBeenNthCalledWith(2, "theme-1", "G" + "é".repeat(39));
+        });
+    });
+
     describe("Layout", () => {
         it("sets the check icon of the submit button beside its label, 8px apart", async () => {
             const { element } = await createThemeNameDialog();
@@ -260,6 +405,8 @@ describe("Theme Name Dialog", () => {
     });
 
     const created: Theme = { id: "theme-9", name: "Gastronomie", createdAt: "2026-12-18T09:00:00.000Z", lastUpdatedAt: null };
+    const original: Theme = { id: "theme-1", name: "Géographie", createdAt: "2026-10-14T09:00:00.000Z", lastUpdatedAt: null };
+    const renamed: Theme = { ...original, name: "Géographie du monde", lastUpdatedAt: "2026-12-18T10:00:00.000Z" };
 
     function refusal(status: number, code?: string): HttpErrorResponse {
         return new HttpErrorResponse({ status, error: code === undefined ? null : { status, error: code, message: "…" } });
@@ -280,17 +427,27 @@ describe("Theme Name Dialog", () => {
         element.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
 
     async function createThemeNameDialog(answer: () => Promise<Theme> = () => Promise.resolve(created)) {
-        const fakeDialogRef: { close: Mock } = { close: vi.fn() };
         const create = vi.fn(answer);
+        return { ...(await mount({ create }, null)), create };
+    }
+
+    async function createRenameDialog(answer: () => Promise<Theme> = () => Promise.resolve(renamed), theme: Theme = original) {
+        const rename = vi.fn(answer);
+        return { ...(await mount({ rename }, theme)), rename };
+    }
+
+    async function mount(service: Partial<Record<"create" | "rename", Mock>>, data: Theme | null) {
+        const fakeDialogRef: { close: Mock } = { close: vi.fn() };
         await TestBed.configureTestingModule({
             providers: [
                 { provide: DialogRef, useValue: fakeDialogRef },
-                { provide: ThemeService, useValue: { create } }
+                { provide: DIALOG_DATA, useValue: data },
+                { provide: ThemeService, useValue: service }
             ]
         }).compileComponents();
         stubIconIn(ThemeNameDialog);
         const fixture = TestBed.createComponent(ThemeNameDialog);
         await fixture.whenStable();
-        return { fixture, element: fixture.nativeElement as HTMLElement, fakeDialogRef, create };
+        return { fixture, element: fixture.nativeElement as HTMLElement, fakeDialogRef };
     }
 });

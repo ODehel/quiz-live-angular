@@ -1,4 +1,5 @@
 import { Dialog } from '@angular/cdk/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Observable, of, Subject, throwError } from 'rxjs';
@@ -61,7 +62,7 @@ describe('ThemeList', () => {
 
     await fixture.whenStable();
 
-    const icons = fixture.debugElement.queryAll(By.css('[data-testid="theme-card"] app-icon'));
+    const icons = fixture.debugElement.queryAll(By.css('[data-testid="theme-card"] .theme-icon-wrap app-icon'));
     expect(icons.map(icon => icon.componentInstance.name())).toEqual(['folder-tree', 'folder-tree', 'folder-tree']);
   });
 
@@ -416,6 +417,274 @@ describe('ThemeList', () => {
       expect(openDialog()).not.toBeNull();
       expect(toasts()).toEqual([]);
       expect(list).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('renaming a theme', () => {
+    const renamed = { id: 'theme-2', name: 'Histoire de France', createdAt: '2026-10-15T12:00:00.000Z', lastUpdatedAt: '2026-12-18T10:00:00.000Z' };
+    const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration }));
+    const openDialog = () => document.querySelector('.cdk-dialog-container');
+    const dialogText = (testId: string) => openDialog()?.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+
+    const renderWith = (rename: () => Promise<unknown>) => {
+      const list = vi.fn().mockReturnValue(of({ themes, total: 3 }));
+      const renameSpy = vi.fn(rename);
+      TestBed.configureTestingModule({
+        providers: [{ provide: ThemeService, useValue: { list, rename: renameSpy } }],
+      });
+      stubIconIn(ThemeList);
+      stubIconIn(ThemeNameDialog);
+      return { fixture: TestBed.createComponent(ThemeList), list, rename: renameSpy };
+    };
+
+    const pencils = (fixture: ComponentFixture<ThemeList>) =>
+      Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="rename-theme"]'));
+
+    // The user clicks the pencil of a card (the second, « Histoire », by default).
+    const openRename = async (fixture: ComponentFixture<ThemeList>, index = 1) => {
+      await fixture.whenStable();
+      pencils(fixture)[index].click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+
+    const typeAndSubmit = async (fixture: ComponentFixture<ThemeList>, name: string) => {
+      const input = openDialog()?.querySelector<HTMLInputElement>('[data-testid="name-field"]') as HTMLInputElement;
+      input.value = name;
+      input.dispatchEvent(new Event('input'));
+      openDialog()?.querySelector<HTMLButtonElement>('[data-testid="submit"]')?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    afterEach(() => {
+      TestBed.inject(Dialog).closeAll();
+      vi.restoreAllMocks();
+    });
+
+    describe('the pencil of a card (US-ANG-009 CA-11)', () => {
+      it('offers one pencil button per card, named after its theme', async () => {
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+
+        await fixture.whenStable();
+
+        expect(pencils(fixture).map(button => button.getAttribute('aria-label')))
+          .toEqual(['Renommer le thème Géographie', 'Renommer le thème Histoire', 'Renommer le thème Cinéma']);
+        expect(pencils(fixture).map(button => [button.title, button.type])).toEqual(Array(3).fill(['Renommer', 'button']));
+      });
+
+      it('draws the pencil icon at 14px inside each button', async () => {
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+
+        await fixture.whenStable();
+
+        const icons = fixture.debugElement.queryAll(By.css('[data-testid="rename-theme"] app-icon'));
+        expect(icons.map(icon => [icon.componentInstance.name(), icon.componentInstance.size()])).toEqual(Array(3).fill(['pencil', 14]));
+      });
+
+      it('offers nothing else than the pencil to click on a card (no trash before CA-17)', async () => {
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+        await fixture.whenStable();
+
+        const buttons = Array.from(element(fixture).querySelectorAll('[data-testid="theme-card"] button'));
+
+        expect(buttons).toHaveLength(3);
+        expect(buttons.every(button => button.getAttribute('data-testid') === 'rename-theme')).toBe(true);
+      });
+
+      it('opens the dialog "Renommer le thème" on the theme of the card, its name in the field', async () => {
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+
+        await openRename(fixture);
+
+        expect([dialogText('title'), dialogText('submit')]).toEqual(['Renommer le thème', 'Enregistrer']);
+        expect(openDialog()?.querySelector<HTMLInputElement>('[data-testid="name-field"]')?.value).toBe('Histoire');
+      });
+
+      it('names the dialog by its title, whatever the text of the title (CA-20)', async () => {
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+
+        await openRename(fixture);
+
+        const dialog = document.querySelector('[role="dialog"]');
+        const title = document.getElementById(dialog?.getAttribute('aria-labelledby') ?? '');
+        expect(title?.textContent?.trim()).toBe('Renommer le thème');
+        expect(title).toBe(dialog?.querySelector('[data-testid="title"]'));
+      });
+
+      it('puts the focus on the field filled with the original name', async () => {
+        // jsdom has no layout: without a geometry, CDK treats every element as hidden and cannot focus any.
+        vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+
+        await openRename(fixture);
+
+        expect(document.activeElement).toBe(openDialog()?.querySelector('[data-testid="name-field"]'));
+      });
+    });
+
+    describe('saving another name (US-ANG-009 CA-14)', () => {
+      it('shows the renamed theme in place of its card, without reading the list again, and keeps the total', async () => {
+        const { fixture, list } = renderWith(() => Promise.resolve(renamed));
+        await openRename(fixture);
+
+        await typeAndSubmit(fixture, 'Histoire de France');
+
+        const names = cards(fixture).map(card => card.querySelector('[data-testid="theme-name"]')?.textContent?.trim());
+        expect(names).toEqual(['Géographie', 'Histoire de France', 'Cinéma']);
+        expect(list).toHaveBeenCalledOnce();
+        expect(textOf(fixture, 'theme-total')).toBe('3 au total');
+      });
+
+      it('shows when the theme was modified on its card', async () => {
+        const { fixture } = renderWith(() => Promise.resolve({ ...renamed, id: 'theme-1', name: 'Géographie du monde' }));
+        await openRename(fixture, 0);
+
+        await typeAndSubmit(fixture, 'Géographie du monde');
+
+        const dates = cards(fixture).map(card => card.querySelector('[data-testid="theme-updated"]')?.textContent?.trim());
+        expect(dates).toEqual(['Modifié le 18/12/2026', 'Modifié le 05/11/2026', undefined]);
+      });
+
+      it('sends the id of the theme of the card and the typed name', async () => {
+        const { fixture, rename } = renderWith(() => Promise.resolve(renamed));
+        await openRename(fixture);
+
+        await typeAndSubmit(fixture, 'Histoire de France');
+
+        expect(rename).toHaveBeenCalledExactlyOnceWith('theme-2', 'Histoire de France');
+      });
+
+      it('closes the dialog and says "Thème renommé" in a toast of 4 seconds', async () => {
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+        await openRename(fixture);
+
+        await typeAndSubmit(fixture, 'Histoire de France');
+
+        expect(openDialog()).toBeNull();
+        expect(toasts()).toEqual([{ message: 'Thème renommé', type: 'success', duration: 4000 }]);
+      });
+
+      it('renames the card of the theme the hub answered for, whichever card was clicked', async () => {
+        const { fixture } = renderWith(() => Promise.resolve({ ...renamed, id: 'theme-3', name: 'Cinéma français' }));
+        await openRename(fixture, 2);
+
+        await typeAndSubmit(fixture, 'Cinéma français');
+
+        const names = cards(fixture).map(card => card.querySelector('[data-testid="theme-name"]')?.textContent?.trim());
+        expect(names).toEqual(['Géographie', 'Histoire', 'Cinéma français']);
+      });
+    });
+
+    describe('saving the same name (US-ANG-009 CA-13)', () => {
+      it.each([['as it is', 'Histoire'], ['in another case', 'HISTOIRE'], ['with blanks around', '  Histoire ']])(
+        'sends nothing, says nothing and closes the dialog when the name is kept %s', async (_label, typed) => {
+          const { fixture, rename, list } = renderWith(() => Promise.resolve(renamed));
+          await openRename(fixture);
+
+          await typeAndSubmit(fixture, typed);
+
+          expect(rename).not.toHaveBeenCalled();
+          expect(list).toHaveBeenCalledOnce();
+          expect(toasts()).toEqual([]);
+          expect(openDialog()).toBeNull();
+          expect(cards(fixture).map(card => card.querySelector('[data-testid="theme-name"]')?.textContent?.trim()))
+            .toEqual(['Géographie', 'Histoire', 'Cinéma']);
+        });
+    });
+
+    describe('when the hub refuses (US-ANG-009 CA-15)', () => {
+      it('keeps the dialog open on its message, the card as it was, and says nothing in a toast', async () => {
+        const conflict = new HttpErrorResponse({ status: 409, error: { status: 409, error: 'THEME_ALREADY_EXISTS', message: '…' } });
+        const { fixture } = renderWith(() => Promise.reject(conflict));
+        await openRename(fixture);
+
+        await typeAndSubmit(fixture, 'Cinéma');
+
+        expect(openDialog()?.querySelector('[data-testid="name-error"]')?.textContent?.trim()).toBe('Un thème porte déjà ce nom');
+        expect(toasts()).toEqual([]);
+        expect(cards(fixture).map(card => card.querySelector('[data-testid="theme-name"]')?.textContent?.trim()))
+          .toEqual(['Géographie', 'Histoire', 'Cinéma']);
+      });
+    });
+
+    describe('giving up (US-ANG-009 CA-16)', () => {
+      it('closes on Escape without any call, the original name stays on the card and nothing is said', async () => {
+        const { fixture, rename, list } = renderWith(() => Promise.resolve(renamed));
+        await openRename(fixture);
+        const input = openDialog()?.querySelector<HTMLInputElement>('[data-testid="name-field"]') as HTMLInputElement;
+        input.value = 'Histoire de France';
+        input.dispatchEvent(new Event('input'));
+
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(openDialog()).toBeNull();
+        expect(rename).not.toHaveBeenCalled();
+        expect(list).toHaveBeenCalledOnce();
+        expect(toasts()).toEqual([]);
+        expect(cards(fixture)[1].querySelector('[data-testid="theme-name"]')?.textContent?.trim()).toBe('Histoire');
+      });
+
+      it('opens on the original name again after a typed name was given up', async () => {
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+        await openRename(fixture);
+        const input = openDialog()?.querySelector<HTMLInputElement>('[data-testid="name-field"]') as HTMLInputElement;
+        input.value = 'Histoire de France';
+        input.dispatchEvent(new Event('input'));
+        openDialog()?.querySelector<HTMLButtonElement>('[data-testid="cancel"]')?.click();
+        await fixture.whenStable();
+
+        pencils(fixture)[1].click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(openDialog()?.querySelector<HTMLInputElement>('[data-testid="name-field"]')?.value).toBe('Histoire');
+      });
+    });
+
+    // jsdom ne dessine rien : les règles de la feuille sont lues, le rendu (position, survol, focus) est vu au navigateur (PR).
+    describe('the style of the pencil (mockup .theme-card-action)', () => {
+      const styleOf = async (testId: string) => {
+        const { fixture } = renderWith(() => Promise.resolve(renamed));
+        await fixture.whenStable();
+        return getComputedStyle(element(fixture).querySelector(testId) as HTMLElement);
+      };
+      const rules = () => Array.from(document.styleSheets)
+        .flatMap(sheet => Array.from(sheet.cssRules))
+        .filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule);
+
+      it('sits at the right end of the card, centred by the card, hidden until the card is hovered or holds the focus', async () => {
+        const style = await styleOf('.theme-card-actions');
+
+        // jsdom ramène `opacity 0.15s ease` à `opacity 0.15s` (`ease` est la valeur par défaut).
+        expect([style.marginLeft, style.opacity, style.transition]).toEqual(['auto', '0', 'opacity 0.15s']);
+      });
+
+      it('shows the pencil when the card is hovered and when the button has the focus', async () => {
+        await styleOf('.theme-card-actions');
+
+        const shown = rules().filter(rule => rule.style.opacity === '1').map(rule => rule.selectorText);
+        // Le sélecteur est lu avec l'attribut d'encapsulation d'Angular (`.theme-card[_ngcontent-…]:hover`).
+        expect(shown.some(selector => /\.theme-card\[[^\]]+\]:hover \.theme-card-actions/.test(selector))).toBe(true);
+        expect(shown.some(selector => /\.theme-card\[[^\]]+\]:focus-within \.theme-card-actions/.test(selector))).toBe(true);
+      });
+
+      it('is a 28px square button of 6px radius, the icon centred, as the mockup draws it', async () => {
+        const style = await styleOf('[data-testid="rename-theme"]');
+
+        expect([style.width, style.height, style.borderRadius, style.display, style.alignItems, style.justifyContent, style.cursor])
+          .toEqual(['28px', '28px', '6px', 'flex', 'center', 'center', 'pointer']);
+      });
+
+      it('has the hover of the mockup: soft background, primary text, default border', async () => {
+        await styleOf('[data-testid="rename-theme"]');
+
+        const hover = rules().find(rule => /\.theme-card-action\[[^\]]+\]:hover$/.test(rule.selectorText));
+        expect(['background', 'color', 'border-color'].map(property => hover?.style.getPropertyValue(property)))
+          .toEqual(['var(--bg-surface-2)', 'var(--text-primary)', 'var(--border-default)']);
+      });
     });
   });
 });

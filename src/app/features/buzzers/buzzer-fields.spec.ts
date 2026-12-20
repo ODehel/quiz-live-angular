@@ -27,4 +27,29 @@ describe('invalidFields (US-ANG-012 CA-7)', () => {
   ])('judges the Wi-Fi password in UTF-8 bytes: %s', (_, wifiPassword, expected) => {
     expect(invalidFields({ ...valid, wifiPassword })).toEqual(expected);
   });
+
+  describe('the account, both fields or none', () => {
+    const account = { accountName: 'quiz_buzzer_03', accountPassword: 'a'.repeat(12) };
+
+    it('accepts a full account within its bounds', () => {
+      expect(invalidFields({ ...valid, ...account })).toEqual([]);
+    });
+
+    it.each([
+      ['an empty name beside a password', { accountName: '' }, ['accountName']],
+      ['an empty password beside a name', { accountPassword: '' }, ['accountPassword']],
+      ['a name of 64 bytes', { accountName: 'a'.repeat(64) }, []],
+      ['a name of 65 bytes', { accountName: 'a'.repeat(65) }, ['accountName']],
+      ['a password of 11 bytes', { accountPassword: 'a'.repeat(11) }, ['accountPassword']],
+      ['a password of 72 bytes', { accountPassword: 'a'.repeat(72) }, []],
+      ['a password of 73 bytes', { accountPassword: 'a'.repeat(73) }, ['accountPassword']],
+    ])('judges the account in UTF-8 bytes: %s', (_, change, expected) => {
+      expect(invalidFields({ ...valid, ...account, ...change })).toEqual(expected);
+    });
+
+    it('lists the faulty fields in the order of the contract', () => {
+      expect(invalidFields({ wifiSsid: '', wifiPassword: '', accountName: 'a'.repeat(65), accountPassword: 'court' }))
+        .toEqual(['wifiSsid', 'wifiPassword', 'accountName', 'accountPassword']);
+    });
+  });
 });

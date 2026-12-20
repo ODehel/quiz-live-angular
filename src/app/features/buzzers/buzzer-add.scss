@@ -162,3 +162,23 @@
   border: 1px solid rgba(248, 113, 113, 0.3);
   color: var(--semantic-danger);
 }
+
+// Message dans une section : bandeau d'avertissement (tags du design system § 7, variante Warning).
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--semantic-warning-soft);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--semantic-warning);
+}
+
+.notice app-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}

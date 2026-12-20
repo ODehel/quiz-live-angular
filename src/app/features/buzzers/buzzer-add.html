@@ -54,6 +54,12 @@
         </div>
         <p class="field-hint" data-testid="account-hint">Facultatif : les deux champs ensemble, ou aucun.</p>
     }
+    @if (missingAccount()) {
+        <p class="notice" role="alert" data-testid="missing-account">
+            <app-icon name="triangle-alert" [size]="16" />
+            <span>Ce buzzer n'a pas de compte : renseignez le nom et le mot de passe du compte, puis choisissez-le à nouveau.</span>
+        </p>
+    }
 </section>
 <div class="pair-action">
     <button type="button" class="btn-primary" data-testid="choose-buzzer" [disabled]="busy()" (click)="onChooseClick()">

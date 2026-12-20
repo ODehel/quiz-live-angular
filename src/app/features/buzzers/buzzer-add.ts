@@ -30,6 +30,8 @@ export class BuzzerAdd {
     protected readonly invalid = signal<BuzzerField[] | null>(null);
     // Un buzzer choisi est en cours de traitement : le bouton est désactivé (CA-9).
     protected readonly busy = signal(false);
+    // Le dernier buzzer choisi n'avait pas de compte, et le volet était vide (CA-12).
+    protected readonly missingAccount = signal(false);
     // Les buzzers configurés pendant la visite, dans l'ordre des choix (CA-16).
     protected readonly configured = signal<ConfiguredBuzzer[]>([]);
 
@@ -50,12 +52,18 @@ export class BuzzerAdd {
     protected async onChooseClick(): Promise<void> {
         const invalid = invalidFields(this.values());
         this.invalid.set(invalid);
+        this.missingAccount.set(false);
         if (invalid.includes('accountName') || invalid.includes('accountPassword')) this.accountOpen.set(true);
         if (invalid.length > 0) return;
         this.busy.set(true);
         const outcome = await this.bluetooth.configure(configurationOf(this.values()));
         this.busy.set(false);
-        if (outcome.kind === 'cancelled' || outcome.kind === 'missing-account') return;
+        if (outcome.kind === 'cancelled') return;
+        if (outcome.kind === 'missing-account') {
+            this.accountOpen.set(true);
+            this.missingAccount.set(true);
+            return;
+        }
         this.configured.update(configured => [...configured, configuredBuzzerOf(outcome)]);
     }
 }

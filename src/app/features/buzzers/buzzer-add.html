@@ -27,7 +27,7 @@
     <p class="field-hint" data-testid="wifi-hint">Tapés une fois pour tous les buzzers de cette visite. Gardés tant que la page reste ouverte, jamais enregistrés.</p>
 </section>
 <section class="form-section">
-    <button type="button" class="fold-toggle section-title" data-testid="account-toggle" aria-controls="account-fields" [attr.aria-expanded]="accountOpen()" (click)="onAccountToggle()">
+    <button type="button" class="fold-toggle section-title" data-testid="account-toggle" [attr.aria-controls]="accountOpen() ? 'account-fields' : null" [attr.aria-expanded]="accountOpen()" (click)="onAccountToggle()">
         <span class="section-title-icon"><app-icon name="key-round" [size]="14" /></span>
         Compte
         <span class="fold-sub">Pour un buzzer neuf seulement</span>

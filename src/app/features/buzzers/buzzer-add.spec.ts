@@ -185,6 +185,18 @@ describe('BuzzerAdd (US-ANG-012)', () => {
       expect(buzzer.calls).toEqual([]);
     });
 
+    it('unfolds the account folded back when its password alone is out of its bounds', async () => {
+      const fixture = await render();
+      await fill(fixture, { accountName: 'quiz_buzzer_07', accountPassword: 'court' });
+      byTestId(fixture, 'account-toggle')?.click();
+      await fixture.whenStable();
+      await choose(fixture);
+
+      expect(byTestId(fixture, 'account-toggle')?.getAttribute('aria-expanded')).toBe('true');
+      expect(errorOf(fixture, 'account-name')).toBeUndefined();
+      expect(errorOf(fixture, 'account-password')).toBe('Le mot de passe du compte doit faire de 12 à 72 octets');
+    });
+
     it('keeps a message after the field is corrected, until the next click judges again', async () => {
       const fixture = await render();
       await fill(fixture, { ssid: '' });

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { TIMER } from '../../core/timer/timer';
-import { WEB_BLUETOOTH } from '../../core/bluetooth/web-bluetooth';
+import { WEB_BLUETOOTH, WebBluetooth } from '../../core/bluetooth/web-bluetooth';
 import { FakeBuzzer } from '../../core/bluetooth/fake-bluetooth.test-helpers';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
@@ -10,11 +10,11 @@ import { BuzzerAdd } from './buzzer-add';
 describe('BuzzerAdd (US-ANG-012)', () => {
   let buzzer: FakeBuzzer;
 
-  const render = async () => {
+  const render = async (bluetooth: WebBluetooth | null = buzzer.bluetooth) => {
     stubIconIn(BuzzerAdd);
     TestBed.configureTestingModule({
       providers: [
-        { provide: WEB_BLUETOOTH, useValue: buzzer.bluetooth },
+        { provide: WEB_BLUETOOTH, useValue: bluetooth },
         { provide: TIMER, useValue: { schedule: () => {} } },
       ],
     });
@@ -122,6 +122,23 @@ describe('BuzzerAdd (US-ANG-012)', () => {
       byTestId(fixture, 'account-toggle')?.click();
       await fixture.whenStable();
       expect(byTestId(fixture, 'account-name')).toBeNull();
+    });
+
+    it('CA-17: says nothing of the Bluetooth when the browser has it', async () => {
+      const fixture = await render();
+
+      expect(byTestId(fixture, 'bluetooth-unavailable')).toBeNull();
+      expect(byTestId<HTMLButtonElement>(fixture, 'choose-buzzer')?.disabled).toBe(false);
+    });
+
+    it('CA-17: disables « Choisir un buzzer » and explains why when the browser has no Bluetooth', async () => {
+      const fixture = await render(null);
+
+      expect(byTestId<HTMLButtonElement>(fixture, 'choose-buzzer')?.disabled).toBe(true);
+      expect(textOf(fixture, 'bluetooth-unavailable'))
+        .toBe('Le Bluetooth n\'est pas disponible dans ce navigateur. Ouvrez Buzz’O’Live dans Chrome ou Edge, à l’adresse http://localhost sur le PC du hub.');
+      expect(iconsIn(fixture, 'bluetooth-unavailable')).toEqual(['bluetooth-off']);
+      expect(byTestId<HTMLInputElement>(fixture, 'wifi-ssid')?.disabled).toBe(false);
     });
 
     it('CA-9: offers « Choisir un buzzer » with the Bluetooth icon, and no list of buzzers yet (CA-16)', async () => {

@@ -129,6 +129,17 @@ describe('BuzzerBluetooth (US-ANG-012, contract of US-FW-024)', () => {
       expect(await service().configure(wifiOnly)).toEqual({ kind: 'failed', name: 'BuzzOLive-6AC1' });
     });
 
+    it.each(['connect', 'read identity'] as const)('answers failed when %s stays unanswered 15 s after the choice, and closes the connection', async step => {
+      buzzer.silent = step;
+      const outcome = service().configure(wifiOnly);
+      await vi.waitFor(() => expect(buzzer.calls).toContain(step));
+
+      expect(deadlines.map(deadline => deadline.delay)).toEqual([15_000]);
+      deadlines[0].callback();
+      expect(await outcome).toEqual({ kind: 'failed', name: 'BuzzOLive-6AC1' });
+      expect(buzzer.calls.at(-1)).toBe('disconnect');
+    });
+
     it('answers failed when no result arrives 15 s after the choice, and closes the connection', async () => {
       buzzer.reply = null;
       const outcome = service().configure(wifiOnly);

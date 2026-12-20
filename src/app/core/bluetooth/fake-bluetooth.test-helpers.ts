@@ -10,6 +10,8 @@ export class FakeBuzzer {
     chooser: 'pick' | 'close' | 'refuse' = 'pick';
     name: string | undefined = 'BuzzOLive-6AC1';
     connects = true;
+    // Une étape du contrat qui ne répond jamais : la connexion GATT ou la lecture d'`identity` ; `null` : aucune.
+    silent: 'connect' | 'read identity' | null = null;
     identity = '{"account":"quiz_buzzer_03"}';
     // Ce que `result` notifie pendant l'écriture, aux seuls abonnés déjà inscrits ; `null` : rien.
     reply: string | null = '{"saved":true}';
@@ -33,10 +35,15 @@ export class FakeBuzzer {
 
     private async connect() {
         this.calls.push('connect');
+        if (this.silent === 'connect') return new Promise<never>(() => {});
         if (!this.connects) throw new DOMException('GATT Server is disconnected.', 'NetworkError');
         const result = this.resultCharacteristic();
         const characteristics: Record<string, GattCharacteristic> = {
-            [IDENTITY]: this.characteristic({ readValue: async () => { this.calls.push('read identity'); return encoded(this.identity); } }),
+            [IDENTITY]: this.characteristic({ readValue: async () => {
+                this.calls.push('read identity');
+                if (this.silent === 'read identity') return new Promise<never>(() => {});
+                return encoded(this.identity);
+            } }),
             [CONFIGURATION]: this.characteristic({
                 writeValueWithResponse: async value => {
                     const text = new TextDecoder().decode(value as Uint8Array);

@@ -338,4 +338,16 @@ describe('BuzzerAdd (US-ANG-012)', () => {
       expect(byTestId(fixture, 'missing-account')).toBeNull();
     });
   });
+
+  it('CA-5: stores the Wi-Fi and the account in no storage of the browser', async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    const fixture = await render();
+    await fill(fixture, { accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password' });
+    await choose(fixture);
+
+    expect(buzzer.writes).toHaveLength(1);
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+  });
 });

@@ -290,4 +290,35 @@ describe('BuzzerAdd (US-ANG-012)', () => {
     expect(byTestId(fixture, 'missing-account')).toBeNull();
     expect(byTestId<HTMLButtonElement>(fixture, 'choose-buzzer')?.disabled).toBe(false);
   });
+
+  describe('a chosen buzzer without an account, the account left empty (CA-12)', () => {
+    const message = 'Ce buzzer n\'a pas de compte : renseignez le nom et le mot de passe du compte, puis choisissez-le à nouveau.';
+
+    beforeEach(() => {
+      buzzer.identity = '{"account":null}';
+    });
+
+    it('writes nothing, adds no row, unfolds the account and asks for it', async () => {
+      const fixture = await render();
+      await fill(fixture, {});
+      await choose(fixture);
+
+      expect(buzzer.writes).toEqual([]);
+      expect(byTestId(fixture, 'configured-buzzers')).toBeNull();
+      expect(byTestId(fixture, 'account-toggle')?.getAttribute('aria-expanded')).toBe('true');
+      expect(textOf(fixture, 'missing-account')).toBe(message);
+      expect(byTestId(fixture, 'missing-account')?.getAttribute('role')).toBe('alert');
+      expect(iconsIn(fixture, 'missing-account')).toEqual(['triangle-alert']);
+    });
+
+    it('drops the message at the next click', async () => {
+      const fixture = await render();
+      await fill(fixture, {});
+      await choose(fixture);
+      buzzer.chooser = 'close';
+      await choose(fixture);
+
+      expect(byTestId(fixture, 'missing-account')).toBeNull();
+    });
+  });
 });

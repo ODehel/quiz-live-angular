@@ -14,6 +14,7 @@ import { GameList } from './features/games/game-list';
 import { Lobby } from './features/lobby/lobby';
 import { Play } from './features/pilot/play';
 import { GameResults } from './features/games/game-results';
+import { BuzzerAdd } from './features/buzzers/buzzer-add';
 import { activeGameGuard } from './core/game-state/active-game.guard';
 import { startedGameGuard } from './core/game-state/started-game.guard';
 import { noActiveGameGuard } from './core/game-state/no-active-game.guard';
@@ -40,6 +41,8 @@ export const routes: Routes = [
             { path: 'pilot/play', component: Play, canActivate: [activeGameGuard], data: { breadcrumb: ['Parties', 'Pilotage'] } },
             // Résultats finaux (US-ANG-008 CA-6, CA-22, CA-44, CA-47) : seulement pour une partie terminée par `game_completed` ; sinon retour au dashboard (décision #173).
             { path: 'pilot/results', component: GameResults, canActivate: [completedGameGuard], data: { breadcrumb: ['Parties', 'Résultats finaux'] } },
+            // Ajouter un buzzer par Bluetooth (US-ANG-012) : sans garde de partie, un buzzer visible en Bluetooth n'a pas de hub (CA-2).
+            { path: 'buzzers/add', component: BuzzerAdd, data: { breadcrumb: ['Buzzers', 'Ajouter'] } },
             // Groupe Contenu (décision #101) : `noActiveGameGuard` est joué à chaque navigation vers un enfant de `content`, d'une page de contenu à une autre aussi (CA-22, décisions #117 et #118) ; `authGuard` reste sur `Shell`.
             {
                 path: 'content',

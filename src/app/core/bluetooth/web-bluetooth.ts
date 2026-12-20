@@ -29,5 +29,5 @@ export interface WebBluetooth {
 export const WEB_BLUETOOTH = new InjectionToken<WebBluetooth | null>('WebBluetooth', {
     providedIn: 'root',
     // Hors contexte sécurisé (une autre adresse que `localhost` en HTTP), le navigateur refuse le Bluetooth (US-ANG-012 CA-17).
-    factory: () => (isSecureContext ? (navigator as Navigator & { bluetooth?: WebBluetooth }).bluetooth ?? null : null),
+    factory: () => (globalThis.isSecureContext ? (navigator as Navigator & { bluetooth?: WebBluetooth }).bluetooth ?? null : null),
 });

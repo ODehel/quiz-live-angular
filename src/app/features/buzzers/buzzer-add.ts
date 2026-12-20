@@ -1,16 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Icon } from '../../shared/ui/icon/icon';
 import { BuzzerBluetooth, BuzzerField } from '../../core/bluetooth/buzzer-bluetooth';
-import { BuzzerFieldValues, configurationOf, invalidFields } from './buzzer-fields';
+import { BuzzerFieldValues, configurationOf, invalidFields, outOfBoundsMessage } from './buzzer-fields';
 import { ConfiguredBuzzer, configuredBuzzerOf } from './configured-buzzer';
-
-// Messages des champs hors bornes (US-ANG-012 CA-7).
-const MESSAGES: Record<BuzzerField, string> = {
-    wifiSsid: 'Le nom du Wi-Fi doit faire de 1 à 32 octets',
-    wifiPassword: 'Le mot de passe du Wi-Fi doit faire de 8 à 63 octets',
-    accountName: 'Le nom du compte doit faire de 1 à 64 octets',
-    accountPassword: 'Le mot de passe du compte doit faire de 12 à 72 octets',
-};
 
 // « Buzzers › Ajouter » (US-ANG-012) : le Wi-Fi de la box, tapé une fois, écrit dans chaque buzzer choisi par Bluetooth.
 @Component({
@@ -22,7 +14,8 @@ const MESSAGES: Record<BuzzerField, string> = {
 })
 export class BuzzerAdd {
     private readonly bluetooth = inject(BuzzerBluetooth);
-    protected readonly messages = MESSAGES;
+    // Le message d'un champ hors de ses bornes (CA-7).
+    protected readonly messageOf = outOfBoundsMessage;
     // Sans Web Bluetooth ou hors contexte sécurisé, le bouton est désactivé et un message l'explique (CA-17).
     protected readonly available = this.bluetooth.available;
     // Gardés en mémoire tant que la page est ouverte, jamais enregistrés (CA-5).

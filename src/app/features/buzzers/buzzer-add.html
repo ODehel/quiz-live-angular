@@ -12,7 +12,7 @@
             <input class="field-input" id="wifi-ssid" type="text" data-testid="wifi-ssid" [value]="values().wifiSsid"
                 [attr.aria-invalid]="isInvalid('wifiSsid')" [attr.aria-describedby]="isInvalid('wifiSsid') ? 'wifi-ssid-error' : null" (input)="onInput('wifiSsid', $event)" />
             @if (isInvalid('wifiSsid')) {
-                <p class="field-error" id="wifi-ssid-error">{{messages.wifiSsid}}</p>
+                <p class="field-error" id="wifi-ssid-error">{{messageOf('wifiSsid')}}</p>
             }
         </div>
         <div class="field">
@@ -20,7 +20,7 @@
             <input class="field-input" id="wifi-password" type="password" data-testid="wifi-password" [value]="values().wifiPassword"
                 [attr.aria-invalid]="isInvalid('wifiPassword')" [attr.aria-describedby]="isInvalid('wifiPassword') ? 'wifi-password-error' : null" (input)="onInput('wifiPassword', $event)" />
             @if (isInvalid('wifiPassword')) {
-                <p class="field-error" id="wifi-password-error">{{messages.wifiPassword}}</p>
+                <p class="field-error" id="wifi-password-error">{{messageOf('wifiPassword')}}</p>
             }
         </div>
     </div>
@@ -40,7 +40,7 @@
                 <input class="field-input" id="account-name" type="text" data-testid="account-name" [value]="values().accountName"
                     [attr.aria-invalid]="isInvalid('accountName')" [attr.aria-describedby]="isInvalid('accountName') ? 'account-name-error' : null" (input)="onInput('accountName', $event)" />
                 @if (isInvalid('accountName')) {
-                    <p class="field-error" id="account-name-error">{{messages.accountName}}</p>
+                    <p class="field-error" id="account-name-error">{{messageOf('accountName')}}</p>
                 }
             </div>
             <div class="field">
@@ -48,7 +48,7 @@
                 <input class="field-input" id="account-password" type="password" data-testid="account-password" [value]="values().accountPassword"
                     [attr.aria-invalid]="isInvalid('accountPassword')" [attr.aria-describedby]="isInvalid('accountPassword') ? 'account-password-error' : null" (input)="onInput('accountPassword', $event)" />
                 @if (isInvalid('accountPassword')) {
-                    <p class="field-error" id="account-password-error">{{messages.accountPassword}}</p>
+                    <p class="field-error" id="account-password-error">{{messageOf('accountPassword')}}</p>
                 }
             </div>
         </div>

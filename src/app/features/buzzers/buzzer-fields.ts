@@ -14,6 +14,20 @@ const BOUNDS: Record<BuzzerField, { min: number; max: number }> = {
 // Le compte est facultatif, mais ses deux champs vont ensemble : vides tous les deux, ils ne sont pas jugés.
 const hasAccount = (values: BuzzerFieldValues) => values.accountName !== '' || values.accountPassword !== '';
 
+// Libellés français des champs : messages de bornes (CA-7) et champs refusés par le buzzer (CA-14).
+export const FIELD_LABELS: Record<BuzzerField, string> = {
+    wifiSsid: 'nom du Wi-Fi',
+    wifiPassword: 'mot de passe du Wi-Fi',
+    accountName: 'nom du compte',
+    accountPassword: 'mot de passe du compte',
+};
+
+// Le message d'un champ hors de ses bornes (US-ANG-012 CA-7), dérivé des bornes jugées.
+export function outOfBoundsMessage(field: BuzzerField): string {
+    const { min, max } = BOUNDS[field];
+    return `Le ${FIELD_LABELS[field]} doit faire de ${min} à ${max} octets`;
+}
+
 const bytesOf = (text: string) => new TextEncoder().encode(text).length;
 
 // Les champs hors de leurs bornes (US-ANG-012 CA-7).

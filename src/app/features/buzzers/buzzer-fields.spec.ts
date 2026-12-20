@@ -18,4 +18,13 @@ describe('invalidFields (US-ANG-012 CA-7)', () => {
   ])('judges the Wi-Fi name in UTF-8 bytes: %s', (_, wifiSsid, expected) => {
     expect(invalidFields({ ...valid, wifiSsid })).toEqual(expected);
   });
+
+  it.each([
+    ['7 bytes', 'a'.repeat(7), ['wifiPassword']],
+    ['8 bytes', 'a'.repeat(8), []],
+    ['63 bytes', 'a'.repeat(63), []],
+    ['64 bytes', 'a'.repeat(64), ['wifiPassword']],
+  ])('judges the Wi-Fi password in UTF-8 bytes: %s', (_, wifiPassword, expected) => {
+    expect(invalidFields({ ...valid, wifiPassword })).toEqual(expected);
+  });
 });

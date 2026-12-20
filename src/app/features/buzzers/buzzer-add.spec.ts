@@ -279,4 +279,15 @@ describe('BuzzerAdd (US-ANG-012)', () => {
         .toEqual(['BuzzOLive-6AC1 Enregistré, il redémarre', 'BuzzOLive-3F08 Refusé : mot de passe du Wi-Fi']);
     });
   });
+
+  it('CA-10: does nothing when the chooser of the browser is closed without a choice', async () => {
+    buzzer.chooser = 'close';
+    const fixture = await render();
+    await fill(fixture, {});
+    await choose(fixture);
+
+    expect(byTestId(fixture, 'configured-buzzers')).toBeNull();
+    expect(byTestId(fixture, 'missing-account')).toBeNull();
+    expect(byTestId<HTMLButtonElement>(fixture, 'choose-buzzer')?.disabled).toBe(false);
+  });
 });

@@ -9,7 +9,7 @@ const withAccount: BuzzerConfiguration = { ...wifiOnly, accountName: 'quiz_buzze
 
 describe('BuzzerBluetooth (US-ANG-012, contract of US-FW-024)', () => {
   let buzzer: FakeBuzzer;
-  let deadlines: (() => void)[];
+  let deadlines: { callback: () => void; delay: number }[];
 
   const service = () => TestBed.inject(BuzzerBluetooth);
 
@@ -19,7 +19,7 @@ describe('BuzzerBluetooth (US-ANG-012, contract of US-FW-024)', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: WEB_BLUETOOTH, useValue: buzzer.bluetooth },
-        { provide: TIMER, useValue: { schedule: (callback: () => void) => deadlines.push(callback) } },
+        { provide: TIMER, useValue: { schedule: (callback: () => void, delay: number) => deadlines.push({ callback, delay }) } },
       ],
     });
   });
@@ -79,6 +79,49 @@ describe('BuzzerBluetooth (US-ANG-012, contract of US-FW-024)', () => {
     it('CA-13: writes the account given and answers saved, without any account read', async () => {
       expect(await service().configure(withAccount)).toEqual({ kind: 'saved', name: 'BuzzOLive-6AC1', account: null });
       expect(buzzer.writes).toHaveLength(1);
+    });
+  });
+
+  describe('any other failure (CA-15)', () => {
+    it('answers failed, without a name, when the chooser fails for another reason than a closed list', async () => {
+      buzzer.chooser = 'refuse';
+
+      expect(await service().configure(wifiOnly)).toEqual({ kind: 'failed', name: null });
+    });
+
+    it('answers failed with the name when the connection fails, and closes it', async () => {
+      buzzer.connects = false;
+
+      expect(await service().configure(wifiOnly)).toEqual({ kind: 'failed', name: 'BuzzOLive-6AC1' });
+      expect(buzzer.calls.at(-1)).toBe('disconnect');
+    });
+
+    it('answers failed when the identity is not readable', async () => {
+      buzzer.identity = 'pas du JSON';
+
+      expect(await service().configure(wifiOnly)).toEqual({ kind: 'failed', name: 'BuzzOLive-6AC1' });
+      expect(buzzer.writes).toEqual([]);
+    });
+
+    it.each([
+      ['not JSON', 'pas du JSON'],
+      ['neither saved nor invalid', '{"received":512}'],
+      ['saved false', '{"saved":false}'],
+    ])('answers failed when the result is %s', async (_, reply) => {
+      buzzer.reply = reply;
+
+      expect(await service().configure(wifiOnly)).toEqual({ kind: 'failed', name: 'BuzzOLive-6AC1' });
+    });
+
+    it('answers failed when no result arrives 15 s after the choice, and closes the connection', async () => {
+      buzzer.reply = null;
+      const outcome = service().configure(wifiOnly);
+      await vi.waitFor(() => expect(buzzer.calls).toContain('write configuration'));
+
+      expect(deadlines.map(deadline => deadline.delay)).toEqual([15_000]);
+      deadlines[0].callback();
+      expect(await outcome).toEqual({ kind: 'failed', name: 'BuzzOLive-6AC1' });
+      expect(buzzer.calls.at(-1)).toBe('disconnect');
     });
   });
 });

@@ -1,0 +1,184 @@
+// Maquette docs/quiz-buzzer-buzzers-add.html (US-ANG-012) ; page : gabarit de `game-create.scss`.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 920px;
+  min-height: calc(100vh - var(--topbar-height));
+  margin: 0 auto;
+  padding: 32px;
+  background: var(--bg-base);
+}
+
+// Header de section : icône 28 × 28 dans un carré violet soft, titre display 17px (design system § 9).
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.section-title-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  background: var(--accent-primary-soft);
+  border-radius: 6px;
+  color: var(--accent-primary);
+}
+
+// Volet « Compte » : le header de section est le bouton qui le déplie.
+.fold-toggle {
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fold-sub {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--text-muted);
+}
+
+.fold-chevron {
+  display: flex;
+  margin-left: auto;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.fold-toggle[aria-expanded='true'] .fold-chevron {
+  transform: rotate(90deg);
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.pair-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// Buzzers configurés pendant la visite.
+.buzzer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.buzzer-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+}
+
+.buzzer-row-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  background: var(--bg-surface-2);
+  border-radius: 8px;
+  color: var(--text-secondary);
+}
+
+.buzzer-row-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.buzzer-row-name {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.buzzer-row-account {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+// État d'une ligne : tags du design system § 7 (Success, Danger).
+.buzzer-row-state {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.buzzer-row-state[data-tone='saved'] {
+  background: var(--semantic-success-soft);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+  color: var(--semantic-success);
+}
+
+.buzzer-row-state[data-tone='error'] {
+  background: var(--semantic-danger-soft);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  color: var(--semantic-danger);
+}
+
+// Message dans une section : bandeau d'avertissement (tags du design system § 7, variante Warning).
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--semantic-warning-soft);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--semantic-warning);
+}
+
+.notice app-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}

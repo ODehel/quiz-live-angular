@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`) ; avant : 2026-12-18, `feat(pilot): show the top-down table and its tiles`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-20 (`feat(buzzers): add a buzzer over Bluetooth`) ; avant : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -1142,3 +1142,17 @@ La liste des violations connues de `npm run layers` (`.dependency-cruiser-known-
 - **Le crayon reste visible tant que sa carte garde le focus** 🟡 : `:focus-within` (et non `:focus-visible`) le garde visible après un clic souris, et la modale rend le focus au crayon à sa fermeture. Réouverture : un crayon laissé visible gêne au smoke ; pas séparé : `.theme-card-actions:has(:focus-visible)` et son test.
 - **Rendu du crayon vu dans Chrome seulement, sans e2e dans le dépôt** 🟡 : captures et mesures prises par un script Playwright hors dépôt (hub `main`, Node 26) ; Firefox non vu, jsdom ne lit que les règles de la feuille.
   Réouverture : un rendu différent vu ailleurs ; pas séparé : un e2e `e2e/theme-rename.spec.ts` contre le vrai hub.
+
+## Mesurées pendant `feat(buzzers): add a buzzer over Bluetooth`
+
+- **Écran jamais joué contre un vrai buzzer** 🟠 : US-ANG-012 n'est prouvée qu'en unitaire et par `e2e/buzzer-add.spec.ts` contre un faux `navigator.bluetooth` (contrat de US-FW-024 recopié). Ni Chrome sous Windows, ni vraie pile Bluetooth, ni découpage de l'écriture longue, ni Edge. Réouverture : la tranche 5 du firmware (`feat(config)`, câblage Bluetooth) ; pas séparé : le contrôle à la main de bout en bout avec cet écran.
+- **Délai de 15 s choisi, non mesuré** 🟡 : du choix du buzzer à la notification de `result` (CA-15, décision #318). Réouverture : un buzzer réel en échec alors qu'il aurait répondu, ou une attente jugée trop longue au contrôle de la tranche 5 ; pas séparé : mesurer connexion et écriture sur le Basic et ajuster `RESPONSE_DEADLINE_MS`.
+- **Fond ambiant de la maquette absent de la page** 🟡 : la maquette `quiz-buzzer-buzzers-add.html` porte les deux dégradés du shell ; la page reprend le fond uni de `game-create.scss` (même écart que la dette « Page `/dashboard` minimale », fond ambiant non factorisé). Réouverture : la factorisation du fond ambiant ; pas séparé : le fond dans le shell.
+- **Le compte saisi puis replié reste envoyé** 🟡 : replier le volet « Compte » garde ses champs, écrits au buzzer suivant (CA-6, CA-11). Réouverture : un compte écrit par surprise au contrôle de la tranche 5 ; pas séparé : vider ou ignorer le compte replié, et son test.
+- **Taille du JSON non jugée par Angular** 🟡 : les bornes de CA-7 tiennent dans 512 octets sauf échappements en masse ; le buzzer refuserait alors les quatre champs (US-ANG-012 constat 7). Réouverture : un refus des quatre champs avec des saisies dans les bornes ; pas séparé : mesurer `JSON.stringify` en octets avant l'écriture.
+- **Rendu vu dans Chrome seulement, hub `main` et faux Bluetooth** 🟡 : captures 1440 × 900 côte à côte (six états), Edge et Firefox non vus. Réouverture : un rendu différent vu ailleurs ; pas séparé : une capture Edge au contrôle de la tranche 5.
+- **UUID du contrat recopiés dans `e2e/fake-web-bluetooth.ts`** 🟡 : le faux Bluetooth injecté par `addInitScript` répète les quatre UUID de `buzzer-bluetooth.ts` (le script du navigateur n'importe rien de l'application). Réouverture : un UUID changé dans le contrat ; pas séparé : importer les constantes dans `e2e/` et les passer en argument du script.
+- **`autocomplete` absent des champs mot de passe** 🟡 : Chrome peut proposer d'enregistrer le mot de passe du Wi-Fi ou du compte comme identifiant du site, contre l'esprit de CA-5 (jamais enregistrés). Réouverture : la proposition vue au contrôle de la tranche 5 ; pas séparé : `autocomplete="new-password"` (ou `off`) sur les deux champs, et son test.
+- **Champ refusé inconnu affiché « undefined »** 🟡 : un `invalid` du buzzer hors des quatre champs du contrat donne « Refusé : undefined » (`FIELD_LABELS[field]` sans garde, CA-14). Le contrat US-FW-024 n'en prévoit pas. Réouverture : un firmware qui renvoie un autre nom ; pas séparé : ignorer ou nommer tel quel un champ inconnu, et son test.
+- **Minuteur de 15 s jamais annulé** 🟡 : `withinDeadline` programme le rejet sans l'annuler quand l'échange finit avant ; le rejet tombe ensuite sur une `Promise.race` déjà réglée, sans effet visible (un minuteur en vol par choix). `Timer` n'expose pas d'annulation. Réouverture : un effet observé (fuite, erreur non gérée) ; pas séparé : un `cancel` sur `Timer`, appelé dans le `finally`.
+

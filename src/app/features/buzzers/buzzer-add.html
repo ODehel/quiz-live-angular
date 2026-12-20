@@ -1,0 +1,97 @@
+<header class="page-header">
+    <h1 class="page-title" data-testid="buzzer-add-title">Ajouter un buzzer</h1>
+</header>
+<section class="form-section">
+    <h2 class="section-title" data-testid="wifi-section-title">
+        <span class="section-title-icon"><app-icon name="wifi" [size]="14" /></span>
+        Wi-Fi de la box
+    </h2>
+    <div class="field-grid">
+        <div class="field">
+            <label class="field-label" for="wifi-ssid">Nom du Wi-Fi</label>
+            <input class="field-input" id="wifi-ssid" type="text" data-testid="wifi-ssid" [value]="values().wifiSsid"
+                [attr.aria-invalid]="isInvalid('wifiSsid')" [attr.aria-describedby]="isInvalid('wifiSsid') ? 'wifi-ssid-error' : null" (input)="onInput('wifiSsid', $event)" />
+            @if (isInvalid('wifiSsid')) {
+                <p class="field-error" id="wifi-ssid-error">{{messageOf('wifiSsid')}}</p>
+            }
+        </div>
+        <div class="field">
+            <label class="field-label" for="wifi-password">Mot de passe du Wi-Fi</label>
+            <input class="field-input" id="wifi-password" type="password" data-testid="wifi-password" [value]="values().wifiPassword"
+                [attr.aria-invalid]="isInvalid('wifiPassword')" [attr.aria-describedby]="isInvalid('wifiPassword') ? 'wifi-password-error' : null" (input)="onInput('wifiPassword', $event)" />
+            @if (isInvalid('wifiPassword')) {
+                <p class="field-error" id="wifi-password-error">{{messageOf('wifiPassword')}}</p>
+            }
+        </div>
+    </div>
+    <p class="field-hint" data-testid="wifi-hint">Tapés une fois pour tous les buzzers de cette visite. Gardés tant que la page reste ouverte, jamais enregistrés.</p>
+</section>
+<section class="form-section">
+    <button type="button" class="fold-toggle section-title" data-testid="account-toggle" [attr.aria-controls]="accountOpen() ? 'account-fields' : null" [attr.aria-expanded]="accountOpen()" (click)="onAccountToggle()">
+        <span class="section-title-icon"><app-icon name="key-round" [size]="14" /></span>
+        Compte
+        <span class="fold-sub">Pour un buzzer neuf seulement</span>
+        <span class="fold-chevron"><app-icon name="chevron-right" [size]="16" /></span>
+    </button>
+    @if (accountOpen()) {
+        <div class="field-grid" id="account-fields">
+            <div class="field">
+                <label class="field-label" for="account-name">Nom du compte</label>
+                <input class="field-input" id="account-name" type="text" data-testid="account-name" [value]="values().accountName"
+                    [attr.aria-invalid]="isInvalid('accountName')" [attr.aria-describedby]="isInvalid('accountName') ? 'account-name-error' : null" (input)="onInput('accountName', $event)" />
+                @if (isInvalid('accountName')) {
+                    <p class="field-error" id="account-name-error">{{messageOf('accountName')}}</p>
+                }
+            </div>
+            <div class="field">
+                <label class="field-label" for="account-password">Mot de passe du compte</label>
+                <input class="field-input" id="account-password" type="password" data-testid="account-password" [value]="values().accountPassword"
+                    [attr.aria-invalid]="isInvalid('accountPassword')" [attr.aria-describedby]="isInvalid('accountPassword') ? 'account-password-error' : null" (input)="onInput('accountPassword', $event)" />
+                @if (isInvalid('accountPassword')) {
+                    <p class="field-error" id="account-password-error">{{messageOf('accountPassword')}}</p>
+                }
+            </div>
+        </div>
+        <p class="field-hint" data-testid="account-hint">Facultatif : les deux champs ensemble, ou aucun.</p>
+    }
+    @if (missingAccount()) {
+        <p class="notice" role="alert" data-testid="missing-account">
+            <app-icon name="triangle-alert" [size]="16" />
+            <span>Ce buzzer n'a pas de compte : renseignez le nom et le mot de passe du compte, puis choisissez-le à nouveau.</span>
+        </p>
+    }
+</section>
+<div class="pair-action">
+    <button type="button" class="btn-primary" data-testid="choose-buzzer" [disabled]="!available || busy()" (click)="onChooseClick()">
+        <app-icon name="bluetooth" [size]="16" />
+        Choisir un buzzer
+    </button>
+    @if (!available) {
+        <p class="notice" data-testid="bluetooth-unavailable">
+            <app-icon name="bluetooth-off" [size]="16" />
+            <span>Le Bluetooth n'est pas disponible dans ce navigateur. Ouvrez Buzz’O’Live dans Chrome ou Edge, à l’adresse http://localhost sur le PC du hub.</span>
+        </p>
+    }
+</div>
+@if (configured().length > 0) {
+    <section class="form-section" data-testid="configured-buzzers">
+        <h2 class="section-title" data-testid="configured-buzzers-title">
+            <span class="section-title-icon"><app-icon name="list" [size]="14" /></span>
+            Buzzers configurés
+        </h2>
+        <ul class="buzzer-list">
+            @for (buzzer of configured(); track $index) {
+                <li class="buzzer-row" data-testid="buzzer-row">
+                    <span class="buzzer-row-icon"><app-icon name="bluetooth" [size]="16" /></span>
+                    <div class="buzzer-row-info">
+                        <span class="buzzer-row-name" data-testid="buzzer-name">{{buzzer.name}}</span>
+                        @if (buzzer.account !== undefined) {
+                            <span class="buzzer-row-account" data-testid="buzzer-account">{{buzzer.account}}</span>
+                        }
+                    </div>
+                    <span class="buzzer-row-state" data-testid="buzzer-state" [attr.data-tone]="buzzer.tone">{{buzzer.state}}</span>
+                </li>
+            }
+        </ul>
+    </section>
+}

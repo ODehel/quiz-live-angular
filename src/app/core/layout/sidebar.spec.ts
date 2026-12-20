@@ -55,6 +55,7 @@ describe('Sidebar', () => {
           { path: 'games/new', component: BlankPage },
           { path: 'pilot/lobby', component: BlankPage },
           { path: 'pilot/play', component: BlankPage },
+          { path: 'buzzers/add', component: BlankPage },
         ]),
       ],
     });
@@ -226,7 +227,7 @@ describe('Sidebar', () => {
         links: Array.from(section.querySelectorAll(':scope > .nav-group a')).map(anchor => anchor.getAttribute('data-testid')),
       }));
 
-    it('shows the links under the headings "Général", "Contenu" and "Parties", in this order', async () => {
+    it('shows the links under the headings "Général", "Contenu", "Parties" and "Buzzers", in this order', async () => {
       const fixture = render();
 
       await fixture.whenStable();
@@ -235,6 +236,7 @@ describe('Sidebar', () => {
         { label: 'Général', links: ['nav-dashboard'] },
         { label: 'Contenu', links: ['nav-themes', 'nav-questions', 'nav-quizzes', 'nav-sounds'] },
         { label: 'Parties', links: ['nav-games', 'nav-new-game'] },
+        { label: 'Buzzers', links: ['nav-buzzer-add'] },
       ]);
     });
   });
@@ -248,6 +250,7 @@ describe('Sidebar', () => {
       ['nav-sounds', 'music-2'],
       ['nav-games', 'trophy'],
       ['nav-new-game', 'plus-circle'],
+      ['nav-buzzer-add', 'bluetooth'],
     ])('draws on %s the icon %s, before its label', async (testId, icon) => {
       const fixture = render();
 
@@ -476,7 +479,7 @@ describe('Sidebar', () => {
       expect(link(fixture, 'nav-quizzes')?.parentElement?.nextElementSibling).toBe(sounds?.parentElement);
     });
 
-    it('completes the sidebar: its seven links out of a game, and nothing else', async () => {
+    it('completes the sidebar: its eight links out of a game, and nothing else', async () => {
       const fixture = render();
 
       await fixture.whenStable();
@@ -490,6 +493,7 @@ describe('Sidebar', () => {
         'Jingles',
         'Toutes les parties',
         'Nouvelle partie',
+        'Ajouter un buzzer',
       ]);
     });
 
@@ -626,9 +630,45 @@ describe('Sidebar', () => {
     });
   });
 
+  // US-ANG-012 CA-1, CA-2.
+  describe('the "Ajouter un buzzer" link', () => {
+    it('shows "Ajouter un buzzer", which leads to /buzzers/add', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(labelOf(fixture, 'nav-buzzer-add')).toBe('Ajouter un buzzer');
+      expect(link(fixture, 'nav-buzzer-add')?.getAttribute('href')).toBe('/buzzers/add');
+    });
+
+    it('is highlighted on /buzzers/add only', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      expect(link(fixture, 'nav-buzzer-add')?.classList.contains('active')).toBe(false);
+
+      await TestBed.inject(Router).navigateByUrl('/buzzers/add');
+      await fixture.whenStable();
+
+      expect(link(fixture, 'nav-buzzer-add')?.classList.contains('active')).toBe(true);
+      expect(link(fixture, 'nav-buzzer-add')?.getAttribute('aria-current')).toBe('page');
+    });
+
+    it('stays open while a game is in progress: no lock, no tooltip', async () => {
+      const fixture = render();
+      piloting.set(true);
+
+      await fixture.whenStable();
+
+      expect(link(fixture, 'nav-buzzer-add')?.getAttribute('href')).toBe('/buzzers/add');
+      expect(link(fixture, 'nav-buzzer-add')?.classList.contains('locked')).toBe(false);
+      expect(iconsIn(fixture, '[data-testid="nav-buzzer-add"]')).toEqual([{ name: 'bluetooth', size: 18 }]);
+      expect(link(fixture, 'nav-buzzer-add')?.closest('[title]')).toBeNull();
+    });
+  });
+
   describe('the "Pilotage" link while a game is in progress', () => {
     const partiesOf = (fixture: ComponentFixture<Sidebar>) =>
-      Array.from(element(fixture).querySelectorAll('.nav-section:last-child .nav-group a')).map(anchor => anchor.getAttribute('data-testid'));
+      Array.from(element(fixture).querySelectorAll('.nav-section:nth-child(3) .nav-group a')).map(anchor => anchor.getAttribute('data-testid'));
     const gameAt = (gameStatus: GameStatus) => {
       status.set(gameStatus);
       piloting.set(true);

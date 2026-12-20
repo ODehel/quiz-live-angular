@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Buzzer — Buzzers · Ajouter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+:root {
+  --bg-base: #0b0a10;
+  --bg-surface: #141221;
+  --bg-surface-2: #1c192e;
+  --bg-surface-3: #252238;
+
+  --text-primary: #f4f3f8;
+  --text-secondary: #a8a3bd;
+  --text-muted: #6b6680;
+
+  --border-subtle: #2a2740;
+  --border-default: #3a3654;
+  --border-strong: #4f4a70;
+
+  --accent-primary: #9d6bff;
+  --accent-primary-hover: #8a52ff;
+  --accent-primary-soft: rgba(157, 107, 255, 0.12);
+  --accent-primary-glow: rgba(157, 107, 255, 0.35);
+
+  --accent-secondary: #4dd4e8;
+  --accent-secondary-soft: rgba(77, 212, 232, 0.12);
+
+  --accent-vivid: #ff4d8f;
+  --accent-vivid-soft: rgba(255, 77, 143, 0.15);
+
+  --semantic-success: #4ade80;
+  --semantic-warning: #fbbf24;
+  --semantic-danger: #f87171;
+  --semantic-success-soft: rgba(74, 222, 128, 0.12);
+  --semantic-warning-soft: rgba(251, 191, 36, 0.12);
+  --semantic-danger-soft: rgba(248, 113, 113, 0.12);
+
+  --level-1: #4dd4e8;
+  --level-2: #6ba6f0;
+  --level-3: #9d6bff;
+  --level-4: #d946ef;
+  --level-5: #ff4d8f;
+
+  --font-ui: "Geist", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Geist", sans-serif;
+  --font-mono: "Geist Mono", "Menlo", monospace;
+
+  --sidebar-width: 252px;
+  --topbar-height: 52px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-ui);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01", "cv11";
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ═══════ SHELL ═══════ */
+.app {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) 1fr;
+  min-height: 100vh;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% -10%, var(--accent-primary-soft), transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 100%, var(--accent-vivid-soft), transparent 60%);
+  background-attachment: fixed;
+}
+
+.sidebar {
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.sidebar-header {
+  padding: 20px 16px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sidebar-logo {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-vivid) 100%);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px var(--accent-primary-glow);
+}
+
+.sidebar-logo svg { width: 20px; height: 20px; color: white; }
+
+.sidebar-brand-name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.sidebar-brand-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.nav-group-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--text-muted);
+  padding: 0 12px;
+  margin-bottom: 4px;
+}
+
+.nav-group { display: flex; flex-direction: column; gap: 2px; }
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  position: relative;
+  white-space: nowrap;
+}
+
+.nav-item:hover { background: var(--bg-surface-2); color: var(--text-primary); }
+
+.nav-item.active {
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary);
+}
+
+.nav-item.active::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 16px;
+  background: var(--accent-primary);
+  border-radius: 0 2px 2px 0;
+}
+
+.nav-item-icon { width: 18px; height: 18px; flex-shrink: 0; }
+.nav-item-label { flex: 1; }
+.nav-item-chevron { width: 14px; height: 14px; color: var(--text-muted); transition: transform 0.2s ease; }
+.nav-item.expanded > .nav-item-chevron { transform: rotate(90deg); }
+
+.nav-item.expanded { background: var(--bg-surface-2); color: var(--text-primary); }
+
+.nav-subitems {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 0 4px 28px;
+  margin-top: 2px;
+  position: relative;
+}
+
+.nav-subitems::before {
+  content: "";
+  position: absolute;
+  left: 19px;
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  background: var(--border-default);
+}
+
+.nav-subitem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.nav-subitem::before {
+  content: "";
+  position: absolute;
+  left: -9px;
+  top: 50%;
+  width: 6px;
+  height: 1px;
+  background: var(--border-default);
+}
+
+.nav-subitem:hover { background: var(--bg-surface-3); color: var(--text-primary); }
+
+.nav-subitem-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.sidebar-footer {
+  border-top: 1px solid var(--border-subtle);
+  padding: 12px;
+}
+
+.user-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.user-card:hover { background: var(--bg-surface-2); }
+
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-vivid));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.user-name { font-size: 13px; font-weight: 600; }
+.user-role {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* ═══════ MAIN ═══════ */
+.main { display: flex; flex-direction: column; min-width: 0; }
+
+.topbar {
+  height: var(--topbar-height);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.topbar-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  flex: 1;
+}
+
+.topbar-breadcrumb-item { color: var(--text-muted); white-space: nowrap; }
+.topbar-breadcrumb-item.link { cursor: pointer; transition: color 0.15s ease; }
+.topbar-breadcrumb-item.link:hover { color: var(--text-secondary); }
+.topbar-breadcrumb-item.current { color: var(--text-primary); font-weight: 500; }
+.topbar-breadcrumb-sep { color: var(--text-muted); opacity: 0.4; }
+
+.topbar-actions { display: flex; align-items: center; gap: 12px; }
+
+.connection-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.connection-status .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--semantic-success);
+  box-shadow: 0 0 6px var(--semantic-success);
+}
+
+.connection-status .server { color: var(--text-muted); }
+
+.topbar-icon-btn {
+  width: 32px;
+  height: 32px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.topbar-icon-btn:hover { background: var(--bg-surface-2); color: var(--text-primary); border-color: var(--border-default); }
+.topbar-icon-btn svg { width: 16px; height: 16px; }
+
+/* ═══════════════════════════════════════════════════════════════ */
+.nav-item-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  background: var(--bg-surface-2);
+  color: var(--text-muted);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* ═══════════════════════════════════════════════════════════════ */
+/* CONTENT - Buzzers › Ajouter (US-ANG-012)                         */
+/* ═══════════════════════════════════════════════════════════════ */
+
+.content {
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 920px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* En-tête : titre de page seul (styles.scss, décisions #238 et #243). */
+.page-header { display: flex; align-items: baseline; gap: 12px; }
+
+.page-title {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+/* Section card : design system § 9. */
+.form-section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Header de section : icône 28 × 28 dans un carré violet soft, titre display 17px (design system § 9). */
+.section-title {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.section-title-icon {
+  width: 28px;
+  height: 28px;
+  background: var(--accent-primary-soft);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+.section-title-icon svg { width: 14px; height: 14px; }
+
+/* Volet replié « Compte » : le header de section est le bouton qui le déplie. */
+.fold-toggle {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+}
+
+.fold-sub {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--text-muted);
+}
+
+.fold-chevron { margin-left: auto; color: var(--text-muted); transition: transform 0.2s ease; display: flex; }
+.fold-chevron svg { width: 16px; height: 16px; }
+.fold-toggle[aria-expanded="true"] .fold-chevron { transform: rotate(90deg); }
+
+/* Champs : design system § 9. */
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+
+.field-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+}
+
+.field-input {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  outline: none;
+}
+
+.field-input[aria-invalid="true"] { border-color: var(--semantic-danger); }
+.field-error { color: var(--semantic-danger); font-size: 12px; }
+.field-hint { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+
+/* Message dans une section : bandeau d'avertissement (tags du design system § 7, variante Warning). */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  background: var(--semantic-warning-soft);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  color: var(--semantic-warning);
+}
+
+.notice svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+
+/* Action : bouton principal (styles.scss, design system § 8). */
+.pair-action { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px;
+  background: var(--accent-primary);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: white;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn-primary svg { width: 16px; height: 16px; }
+.btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* Buzzers configurés pendant la visite. */
+.buzzer-list { display: flex; flex-direction: column; gap: 8px; list-style: none; }
+
+.buzzer-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+}
+
+.buzzer-row-icon {
+  width: 32px;
+  height: 32px;
+  background: var(--bg-surface-2);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.buzzer-row-icon svg { width: 16px; height: 16px; }
+
+.buzzer-row-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.buzzer-row-name { font-family: var(--font-mono); font-size: 14px; font-weight: 500; color: var(--text-primary); }
+.buzzer-row-account { font-size: 12px; color: var(--text-muted); }
+
+/* État d'une ligne : tags du design system § 7 (Success, Danger). */
+.buzzer-row-state {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.buzzer-row-state.saved {
+  background: var(--semantic-success-soft);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+  color: var(--semantic-success);
+}
+
+.buzzer-row-state.error {
+  background: var(--semantic-danger-soft);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  color: var(--semantic-danger);
+}
+
+/* Sélecteur d'état de la maquette (hors produit) */
+.mock-switch {
+  position: fixed; left: 10px; bottom: 10px; width: 232px; z-index: 200;
+  background: #000; border: 1px dashed #f59e0b; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 4px;
+}
+.mock-switch .t { font-family: var(--font-mono); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: #f59e0b; padding: 0 4px 2px; }
+.mock-switch button {
+  text-align: left; font-family: var(--font-ui); font-size: 12px; padding: 5px 8px; border-radius: 6px; border: 0;
+  background: transparent; color: var(--text-secondary); cursor: pointer;
+}
+.mock-switch button.on { background: #f59e0b22; color: #fbbf24; }
+.sidebar-footer { visibility: hidden; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ═══════ SIDEBAR ═══════ -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><i data-lucide="zap"></i></div>
+      <div>
+        <div class="sidebar-brand-name">Quiz Buzzer</div>
+        <div class="sidebar-brand-tag">Hub de pilotage</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div>
+        <div class="nav-group-label">Général</div>
+        <div class="nav-group">
+          <a class="nav-item">
+            <i data-lucide="layout-dashboard" class="nav-item-icon"></i>
+            <span class="nav-item-label">Tableau de bord</span>
+          </a>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-group-label">Contenu</div>
+        <div class="nav-group">
+          <a class="nav-item">
+            <i data-lucide="folder-tree" class="nav-item-icon"></i>
+            <span class="nav-item-label">Thèmes</span>
+            <span class="nav-item-badge">12</span>
+          </a>
+          <a class="nav-item">
+            <i data-lucide="circle-help" class="nav-item-icon"></i>
+            <span class="nav-item-label">Questions</span>
+            <span class="nav-item-badge">147</span>
+          </a>
+          <a class="nav-item">
+            <i data-lucide="book-open" class="nav-item-icon"></i>
+            <span class="nav-item-label">Quiz</span>
+            <span class="nav-item-badge">8</span>
+          </a>
+          <a class="nav-item">
+            <i data-lucide="music-2" class="nav-item-icon"></i>
+            <span class="nav-item-label">Jingles</span>
+            <span class="nav-item-badge">23</span>
+          </a>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-group-label">Parties</div>
+        <div class="nav-group">
+          <a class="nav-item">
+            <i data-lucide="trophy" class="nav-item-icon"></i>
+            <span class="nav-item-label">Toutes les parties</span>
+          </a>
+          <a class="nav-item">
+            <i data-lucide="plus-circle" class="nav-item-icon"></i>
+            <span class="nav-item-label">Nouvelle partie</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- US-ANG-012 CA-1 : section « Buzzers », jamais verrouillée pendant une partie (CA-2). -->
+      <div>
+        <div class="nav-group-label">Buzzers</div>
+        <div class="nav-group">
+          <a class="nav-item active">
+            <i data-lucide="bluetooth" class="nav-item-icon"></i>
+            <span class="nav-item-label">Ajouter un buzzer</span>
+          </a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer"></div>
+  </aside>
+
+  <!-- ═══════ MAIN ═══════ -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-breadcrumb">
+        <span class="topbar-breadcrumb-item">Accueil</span>
+        <span class="topbar-breadcrumb-sep">/</span>
+        <span class="topbar-breadcrumb-item">Buzzers</span>
+        <span class="topbar-breadcrumb-sep">/</span>
+        <span class="topbar-breadcrumb-item current">Ajouter</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="connection-status">
+          <span class="dot"></span>
+          <span>Connecté</span>
+          <span class="server">· localhost:3000</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="page-header">
+        <h1 class="page-title">Ajouter un buzzer</h1>
+      </div>
+
+      <!-- ═══════ Wi-Fi de la box (CA-4, CA-5, CA-7) ═══════ -->
+      <section class="form-section">
+        <div class="section-title">
+          <span class="section-title-icon"><i data-lucide="wifi"></i></span>
+          Wi-Fi de la box
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label class="field-label" for="ssid">Nom du Wi-Fi</label>
+            <input class="field-input" id="ssid" data-mock="ssid" value="">
+            <p class="field-error" data-mock="ssid-error" hidden>Le nom du Wi-Fi doit faire de 1 à 32 octets</p>
+          </div>
+          <div class="field">
+            <label class="field-label" for="wifi-password">Mot de passe du Wi-Fi</label>
+            <input class="field-input" id="wifi-password" type="password" data-mock="wifi-password" value="">
+            <p class="field-error" data-mock="wifi-password-error" hidden>Le mot de passe du Wi-Fi doit faire de 8 à 63 octets</p>
+          </div>
+        </div>
+        <p class="field-hint">Tapés une fois pour tous les buzzers de cette visite. Gardés tant que la page reste ouverte, jamais enregistrés.</p>
+      </section>
+
+      <!-- ═══════ Compte, replié (CA-6, CA-12) ═══════ -->
+      <section class="form-section">
+        <button class="fold-toggle section-title" aria-expanded="false" data-mock="fold">
+          <span class="section-title-icon"><i data-lucide="key-round"></i></span>
+          Compte
+          <span class="fold-sub">Pour un buzzer neuf seulement</span>
+          <span class="fold-chevron"><i data-lucide="chevron-right"></i></span>
+        </button>
+        <div data-mock="account" hidden>
+          <div class="field-grid">
+            <div class="field">
+              <label class="field-label" for="account-name">Nom du compte</label>
+              <input class="field-input" id="account-name" data-mock="account-name" value="">
+            </div>
+            <div class="field">
+              <label class="field-label" for="account-password">Mot de passe du compte</label>
+              <input class="field-input" id="account-password" type="password" value="">
+            </div>
+          </div>
+        </div>
+        <p class="field-hint" data-mock="account-hint" hidden>Facultatif : les deux champs ensemble, ou aucun.</p>
+        <p class="notice" role="alert" data-mock="no-account" hidden>
+          <i data-lucide="triangle-alert"></i>
+          <span>Ce buzzer n'a pas de compte : renseignez le nom et le mot de passe du compte, puis choisissez-le à nouveau.</span>
+        </p>
+      </section>
+
+      <!-- ═══════ Action (CA-9, CA-17) ═══════ -->
+      <div class="pair-action">
+        <button class="btn-primary" data-mock="choose">
+          <i data-lucide="bluetooth"></i>
+          Choisir un buzzer
+        </button>
+        <p class="notice" data-mock="unavailable" hidden>
+          <i data-lucide="bluetooth-off"></i>
+          <span>Le Bluetooth n'est pas disponible dans ce navigateur. Ouvrez Buzz’O’Live dans Chrome ou Edge, à l’adresse http://localhost sur le PC du hub.</span>
+        </p>
+      </div>
+
+      <!-- ═══════ Buzzers configurés (CA-13 à CA-16) ═══════ -->
+      <section class="form-section" data-mock="list" hidden>
+        <div class="section-title">
+          <span class="section-title-icon"><i data-lucide="list"></i></span>
+          Buzzers configurés
+        </div>
+        <ul class="buzzer-list" data-mock="rows"></ul>
+      </section>
+
+    </div>
+  </main>
+
+</div>
+
+<div class="mock-switch" id="mockSwitch">
+  <div class="t">Maquette · état affiché</div>
+  <button data-s="empty">Page vide</button>
+  <button data-s="invalid">Champs hors bornes</button>
+  <button data-s="saved">Buzzers configurés</button>
+  <button data-s="refused">Refus et échec</button>
+  <button data-s="no-account">Buzzer sans compte</button>
+  <button data-s="unavailable">Navigateur sans Bluetooth</button>
+</div>
+
+<script>
+const ROWS = {
+  saved: [
+    ['BuzzOLive-6AC1', 'quiz_buzzer_03', 'saved', 'Enregistré, il redémarre'],
+    ['BuzzOLive-3F08', 'quiz_buzzer_07', 'saved', 'Enregistré, il redémarre'],
+  ],
+  refused: [
+    ['BuzzOLive-6AC1', 'quiz_buzzer_03', 'saved', 'Enregistré, il redémarre'],
+    ['BuzzOLive-91D4', 'quiz_buzzer_05', 'error', 'Refusé : mot de passe du Wi-Fi'],
+    ['BuzzOLive-3F08', null, 'error', 'Échec : connexion perdue ou pas de réponse'],
+  ],
+};
+const $ = name => document.querySelector(`[data-mock="${name}"]`);
+
+function row([name, account, tone, state]) {
+  const li = document.createElement('li');
+  li.className = 'buzzer-row';
+  li.innerHTML = '<span class="buzzer-row-icon"><i data-lucide="bluetooth"></i></span>'
+    + '<div class="buzzer-row-info"><span class="buzzer-row-name"></span><span class="buzzer-row-account"></span></div>'
+    + '<span class="buzzer-row-state"></span>';
+  li.querySelector('.buzzer-row-name').textContent = name;
+  if (account === null) li.querySelector('.buzzer-row-account').remove();
+  else li.querySelector('.buzzer-row-account').textContent = account;
+  const badge = li.querySelector('.buzzer-row-state');
+  badge.classList.add(tone);
+  badge.textContent = state;
+  return li;
+}
+
+function setOpen(open) {
+  $('fold').setAttribute('aria-expanded', String(open));
+  $('account').hidden = !open;
+  $('account-hint').hidden = !open;
+}
+
+function render(state) {
+  const filled = state !== 'empty' && state !== 'invalid' && state !== 'unavailable';
+  $('ssid').value = filled ? 'Livebox-7A3C' : (state === 'invalid' ? '' : '');
+  $('wifi-password').value = filled ? 'mot-de-passe-box' : (state === 'invalid' ? 'court' : '');
+  const invalid = state === 'invalid';
+  $('ssid').setAttribute('aria-invalid', String(invalid));
+  $('wifi-password').setAttribute('aria-invalid', String(invalid));
+  $('ssid-error').hidden = !invalid;
+  $('wifi-password-error').hidden = !invalid;
+  setOpen(state === 'no-account');
+  $('no-account').hidden = state !== 'no-account';
+  $('unavailable').hidden = state !== 'unavailable';
+  $('choose').disabled = state === 'unavailable';
+  const rows = ROWS[state] || [];
+  $('list').hidden = rows.length === 0;
+  $('rows').replaceChildren(...rows.map(row));
+  document.querySelectorAll('#mockSwitch [data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === state));
+  lucide.createIcons();
+}
+
+$('fold').addEventListener('click', () => setOpen($('fold').getAttribute('aria-expanded') !== 'true'));
+document.querySelectorAll('#mockSwitch [data-s]').forEach(b => b.addEventListener('click', () => render(b.dataset.s)));
+render(new URLSearchParams(location.search).get('state') || 'empty');
+</script>
+
+</body>
+</html>

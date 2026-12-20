@@ -56,4 +56,14 @@
             }
         </div>
     </div>
+    <!-- US-ANG-012 CA-1, CA-2 : jamais verrouillé pendant une partie (un buzzer visible en Bluetooth n'a pas de hub). -->
+    <div class="nav-section">
+        <div class="nav-group-label">Buzzers</div>
+        <div class="nav-group">
+            <a data-testid="nav-buzzer-add" routerLink="/buzzers/add" routerLinkActive="active" ariaCurrentWhenActive="page">
+                <app-icon name="bluetooth" [size]="18" />
+                <span class="nav-item-label">Ajouter un buzzer</span>
+            </a>
+        </div>
+    </div>
 </nav>

@@ -196,7 +196,7 @@ Gestion du cycle de vie :
 
 ## 3. Inventaire des écrans — COMPLET
 
-### ✅ Tous les écrans maquettés et validés (22 maquettes)
+### ✅ Tous les écrans maquettés et validés (23 maquettes)
 
 | # | Écran | Fichier HTML | Type | Notes |
 |---|---|---|---|---|
@@ -223,6 +223,7 @@ Gestion du cycle de vie :
 | 20 | **Page d'erreur** | `quiz-buzzer-error-page.html` | Overlay | 4 variantes : 404, connection-lost, server-error, game-corrupted |
 | 21 | **Modale de confirmation** | `quiz-buzzer-modal-confirmation.html` | Overlay | 3 variantes : destructive, warning, info + typing |
 | 22 | **Toasts & notifications** | `quiz-buzzer-toasts.html` | Overlay | Stack bas-droite, 4 variantes, auto-dismiss 5s |
+| 23 | **Buzzers › Ajouter** *(2026-12-20, décision #318)* | `quiz-buzzer-buzzers-add.html` | Page | Wi-Fi de la box, volet « Compte » replié, « Choisir un buzzer » (Web Bluetooth), buzzers configurés pendant la visite. 6 états via le sélecteur de la maquette (US-ANG-012) |
 
 ---
 
@@ -319,7 +320,7 @@ Tous les fichiers HTML maquettés sont disponibles dans `/mnt/user-data/outputs/
 
 **Filtrées par catégorie** :
 
-**Pages backoffice** : `quiz-buzzer-{dashboard, questions-list, quiz-list, themes-list, jingles-list, question-form, question-form-speed, quiz-composer, game-setup, lobby-10p}.html`
+**Pages backoffice** : `quiz-buzzer-{dashboard, questions-list, quiz-list, themes-list, jingles-list, question-form, question-form-speed, quiz-composer, game-setup, lobby-10p, buzzers-add}.html`
 
 **Écrans pilotage runtime** : `quiz-buzzer-pilotage-{speed-open, speed-buzzed, mcq-open, mcq-closed, transition, ranking, results}.html`
 

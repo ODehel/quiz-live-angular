@@ -63,6 +63,14 @@ describe('BuzzerAdd (US-ANG-012)', () => {
     await vi.waitFor(() => expect(byTestId<HTMLButtonElement>(fixture, 'choose-buzzer')?.disabled).toBe(false));
     await fixture.whenStable();
   };
+  // Les lignes de « Buzzers configurés » : nom, compte (absent : `undefined`), état et son ton.
+  const rowsOf = (fixture: ComponentFixture<BuzzerAdd>) =>
+    Array.from(element(fixture).querySelectorAll('[data-testid="buzzer-row"]')).map(row => ({
+      name: row.querySelector('[data-testid="buzzer-name"]')?.textContent?.trim(),
+      account: row.querySelector('[data-testid="buzzer-account"]')?.textContent?.trim(),
+      state: row.querySelector('[data-testid="buzzer-state"]')?.textContent?.trim(),
+      tone: row.querySelector('[data-testid="buzzer-state"]')?.getAttribute('data-tone'),
+    }));
   // Le message d'erreur d'un champ, s'il est affiché et relié au champ par `aria-describedby`.
   const errorOf = (fixture: ComponentFixture<BuzzerAdd>, testId: string) => {
     const input = byTestId(fixture, testId);
@@ -170,6 +178,105 @@ describe('BuzzerAdd (US-ANG-012)', () => {
       await choose(fixture);
       expect(errorOf(fixture, 'wifi-ssid')).toBeUndefined();
       expect(byTestId(fixture, 'wifi-ssid')?.getAttribute('aria-invalid')).toBe('false');
+    });
+  });
+
+  describe('a buzzer chosen with valid fields', () => {
+    it('CA-11: writes the Wi-Fi typed into the chosen buzzer, and keeps it in the fields (CA-5)', async () => {
+      const fixture = await render();
+      await fill(fixture, { ssid: 'Box de Léa', password: 'mot de passe' });
+      await choose(fixture);
+
+      expect(buzzer.writes).toEqual([{ wifiSsid: 'Box de Léa', wifiPassword: 'mot de passe' }]);
+      expect(byTestId<HTMLInputElement>(fixture, 'wifi-ssid')?.value).toBe('Box de Léa');
+      expect(byTestId<HTMLInputElement>(fixture, 'wifi-password')?.value).toBe('mot de passe');
+    });
+
+    it('CA-11: writes the account too when it is filled, even folded back', async () => {
+      const fixture = await render();
+      await fill(fixture, { accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password' });
+      byTestId(fixture, 'account-toggle')?.click();
+      await fixture.whenStable();
+      await choose(fixture);
+
+      expect(buzzer.writes).toEqual([
+        { wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe', accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password' },
+      ]);
+    });
+
+    it('CA-9: disables the button until the chosen buzzer is handled', async () => {
+      buzzer.reply = null;
+      const fixture = await render();
+      await fill(fixture, {});
+      byTestId(fixture, 'choose-buzzer')?.click();
+      await vi.waitFor(() => expect(buzzer.calls).toContain('write configuration'));
+      await fixture.whenStable();
+
+      expect(byTestId<HTMLButtonElement>(fixture, 'choose-buzzer')?.disabled).toBe(true);
+    });
+
+    it('CA-13: lists the saved buzzer with its name, the account read and « Enregistré, il redémarre »', async () => {
+      const fixture = await render();
+      await fill(fixture, {});
+      await choose(fixture);
+
+      expect(textOf(fixture, 'configured-buzzers-title')).toBe('Buzzers configurés');
+      expect(iconsIn(fixture, 'configured-buzzers-title')).toEqual(['list']);
+      expect(rowsOf(fixture)).toEqual([{ name: 'BuzzOLive-6AC1', account: 'quiz_buzzer_03', state: 'Enregistré, il redémarre', tone: 'saved' }]);
+      expect(iconsIn(fixture, 'buzzer-row')).toEqual(['bluetooth']);
+    });
+
+    it('CA-13: shows « Sans compte » when the buzzer had none, though the account sent gives it one', async () => {
+      buzzer.identity = '{"account":null}';
+      const fixture = await render();
+      await fill(fixture, { accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password' });
+      await choose(fixture);
+
+      expect(rowsOf(fixture)[0].account).toBe('Sans compte');
+    });
+
+    it('CA-14: lists the refused fields in French, in the order received', async () => {
+      buzzer.reply = '{"invalid":["wifiSsid","wifiPassword","accountName","accountPassword"]}';
+      const fixture = await render();
+      await fill(fixture, {});
+      await choose(fixture);
+
+      expect(rowsOf(fixture)).toEqual([{
+        name: 'BuzzOLive-6AC1',
+        account: 'quiz_buzzer_03',
+        state: 'Refusé : nom du Wi-Fi, mot de passe du Wi-Fi, nom du compte, mot de passe du compte',
+        tone: 'error',
+      }]);
+    });
+
+    it('CA-15: lists a failure with the name and no account', async () => {
+      buzzer.connects = false;
+      const fixture = await render();
+      await fill(fixture, {});
+      await choose(fixture);
+
+      expect(rowsOf(fixture)).toEqual([{ name: 'BuzzOLive-6AC1', account: undefined, state: 'Échec : connexion perdue ou pas de réponse', tone: 'error' }]);
+    });
+
+    it('CA-15: names a failed buzzer « — » when the browser gives no name', async () => {
+      buzzer.chooser = 'refuse';
+      const fixture = await render();
+      await fill(fixture, {});
+      await choose(fixture);
+
+      expect(rowsOf(fixture).map(row => row.name)).toEqual(['—']);
+    });
+
+    it('CA-16: adds the rows in the order of the choices', async () => {
+      const fixture = await render();
+      await fill(fixture, {});
+      await choose(fixture);
+      buzzer.name = 'BuzzOLive-3F08';
+      buzzer.reply = '{"invalid":["wifiPassword"]}';
+      await choose(fixture);
+
+      expect(rowsOf(fixture).map(row => `${row.name} ${row.state}`))
+        .toEqual(['BuzzOLive-6AC1 Enregistré, il redémarre', 'BuzzOLive-3F08 Refusé : mot de passe du Wi-Fi']);
     });
   });
 });

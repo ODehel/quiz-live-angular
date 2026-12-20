@@ -1,0 +1,47 @@
+<header class="page-header">
+    <h1 class="page-title" data-testid="buzzer-add-title">Ajouter un buzzer</h1>
+</header>
+<section class="form-section">
+    <h2 class="section-title" data-testid="wifi-section-title">
+        <span class="section-title-icon"><app-icon name="wifi" [size]="14" /></span>
+        Wi-Fi de la box
+    </h2>
+    <div class="field-grid">
+        <div class="field">
+            <label class="field-label" for="wifi-ssid">Nom du Wi-Fi</label>
+            <input class="field-input" id="wifi-ssid" type="text" data-testid="wifi-ssid" />
+        </div>
+        <div class="field">
+            <label class="field-label" for="wifi-password">Mot de passe du Wi-Fi</label>
+            <input class="field-input" id="wifi-password" type="password" data-testid="wifi-password" />
+        </div>
+    </div>
+    <p class="field-hint" data-testid="wifi-hint">Tapés une fois pour tous les buzzers de cette visite. Gardés tant que la page reste ouverte, jamais enregistrés.</p>
+</section>
+<section class="form-section">
+    <button type="button" class="fold-toggle section-title" data-testid="account-toggle" aria-controls="account-fields" [attr.aria-expanded]="accountOpen()" (click)="onAccountToggle()">
+        <span class="section-title-icon"><app-icon name="key-round" [size]="14" /></span>
+        Compte
+        <span class="fold-sub">Pour un buzzer neuf seulement</span>
+        <span class="fold-chevron"><app-icon name="chevron-right" [size]="16" /></span>
+    </button>
+    @if (accountOpen()) {
+        <div class="field-grid" id="account-fields">
+            <div class="field">
+                <label class="field-label" for="account-name">Nom du compte</label>
+                <input class="field-input" id="account-name" type="text" data-testid="account-name" />
+            </div>
+            <div class="field">
+                <label class="field-label" for="account-password">Mot de passe du compte</label>
+                <input class="field-input" id="account-password" type="password" data-testid="account-password" />
+            </div>
+        </div>
+        <p class="field-hint" data-testid="account-hint">Facultatif : les deux champs ensemble, ou aucun.</p>
+    }
+</section>
+<div class="pair-action">
+    <button type="button" class="btn-primary" data-testid="choose-buzzer">
+        <app-icon name="bluetooth" [size]="16" />
+        Choisir un buzzer
+    </button>
+</div>

@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Icon } from '../../shared/ui/icon/icon';
-import { BuzzerField } from '../../core/bluetooth/buzzer-bluetooth';
-import { BuzzerFieldValues, invalidFields } from './buzzer-fields';
+import { BuzzerBluetooth, BuzzerField } from '../../core/bluetooth/buzzer-bluetooth';
+import { BuzzerFieldValues, configurationOf, invalidFields } from './buzzer-fields';
+import { ConfiguredBuzzer, configuredBuzzerOf } from './configured-buzzer';
 
 // Messages des champs hors bornes (US-ANG-012 CA-7).
 const MESSAGES: Record<BuzzerField, string> = {
@@ -20,12 +21,17 @@ const MESSAGES: Record<BuzzerField, string> = {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class BuzzerAdd {
+    private readonly bluetooth = inject(BuzzerBluetooth);
     protected readonly messages = MESSAGES;
     // Gardés en mémoire tant que la page est ouverte, jamais enregistrés (CA-5).
     protected readonly values = signal<BuzzerFieldValues>({ wifiSsid: '', wifiPassword: '', accountName: '', accountPassword: '' });
     protected readonly accountOpen = signal(false);
     // Les champs fautifs au dernier clic sur « Choisir un buzzer » ; `null` avant le premier (CA-8).
     protected readonly invalid = signal<BuzzerField[] | null>(null);
+    // Un buzzer choisi est en cours de traitement : le bouton est désactivé (CA-9).
+    protected readonly busy = signal(false);
+    // Les buzzers configurés pendant la visite, dans l'ordre des choix (CA-16).
+    protected readonly configured = signal<ConfiguredBuzzer[]>([]);
 
     protected onAccountToggle(): void {
         this.accountOpen.update(open => !open);
@@ -41,9 +47,15 @@ export class BuzzerAdd {
         return invalid === null ? null : invalid.includes(field);
     }
 
-    protected onChooseClick(): void {
+    protected async onChooseClick(): Promise<void> {
         const invalid = invalidFields(this.values());
         this.invalid.set(invalid);
         if (invalid.includes('accountName') || invalid.includes('accountPassword')) this.accountOpen.set(true);
+        if (invalid.length > 0) return;
+        this.busy.set(true);
+        const outcome = await this.bluetooth.configure(configurationOf(this.values()));
+        this.busy.set(false);
+        if (outcome.kind === 'cancelled' || outcome.kind === 'missing-account') return;
+        this.configured.update(configured => [...configured, configuredBuzzerOf(outcome)]);
     }
 }

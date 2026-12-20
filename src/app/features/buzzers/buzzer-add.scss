@@ -89,3 +89,76 @@
   align-items: center;
   gap: 8px;
 }
+
+// Buzzers configurés pendant la visite.
+.buzzer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.buzzer-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+}
+
+.buzzer-row-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  background: var(--bg-surface-2);
+  border-radius: 8px;
+  color: var(--text-secondary);
+}
+
+.buzzer-row-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.buzzer-row-name {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.buzzer-row-account {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+// État d'une ligne : tags du design system § 7 (Success, Danger).
+.buzzer-row-state {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.buzzer-row-state[data-tone='saved'] {
+  background: var(--semantic-success-soft);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+  color: var(--semantic-success);
+}
+
+.buzzer-row-state[data-tone='error'] {
+  background: var(--semantic-danger-soft);
+  border: 1px solid rgba(248, 113, 113, 0.3);
+  color: var(--semantic-danger);
+}

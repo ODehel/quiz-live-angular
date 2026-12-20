@@ -56,8 +56,30 @@
     }
 </section>
 <div class="pair-action">
-    <button type="button" class="btn-primary" data-testid="choose-buzzer" (click)="onChooseClick()">
+    <button type="button" class="btn-primary" data-testid="choose-buzzer" [disabled]="busy()" (click)="onChooseClick()">
         <app-icon name="bluetooth" [size]="16" />
         Choisir un buzzer
     </button>
 </div>
+@if (configured().length > 0) {
+    <section class="form-section" data-testid="configured-buzzers">
+        <h2 class="section-title" data-testid="configured-buzzers-title">
+            <span class="section-title-icon"><app-icon name="list" [size]="14" /></span>
+            Buzzers configurés
+        </h2>
+        <ul class="buzzer-list">
+            @for (buzzer of configured(); track $index) {
+                <li class="buzzer-row" data-testid="buzzer-row">
+                    <span class="buzzer-row-icon"><app-icon name="bluetooth" [size]="16" /></span>
+                    <div class="buzzer-row-info">
+                        <span class="buzzer-row-name" data-testid="buzzer-name">{{buzzer.name}}</span>
+                        @if (buzzer.account !== undefined) {
+                            <span class="buzzer-row-account" data-testid="buzzer-account">{{buzzer.account}}</span>
+                        }
+                    </div>
+                    <span class="buzzer-row-state" data-testid="buzzer-state" [attr.data-tone]="buzzer.tone">{{buzzer.state}}</span>
+                </li>
+            }
+        </ul>
+    </section>
+}

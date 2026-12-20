@@ -1,4 +1,4 @@
-import { BuzzerField } from '../../core/bluetooth/buzzer-bluetooth';
+import { BuzzerConfiguration, BuzzerField } from '../../core/bluetooth/buzzer-bluetooth';
 
 // Les quatre champs que l'écran écrit dans `configuration` (contrat de US-FW-024, repris par US-ANG-012).
 export type BuzzerFieldValues = Record<BuzzerField, string>;
@@ -26,4 +26,10 @@ export function invalidFields(values: BuzzerFieldValues): BuzzerField[] {
         const length = bytesOf(values[field]);
         return length < min || length > max;
     });
+}
+
+// Ce que l'écran écrit dans `configuration` : le Wi-Fi, et le compte s'il est rempli (US-ANG-012 CA-11).
+export function configurationOf(values: BuzzerFieldValues): BuzzerConfiguration {
+    const { wifiSsid, wifiPassword, accountName, accountPassword } = values;
+    return hasAccount(values) ? { wifiSsid, wifiPassword, accountName, accountPassword } : { wifiSsid, wifiPassword };
 }

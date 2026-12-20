@@ -1,12 +1,7 @@
-// Les quatre champs que l'écran écrit dans `configuration` (contrat de US-FW-024, repris par US-ANG-012).
-export interface BuzzerFieldValues {
-    wifiSsid: string;
-    wifiPassword: string;
-    accountName: string;
-    accountPassword: string;
-}
+import { BuzzerField } from '../../core/bluetooth/buzzer-bluetooth';
 
-type BuzzerField = keyof BuzzerFieldValues;
+// Les quatre champs que l'écran écrit dans `configuration` (contrat de US-FW-024, repris par US-ANG-012).
+export type BuzzerFieldValues = Record<BuzzerField, string>;
 
 // Bornes en octets UTF-8 (US-FW-022 CA-7, recopiées dans US-ANG-012 CA-7).
 const BOUNDS: Record<BuzzerField, { min: number; max: number }> = {

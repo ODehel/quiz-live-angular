@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { Icon } from '../../shared/ui/icon/icon';
+import { BuzzerField } from '../../core/bluetooth/buzzer-bluetooth';
 import { BuzzerFieldValues, invalidFields } from './buzzer-fields';
-
-type BuzzerField = keyof BuzzerFieldValues;
 
 // Messages des champs hors bornes (US-ANG-012 CA-7).
 const MESSAGES: Record<BuzzerField, string> = {

@@ -8,21 +8,21 @@
     </h2>
     <div class="field-grid">
         <div class="field">
-                <label class="field-label" for="wifi-ssid">Nom du Wi-Fi</label>
-                <input class="field-input" id="wifi-ssid" type="text" data-testid="wifi-ssid" [value]="values().wifiSsid"
-                    [attr.aria-invalid]="isInvalid('wifiSsid')" [attr.aria-describedby]="isInvalid('wifiSsid') ? 'wifi-ssid-error' : null" (input)="onInput('wifiSsid', $event)" />
-                @if (isInvalid('wifiSsid')) {
-                    <p class="field-error" id="wifi-ssid-error">{{messages.wifiSsid}}</p>
-                }
-            </div>
+            <label class="field-label" for="wifi-ssid">Nom du Wi-Fi</label>
+            <input class="field-input" id="wifi-ssid" type="text" data-testid="wifi-ssid" [value]="values().wifiSsid"
+                [attr.aria-invalid]="isInvalid('wifiSsid')" [attr.aria-describedby]="isInvalid('wifiSsid') ? 'wifi-ssid-error' : null" (input)="onInput('wifiSsid', $event)" />
+            @if (isInvalid('wifiSsid')) {
+                <p class="field-error" id="wifi-ssid-error">{{messages.wifiSsid}}</p>
+            }
+        </div>
         <div class="field">
-                <label class="field-label" for="wifi-password">Mot de passe du Wi-Fi</label>
-                <input class="field-input" id="wifi-password" type="password" data-testid="wifi-password" [value]="values().wifiPassword"
-                    [attr.aria-invalid]="isInvalid('wifiPassword')" [attr.aria-describedby]="isInvalid('wifiPassword') ? 'wifi-password-error' : null" (input)="onInput('wifiPassword', $event)" />
-                @if (isInvalid('wifiPassword')) {
-                    <p class="field-error" id="wifi-password-error">{{messages.wifiPassword}}</p>
-                }
-            </div>
+            <label class="field-label" for="wifi-password">Mot de passe du Wi-Fi</label>
+            <input class="field-input" id="wifi-password" type="password" data-testid="wifi-password" [value]="values().wifiPassword"
+                [attr.aria-invalid]="isInvalid('wifiPassword')" [attr.aria-describedby]="isInvalid('wifiPassword') ? 'wifi-password-error' : null" (input)="onInput('wifiPassword', $event)" />
+            @if (isInvalid('wifiPassword')) {
+                <p class="field-error" id="wifi-password-error">{{messages.wifiPassword}}</p>
+            }
+        </div>
     </div>
     <p class="field-hint" data-testid="wifi-hint">Tapés une fois pour tous les buzzers de cette visite. Gardés tant que la page reste ouverte, jamais enregistrés.</p>
 </section>
@@ -36,21 +36,21 @@
     @if (accountOpen()) {
         <div class="field-grid" id="account-fields">
             <div class="field">
-                    <label class="field-label" for="account-name">Nom du compte</label>
-                    <input class="field-input" id="account-name" type="text" data-testid="account-name" [value]="values().accountName"
-                        [attr.aria-invalid]="isInvalid('accountName')" [attr.aria-describedby]="isInvalid('accountName') ? 'account-name-error' : null" (input)="onInput('accountName', $event)" />
-                    @if (isInvalid('accountName')) {
-                        <p class="field-error" id="account-name-error">{{messages.accountName}}</p>
-                    }
-                </div>
+                <label class="field-label" for="account-name">Nom du compte</label>
+                <input class="field-input" id="account-name" type="text" data-testid="account-name" [value]="values().accountName"
+                    [attr.aria-invalid]="isInvalid('accountName')" [attr.aria-describedby]="isInvalid('accountName') ? 'account-name-error' : null" (input)="onInput('accountName', $event)" />
+                @if (isInvalid('accountName')) {
+                    <p class="field-error" id="account-name-error">{{messages.accountName}}</p>
+                }
+            </div>
             <div class="field">
-                    <label class="field-label" for="account-password">Mot de passe du compte</label>
-                    <input class="field-input" id="account-password" type="password" data-testid="account-password" [value]="values().accountPassword"
-                        [attr.aria-invalid]="isInvalid('accountPassword')" [attr.aria-describedby]="isInvalid('accountPassword') ? 'account-password-error' : null" (input)="onInput('accountPassword', $event)" />
-                    @if (isInvalid('accountPassword')) {
-                        <p class="field-error" id="account-password-error">{{messages.accountPassword}}</p>
-                    }
-                </div>
+                <label class="field-label" for="account-password">Mot de passe du compte</label>
+                <input class="field-input" id="account-password" type="password" data-testid="account-password" [value]="values().accountPassword"
+                    [attr.aria-invalid]="isInvalid('accountPassword')" [attr.aria-describedby]="isInvalid('accountPassword') ? 'account-password-error' : null" (input)="onInput('accountPassword', $event)" />
+                @if (isInvalid('accountPassword')) {
+                    <p class="field-error" id="account-password-error">{{messages.accountPassword}}</p>
+                }
+            </div>
         </div>
         <p class="field-hint" data-testid="account-hint">Facultatif : les deux champs ensemble, ou aucun.</p>
     }

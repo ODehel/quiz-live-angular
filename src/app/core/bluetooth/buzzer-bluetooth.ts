@@ -7,14 +7,22 @@ export const IDENTITY = '32978cd4-0cb9-4943-a2ae-befb29ef4546';
 export const CONFIGURATION = '7417d50b-571b-4fe2-bf14-79ebb731c87c';
 export const RESULT = '197ff8e6-fb4e-408b-b87c-1b15e1fa4266';
 
+// Les champs de `configuration`, dans l'ordre du contrat ; le compte est facultatif, ses deux champs ensemble.
+export type BuzzerField = 'wifiSsid' | 'wifiPassword' | 'accountName' | 'accountPassword';
+
 export interface BuzzerConfiguration {
     wifiSsid: string;
     wifiPassword: string;
+    accountName?: string;
+    accountPassword?: string;
 }
 
+// `name` : le nom du périphérique, `null` si le navigateur ne le donne pas ; `account` : le compte lu dans `identity`.
 export type BuzzerOutcome =
     | { kind: 'cancelled' }
-    | { kind: 'saved'; name: string | null; account: string | null };
+    | { kind: 'missing-account' }
+    | { kind: 'saved'; name: string | null; account: string | null }
+    | { kind: 'refused'; name: string | null; account: string | null; fields: BuzzerField[] };
 
 const textOf = (value: DataView) => new TextDecoder().decode(value);
 
@@ -46,13 +54,16 @@ export class BuzzerBluetooth {
     private async exchange(device: BluetoothPeripheral, configuration: BuzzerConfiguration): Promise<BuzzerOutcome> {
         const server = await device.gatt!.connect();
         const service = await server.getPrimaryService(BUZZER_SERVICE);
-        const identity = JSON.parse(textOf(await (await service.getCharacteristic(IDENTITY)).readValue())) as { account: string | null };
+        const { account } = JSON.parse(textOf(await (await service.getCharacteristic(IDENTITY)).readValue())) as { account: string | null };
+        // Sans compte enregistré ni envoyé, le buzzer refuserait (US-FW-024 CA-5) : rien n'est écrit.
+        if (account === null && configuration.accountName === undefined) return { kind: 'missing-account' };
         const result = await service.getCharacteristic(RESULT);
         // Abonné avant d'écrire : le buzzer notifie dès l'écriture reçue.
         const reply = nextNotification(result);
         await result.startNotifications();
         await (await service.getCharacteristic(CONFIGURATION)).writeValueWithResponse(new TextEncoder().encode(JSON.stringify(configuration)));
-        await reply;
-        return { kind: 'saved', name: device.name ?? null, account: identity.account };
+        const { invalid } = JSON.parse(await reply) as { invalid?: BuzzerField[] };
+        const name = device.name ?? null;
+        return invalid === undefined ? { kind: 'saved', name, account } : { kind: 'refused', name, account, fields: invalid };
     }
 }

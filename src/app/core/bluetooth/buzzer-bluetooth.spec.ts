@@ -35,4 +35,17 @@ describe('BuzzerBluetooth (US-ANG-012, contract of US-FW-024)', () => {
     expect(await service().configure(wifiOnly)).toEqual({ kind: 'cancelled' });
     expect(buzzer.calls).toHaveLength(1);
   });
+
+  describe('a chosen buzzer that saves the configuration', () => {
+    it('CA-11, CA-13: reads the identity, subscribes to result before writing, then answers saved with the name and the account read', async () => {
+      expect(await service().configure(wifiOnly)).toEqual({ kind: 'saved', name: 'BuzzOLive-6AC1', account: 'quiz_buzzer_03' });
+      expect(buzzer.calls.slice(1)).toEqual(['connect', 'read identity', 'start notifications', 'write configuration', 'disconnect']);
+    });
+
+    it('CA-11: writes the Wi-Fi alone when no account is given', async () => {
+      await service().configure(wifiOnly);
+
+      expect(buzzer.writes).toEqual([{ wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe' }]);
+    });
+  });
 });

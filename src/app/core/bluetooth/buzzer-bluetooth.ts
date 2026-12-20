@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { TIMER } from '../timer/timer';
 import { BluetoothPeripheral, GattCharacteristic, WEB_BLUETOOTH } from './web-bluetooth';
 
 // Contrat Bluetooth du buzzer : US-FW-024, recopié dans US-ANG-012.
@@ -22,7 +23,11 @@ export type BuzzerOutcome =
     | { kind: 'cancelled' }
     | { kind: 'missing-account' }
     | { kind: 'saved'; name: string | null; account: string | null }
-    | { kind: 'refused'; name: string | null; account: string | null; fields: BuzzerField[] };
+    | { kind: 'refused'; name: string | null; account: string | null; fields: BuzzerField[] }
+    | { kind: 'failed'; name: string | null };
+
+// Délai maximal du choix d'un buzzer à la notification de `result` : connexion, lecture, écriture et réponse (US-ANG-012 CA-15).
+const RESPONSE_DEADLINE_MS = 15_000;
 
 const textOf = (value: DataView) => new TextDecoder().decode(value);
 
@@ -34,6 +39,7 @@ const nextNotification = (characteristic: GattCharacteristic) => new Promise<str
 @Injectable({ providedIn: 'root' })
 export class BuzzerBluetooth {
     private readonly bluetooth = inject(WEB_BLUETOOTH);
+    private readonly timer = inject(TIMER);
 
     // Choisir un buzzer dans la liste du navigateur puis lui écrire le Wi-Fi (US-ANG-012 CA-9 à CA-15).
     async configure(configuration: BuzzerConfiguration): Promise<BuzzerOutcome> {
@@ -41,11 +47,13 @@ export class BuzzerBluetooth {
         try {
             // Appelé seulement quand le Bluetooth existe (CA-17 : le bouton est désactivé sinon).
             device = await this.bluetooth!.requestDevice({ filters: [{ services: [BUZZER_SERVICE] }] });
-        } catch {
-            return { kind: 'cancelled' };
+        } catch (error) {
+            return error instanceof DOMException && error.name === 'NotFoundError' ? { kind: 'cancelled' } : { kind: 'failed', name: null };
         }
         try {
-            return await this.exchange(device, configuration);
+            return await this.withinDeadline(this.exchange(device, configuration));
+        } catch {
+            return { kind: 'failed', name: device.name ?? null };
         } finally {
             device.gatt?.disconnect();
         }
@@ -62,8 +70,15 @@ export class BuzzerBluetooth {
         const reply = nextNotification(result);
         await result.startNotifications();
         await (await service.getCharacteristic(CONFIGURATION)).writeValueWithResponse(new TextEncoder().encode(JSON.stringify(configuration)));
-        const { invalid } = JSON.parse(await reply) as { invalid?: BuzzerField[] };
+        const answer = JSON.parse(await reply) as { saved?: unknown; invalid?: BuzzerField[] };
         const name = device.name ?? null;
-        return invalid === undefined ? { kind: 'saved', name, account } : { kind: 'refused', name, account, fields: invalid };
+        if (answer.saved === true) return { kind: 'saved', name, account };
+        if (Array.isArray(answer.invalid)) return { kind: 'refused', name, account, fields: answer.invalid };
+        throw new Error('unreadable result');
+    }
+
+    private withinDeadline<T>(work: Promise<T>): Promise<T> {
+        const deadline = new Promise<never>((_, reject) => this.timer.schedule(() => reject(new Error('no answer')), RESPONSE_DEADLINE_MS));
+        return Promise.race([work, deadline]);
     }
 }

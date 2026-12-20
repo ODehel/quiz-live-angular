@@ -62,10 +62,16 @@
     }
 </section>
 <div class="pair-action">
-    <button type="button" class="btn-primary" data-testid="choose-buzzer" [disabled]="busy()" (click)="onChooseClick()">
+    <button type="button" class="btn-primary" data-testid="choose-buzzer" [disabled]="!available || busy()" (click)="onChooseClick()">
         <app-icon name="bluetooth" [size]="16" />
         Choisir un buzzer
     </button>
+    @if (!available) {
+        <p class="notice" data-testid="bluetooth-unavailable">
+            <app-icon name="bluetooth-off" [size]="16" />
+            <span>Le Bluetooth n'est pas disponible dans ce navigateur. Ouvrez Buzz’O’Live dans Chrome ou Edge, à l’adresse http://localhost sur le PC du hub.</span>
+        </p>
+    }
 </div>
 @if (configured().length > 0) {
     <section class="form-section" data-testid="configured-buzzers">

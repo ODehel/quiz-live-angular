@@ -23,6 +23,8 @@ const MESSAGES: Record<BuzzerField, string> = {
 export class BuzzerAdd {
     private readonly bluetooth = inject(BuzzerBluetooth);
     protected readonly messages = MESSAGES;
+    // Sans Web Bluetooth ou hors contexte sécurisé, le bouton est désactivé et un message l'explique (CA-17).
+    protected readonly available = this.bluetooth.available;
     // Gardés en mémoire tant que la page est ouverte, jamais enregistrés (CA-5).
     protected readonly values = signal<BuzzerFieldValues>({ wifiSsid: '', wifiPassword: '', accountName: '', accountPassword: '' });
     protected readonly accountOpen = signal(false);

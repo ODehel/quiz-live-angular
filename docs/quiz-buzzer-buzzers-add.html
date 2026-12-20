@@ -779,7 +779,7 @@ const ROWS = {
   refused: [
     ['BuzzOLive-6AC1', 'quiz_buzzer_03', 'saved', 'Enregistré, il redémarre'],
     ['BuzzOLive-91D4', 'quiz_buzzer_05', 'error', 'Refusé : mot de passe du Wi-Fi'],
-    ['BuzzOLive-3F08', 'Sans compte', 'error', 'Échec : connexion perdue ou pas de réponse'],
+    ['BuzzOLive-3F08', null, 'error', 'Échec : connexion perdue ou pas de réponse'],
   ],
 };
 const $ = name => document.querySelector(`[data-mock="${name}"]`);
@@ -791,7 +791,8 @@ function row([name, account, tone, state]) {
     + '<div class="buzzer-row-info"><span class="buzzer-row-name"></span><span class="buzzer-row-account"></span></div>'
     + '<span class="buzzer-row-state"></span>';
   li.querySelector('.buzzer-row-name').textContent = name;
-  li.querySelector('.buzzer-row-account').textContent = account;
+  if (account === null) li.querySelector('.buzzer-row-account').remove();
+  else li.querySelector('.buzzer-row-account').textContent = account;
   const badge = li.querySelector('.buzzer-row-state');
   badge.classList.add(tone);
   badge.textContent = state;

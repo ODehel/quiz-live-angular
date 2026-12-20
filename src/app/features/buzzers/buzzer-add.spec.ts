@@ -124,6 +124,19 @@ describe('BuzzerAdd (US-ANG-012)', () => {
       expect(byTestId(fixture, 'account-name')).toBeNull();
     });
 
+    it('CA-6: points the « Compte » button at the account fields only while they are shown', async () => {
+      const fixture = await render();
+      const controlled = () => {
+        const id = byTestId(fixture, 'account-toggle')?.getAttribute('aria-controls');
+        return id ? element(fixture).querySelector(`#${id}`) : null;
+      };
+
+      expect(byTestId(fixture, 'account-toggle')?.getAttribute('aria-controls')).toBeNull();
+      byTestId(fixture, 'account-toggle')?.click();
+      await fixture.whenStable();
+      expect(controlled()?.contains(byTestId(fixture, 'account-name'))).toBe(true);
+    });
+
     it('CA-17: says nothing of the Bluetooth when the browser has it', async () => {
       const fixture = await render();
 

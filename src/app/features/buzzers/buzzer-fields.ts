@@ -8,14 +8,19 @@ export interface BuzzerFieldValues {
 
 type BuzzerField = keyof BuzzerFieldValues;
 
+// Bornes en octets UTF-8 (US-FW-022 CA-7, recopiées dans US-ANG-012 CA-7).
+const BOUNDS: Partial<Record<BuzzerField, { min: number; max: number }>> = {
+    wifiSsid: { min: 1, max: 32 },
+    wifiPassword: { min: 8, max: 63 },
+};
+
 const bytesOf = (text: string) => new TextEncoder().encode(text).length;
 
-// Les champs hors de leurs bornes, en octets UTF-8 (US-ANG-012 CA-7).
+// Les champs hors de leurs bornes (US-ANG-012 CA-7).
 export function invalidFields(values: BuzzerFieldValues): BuzzerField[] {
-    const ssid = bytesOf(values.wifiSsid);
-    const password = bytesOf(values.wifiPassword);
-    const invalid: BuzzerField[] = [];
-    if (ssid < 1 || ssid > 32) invalid.push('wifiSsid');
-    if (password < 8 || password > 63) invalid.push('wifiPassword');
-    return invalid;
+    return (Object.keys(BOUNDS) as BuzzerField[]).filter(field => {
+        const { min, max } = BOUNDS[field]!;
+        const length = bytesOf(values[field]);
+        return length < min || length > max;
+    });
 }

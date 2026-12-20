@@ -17,7 +17,7 @@ interface GattServer {
     getPrimaryService(uuid: string): Promise<GattService>;
 }
 
-interface BluetoothPeripheral {
+export interface BluetoothPeripheral {
     readonly name?: string;
     readonly gatt?: { connect(): Promise<GattServer>; disconnect(): void };
 }

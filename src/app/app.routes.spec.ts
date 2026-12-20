@@ -4,7 +4,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { ErrorService } from './core/error/error.service';
 import { AuthService } from './core/authentication/auth.service';
-import { AppWindow, House, LucideAngularModule, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, Users, ArrowRight, BarChart3, ChevronRight, DoorOpen, CircleX, Info, CheckCircle2, ShieldCheck, Armchair, CircleDot, Volume2, Drum, Move, GripVertical } from 'lucide-angular';
+import { AppWindow, House, LucideAngularModule, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, Users, ArrowRight, BarChart3, ChevronRight, DoorOpen, CircleX, Info, CheckCircle2, ShieldCheck, Armchair, CircleDot, Volume2, Drum, Move, GripVertical, Bluetooth, BluetoothOff, KeyRound, Wifi } from 'lucide-angular';
 import { ThemeService } from './core/themes/theme.service';
 import { QuestionService } from './core/questions/question.service';
 import { QuizService } from './core/quizzes/quiz.service';
@@ -38,7 +38,7 @@ describe('routes', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
-        importProvidersFrom(LucideAngularModule.pick({ AppWindow, House, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, Users, ArrowRight, BarChart3, ChevronRight, DoorOpen, CircleX, Info, CheckCircle2, ShieldCheck, Armchair, CircleDot, Volume2, Drum, Move, GripVertical })),
+        importProvidersFrom(LucideAngularModule.pick({ AppWindow, House, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, Users, ArrowRight, BarChart3, ChevronRight, DoorOpen, CircleX, Info, CheckCircle2, ShieldCheck, Armchair, CircleDot, Volume2, Drum, Move, GripVertical, Bluetooth, BluetoothOff, KeyRound, Wifi })),
         { provide: AuthService, useValue: fakeAuthService },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: hubMessages, send: () => {} }) },
         {
@@ -224,6 +224,21 @@ describe('routes', () => {
     const page = (harness.fixture.nativeElement as HTMLElement)
       .querySelector('[data-testid="game-create-title"]');
     expect(page).not.toBeNull();
+  });
+
+  it('US-ANG-012 CA-3: renders the add a buzzer page on /buzzers/add when the session is ready', async () => {
+    const harness = await RouterTestingHarness.create('/buzzers/add');
+
+    const page = (harness.fixture.nativeElement as HTMLElement).querySelector('[data-testid="buzzer-add-title"]');
+    expect(page).not.toBeNull();
+  });
+
+  it('US-ANG-012 CA-3: redirects /buzzers/add to the error page when the session is not ready', async () => {
+    sessionReady = false;
+
+    await RouterTestingHarness.create('/buzzers/add');
+
+    expect(TestBed.inject(Router).url).toBe('/error');
   });
 
   it('redirects /games/new to the error page when the session is not ready', async () => {
@@ -657,6 +672,7 @@ describe('routes', () => {
       ['/content/sounds', ['Accueil', 'Jingles']],
       ['/games', ['Accueil', 'Parties']],
       ['/games/new', ['Accueil', 'Parties', 'Nouvelle partie']],
+      ['/buzzers/add', ['Accueil', 'Buzzers', 'Ajouter']],
     ])('reads %s as %j', async (url, trail) => {
       const harness = await RouterTestingHarness.create(url);
 

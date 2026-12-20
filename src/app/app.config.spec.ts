@@ -17,6 +17,8 @@ import { SERVER_ADDRESS, WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websock
 import { serverAddress } from './core/websocket/server-address';
 import { environment } from '../environments/environment';
 import { Icon } from './shared/ui/icon/icon';
+import { BuzzerAdd } from './features/buzzers/buzzer-add';
+import { WEB_BLUETOOTH } from './core/bluetooth/web-bluetooth';
 
 describe('appConfig', () => {
   let initStatus: ApplicationInitStatus;
@@ -266,13 +268,26 @@ describe('appConfig', () => {
   });
 
   it('draws every icon of the sidebar out of a game', async () => {
-    expect(await sidebarIcons()).toEqual(Array(8).fill(true));
+    expect(await sidebarIcons()).toEqual(Array(9).fill(true));
   });
 
   it('draws every icon of the sidebar while a game is in progress', async () => {
     TestBed.overrideProvider(GameStateService, { useValue: { isPiloting: signal(true), status: signal('OPEN'), initFromGame: () => {} } });
 
-    expect(await sidebarIcons()).toEqual(Array(12).fill(true));
+    expect(await sidebarIcons()).toEqual(Array(13).fill(true));
+  });
+
+  it('draws every icon of the add a buzzer page, the account unfolded, in a browser without Bluetooth (US-ANG-012)', async () => {
+    TestBed.overrideProvider(WEB_BLUETOOTH, { useValue: null });
+    startApplication();
+    await flushStartup(httpMock);
+    await initStatus.donePromise;
+    const fixture = TestBed.createComponent(BuzzerAdd);
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="account-toggle"]')?.click();
+    await fixture.whenStable();
+
+    const icons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('app-icon')).map(icon => icon.querySelector('svg') instanceof SVGElement);
+    expect(icons).toEqual(Array(5).fill(true));
   });
 
   describe('toast icons', () => {

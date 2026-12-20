@@ -40,6 +40,8 @@ const nextNotification = (characteristic: GattCharacteristic) => new Promise<str
 export class BuzzerBluetooth {
     private readonly bluetooth = inject(WEB_BLUETOOTH);
     private readonly timer = inject(TIMER);
+    // Le navigateur peut parler aux buzzers (US-ANG-012 CA-17).
+    readonly available = this.bluetooth !== null;
 
     // Choisir un buzzer dans la liste du navigateur puis lui écrire le Wi-Fi (US-ANG-012 CA-9 à CA-15).
     async configure(configuration: BuzzerConfiguration): Promise<BuzzerOutcome> {

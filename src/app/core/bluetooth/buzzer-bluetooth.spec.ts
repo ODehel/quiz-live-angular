@@ -5,6 +5,7 @@ import { FakeBuzzer } from './fake-bluetooth.test-helpers';
 import { WEB_BLUETOOTH } from './web-bluetooth';
 
 const wifiOnly: BuzzerConfiguration = { wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe' };
+const withAccount: BuzzerConfiguration = { ...wifiOnly, accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password' };
 
 describe('BuzzerBluetooth (US-ANG-012, contract of US-FW-024)', () => {
   let buzzer: FakeBuzzer;
@@ -46,6 +47,38 @@ describe('BuzzerBluetooth (US-ANG-012, contract of US-FW-024)', () => {
       await service().configure(wifiOnly);
 
       expect(buzzer.writes).toEqual([{ wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe' }]);
+    });
+  });
+
+  it('CA-11: writes the account after the Wi-Fi when it is given', async () => {
+    await service().configure(withAccount);
+
+    expect(JSON.stringify(buzzer.writes[0]))
+      .toBe('{"wifiSsid":"Livebox-7A3C","wifiPassword":"mot-de-passe","accountName":"quiz_buzzer_07","accountPassword":"buzz-07-password"}');
+  });
+
+  it('CA-14: answers refused with the faulty fields the buzzer notifies', async () => {
+    buzzer.reply = '{"invalid":["wifiPassword","accountName"]}';
+
+    expect(await service().configure(wifiOnly))
+      .toEqual({ kind: 'refused', name: 'BuzzOLive-6AC1', account: 'quiz_buzzer_03', fields: ['wifiPassword', 'accountName'] });
+    expect(buzzer.calls).toContain('disconnect');
+  });
+
+  describe('a chosen buzzer without an account (US-FW-024 CA-5)', () => {
+    beforeEach(() => {
+      buzzer.identity = '{"account":null}';
+    });
+
+    it('CA-12: writes nothing and answers missing-account when no account is given', async () => {
+      expect(await service().configure(wifiOnly)).toEqual({ kind: 'missing-account' });
+      expect(buzzer.writes).toEqual([]);
+      expect(buzzer.calls.at(-1)).toBe('disconnect');
+    });
+
+    it('CA-13: writes the account given and answers saved, without any account read', async () => {
+      expect(await service().configure(withAccount)).toEqual({ kind: 'saved', name: 'BuzzOLive-6AC1', account: null });
+      expect(buzzer.writes).toHaveLength(1);
     });
   });
 });

@@ -53,6 +53,12 @@ describe('BuzzerBluetooth (US-ANG-012, contract of US-FW-024)', () => {
       expect(buzzer.calls.slice(1)).toEqual(['connect', 'read identity', 'start notifications', 'write configuration', 'disconnect']);
     });
 
+    it('CA-13: answers a null name when the browser gives none', async () => {
+      buzzer.name = undefined;
+
+      expect(await service().configure(wifiOnly)).toEqual({ kind: 'saved', name: null, account: 'quiz_buzzer_03' });
+    });
+
     it('CA-11: writes the Wi-Fi alone when no account is given', async () => {
       await service().configure(wifiOnly);
 

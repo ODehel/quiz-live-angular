@@ -479,7 +479,7 @@ describe('Sidebar', () => {
       expect(link(fixture, 'nav-quizzes')?.parentElement?.nextElementSibling).toBe(sounds?.parentElement);
     });
 
-    it('completes the sidebar: its seven links out of a game, and nothing else', async () => {
+    it('completes the sidebar: its eight links out of a game, and nothing else', async () => {
       const fixture = render();
 
       await fixture.whenStable();
@@ -493,6 +493,7 @@ describe('Sidebar', () => {
         'Jingles',
         'Toutes les parties',
         'Nouvelle partie',
+        'Ajouter un buzzer',
       ]);
     });
 
@@ -667,7 +668,7 @@ describe('Sidebar', () => {
 
   describe('the "Pilotage" link while a game is in progress', () => {
     const partiesOf = (fixture: ComponentFixture<Sidebar>) =>
-      Array.from(element(fixture).querySelectorAll('.nav-section:last-child .nav-group a')).map(anchor => anchor.getAttribute('data-testid'));
+      Array.from(element(fixture).querySelectorAll('.nav-section:nth-child(3) .nav-group a')).map(anchor => anchor.getAttribute('data-testid'));
     const gameAt = (gameStatus: GameStatus) => {
       status.set(gameStatus);
       piloting.set(true);

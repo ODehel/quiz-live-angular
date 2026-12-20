@@ -50,17 +50,18 @@ export class BuzzerBluetooth {
         } catch (error) {
             return error instanceof DOMException && error.name === 'NotFoundError' ? { kind: 'cancelled' } : { kind: 'failed', name: null };
         }
+        const name = device.name ?? null;
         try {
-            return await this.withinDeadline(this.exchange(device, configuration));
+            return await this.withinDeadline(this.exchange(device, name, configuration));
         } catch {
-            return { kind: 'failed', name: device.name ?? null };
+            return { kind: 'failed', name };
         } finally {
-            device.gatt?.disconnect();
+            device.gatt.disconnect();
         }
     }
 
-    private async exchange(device: BluetoothPeripheral, configuration: BuzzerConfiguration): Promise<BuzzerOutcome> {
-        const server = await device.gatt!.connect();
+    private async exchange(device: BluetoothPeripheral, name: string | null, configuration: BuzzerConfiguration): Promise<BuzzerOutcome> {
+        const server = await device.gatt.connect();
         const service = await server.getPrimaryService(BUZZER_SERVICE);
         const { account } = JSON.parse(textOf(await (await service.getCharacteristic(IDENTITY)).readValue())) as { account: string | null };
         // Sans compte enregistré ni envoyé, le buzzer refuserait (US-FW-024 CA-5) : rien n'est écrit.
@@ -71,7 +72,6 @@ export class BuzzerBluetooth {
         await result.startNotifications();
         await (await service.getCharacteristic(CONFIGURATION)).writeValueWithResponse(new TextEncoder().encode(JSON.stringify(configuration)));
         const answer = JSON.parse(await reply) as { saved?: unknown; invalid?: BuzzerField[] };
-        const name = device.name ?? null;
         if (answer.saved === true) return { kind: 'saved', name, account };
         if (Array.isArray(answer.invalid)) return { kind: 'refused', name, account, fields: answer.invalid };
         throw new Error('unreadable result');

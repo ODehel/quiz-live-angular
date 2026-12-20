@@ -24,6 +24,16 @@ describe('BuzzerBluetooth (US-ANG-012, contract of US-FW-024)', () => {
     });
   });
 
+  it('CA-17: is available when the browser has Web Bluetooth', () => {
+    expect(service().available).toBe(true);
+  });
+
+  it('CA-17: is unavailable when the browser has no Web Bluetooth', () => {
+    TestBed.overrideProvider(WEB_BLUETOOTH, { useValue: null });
+
+    expect(service().available).toBe(false);
+  });
+
   it('CA-9: asks the browser for the buzzers that announce the service of the contract', async () => {
     await service().configure(wifiOnly);
 

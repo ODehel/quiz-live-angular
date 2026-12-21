@@ -448,6 +448,20 @@ describe('Lobby', () => {
     });
   });
 
+  describe('the order to turn the buzzers on (CA-31, CA-32)', () => {
+    const hintOf = (fixture: ComponentFixture<Lobby>) => textsOf(fixture, 'buzzer-order-hint');
+
+    it('tells, while a buzzer is missing, to turn the buzzers on one by one in the order of the participants (CA-31)', async () => {
+      const fixture = render(['Charlie', 'Théo', 'Léa']);
+
+      await fixture.whenStable();
+
+      expect(hintOf(fixture)).toEqual([
+        'Allumez les buzzers un par un, dans cet ordre : 1 Charlie, 2 Théo, 3 Léa. Attendez « Connecté » avant d\'allumer le suivant.',
+      ]);
+    });
+  });
+
   describe('the readiness bar', () => {
     it('is ready when as many buzzers are connected as participants are expected', async () => {
       const fixture = render();

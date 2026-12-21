@@ -17,7 +17,23 @@ app-pilot-footer .pilot-footer {
   box-shadow: 0 -4px 20px -4px rgba(0, 0, 0, 0.5);
 }
 
+// À gauche : le résumé, puis « Abandonner la partie » (#273), loin des commandes. Le résumé cède la place au bouton et passe à la ligne.
+app-pilot-footer .footer-left {
+  min-width: 0;
+}
+
+app-pilot-footer [footerLeft] {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+app-pilot-footer .footer-left .abandon {
+  flex: none;
+}
+
 app-pilot-footer .footer-summary {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -41,6 +57,7 @@ app-pilot-footer .footer-summary b {
 }
 
 app-pilot-footer .footer-actions {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -51,9 +68,4 @@ app-pilot-footer .footer-actions button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-// « Abandonner la partie » en tête, loin de la commande de la question (#273) : `Play` le projette avec « Classement aux buzzers ».
-app-pilot-footer .abandon {
-  order: -1;
 }

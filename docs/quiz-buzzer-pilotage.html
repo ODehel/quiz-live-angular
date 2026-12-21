@@ -652,6 +652,8 @@ body {
 .composer-footer-left b { color: var(--text-secondary); font-weight: 600; }
 
 .composer-footer-actions { display: flex; gap: 8px; }
+/* « Abandonner la partie » : à gauche du pied, après le résumé, loin des commandes (#319). */
+.composer-footer-left .abandon { flex: none; margin-left: 12px; }
 
 .btn {
   font-family: var(--font-ui);
@@ -1264,8 +1266,8 @@ const STATES = {
     rankMeta: 'après la question 7',
     rankFoot: '<span>Scores mis à jour à la correction</span><span>▲▼ depuis Q7</span>',
     legend: [['var(--accent-primary)', 'a voté (lettre + temps)'], ['var(--bg-surface-3)', 'en attente'], ['transparent;border:1px dashed var(--border-strong)', 'déconnecté']],
-    footLeft: '<i data-lucide="users"></i><span><b>7 / 10</b> ont voté · clôture automatique à la fin du chrono ou quand tous ont voté</span>',
-    foot: '<button class="btn btn-secondary">Abandonner la partie</button><button class="btn btn-primary" disabled><i data-lucide="lock"></i>Corriger</button>',
+    footLeft: '<i data-lucide="users"></i><span><b>7 / 10</b> ont voté · clôture automatique à la fin du chrono ou quand tous ont voté</span><button class="btn btn-secondary abandon">Abandonner la partie</button>',
+    foot: '<button class="btn btn-primary" disabled><i data-lucide="lock"></i>Corriger</button>',
   },
   'mcq-closed': {
     band: () => header({ q: 8, theme: 'Géographie', done: true, chronoLabel: 'Chrono', frozen: 'Vote clôturé', left: 12, max: 30, pts: PTS_MCQ })
@@ -1275,8 +1277,8 @@ const STATES = {
     rankMeta: 'après la question 8',
     rankFoot: '<span>Survol : temps cumulé</span><span>▲▼ depuis Q7</span>',
     legend: [['var(--semantic-success)', 'juste'], ['var(--semantic-danger)', 'faux'], ['var(--bg-surface-3)', 'pas voté']],
-    footLeft: '<i data-lucide="check-circle-2"></i><span><b>3 gagnants</b> · <b>+60 pts</b> distribués · Prêt à enchaîner sur la question 9</span>',
-    foot: '<button class="btn btn-secondary">Abandonner la partie</button><button class="btn btn-secondary"><i data-lucide="bar-chart-3"></i>Classement aux buzzers</button><button class="btn btn-primary">Question suivante<i data-lucide="arrow-right"></i></button>',
+    footLeft: '<i data-lucide="check-circle-2"></i><span><b>3 gagnants</b> · <b>+60 pts</b> distribués · Prêt à enchaîner sur la question 9</span><button class="btn btn-secondary abandon">Abandonner la partie</button>',
+    foot: '<button class="btn btn-secondary"><i data-lucide="bar-chart-3"></i>Classement aux buzzers</button><button class="btn btn-primary">Question suivante<i data-lucide="arrow-right"></i></button>',
   },
   'speed-open': {
     band: () => header({ q: 9, speed: true, theme: 'Cinéma', chronoLabel: 'Chrono', left: 22, max: 30, pts: PTS_SPEED })
@@ -1286,8 +1288,8 @@ const STATES = {
     rankMeta: 'après la question 8',
     rankFoot: '<span>Scores mis à jour à la correction</span><span>▲▼ depuis Q7</span>',
     legend: [['var(--semantic-success)', 'prêt'], ['transparent;border:1px dashed var(--border-strong)', 'déconnecté']],
-    footLeft: '<i data-lucide="zap"></i><span>Le premier qui buzze prend la main · le chrono se fige au buzz</span>',
-    foot: '<button class="btn btn-secondary">Abandonner la partie</button>',
+    footLeft: '<i data-lucide="zap"></i><span>Le premier qui buzze prend la main · le chrono se fige au buzz</span><button class="btn btn-secondary abandon">Abandonner la partie</button>',
+    foot: '',
   },
   'speed-buzzed': {
     band: () => header({ q: 9, speed: true, theme: 'Cinéma', chronoLabel: 'Chrono', frozen: 'Gelé au buzz', left: 16, max: 30, pts: PTS_SPEED })
@@ -1298,8 +1300,8 @@ const STATES = {
     rankMeta: 'après la question 8',
     rankFoot: '<span>Scores mis à jour à la correction</span><span>▲▼ depuis Q7</span>',
     legend: [['var(--buzzer-10)', 'a buzzé'], ['var(--bg-surface-3)', 'bloqué']],
-    footLeft: '<i data-lucide="zap"></i><span><b>Ali</b> a buzzé · en attente de validation orale par le maître de jeu</span>',
-    foot: '<button class="btn btn-secondary">Abandonner la partie</button>',
+    footLeft: '<i data-lucide="zap"></i><span><b>Ali</b> a buzzé · en attente de validation orale par le maître de jeu</span><button class="btn btn-secondary abandon">Abandonner la partie</button>',
+    foot: '',
   },
 };
 

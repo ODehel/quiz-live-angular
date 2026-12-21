@@ -246,6 +246,25 @@
   border-color: var(--player-color);
 }
 
+// Consigne d'allumage (CA-31, CA-32), absente de la maquette : une ligne sobre, au cadre du stepper.
+.order-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.order-hint app-icon {
+  flex-shrink: 0;
+  color: var(--accent-primary);
+}
+
 // Grille 5 × 2 des places (CA-27, CA-12).
 .slots-grid {
   display: grid;

@@ -30,7 +30,7 @@
         </div>
     </section>
 </header>
-<p data-testid="buzzer-order-hint">{{orderHint()}}</p>
+<p class="order-hint" data-testid="buzzer-order-hint"><app-icon name="info" [size]="16" />{{orderHint()}}</p>
 <div class="slots-grid" role="list" aria-label="Participants">
     @for (participant of rows(); track participant.order) {
         <app-lobby-slot [player]="participant" />

@@ -18,6 +18,7 @@
         @if (correction(); as correction) {
             <p class="footer-summary" data-testid="footer-summary" data-tone="success"><app-icon name="check-circle" [size]="12" /><span><b>{{correction.right}} {{correction.winners}}</b> · <b>+{{correction.points}} pts</b> distribués@if (next() !== null) { · Prêt à enchaîner sur la question {{next()}}}</span></p>
         }
+        <ng-content select="[footerAbandon]" />
     </div>
     <ng-content />
     @switch (status) {

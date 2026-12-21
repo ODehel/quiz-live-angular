@@ -27,7 +27,7 @@
         </div>
     }
 </div>
-<!-- Le pied d'actions fixe, comme en MCQ (CA-69) : `Play` y projette « Classement aux buzzers » et « Abandonner la partie ». -->
+<!-- Le pied d'actions fixe, comme en MCQ (CA-69) : `Play` y projette « Classement aux buzzers » (à droite) et « Abandonner la partie » (à gauche, après le résumé). -->
 <app-pilot-footer>
     <div footerLeft>
         @switch (status) {
@@ -47,6 +47,7 @@
                 }
             }
         }
+        <ng-content select="[footerAbandon]" />
     </div>
     <ng-content />
     @if (status === 'QUESTION_CLOSED') {

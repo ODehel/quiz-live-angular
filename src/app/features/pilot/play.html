@@ -17,16 +17,19 @@
     @switch (scene()) {
         @case ('MCQ') {
             <app-mcq-control [waiting]="waiting()" [points]="points()" [next]="nextQuestion()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()">
-                <ng-container *ngTemplateOutlet="gameActions; context: { $implicit: true }" />
+                <ng-container *ngTemplateOutlet="rankingAction; context: { $implicit: true }" />
+                <ng-container ngProjectAs="[footerAbandon]"><ng-container *ngTemplateOutlet="abandonAction" /></ng-container>
             </app-mcq-control>
         }
         @case ('SPEED') {
             <app-speed-control [waiting]="waiting()" [expectedAnswer]="expectedAnswer()" (validateAnswer)="validateAnswer()" (invalidateAnswer)="invalidateAnswer()" (triggerNext)="triggerNext()">
-                <ng-container *ngTemplateOutlet="gameActions; context: { $implicit: true }" />
+                <ng-container *ngTemplateOutlet="rankingAction; context: { $implicit: true }" />
+                <ng-container ngProjectAs="[footerAbandon]"><ng-container *ngTemplateOutlet="abandonAction" /></ng-container>
             </app-speed-control>
         }
         @default {
-            <ng-container *ngTemplateOutlet="gameActions; context: { $implicit: false }" />
+            <ng-container *ngTemplateOutlet="rankingAction; context: { $implicit: false }" />
+            <ng-container *ngTemplateOutlet="abandonAction" />
         }
     }
 </section>
@@ -39,10 +42,13 @@
         <app-sound-panel />
     </div>
 </div>
-<!-- « Classement aux buzzers » et « Abandonner la partie » : dans le pied d'actions des scènes MCQ et SPEED (CA-61, CA-69), sinon en bas de la scène, sans icône. -->
-<ng-template #gameActions let-inFooter>
+<!-- « Classement aux buzzers » : dans les actions (à droite) du pied des scènes MCQ et SPEED (CA-61, CA-69), sinon en bas de la scène, sans icône. -->
+<ng-template #rankingAction let-inFooter>
     @if (canShowRanking()) {
         <button type="button" class="btn-secondary" data-testid="show-ranking" (click)="showRanking()">@if (inFooter) {<app-icon name="bar-chart-3" [size]="14" />}Classement aux buzzers</button>
     }
+</ng-template>
+<!-- « Abandonner la partie » : à gauche du pied, après le résumé, loin des commandes de la question ; sinon en bas de la scène. -->
+<ng-template #abandonAction>
     <button type="button" class="btn-secondary abandon" data-testid="abandon-game" [disabled]="abandoning()" (click)="onAbandonClick()">Abandonner la partie</button>
 </ng-template>

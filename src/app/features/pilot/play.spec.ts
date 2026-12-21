@@ -842,12 +842,16 @@ describe('Play', () => {
 
     const inFooter = (fixture: ComponentFixture<Play>, testId: string) => element(fixture).querySelector(`[data-testid="pilot-footer"] [data-testid="${testId}"]`) !== null;
 
-    it('puts "Abandonner la partie" in the footer of the actions from the title of an MCQ question (CA-61)', async () => {
+    const inFooterSide = (fixture: ComponentFixture<Play>, side: 'left' | 'actions', testId: string) =>
+      element(fixture).querySelector(`[data-testid="pilot-footer"] .footer-${side} [data-testid="${testId}"]`) !== null;
+
+    it('puts "Abandonner la partie" on the left of the footer, not in its actions, from the title of an MCQ question (CA-61)', async () => {
       const fixture = render();
 
       await receive(fixture, questionTitle());
 
-      expect(inFooter(fixture, 'abandon-game')).toBe(true);
+      expect(inFooterSide(fixture, 'left', 'abandon-game')).toBe(true);
+      expect(inFooterSide(fixture, 'actions', 'abandon-game')).toBe(false);
       expect(element(fixture).querySelectorAll('[data-testid="abandon-game"]')).toHaveLength(1);
     });
 
@@ -856,8 +860,10 @@ describe('Play', () => {
 
       await receive(fixture, questionTitle(), questionChoices(), correction);
 
-      expect(inFooter(fixture, 'show-ranking')).toBe(true);
-      expect(inFooter(fixture, 'abandon-game')).toBe(true);
+      expect(inFooterSide(fixture, 'actions', 'show-ranking')).toBe(true);
+      expect(inFooterSide(fixture, 'left', 'show-ranking')).toBe(false);
+      expect(inFooterSide(fixture, 'left', 'abandon-game')).toBe(true);
+      expect(inFooterSide(fixture, 'actions', 'abandon-game')).toBe(false);
       expect(element(fixture).querySelector('[data-testid="show-ranking"] svg')).not.toBeNull();
     });
 
@@ -865,14 +871,16 @@ describe('Play', () => {
       { moment: 'while a SPEED question is open', messages: [questionOpen()], ranking: false },
       { moment: 'once a buzzer holds a SPEED question', messages: [questionOpen(), buzzLocked()], ranking: false },
       { moment: 'once a SPEED question is closed', messages: [questionOpen(), buzzLocked(), speedResultSummary()], ranking: true },
-    ])('puts "Abandonner la partie", and "Classement aux buzzers" once allowed, in the footer of the actions $moment (CA-35, CA-69)', async ({ messages, ranking }) => {
+    ])('puts "Abandonner la partie" on the left of the footer, and "Classement aux buzzers" once allowed in its actions, $moment (CA-35, CA-69)', async ({ messages, ranking }) => {
       const fixture = render();
 
       await receive(fixture, ...messages);
 
-      expect(inFooter(fixture, 'abandon-game')).toBe(true);
+      expect(inFooterSide(fixture, 'left', 'abandon-game')).toBe(true);
+      expect(inFooterSide(fixture, 'actions', 'abandon-game')).toBe(false);
       expect(element(fixture).querySelectorAll('[data-testid="abandon-game"]')).toHaveLength(1);
-      expect(inFooter(fixture, 'show-ranking')).toBe(ranking);
+      expect(inFooterSide(fixture, 'actions', 'show-ranking')).toBe(ranking);
+      expect(inFooterSide(fixture, 'left', 'show-ranking')).toBe(false);
     });
 
     it('puts "Question suivante" in the footer of the actions once a SPEED question is closed (CA-34, CA-69)', async () => {
@@ -880,7 +888,7 @@ describe('Play', () => {
 
       await receive(fixture, questionOpen(), buzzLocked(), speedResultSummary());
 
-      expect(inFooter(fixture, 'next-question')).toBe(true);
+      expect(inFooterSide(fixture, 'actions', 'next-question')).toBe(true);
     });
 
     it('leaves the buttons where they were between two questions: no footer (CA-69)', async () => {

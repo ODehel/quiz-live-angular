@@ -19,10 +19,13 @@ app-pilot-footer .pilot-footer {
 
 // À gauche : le résumé, puis « Abandonner la partie » (#273), loin des commandes. Le résumé cède la place au bouton et passe à la ligne.
 app-pilot-footer .footer-left {
+  min-width: 0;
+}
+
+app-pilot-footer [footerLeft] {
   display: flex;
   align-items: center;
   gap: 24px;
-  min-width: 0;
 }
 
 app-pilot-footer .footer-left .abandon {

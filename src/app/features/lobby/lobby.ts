@@ -68,6 +68,11 @@ export class Lobby {
             return { order: participant.order, name: participant.name, buzzer, state };
         });
     });
+    // La place suit l'ordre de connexion au hub (CA-9) : la consigne donne l'ordre d'allumage, les participants numérotés par leur ordre (CA-31).
+    protected readonly orderHint = computed(() => {
+        const order = this.participants().map(participant => `${participant.order} ${participant.name}`).join(', ');
+        return `Allumez les buzzers un par un, dans cet ordre : ${order}. Attendez « Connecté » avant d'allumer le suivant.`;
+    });
     // Les places sans participant, grisées après les participants jusqu'à dix (CA-12) : seul leur nombre compte.
     protected readonly freeSlots = computed(() => Array.from({ length: SLOTS - this.participants().length }));
     // Un buzzer dont le rang (ordre de connexion) dépasse le nombre de participants n'a pas de place (CA-25) : listé sous la grille, sans effet sur la disponibilité ni sur le démarrage.

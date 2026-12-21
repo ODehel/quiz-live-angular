@@ -460,6 +460,17 @@ describe('Lobby', () => {
         'Allumez les buzzers un par un, dans cet ordre : 1 Charlie, 2 Théo, 3 Léa. Attendez « Connecté » avant d\'allumer le suivant.',
       ]);
     });
+
+    it.each([
+      [['Max'], '1 Max'],
+      [['Inès', 'Hugo', 'Lina', 'Noé', 'Emma', 'Adam', 'Zoé', 'Tom', 'Max', 'Léa'], '1 Inès, 2 Hugo, 3 Lina, 4 Noé, 5 Emma, 6 Adam, 7 Zoé, 8 Tom, 9 Max, 10 Léa'],
+    ])('lists every participant of the game, numbered by its order (%#)', async (names, listed) => {
+      const fixture = render(names);
+
+      await fixture.whenStable();
+
+      expect(hintOf(fixture)).toEqual([`Allumez les buzzers un par un, dans cet ordre : ${listed}. Attendez « Connecté » avant d'allumer le suivant.`]);
+    });
   });
 
   describe('the readiness bar', () => {

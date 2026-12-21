@@ -840,8 +840,6 @@ describe('Play', () => {
       expect(textOf(fixture, 'stats-line')).toContain('+12 pts distribués (1 × 12)');
     });
 
-    const inFooter = (fixture: ComponentFixture<Play>, testId: string) => element(fixture).querySelector(`[data-testid="pilot-footer"] [data-testid="${testId}"]`) !== null;
-
     const inFooterSide = (fixture: ComponentFixture<Play>, side: 'left' | 'actions', testId: string) =>
       element(fixture).querySelector(`[data-testid="pilot-footer"] .footer-${side} [data-testid="${testId}"]`) !== null;
 

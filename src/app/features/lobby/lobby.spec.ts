@@ -471,6 +471,17 @@ describe('Lobby', () => {
 
       expect(hintOf(fixture)).toEqual([`Allumez les buzzers un par un, dans cet ordre : ${listed}. Attendez « Connecté » avant d'allumer le suivant.`]);
     });
+
+    const catchUp = 'Mal placé ? Éteignez-le et les suivants, attendez leurs places « En attente » (jusqu\'à 2 min), puis rallumez dans l\'ordre.';
+
+    it('says, once the lobby is ready, how to put right a buzzer in the wrong slot (CA-32)', async () => {
+      const fixture = render(['Charlie', 'Théo', 'Léa']);
+      connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
+
+      await fixture.whenStable();
+
+      expect(hintOf(fixture)).toEqual([catchUp]);
+    });
   });
 
   describe('the readiness bar', () => {

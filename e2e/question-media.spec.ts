@@ -96,10 +96,10 @@ test.describe('the image and the sound of a question', () => {
 
         await test.step('CA-37, CA-38: declining the confirmation keeps the image, accepting it removes the image', async () => {
             await page.getByTestId('media-remove-image').click();
-            await page.getByRole('button', { name: 'Annuler' }).click();
+            await page.getByRole('dialog').getByRole('button', { name: 'Annuler' }).click();
             await expect(image).toBeVisible();
             await page.getByTestId('media-remove-image').click();
-            await page.getByRole('button', { name: 'Retirer' }).last().click();
+            await page.getByRole('dialog').getByRole('button', { name: 'Retirer' }).click();
             await expect(image).toHaveCount(0);
             await expect(page.getByTestId('media-dropzone-image')).toBeEnabled();
             expect((await mediaPathsOf(question.id)).image).toBeNull();

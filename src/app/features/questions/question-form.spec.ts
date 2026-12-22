@@ -524,7 +524,7 @@ describe('QuestionForm', () => {
   describe('editing a question (CA-14)', () => {
     const mcqContent: QuestionContent = {
       type: 'MCQ', themeId: 'theme-2', title: 'Quelle est la capitale de l\'Australie ?',
-      choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'], correctAnswer: 'Canberra', level: 4, timeLimit: 25, points: 12,
+      choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'], correctAnswer: 'Canberra', level: 4, timeLimit: 25, points: 12, imagePath: null, audioPath: null,
     };
 
     it('reads the whole question and the themes, both at once, and fills the form with what it holds', async () => {
@@ -545,7 +545,7 @@ describe('QuestionForm', () => {
     it('fills a SPEED with its expected answer, and shows no choice', async () => {
       const fixture = render(of(themes), {
         id: 'question-2',
-        content: of({ type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30 }),
+        content: of({ type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30, imagePath: null, audioPath: null }),
       });
 
       await fixture.whenStable();
@@ -555,7 +555,7 @@ describe('QuestionForm', () => {
       expect(find<HTMLSelectElement>(fixture, 'theme-select')?.value).toBe('theme-1');
     });
 
-    it.each([['MCQ', mcqContent], ['SPEED', { type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30 } as QuestionContent]])(
+    it.each([['MCQ', mcqContent], ['SPEED', { type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30, imagePath: null, audioPath: null } as QuestionContent]])(
       'shows the type %s as a plain label, with no toggle to change it (CA-17)', async (expected, content) => {
         const fixture = render(of(themes), { id: 'question-1', content: of(content) });
 
@@ -625,7 +625,7 @@ describe('QuestionForm', () => {
 
     describe('saving (CA-30, CA-31)', () => {
       const speedContent: QuestionContent = {
-        type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30,
+        type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30, imagePath: null, audioPath: null,
       };
 
       it('puts the whole MCQ as it was read, `type` included and no `id`, even though nothing was modified', async () => {

@@ -1,7 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { GameStateService, McqResult, QuestionDetail, SpeedSummary } from '../../core/game-state/game-state.service';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { firstValueFrom, forkJoin } from 'rxjs';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { GameService } from '../../core/games/game.service';
+import { QuestionService } from '../../core/questions/question.service';
 import { timeOf } from '../../shared/format/seconds';
+import { HistoryDetail, historyOf, McqCellSource, SpeedWinnerSource } from './results-history';
 
 // Le podium réunit les participants dont le rang a une médaille : des ex æquo en font plus de trois, et « argent » peut manquer (décision #144).
 const MEDALS = new Map([
@@ -19,18 +23,18 @@ const NO_DATA: DetailCell = { tone: 'neutral', text: '–' };
 
 const pointsText = (points: number): string => points > 0 ? `+${points}` : '0';
 
-function mcqCellOf(results: McqResult[], name: string): DetailCell {
+function mcqCellOf(results: McqCellSource[], name: string): DetailCell {
     const result = results.find(entry => entry.participant_name === name);
     if (result === undefined || result.answer === null) return NO_DATA;
     return { tone: result.correct ? 'success' : 'danger', text: pointsText(result.points_earned) };
 }
 
-function speedCellOf(winner: SpeedSummary['winner'], name: string): DetailCell {
+function speedCellOf(winner: SpeedWinnerSource | null, name: string): DetailCell {
     if (winner === null) return NO_DATA;
     return winner.participant_name === name ? { tone: 'success', text: pointsText(winner.points_earned) } : { tone: 'neutral', text: '0' };
 }
 
-const cellOf = (detail: QuestionDetail, name: string): DetailCell =>
+const cellOf = (detail: HistoryDetail, name: string): DetailCell =>
     detail.type === 'MCQ' ? mcqCellOf(detail.results, name) : speedCellOf(detail.winner, name);
 
 @Component({
@@ -42,8 +46,30 @@ const cellOf = (detail: QuestionDetail, name: string): DetailCell =>
 export class GameResults {
     private readonly gameState = inject(GameStateService);
     private readonly router = inject(Router);
+    private readonly games = inject(GameService);
+    private readonly questions = inject(QuestionService);
+    // `/games/:id/results` relit la partie du hub (CA-43) ; `/pilot/results`, sans identifiant, lit la partie jouée en direct (CA-42).
+    private readonly gameId = inject(ActivatedRoute).snapshot.paramMap.get('id');
+    private readonly history = signal<ReturnType<typeof historyOf> | null>(null);
+    protected readonly loading = computed(() => this.gameId !== null && this.history() === null);
+
+    private readonly ranking = computed(() =>
+        this.gameId === null ? (this.gameState.state().finalRanking ?? []) : (this.history()?.ranking ?? []));
+    private readonly details = computed((): HistoryDetail[] =>
+        this.gameId === null ? this.gameState.state().questionDetails : (this.history()?.details ?? []));
+
+    constructor() {
+        if (this.gameId !== null) void this.load(this.gameId);
+    }
+
+    private async load(id: string): Promise<void> {
+        const results = await this.games.getResults(id);
+        const facts = await firstValueFrom(forkJoin(results.questions.map(({ questionId }) => this.questions.read(questionId))));
+        this.history.set(historyOf(results, facts));
+    }
+
     protected readonly fullRanking = computed(() =>
-        (this.gameState.state().finalRanking ?? []).map(entry => ({ ...entry, time: timeOf(entry.total_time_ms) })));
+        this.ranking().map(entry => ({ ...entry, time: timeOf(entry.total_time_ms) })));
     protected readonly podium = computed(() =>
         this.fullRanking().flatMap(entry => {
             const medal = MEDALS.get(entry.rank);
@@ -51,7 +77,7 @@ export class GameResults {
         }));
 
     protected readonly detailRows = computed(() =>
-        this.gameState.state().questionDetails.map(detail => ({
+        this.details().map(detail => ({
             number: `Q${detail.questionIndex + 1}`,
             title: detail.title,
             type: detail.type,

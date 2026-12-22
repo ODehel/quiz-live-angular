@@ -81,6 +81,9 @@ export class QuestionForm {
     protected readonly timeLimitFill = computed(() => rangeFill(this.timeLimit(), TIME_LIMIT_BOUNDS));
     protected readonly pointsFill = computed(() => rangeFill(this.points(), POINTS_BOUNDS));
 
+    // Dite au clic seulement : avant, ne rien avoir coché n'est pas encore une erreur.
+    private readonly correctMessage = computed(() => this.submitted() && this.noCorrectChoice() ? CORRECT_MESSAGE : null);
+
     protected readonly messages = computed(() => {
         const shown = (field: string) => this.submitted() || this.touched().has(field);
         const titleIssue = titleProblem(this.title());
@@ -90,8 +93,7 @@ export class QuestionForm {
             title: this.titleTaken() ? TITLE_TAKEN_MESSAGE : shown('title') && titleIssue !== null ? TITLE_MESSAGES[titleIssue] : null,
             choices: choiceProblems(this.choices()).map((problem, index) =>
                 shown(`choice-${index}`) && problem !== null ? ANSWER_MESSAGES[problem] : null),
-            // Dite au clic seulement : avant, ne rien avoir coché n'est pas encore une erreur.
-            correct: this.submitted() && this.noCorrectChoice() ? CORRECT_MESSAGE : null,
+            correct: this.correctMessage(),
             answer: shown('answer') && answerIssue !== null ? ANSWER_MESSAGES[answerIssue] : null,
         };
     });

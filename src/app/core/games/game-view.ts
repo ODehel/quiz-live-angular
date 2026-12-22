@@ -4,9 +4,10 @@ import { GameStateService, GameStatus } from '../game-state/game-state.service';
 import { ToastService } from '../toast/toast.service';
 import { GameService } from './game.service';
 
-// La ligne d'une partie qui offre « Voir », dans la liste et le widget du dashboard : une partie en attente ou ouverte, jamais en question (décision #306).
+// La ligne d'une partie qui offre « Voir », dans la liste et le widget du dashboard : une partie en attente, ouverte ou terminée, jamais en question (décision #306).
+// Jamais en erreur : le hub ne donne les résultats que d'une partie terminée (`409 GAME_NOT_COMPLETED`).
 export function isViewable(status: GameStatus): boolean {
-    return status === 'PENDING' || status === 'OPEN';
+    return status === 'PENDING' || status === 'OPEN' || status === 'COMPLETED';
 }
 
 // « Voir » une partie, de la liste (US-ANG-006 CA-5, CA-6) comme du dashboard (US-ANG-002 CA-15, CA-16) : une seule règle, un seul message d'échec.
@@ -19,6 +20,11 @@ export class GameView {
 
     // Sans état hydraté, `activeGameGuard` renverrait au dashboard.
     async open(id: string, status: GameStatus): Promise<void> {
+        // Une partie terminée (US-ANG-006 CA-4) : les résultats se relisent du hub sur leur écran, rien n'est hydraté.
+        if (status === 'COMPLETED') {
+            await this.router.navigate(['/games', id, 'results']);
+            return;
+        }
         const opened = status === 'OPEN' ? await this.openPlay(id) : await this.openLobby(id);
         if (!opened) this.toast.error('La partie n\'a pas pu être ouverte');
     }

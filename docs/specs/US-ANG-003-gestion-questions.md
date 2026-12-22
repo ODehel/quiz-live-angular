@@ -36,10 +36,10 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-4 | Chaque changement de filtre (thème, type, niveau min/max, points min/max) déclenche un nouvel appel `GET /api/v1/questions` avec les paramètres mis à jour | Filtrage 100 % côté serveur — aucun filtre local |
-| CA-5 | Les filtres de plage (niveau min/max, points min/max) sont validés avant l'envoi : min ≤ max | Si min > max, le filtre invalide est marqué en rouge et la requête n'est pas émise |
-| CA-6 | `level` exact et `level_min`/`level_max` sont mutuellement exclusifs — le composant n'expose qu'un filtre de plage | Conforme à la règle d'exclusivité de l'US-006 serveur — Angular n'envoie jamais `level` et `level_min` simultanément |
-| CA-7 | Le bouton "Réinitialiser" remet tous les filtres à leur valeur par défaut et relance `GET /api/v1/questions` sans paramètres de filtre | Appel sans query params de filtrage |
+| CA-4 | Chaque changement de filtre (thème, type, niveau min/max, points min/max) déclenche un nouvel appel `GET /api/v1/questions` avec les paramètres mis à jour | Filtrage 100 % côté serveur — aucun filtre local. **Implémenté le 2026-12-22** (`feat(questions): filter the questions by theme, type and level`) pour le thème, le type et le niveau min/max : liste déroulante des thèmes, bascule Tous/MCQ/SPEED, deux listes de niveau 1 à 5 ; un changement relance `GET /api/v1/questions` (`theme_id`, `type`, `level_min`, `level_max`) à partir de la page 1 ; la pagination garde les filtres. **Points min/max : non faits** (réécriture du choix d'Olivier du 2026-12-22 : thème, type, niveau seulement) ; ni durée ni recherche par titre. Non vu dans un navigateur |
+| CA-5 | Les filtres de plage (niveau min/max, points min/max) sont validés avant l'envoi : min ≤ max | Si min > max, le filtre invalide est marqué en rouge et la requête n'est pas émise. **Implémenté le 2026-12-22 pour le niveau** : les deux listes passent en `aria-invalid` et la requête n'est pas émise ; la pagination garde les derniers filtres valides |
+| CA-6 | `level` exact et `level_min`/`level_max` sont mutuellement exclusifs — le composant n'expose qu'un filtre de plage | Conforme à la règle d'exclusivité de l'US-006 serveur — Angular n'envoie jamais `level` et `level_min` simultanément. **Implémenté le 2026-12-22** : `QuestionFilters` n'a que `levelMin` et `levelMax` |
+| CA-7 | Le bouton "Réinitialiser" remet tous les filtres à leur valeur par défaut et relance `GET /api/v1/questions` sans paramètres de filtre | Appel sans query params de filtrage. **Implémenté le 2026-12-22** : le bouton « Réinitialiser » remet les contrôles à « Tous » et rappelle la page 1 sans filtre |
 
 #### Pagination
 

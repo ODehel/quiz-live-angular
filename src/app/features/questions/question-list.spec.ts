@@ -213,7 +213,7 @@ describe('QuestionList', () => {
 
           await clickTrash(fixture);
 
-          expect(list).toHaveBeenLastCalledWith(2);
+          expect(list).toHaveBeenLastCalledWith(2, {});
           expect(list).toHaveBeenCalledTimes(3);
           expect(cards(fixture)).toHaveLength(4);
           expect(toasts()).toEqual([]);
@@ -243,7 +243,7 @@ describe('QuestionList', () => {
 
           await clickTrash(fixture);
 
-          expect(list).toHaveBeenLastCalledWith(2);
+          expect(list).toHaveBeenLastCalledWith(2, {});
           expect(cards(fixture)).toHaveLength(20);
           expect(element(fixture).querySelector('[data-testid="question-total"]')?.textContent?.trim()).toBe('40 au total');
         });
@@ -254,7 +254,7 @@ describe('QuestionList', () => {
 
           await clickTrash(fixture);
 
-          expect(list).not.toHaveBeenCalledWith(0);
+          expect(list).not.toHaveBeenCalledWith(0, {});
           expect(list).toHaveBeenCalledTimes(2);
           expect(cards(fixture)).toHaveLength(0);
         });
@@ -383,7 +383,7 @@ describe('QuestionList', () => {
       await fixture.whenStable();
 
       expect(element(fixture).querySelector('[data-testid="questions-title"]')?.textContent?.trim()).toBe('Questions');
-      expect(Array.from(element(fixture).querySelectorAll('button')).map(button => button.textContent?.trim()))
+      expect(Array.from(element(fixture).querySelectorAll('.page-header button')).map(button => button.textContent?.trim()))
         .toEqual(['Nouvelle question']);
     });
 
@@ -424,7 +424,7 @@ describe('QuestionList', () => {
         control(fixture, 'paginator-next')?.click();
         await fixture.whenStable();
 
-        expect(list).toHaveBeenLastCalledWith(2);
+        expect(list).toHaveBeenLastCalledWith(2, {});
         expect(errorOf(fixture)).toBeNull();
         expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([speed.title]);
         expect(total(fixture)?.textContent?.trim()).toBe('22 au total');
@@ -446,7 +446,7 @@ describe('QuestionList', () => {
         await fixture.whenStable();
 
         expect(list).toHaveBeenCalledTimes(4);
-        expect(list).toHaveBeenLastCalledWith(1);
+        expect(list).toHaveBeenLastCalledWith(1, {});
         expect(errorOf(fixture)).toBeNull();
         expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([mcq.title]);
       });
@@ -608,7 +608,7 @@ describe('QuestionList', () => {
       await fixture.whenStable();
 
       expect(list).toHaveBeenCalledTimes(1);
-      expect(list).toHaveBeenCalledWith(1);
+      expect(list).toHaveBeenCalledWith(1, {});
     });
 
     it('loads and shows the next page on "Suivant"', async () => {
@@ -618,7 +618,7 @@ describe('QuestionList', () => {
       part(fixture, 'paginator-next').click();
       await fixture.whenStable();
 
-      expect(list).toHaveBeenLastCalledWith(2);
+      expect(list).toHaveBeenLastCalledWith(2, {});
       expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([speed.title]);
       expect(part(fixture, 'paginator-position').textContent?.trim()).toBe('Page 2 sur 2');
     });
@@ -632,7 +632,7 @@ describe('QuestionList', () => {
       part(fixture, 'paginator-previous').click();
       await fixture.whenStable();
 
-      expect(list).toHaveBeenLastCalledWith(1);
+      expect(list).toHaveBeenLastCalledWith(1, {});
       expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([mcq.title]);
     });
 
@@ -659,7 +659,7 @@ describe('QuestionList', () => {
       await fixture.whenStable();
       part(fixture, 'paginator-next').click();
       await fixture.whenStable();
-      expect(list).toHaveBeenLastCalledWith(3);
+      expect(list).toHaveBeenLastCalledWith(3, {});
 
       part(fixture, 'paginator-previous').click();
       await fixture.whenStable();
@@ -724,6 +724,184 @@ describe('QuestionList', () => {
       await fixture.whenStable();
 
       expect(mediaOf(fixture, cards(fixture)[0])).toEqual({ image: [], audio: [] });
+    });
+  });
+
+  describe('filters (CA-4 à CA-7)', () => {
+    const control = <T extends HTMLElement>(fixture: ComponentFixture<QuestionList>, testId: string) =>
+      element(fixture).querySelector<T>(`[data-testid="${testId}"]`)!;
+    const choose = async (fixture: ComponentFixture<QuestionList>, testId: string, value: string) => {
+      const select = control<HTMLSelectElement>(fixture, testId);
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+    const textOf = (fixture: ComponentFixture<QuestionList>, testId: string) => control(fixture, testId)?.textContent?.trim();
+    const click = async (fixture: ComponentFixture<QuestionList>, testId: string) => {
+      control<HTMLButtonElement>(fixture, testId).click();
+      await fixture.whenStable();
+    };
+    const twoPages = (page: number) =>
+      of(page === 1 ? questionsOf([mcq], 2, { page: 1, totalPages: 2 }) : questionsOf([speed], 2, { page: 2, totalPages: 2 }));
+
+    it('offers every theme and "Tous les thèmes", the latter chosen at first', async () => {
+      const fixture = render(of(questionsOf([mcq])));
+
+      await fixture.whenStable();
+
+      const select = control<HTMLSelectElement>(fixture, 'filter-theme');
+      expect(Array.from(select.options).map(option => option.textContent?.trim())).toEqual(['Tous les thèmes', 'Géographie', 'Musique']);
+      expect(select.value).toBe('');
+    });
+
+    it('asks the hub for the questions of the chosen theme, from the first page', async () => {
+      const fixture = render(of(questionsOf([mcq])));
+      await fixture.whenStable();
+
+      await choose(fixture, 'filter-theme', 'theme-2');
+
+      expect(list).toHaveBeenLastCalledWith(1, { themeId: 'theme-2' });
+    });
+
+    it('asks the hub for the questions of the chosen type, and for all of them again on "Tous"', async () => {
+      const fixture = render(of(questionsOf([mcq])));
+      await fixture.whenStable();
+
+      await click(fixture, 'filter-type-SPEED');
+      expect(list).toHaveBeenLastCalledWith(1, { type: 'SPEED' });
+      expect(control(fixture, 'filter-type-SPEED').getAttribute('aria-pressed')).toBe('true');
+      expect(control(fixture, 'filter-type-ALL').getAttribute('aria-pressed')).toBe('false');
+
+      await click(fixture, 'filter-type-ALL');
+      expect(list).toHaveBeenLastCalledWith(1, {});
+      expect(control(fixture, 'filter-type-ALL').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('asks the hub for the questions between the chosen levels, bounds included', async () => {
+      const fixture = render(of(questionsOf([mcq])));
+      await fixture.whenStable();
+
+      await choose(fixture, 'filter-level-min', '2');
+      expect(list).toHaveBeenLastCalledWith(1, { levelMin: 2 });
+
+      await choose(fixture, 'filter-level-max', '4');
+      expect(list).toHaveBeenLastCalledWith(1, { levelMin: 2, levelMax: 4 });
+    });
+
+    it('combines the filters', async () => {
+      const fixture = render(of(questionsOf([mcq])));
+      await fixture.whenStable();
+
+      await choose(fixture, 'filter-theme', 'theme-1');
+      await click(fixture, 'filter-type-MCQ');
+      await choose(fixture, 'filter-level-max', '3');
+
+      expect(list).toHaveBeenLastCalledWith(1, { themeId: 'theme-1', type: 'MCQ', levelMax: 3 });
+    });
+
+    it('marks both level bounds in red and sends nothing while the minimum is above the maximum (CA-5)', async () => {
+      const fixture = render(of(questionsOf([mcq])));
+      await fixture.whenStable();
+      await choose(fixture, 'filter-level-max', '2');
+      const calls = list.mock.calls.length;
+
+      await choose(fixture, 'filter-level-min', '4');
+
+      expect(list).toHaveBeenCalledTimes(calls);
+      expect(control(fixture, 'filter-level-min').getAttribute('aria-invalid')).toBe('true');
+      expect(control(fixture, 'filter-level-max').getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('asks the hub again as soon as the range is valid', async () => {
+      const fixture = render(of(questionsOf([mcq])));
+      await fixture.whenStable();
+      await choose(fixture, 'filter-level-max', '2');
+      await choose(fixture, 'filter-level-min', '4');
+
+      await choose(fixture, 'filter-level-max', '5');
+
+      expect(list).toHaveBeenLastCalledWith(1, { levelMin: 4, levelMax: 5 });
+      expect(control(fixture, 'filter-level-min').getAttribute('aria-invalid')).not.toBe('true');
+    });
+
+    it('keeps the last valid filters for the pages while the range is invalid', async () => {
+      const fixture = render(twoPages);
+      await fixture.whenStable();
+      await choose(fixture, 'filter-level-max', '2');
+      await choose(fixture, 'filter-level-min', '4');
+
+      await click(fixture, 'paginator-next');
+
+      expect(list).toHaveBeenLastCalledWith(2, { levelMax: 2 });
+    });
+
+    it('keeps the filters when paging', async () => {
+      const fixture = render(twoPages);
+      await fixture.whenStable();
+      await click(fixture, 'filter-type-MCQ');
+
+      await click(fixture, 'paginator-next');
+
+      expect(list).toHaveBeenLastCalledWith(2, { type: 'MCQ' });
+    });
+
+    it('goes back to the first page when a filter changes', async () => {
+      const fixture = render(twoPages);
+      await fixture.whenStable();
+      await click(fixture, 'paginator-next');
+
+      await choose(fixture, 'filter-theme', 'theme-1');
+
+      expect(list).toHaveBeenLastCalledWith(1, { themeId: 'theme-1' });
+    });
+
+    it('resets every filter on "Réinitialiser" and asks the hub without any filter (CA-7)', async () => {
+      const fixture = render(of(questionsOf([mcq])));
+      await fixture.whenStable();
+      await choose(fixture, 'filter-theme', 'theme-2');
+      await click(fixture, 'filter-type-SPEED');
+      await choose(fixture, 'filter-level-min', '2');
+      await choose(fixture, 'filter-level-max', '4');
+
+      await click(fixture, 'filter-reset');
+
+      expect(list).toHaveBeenLastCalledWith(1, {});
+      expect(control<HTMLSelectElement>(fixture, 'filter-theme').value).toBe('');
+      expect(control<HTMLSelectElement>(fixture, 'filter-level-min').value).toBe('');
+      expect(control<HTMLSelectElement>(fixture, 'filter-level-max').value).toBe('');
+      expect(control(fixture, 'filter-type-ALL').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('shows the total of the filtered list', async () => {
+      const fixture = render(of(questionsOf([mcq], 7)));
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'question-total')).toBe('7 au total');
+    });
+
+    it('says no question matches when the filters leave none', async () => {
+      const fixture = render(of(questionsOf([], 0, { page: 1, totalPages: 0 })));
+      await fixture.whenStable();
+      await click(fixture, 'filter-type-SPEED');
+
+      expect(textOf(fixture, 'questions-empty')).toBe('Aucune question ne correspond à ces filtres.');
+    });
+
+    it('does not say so when no filter is set, the bank is just empty', async () => {
+      const fixture = render(of(questionsOf([], 0, { page: 1, totalPages: 0 })));
+
+      await fixture.whenStable();
+
+      expect(control(fixture, 'questions-empty')).toBeNull();
+    });
+
+    it('keeps the filters on screen when the list cannot be loaded', async () => {
+      const fixture = render(throwError(() => new HttpErrorResponse({ status: 500 })));
+
+      await fixture.whenStable();
+
+      expect(control(fixture, 'questions-error')).not.toBeNull();
+      expect(control(fixture, 'filter-theme')).not.toBeNull();
     });
   });
 });

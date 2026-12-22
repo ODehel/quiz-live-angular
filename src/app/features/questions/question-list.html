@@ -5,9 +5,41 @@
     }
     <button type="button" class="btn-primary" data-testid="new-question-button" (click)="onNewQuestionClick()">Nouvelle question</button>
 </header>
+<div class="filter-bar" role="search" aria-label="Filtrer les questions">
+    <select class="field-input" data-testid="filter-theme" aria-label="Thème" [value]="filters().themeId ?? ''" (change)="onThemeChange($any($event.target).value)">
+        <option value="">Tous les thèmes</option>
+        @for (theme of themes(); track theme.id) {
+            <option [value]="theme.id">{{theme.name}}</option>
+        }
+    </select>
+    <div class="filter-toggle" role="group" aria-label="Type">
+        @for (choice of typeChoices; track choice.label) {
+            <button type="button" [attr.data-testid]="'filter-type-' + (choice.value ?? 'ALL')" [class.active]="filters().type === choice.value" [attr.aria-pressed]="filters().type === choice.value" (click)="onTypeChange(choice.value)">{{choice.label}}</button>
+        }
+    </div>
+    <label class="filter-level">Niveau
+        <select class="field-input" data-testid="filter-level-min" aria-label="Niveau minimum" [attr.aria-invalid]="rangeInvalid() ? 'true' : null" [value]="filters().levelMin ?? ''" (change)="onLevelMinChange($any($event.target).value)">
+            <option value="">Min</option>
+            @for (level of levels; track level) {
+                <option [value]="level">{{level}}</option>
+            }
+        </select>
+        →
+        <select class="field-input" data-testid="filter-level-max" aria-label="Niveau maximum" [attr.aria-invalid]="rangeInvalid() ? 'true' : null" [value]="filters().levelMax ?? ''" (change)="onLevelMaxChange($any($event.target).value)">
+            <option value="">Max</option>
+            @for (level of levels; track level) {
+                <option [value]="level">{{level}}</option>
+            }
+        </select>
+    </label>
+    <button type="button" class="btn-secondary" data-testid="filter-reset" (click)="onResetClick()">Réinitialiser</button>
+</div>
 @if (failed()) {
     <p class="error-state" role="alert" data-testid="questions-error">Impossible de charger les questions. Rechargez la page pour réessayer.</p>
 } @else {
+    @if (filtering() && cards().length === 0) {
+        <p class="empty-state" data-testid="questions-empty">Aucune question ne correspond à ces filtres.</p>
+    }
     <div class="cards-grid">
         @for (question of cards(); track question.id) {
             <article class="q-card" [class.speed]="question.type === 'SPEED'" data-testid="question-card">

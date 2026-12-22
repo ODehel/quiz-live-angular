@@ -83,6 +83,21 @@ describe('QuestionService', () => {
       req.flush({ data: [], page: 3, limit: 20, total: 41, total_pages: 3 });
     });
 
+    it('sends the theme, the type and the level range it is asked for, under the hub names', () => {
+      service.list(1, { themeId: 'theme-2', type: 'SPEED', levelMin: 2, levelMax: 4 }).subscribe();
+
+      const req = httpMock.expectOne('/api/v1/questions?page=1&limit=20&theme_id=theme-2&type=SPEED&level_min=2&level_max=4');
+      expect(req.request.method).toBe('GET');
+      req.flush({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 });
+    });
+
+    it('sends only the filters that are set, a level bound of 1 included', () => {
+      service.list(2, { levelMin: 1 }).subscribe();
+
+      httpMock.expectOne('/api/v1/questions?page=2&limit=20&level_min=1')
+        .flush({ data: [], page: 2, limit: 20, total: 0, total_pages: 0 });
+    });
+
     it('gives each question with the fields the list shows, in the hub order', () => {
       let result: QuestionList | undefined;
       service.list().subscribe(list => result = list);

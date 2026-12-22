@@ -1005,6 +1005,15 @@ describe('QuestionForm', () => {
       expect(find<HTMLButtonElement>(fixture, 'media-dropzone-audio')?.disabled).toBe(false);
     });
 
+    it('names the section of the two zones, which is their group', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'media-title')).toBe('Médias optionnels');
+      expect(find(fixture, 'media-group')?.getAttribute('aria-labelledby')).toBe(find(fixture, 'media-title')?.id);
+    });
+
     it('shows no zone before the question has been read', () => {
       const fixture = render(of(themes), { id: 'question-2' });
 

@@ -21,4 +21,45 @@ describe('historyOf', () => {
       ]);
     });
   });
+
+  describe('the detail of an MCQ question', () => {
+    const played = results({
+      questions: [
+        {
+          questionId: 'question-1',
+          answers: [
+            { participantOrder: 2, answer: 'A', pointsEarned: 10 },
+            { participantOrder: 1, answer: 'B', pointsEarned: 0 },
+          ],
+        },
+      ],
+    });
+
+    it('gives each answer the name of the participant of its order and tells whether it is the expected one', () => {
+      const history = historyOf(played, [{ title: 'Capitale de la France ?', type: 'MCQ', correctAnswer: 'A' }]);
+
+      expect(history.details).toEqual([
+        {
+          questionIndex: 0,
+          title: 'Capitale de la France ?',
+          type: 'MCQ',
+          results: [
+            { participant_name: 'Tom', answer: 'A', correct: true, points_earned: 10 },
+            { participant_name: 'Léa', answer: 'B', correct: false, points_earned: 0 },
+          ],
+        },
+      ]);
+    });
+
+    it('numbers the questions from 0 in the order of the quiz, each with its own title', () => {
+      const twoQuestions = results({ questions: [played.questions[0], { questionId: 'question-2', answers: [] }] });
+
+      const history = historyOf(twoQuestions, [
+        { title: 'Première', type: 'MCQ', correctAnswer: 'A' },
+        { title: 'Seconde', type: 'MCQ', correctAnswer: 'C' },
+      ]);
+
+      expect(history.details.map(({ questionIndex, title }) => [questionIndex, title])).toEqual([[0, 'Première'], [1, 'Seconde']]);
+    });
+  });
 });

@@ -64,7 +64,7 @@ interface Standing {
     afterQuestion: number;
 }
 
-export type QuestionDetail = { questionIndex: number; title: string } & DetailOfSummary;
+type QuestionDetail = { questionIndex: number; title: string } & DetailOfSummary;
 
 type DetailOfSummary = { type: 'MCQ'; results: McqResult[] } | { type: 'SPEED'; winner: SpeedWinner | null };
 
@@ -81,7 +81,7 @@ export interface PlayerAnswer {
     time_ms: number;
 }
 
-export interface McqResult {
+interface McqResult {
     participant_order: number;
     participant_name: string;
     answer: string | null;

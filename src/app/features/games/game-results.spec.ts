@@ -1,7 +1,9 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
-import { Subject } from 'rxjs';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { Subject, of } from 'rxjs';
+import { GameResultsData, GameService } from '../../core/games/game.service';
+import { QuestionContent, QuestionService } from '../../core/questions/question.service';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
 import { fullSync, gameAt, gameCompleted, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { GameResults } from './game-results';
@@ -398,6 +400,88 @@ describe('GameResults', () => {
       await fixture.whenStable();
 
       expect(element(fixture).querySelector('[data-testid="detail-resumed"]')).toBeNull();
+    });
+  });
+
+  // `/games/:id/results` : la partie est relue du hub, jamais de la mémoire (US-ANG-008 CA-41, CA-43).
+  describe('the results of a game read from the hub (CA-43)', () => {
+    const hubResults: GameResultsData = {
+      ranking: [
+        { rank: 1, order: 2, name: 'Tom', score: 30, totalTimeMs: 6000 },
+        { rank: 2, order: 1, name: 'Léa', score: 10, totalTimeMs: 11000 },
+        { rank: 3, order: 3, name: 'Max', score: 0, totalTimeMs: 0 },
+      ],
+      questions: [
+        { questionId: 'question-1', answers: [{ participantOrder: 2, answer: 'A', pointsEarned: 10 }, { participantOrder: 1, answer: 'B', pointsEarned: 0 }] },
+        { questionId: 'question-2', answers: [{ participantOrder: 2, answer: 'SPEED_WIN', pointsEarned: 20 }] },
+      ],
+    };
+    const contents: Record<string, Partial<QuestionContent>> = {
+      'question-1': { type: 'MCQ', title: 'Capitale de la France ?', correctAnswer: 'A' },
+      'question-2': { type: 'SPEED', title: 'Qui a écrit Hamlet ?', correctAnswer: 'Shakespeare' },
+    };
+    let getResults: ReturnType<typeof vi.fn<(id: string) => Promise<GameResultsData>>>;
+    let read: ReturnType<typeof vi.fn<(id: string) => unknown>>;
+
+    // Le state porte une partie jouée en direct, terminée avec un autre classement : l'écran ne doit lire que le hub.
+    const renderHistory = async () => {
+      incoming = new Subject<string>();
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([{ path: 'games/new', component: AnotherPage }]),
+          { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'game-1' }) } } },
+          { provide: GameService, useValue: { getResults } },
+          { provide: QuestionService, useValue: { read } },
+          { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
+        ],
+      });
+      TestBed.inject(GameStateService);
+      incoming.next(JSON.stringify(gameCompleted({ ranking })));
+      const fixture = TestBed.createComponent(GameResults);
+      await fixture.whenStable();
+      return fixture;
+    };
+
+    beforeEach(() => {
+      getResults = vi.fn(() => Promise.resolve(hubResults));
+      read = vi.fn((id: string) => of(contents[id]));
+    });
+
+    it('asks the hub for the results of the game of the address, and for each question once, in the order of the quiz', async () => {
+      await renderHistory();
+
+      expect(getResults).toHaveBeenCalledExactlyOnceWith('game-1');
+      expect(read.mock.calls).toEqual([['question-1'], ['question-2']]);
+    });
+
+    it('shows the podium and the ranking of the hub, not those of a game played live', async () => {
+      const fixture = await renderHistory();
+      fixture.detectChanges();
+
+      expect(textsOf(fixture, 'podium-name')).toEqual(['Tom', 'Léa', 'Max']);
+      expect(textsOf(fixture, 'ranking-score')).toEqual(['30 pts', '10 pts', '0 pts']);
+      expect(textsOf(fixture, 'ranking-time')).toEqual(['6,0 s', '11,0 s', '0,0 s']);
+    });
+
+    it('shows the detail by question with the titles and the types read from the questions', async () => {
+      const fixture = await renderHistory();
+      fixture.detectChanges();
+
+      expect(textsOf(fixture, 'detail-row-number')).toEqual(['Q1', 'Q2']);
+      expect(textsOf(fixture, 'detail-row-title')).toEqual(['Capitale de la France ?', 'Qui a écrit Hamlet ?']);
+      expect(textsOf(fixture, 'detail-row-type')).toEqual(['MCQ', 'SPEED']);
+      const cells = Array.from(element(fixture).querySelectorAll('[data-testid="detail-cell"]')).map(cell => [cell.getAttribute('data-tone'), cell.textContent?.trim()]);
+      expect(cells).toEqual([
+        ['success', '+10'], ['danger', '0'], ['neutral', '–'],
+        ['success', '+20'], ['neutral', '0'], ['neutral', '0'],
+      ]);
+    });
+
+    it('never asks the hub for the results of a game played live', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      expect(getResults).not.toHaveBeenCalled();
     });
   });
 });

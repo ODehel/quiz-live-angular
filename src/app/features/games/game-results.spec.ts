@@ -424,7 +424,7 @@ describe('GameResults', () => {
     let read: ReturnType<typeof vi.fn<(id: string) => unknown>>;
 
     // Le state porte une partie jouée en direct, terminée avec un autre classement : l'écran ne doit lire que le hub.
-    const renderHistory = async () => {
+    const renderHistory = async (resumeAt?: number) => {
       incoming = new Subject<string>();
       TestBed.configureTestingModule({
         providers: [
@@ -436,6 +436,11 @@ describe('GameResults', () => {
         ],
       });
       TestBed.inject(GameStateService);
+      if (resumeAt !== undefined) {
+        const resumed = TestBed.inject(GameStateService).resumeOpenGame('game-1');
+        incoming.next(JSON.stringify(fullSync({ status: 'OPEN', question_index: resumeAt })));
+        await resumed;
+      }
       incoming.next(JSON.stringify(gameCompleted({ ranking })));
       const fixture = TestBed.createComponent(GameResults);
       await fixture.whenStable();
@@ -475,6 +480,24 @@ describe('GameResults', () => {
         ['success', '+10'], ['danger', '0'], ['neutral', '–'],
         ['success', '+20'], ['neutral', '0'], ['neutral', '0'],
       ]);
+    });
+
+    it('shows the ranking and no detail when the hub lists no question', async () => {
+      getResults.mockResolvedValue({ ...hubResults, questions: [] });
+
+      const fixture = await renderHistory();
+      fixture.detectChanges();
+
+      expect(textsOf(fixture, 'ranking-name')).toEqual(['Tom', 'Léa', 'Max']);
+      expect(element(fixture).querySelector('[data-testid="detail-section"]')).toBeNull();
+    });
+
+    it('says nothing of a resume kept in memory: the hub gives the whole game', async () => {
+      const fixture = await renderHistory(2);
+      fixture.detectChanges();
+
+      expect(textsOf(fixture, 'detail-row-number')).toEqual(['Q1', 'Q2']);
+      expect(element(fixture).querySelector('[data-testid="detail-resumed"]')).toBeNull();
     });
 
     it('never asks the hub for the results of a game played live', async () => {

@@ -40,6 +40,8 @@ function wavBuffer(): Buffer {
 
 test.describe('the image and the sound of a question', () => {
     test('are sent, shown, replaced and removed against the real hub', async ({ page }) => {
+        // Une action qui reste en attente dit laquelle dans le journal de l'échec, au lieu d'user les 30 s du test.
+        page.setDefaultTimeout(10_000);
         const question = await createBankQuestion();
         const image = page.getByTestId('media-preview-image');
         const audio = page.getByTestId('media-preview-audio');

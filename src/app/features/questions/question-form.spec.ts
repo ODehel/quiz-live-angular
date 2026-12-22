@@ -268,6 +268,19 @@ describe('QuestionForm', () => {
       expect(checked(fixture)).toEqual([false, false, false, false]);
     });
 
+    it('says "Choisissez la bonne réponse" under the choices on "Créer la question" when none is checked', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'submit-question');
+
+      expect(textOf(fixture, 'correct-error')).toBe('Choisissez la bonne réponse');
+      const message = find(fixture, 'correct-error') as HTMLElement;
+      expect(message.classList).toContain('field-error');
+      expect(message.parentElement?.tagName).toBe('FIELDSET');
+      expect(message.previousElementSibling?.querySelector('[aria-label="Choix 4"]')).not.toBeNull();
+    });
+
     it('moves the check to the radio of the line that is picked, and keeps it on one line', async () => {
       const fixture = render();
       await fixture.whenStable();

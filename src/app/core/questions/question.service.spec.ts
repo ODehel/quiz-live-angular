@@ -94,8 +94,9 @@ describe('QuestionService', () => {
     it('sends only the filters that are set, a level bound of 1 included', () => {
       service.list(2, { levelMin: 1 }).subscribe();
 
-      httpMock.expectOne('/api/v1/questions?page=2&limit=20&level_min=1')
-        .flush({ data: [], page: 2, limit: 20, total: 0, total_pages: 0 });
+      const req = httpMock.expectOne('/api/v1/questions?page=2&limit=20&level_min=1');
+      expect(req.request.params.has('level_max')).toBe(false);
+      req.flush({ data: [], page: 2, limit: 20, total: 0, total_pages: 0 });
     });
 
     it('gives each question with the fields the list shows, in the hub order', () => {

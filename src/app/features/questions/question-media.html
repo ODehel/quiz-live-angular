@@ -1,4 +1,5 @@
-<input #picker type="file" hidden [attr.data-testid]="'media-input-' + kind()" [accept]="wording().accept" [disabled]="!saved()" (change)="onFileChange($event)" />
+<label hidden [for]="inputId()">{{wording().pick}}</label>
+<input #picker type="file" hidden [id]="inputId()" [attr.data-testid]="'media-input-' + kind()" [accept]="wording().accept" [disabled]="!saved()" (change)="onFileChange($event)" />
 @if (current() === null) {
     <button type="button" class="media-dropzone" [attr.data-testid]="'media-dropzone-' + kind()" [disabled]="!saved() || busy()"
         [attr.title]="saved() ? null : notSavedTitle" (click)="onZoneClick(picker)" (dragover)="onDragOver($event)" (drop)="onDrop($event)">

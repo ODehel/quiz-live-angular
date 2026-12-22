@@ -10,9 +10,10 @@ const NOT_SAVED = 'Sauvegardez d\'abord la question pour ajouter des médias';
 const TOO_LARGE = 'Fichier trop volumineux (max 10 Mo)';
 
 // Ce que chaque média dit de lui : de quoi nommer la zone, le fichier attendu et le refus d'un mauvais type (US-ANG-003 CA-34, CA-35).
-const WORDING: Record<QuestionMediaKind, { icon: string; drop: string; hint: string; accept: string; wrongType: string; removeTitle: string; removeMessage: string }> = {
+const WORDING: Record<QuestionMediaKind, { icon: string; pick: string; drop: string; hint: string; accept: string; wrongType: string; removeTitle: string; removeMessage: string }> = {
     image: {
         icon: 'image',
+        pick: 'Choisir une image',
         drop: 'Glisser une image',
         hint: 'JPEG · Max 10 Mo',
         accept: 'image/jpeg,.jpg,.jpeg',
@@ -22,6 +23,7 @@ const WORDING: Record<QuestionMediaKind, { icon: string; drop: string; hint: str
     },
     audio: {
         icon: 'music',
+        pick: 'Choisir un fichier audio',
         drop: 'Glisser un fichier audio',
         hint: 'WAV · Max 10 Mo',
         accept: 'audio/wav,audio/x-wav,audio/wave,.wav',
@@ -49,6 +51,7 @@ export class QuestionMedia {
     readonly path = input<string | null>(null);
 
     protected readonly wording = computed(() => WORDING[this.kind()]);
+    protected readonly inputId = computed(() => `question-media-input-${this.kind()}`);
     protected readonly saved = computed(() => this.questionId() !== null);
     protected readonly notSavedTitle = NOT_SAVED;
     // Le chemin que le hub garde : celui de la question lue, puis celui de chaque envoi ou retrait réussi.

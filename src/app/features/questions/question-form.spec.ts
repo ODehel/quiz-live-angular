@@ -281,6 +281,26 @@ describe('QuestionForm', () => {
       expect(message.previousElementSibling?.querySelector('[aria-label="Choix 4"]')).not.toBeNull();
     });
 
+    it('says nothing of the missing answer before the click, even once the choices are typed', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[0], 'Sydney');
+
+      expect(find(fixture, 'correct-error')).toBeNull();
+    });
+
+    it('takes "Choisissez la bonne réponse" back as soon as a radio is checked', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await click(fixture, 'submit-question');
+      expect(find(fixture, 'correct-error')).not.toBeNull();
+
+      await pick(fixture, 3);
+
+      expect(find(fixture, 'correct-error')).toBeNull();
+    });
+
     it('moves the check to the radio of the line that is picked, and keeps it on one line', async () => {
       const fixture = render();
       await fixture.whenStable();
@@ -387,6 +407,16 @@ describe('QuestionForm', () => {
         time_limit: 30,
         points: 10,
       });
+    });
+
+    it('posts a SPEED though no radio of the MCQ was ever checked', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await pickAndFill(fixture);
+
+      await click(fixture, 'submit-question');
+
+      expect(create).toHaveBeenCalledTimes(1);
     });
 
     it('does not post an MCQ whose choices repeat each other', async () => {

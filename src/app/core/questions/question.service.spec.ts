@@ -257,13 +257,14 @@ describe('QuestionService', () => {
       req.flush({
         id: 'question-1', theme_id: 'theme-1', title: 'Quelle est la capitale de l\'Australie ?', type: 'MCQ',
         choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'], correct_answer: 'Canberra',
-        level: 4, time_limit: 25, points: 12, image_path: null, audio_path: null,
+        level: 4, time_limit: 25, points: 12, image_path: '/uploads/questions/question-1-image.jpg', audio_path: null,
         created_at: '2026-10-14T12:00:00.000Z', last_updated_at: null,
       });
 
       expect(result).toEqual({
         type: 'MCQ', themeId: 'theme-1', title: 'Quelle est la capitale de l\'Australie ?',
         choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'], correctAnswer: 'Canberra', level: 4, timeLimit: 25, points: 12,
+        imagePath: '/uploads/questions/question-1-image.jpg', audioPath: null,
       });
     });
 
@@ -277,7 +278,7 @@ describe('QuestionService', () => {
       });
 
       expect(result).toEqual({
-        type: 'SPEED', themeId: 'theme-2', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30,
+        type: 'SPEED', themeId: 'theme-2', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30, imagePath: null, audioPath: null,
       });
     });
 
@@ -378,6 +379,81 @@ describe('QuestionService', () => {
       );
 
       await expect(deleted).rejects.toMatchObject({ status: 409, error: { error: 'QUESTION_IN_QUIZ' } });
+    });
+  });
+
+  describe('media (US-ANG-003 CA-34 à CA-38)', () => {
+    const uploaded = (kind: 'image' | 'audio', path: string) => ({
+      id: 'question-1', image_path: kind === 'image' ? path : null, audio_path: kind === 'audio' ? path : null, last_updated_at: '2026-12-22T10:00:00.000Z',
+    });
+
+    it('POSTs an image as multipart with its type and the file, typed image/jpeg whatever the browser said', async () => {
+      const result = service.uploadMedia('question-1', 'image', new File(['jpeg'], 'carte.jpg', { type: '' }));
+
+      const req = httpMock.expectOne('/api/v1/questions/question-1/media');
+      expect(req.request.method).toBe('POST');
+      const body = req.request.body as FormData;
+      expect(body.get('type')).toBe('image');
+      const file = body.get('file') as File;
+      expect(file.name).toBe('carte.jpg');
+      expect(file.type).toBe('image/jpeg');
+      req.flush(uploaded('image', '/uploads/questions/question-1-image.jpg'));
+
+      await expect(result).resolves.toBe('/uploads/questions/question-1-image.jpg');
+    });
+
+    it('POSTs a sound typed audio/wav and gives the audio path the hub stored', async () => {
+      const result = service.uploadMedia('question-1', 'audio', new File(['RIFF'], 'son.wav', { type: 'audio/x-wav' }));
+
+      const req = httpMock.expectOne('/api/v1/questions/question-1/media');
+      const body = req.request.body as FormData;
+      expect(body.get('type')).toBe('audio');
+      expect((body.get('file') as File).type).toBe('audio/wav');
+      req.flush(uploaded('audio', '/uploads/questions/question-1-audio.wav'));
+
+      await expect(result).resolves.toBe('/uploads/questions/question-1-audio.wav');
+    });
+
+    it('fails with the refusal of the hub when it refuses the file', async () => {
+      const result = service.uploadMedia('question-1', 'image', new File(['x'], 'carte.jpg', { type: 'image/jpeg' }));
+
+      httpMock.expectOne('/api/v1/questions/question-1/media')
+        .flush({ error: 'INVALID_MEDIA_TYPE' }, { status: 400, statusText: 'Bad Request' });
+
+      await expect(result).rejects.toMatchObject({ status: 400, error: { error: 'INVALID_MEDIA_TYPE' } });
+    });
+
+    it('DELETEs the image of a question, and its sound', async () => {
+      const image = service.deleteMedia('question-1', 'image');
+      const req = httpMock.expectOne('/api/v1/questions/question-1/media/image');
+      expect(req.request.method).toBe('DELETE');
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await expect(image).resolves.toBeUndefined();
+
+      const audio = service.deleteMedia('question-1', 'audio');
+      httpMock.expectOne('/api/v1/questions/question-1/media/audio').flush(null, { status: 204, statusText: 'No Content' });
+      await expect(audio).resolves.toBeUndefined();
+    });
+
+    it('fails with the refusal of the hub when it refuses the deletion', async () => {
+      const result = service.deleteMedia('question-1', 'image');
+
+      httpMock.expectOne('/api/v1/questions/question-1/media/image')
+        .flush({ error: 'NOT_FOUND' }, { status: 404, statusText: 'Not Found' });
+
+      await expect(result).rejects.toMatchObject({ status: 404 });
+    });
+
+    it('reads a stored file as a blob from its path, which the token-bearing interceptor can sign', async () => {
+      const result = service.readMedia('/uploads/questions/question-1-image.jpg');
+
+      const req = httpMock.expectOne('/uploads/questions/question-1-image.jpg');
+      expect(req.request.method).toBe('GET');
+      expect(req.request.responseType).toBe('blob');
+      const blob = new Blob(['jpeg'], { type: 'image/jpeg' });
+      req.flush(blob);
+
+      await expect(result).resolves.toBe(blob);
     });
   });
 });

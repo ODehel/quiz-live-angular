@@ -33,7 +33,7 @@ describe('LatestGames', () => {
         { provide: GameService, useValue: { getAll, getById } },
         { provide: QuizService, useValue: { list: () => quizzes } },
         { provide: GameStateService, useValue: { initFromGame, resumeOpenGame, isActive: () => false, state: () => ({ gameId: null }) } },
-        provideRouter([{ path: 'pilot/lobby', component: BlankPage }, { path: 'pilot/play', component: BlankPage }]),
+        provideRouter([{ path: 'games/:id/results', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }, { path: 'pilot/play', component: BlankPage }]),
       ],
     });
     return TestBed.createComponent(LatestGames);
@@ -197,8 +197,19 @@ describe('LatestGames', () => {
       expect(viewOf(rows(fixture)[0])?.textContent?.trim()).toBe('Voir');
     });
 
-    it.each<GameStatus>(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(
-      'is not offered on a %s game: only a pending or an open game is opened from the dashboard (002 CA-14, decision #306)',
+    it('is offered on a completed game, and opens its results from its address on a click (002 CA-14, 006 CA-4)', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-9', status: 'COMPLETED' })])), of(quizzes));
+      await fixture.whenStable();
+
+      expect(viewOf(rows(fixture)[0])?.textContent?.trim()).toBe('Voir');
+      viewOf(rows(fixture)[0])?.click();
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/games/game-9/results');
+    });
+
+    it.each<GameStatus>(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'IN_ERROR'])(
+      'is not offered on a %s game: only a pending, an open or a completed game is opened from the dashboard (002 CA-14, decision #306)',
       async status => {
         const fixture = render(of(pageOf([game({ status })])), of(quizzes));
 

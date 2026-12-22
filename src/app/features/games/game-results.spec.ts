@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { Subject, of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { GameResultsData, GameService } from '../../core/games/game.service';
 import { QuestionContent, QuestionService } from '../../core/questions/question.service';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
@@ -498,6 +498,48 @@ describe('GameResults', () => {
 
       expect(textsOf(fixture, 'detail-row-number')).toEqual(['Q1', 'Q2']);
       expect(element(fixture).querySelector('[data-testid="detail-resumed"]')).toBeNull();
+    });
+
+    it('shows a loading status, and nothing of the game played live, until the hub has answered', async () => {
+      getResults.mockReturnValue(new Promise(() => {}));
+
+      const fixture = await renderHistory();
+      fixture.detectChanges();
+
+      expect(element(fixture).querySelector('[data-testid="results-loading"]')?.getAttribute('role')).toBe('status');
+      expect(element(fixture).querySelector('[data-testid="podium"]')).toBeNull();
+      expect(element(fixture).querySelector('[data-testid="ranking"]')).toBeNull();
+    });
+
+    it('replaces the loading status by the screen once the hub has answered', async () => {
+      const fixture = await renderHistory();
+      fixture.detectChanges();
+
+      expect(element(fixture).querySelector('[data-testid="results-loading"]')).toBeNull();
+      expect(element(fixture).querySelector('[data-testid="results-error"]')).toBeNull();
+    });
+
+    it('says the results cannot be loaded, as an alert and without podium, when the hub refuses them', async () => {
+      getResults.mockRejectedValue(new Error('refused'));
+
+      const fixture = await renderHistory();
+      fixture.detectChanges();
+
+      const error = element(fixture).querySelector('[data-testid="results-error"]');
+      expect(error?.getAttribute('role')).toBe('alert');
+      expect(error?.textContent?.trim()).toBe('Impossible de charger les résultats de la partie.');
+      expect(element(fixture).querySelector('[data-testid="results-loading"]')).toBeNull();
+      expect(element(fixture).querySelector('[data-testid="podium"]')).toBeNull();
+    });
+
+    it('says the same when a question of the game cannot be read: a detail with a missing title is not shown', async () => {
+      read.mockImplementation((id: string) => id === 'question-2' ? throwError(() => new Error('refused')) : of(contents[id]));
+
+      const fixture = await renderHistory();
+      fixture.detectChanges();
+
+      expect(element(fixture).querySelector('[data-testid="results-error"]')).not.toBeNull();
+      expect(element(fixture).querySelector('[data-testid="detail-section"]')).toBeNull();
     });
 
     it('never asks the hub for the results of a game played live', async () => {

@@ -51,7 +51,9 @@ export class GameResults {
     // `/games/:id/results` relit la partie du hub (CA-43) ; `/pilot/results`, sans identifiant, lit la partie jouée en direct (CA-42).
     private readonly gameId = inject(ActivatedRoute).snapshot.paramMap.get('id');
     private readonly history = signal<ReturnType<typeof historyOf> | null>(null);
-    protected readonly loading = computed(() => this.gameId !== null && this.history() === null);
+    private readonly failed = signal(false);
+    protected readonly loading = computed(() => this.gameId !== null && this.history() === null && !this.failed());
+    protected readonly unavailable = this.failed.asReadonly();
 
     private readonly ranking = computed(() =>
         this.gameId === null ? (this.gameState.state().finalRanking ?? []) : (this.history()?.ranking ?? []));
@@ -63,9 +65,13 @@ export class GameResults {
     }
 
     private async load(id: string): Promise<void> {
-        const results = await this.games.getResults(id);
-        const facts = await Promise.all(results.questions.map(({ questionId }) => firstValueFrom(this.questions.read(questionId))));
-        this.history.set(historyOf(results, facts));
+        try {
+            const results = await this.games.getResults(id);
+            const facts = await Promise.all(results.questions.map(({ questionId }) => firstValueFrom(this.questions.read(questionId))));
+            this.history.set(historyOf(results, facts));
+        } catch {
+            this.failed.set(true);
+        }
     }
 
     protected readonly fullRanking = computed(() =>

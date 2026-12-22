@@ -1,66 +1,71 @@
 <h1 class="page-title" data-testid="page-title">Résultats finaux</h1>
+@if (loading()) {
+    <div class="results-status" role="status" data-testid="results-loading">Chargement des résultats…</div>
+} @else if (unavailable()) {
+    <p class="error-state" role="alert" data-testid="results-error">Impossible de charger les résultats de la partie.</p>
+} @else {
+    <section class="podium-section" aria-label="Podium">
+        <ol class="podium" data-testid="podium">
+            @for (entry of podium(); track $index) {
+                <li class="podium-entry" [attr.data-medal]="entry.medal" data-testid="podium-entry">
+                    <span class="podium-medal" data-testid="podium-medal">{{entry.label}}</span>
+                    <span class="podium-rank" data-testid="podium-rank">{{entry.rank}}</span>
+                    <span class="podium-name" data-testid="podium-name">{{entry.participant_name}}</span>
+                    <span class="podium-score" data-testid="podium-score">{{entry.cumulative_score}} pts</span>
+                    <span class="podium-time" data-testid="podium-time">{{entry.time}}</span>
+                </li>
+            }
+        </ol>
+    </section>
 
-<section class="podium-section" aria-label="Podium">
-    <ol class="podium" data-testid="podium">
-        @for (entry of podium(); track $index) {
-            <li class="podium-entry" [attr.data-medal]="entry.medal" data-testid="podium-entry">
-                <span class="podium-medal" data-testid="podium-medal">{{entry.label}}</span>
-                <span class="podium-rank" data-testid="podium-rank">{{entry.rank}}</span>
-                <span class="podium-name" data-testid="podium-name">{{entry.participant_name}}</span>
-                <span class="podium-score" data-testid="podium-score">{{entry.cumulative_score}} pts</span>
-                <span class="podium-time" data-testid="podium-time">{{entry.time}}</span>
-            </li>
-        }
-    </ol>
-</section>
+    <section class="full-ranking">
+        <h2 class="ranking-title" data-testid="ranking-title">Classement complet</h2>
+        <ol class="ranking" data-testid="ranking">
+            @for (entry of fullRanking(); track $index) {
+                <li class="ranking-row" data-testid="ranking-row">
+                    <span class="ranking-rank" data-testid="ranking-rank">{{entry.rank}}</span>
+                    <span class="ranking-name" data-testid="ranking-name">{{entry.participant_name}}</span>
+                    <span class="ranking-score" data-testid="ranking-score">{{entry.cumulative_score}} pts</span>
+                    <span class="ranking-time" data-testid="ranking-time">{{entry.time}}</span>
+                </li>
+            }
+        </ol>
+    </section>
 
-<section class="full-ranking">
-    <h2 class="ranking-title" data-testid="ranking-title">Classement complet</h2>
-    <ol class="ranking" data-testid="ranking">
-        @for (entry of fullRanking(); track $index) {
-            <li class="ranking-row" data-testid="ranking-row">
-                <span class="ranking-rank" data-testid="ranking-rank">{{entry.rank}}</span>
-                <span class="ranking-name" data-testid="ranking-name">{{entry.participant_name}}</span>
-                <span class="ranking-score" data-testid="ranking-score">{{entry.cumulative_score}} pts</span>
-                <span class="ranking-time" data-testid="ranking-time">{{entry.time}}</span>
-            </li>
-        }
-    </ol>
-</section>
-
-@if (detailRows().length > 0) {
-    <section class="question-detail" data-testid="detail-section">
-        <h2 class="detail-title" id="detail-title" data-testid="detail-title">Détail par question</h2>
-        @if (resumedQuestion(); as number) {
-            <p class="detail-note" data-testid="detail-resumed">Partie reprise à la question {{number}} : le détail des questions précédentes n'est pas connu.</p>
-        }
-        <div class="detail-scroll" role="region" tabindex="0" aria-labelledby="detail-title" data-testid="detail-scroll">
-            <table class="detail-table" aria-labelledby="detail-title">
-                <thead>
-                    <tr>
-                        <th scope="col">Question</th>
-                        @for (entry of fullRanking(); track $index) {
-                            <th scope="col" class="detail-column" data-testid="detail-column">{{entry.participant_name}}</th>
-                        }
-                    </tr>
-                </thead>
-                <tbody>
-                    @for (row of detailRows(); track row.number) {
-                        <tr data-testid="detail-row">
-                            <th scope="row" class="detail-row-header">
-                                <span class="detail-row-number" data-testid="detail-row-number">{{row.number}}</span>
-                                <span class="detail-row-title" data-testid="detail-row-title">{{row.title}}</span>
-                                <span class="page-count" data-testid="detail-row-type">{{row.type}}</span>
-                            </th>
-                            @for (cell of row.cells; track $index) {
-                                <td class="detail-cell" [attr.data-tone]="cell.tone" data-testid="detail-cell">{{cell.text}}</td>
+    @if (detailRows().length > 0) {
+        <section class="question-detail" data-testid="detail-section">
+            <h2 class="detail-title" id="detail-title" data-testid="detail-title">Détail par question</h2>
+            @if (resumedQuestion(); as number) {
+                <p class="detail-note" data-testid="detail-resumed">Partie reprise à la question {{number}} : le détail des questions précédentes n'est pas connu.</p>
+            }
+            <div class="detail-scroll" role="region" tabindex="0" aria-labelledby="detail-title" data-testid="detail-scroll">
+                <table class="detail-table" aria-labelledby="detail-title">
+                    <thead>
+                        <tr>
+                            <th scope="col">Question</th>
+                            @for (entry of fullRanking(); track $index) {
+                                <th scope="col" class="detail-column" data-testid="detail-column">{{entry.participant_name}}</th>
                             }
                         </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </section>
+                    </thead>
+                    <tbody>
+                        @for (row of detailRows(); track row.number) {
+                            <tr data-testid="detail-row">
+                                <th scope="row" class="detail-row-header">
+                                    <span class="detail-row-number" data-testid="detail-row-number">{{row.number}}</span>
+                                    <span class="detail-row-title" data-testid="detail-row-title">{{row.title}}</span>
+                                    <span class="page-count" data-testid="detail-row-type">{{row.type}}</span>
+                                </th>
+                                @for (cell of row.cells; track $index) {
+                                    <td class="detail-cell" [attr.data-tone]="cell.tone" data-testid="detail-cell">{{cell.text}}</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
 }
 
 @if (canStartNewGame()) {

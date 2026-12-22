@@ -110,7 +110,8 @@
             <div class="slider-marks" data-testid="points-marks"><span>{{pointsBounds.min}} pts</span><span>{{pointsBounds.max}} pts</span></div>
         </div>
     </section>
-    <section class="form-section">
+    <section class="form-section" role="group" data-testid="media-group" aria-labelledby="question-media-title">
+        <span class="field-label" id="question-media-title" data-testid="media-title">Médias optionnels</span>
         <div class="media-grid">
             <app-question-media kind="image" [questionId]="questionId" [path]="imagePath()" />
             <app-question-media kind="audio" [questionId]="questionId" [path]="audioPath()" />

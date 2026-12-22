@@ -62,4 +62,28 @@ describe('historyOf', () => {
       expect(history.details.map(({ questionIndex, title }) => [questionIndex, title])).toEqual([[0, 'Première'], [1, 'Seconde']]);
     });
   });
+
+  describe('the detail of a SPEED question', () => {
+    const speed = { title: 'Qui a écrit Hamlet ?', type: 'SPEED', correctAnswer: 'Shakespeare' } as const;
+
+    it('names the participant whose answer is SPEED_WIN the winner, with the points earned', () => {
+      const played = results({
+        questions: [{ questionId: 'question-1', answers: [{ participantOrder: 2, answer: 'SPEED_WIN', pointsEarned: 10 }] }],
+      });
+
+      const history = historyOf(played, [speed]);
+
+      expect(history.details).toEqual([
+        { questionIndex: 0, title: 'Qui a écrit Hamlet ?', type: 'SPEED', winner: { participant_name: 'Tom', points_earned: 10 } },
+      ]);
+    });
+
+    it('has no winner when nobody answered correctly, the hub listing no answer', () => {
+      const played = results({ questions: [{ questionId: 'question-1', answers: [] }] });
+
+      const history = historyOf(played, [speed]);
+
+      expect(history.details).toEqual([{ questionIndex: 0, title: 'Qui a écrit Hamlet ?', type: 'SPEED', winner: null }]);
+    });
+  });
 });

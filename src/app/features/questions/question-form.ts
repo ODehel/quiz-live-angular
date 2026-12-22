@@ -59,6 +59,7 @@ export class QuestionForm {
     protected readonly choices = signal<Choices>(['', '', '', '']);
     // La bonne réponse est la ligne cochée, pas une copie de son texte : elle suit la valeur du choix modifié (CA-21).
     protected readonly correctIndex = signal(NO_CHOICE);
+    private readonly noCorrectChoice = computed(() => this.correctIndex() === NO_CHOICE);
     protected readonly answer = signal('');
     protected readonly level = signal(3);
     protected readonly timeLimit = signal(30);
@@ -90,7 +91,7 @@ export class QuestionForm {
             choices: choiceProblems(this.choices()).map((problem, index) =>
                 shown(`choice-${index}`) && problem !== null ? ANSWER_MESSAGES[problem] : null),
             // Dite au clic seulement : avant, ne rien avoir coché n'est pas encore une erreur.
-            correct: this.submitted() && this.correctIndex() === NO_CHOICE ? CORRECT_MESSAGE : null,
+            correct: this.submitted() && this.noCorrectChoice() ? CORRECT_MESSAGE : null,
             answer: shown('answer') && answerIssue !== null ? ANSWER_MESSAGES[answerIssue] : null,
         };
     });
@@ -103,7 +104,7 @@ export class QuestionForm {
             return answerProblem(this.answer()) === null ? { ...base, type: 'SPEED', correct_answer: this.answer().trim() } : null;
         }
         if (choiceProblems(this.choices()).some(problem => problem !== null)) return null;
-        if (this.correctIndex() === NO_CHOICE) return null;
+        if (this.noCorrectChoice()) return null;
         const choices = this.choices().map(choice => choice.trim()) as Choices;
         return { ...base, type: 'MCQ', choices, correct_answer: choices[this.correctIndex()] };
     });

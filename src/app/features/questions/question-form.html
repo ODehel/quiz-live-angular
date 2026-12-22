@@ -53,6 +53,9 @@
                         }
                     </div>
                 }
+                @if (messages().correct; as message) {
+                    <p class="field-error" data-testid="correct-error">{{message}}</p>
+                }
             </fieldset>
         } @else {
             <div class="field">

@@ -21,6 +21,7 @@ const NO_CHOICE = -1;
 
 const THEME_MESSAGE = 'Le thème est obligatoire';
 const TITLE_TAKEN_MESSAGE = 'Ce titre existe déjà';
+const CORRECT_MESSAGE = 'Choisissez la bonne réponse';
 
 const TITLE_MESSAGES: Record<TitleProblem, string> = {
     TOO_SHORT: `Le titre doit faire au moins ${TITLE_MIN_LENGTH} caractères`,
@@ -88,6 +89,8 @@ export class QuestionForm {
             title: this.titleTaken() ? TITLE_TAKEN_MESSAGE : shown('title') && titleIssue !== null ? TITLE_MESSAGES[titleIssue] : null,
             choices: choiceProblems(this.choices()).map((problem, index) =>
                 shown(`choice-${index}`) && problem !== null ? ANSWER_MESSAGES[problem] : null),
+            // Dite au clic seulement : avant, ne rien avoir coché n'est pas encore une erreur.
+            correct: this.submitted() && this.correctIndex() === NO_CHOICE ? CORRECT_MESSAGE : null,
             answer: shown('answer') && answerIssue !== null ? ANSWER_MESSAGES[answerIssue] : null,
         };
     });

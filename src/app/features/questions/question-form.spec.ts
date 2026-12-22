@@ -7,7 +7,9 @@ import { ToastService } from '../../core/toast/toast.service';
 import { TIMER } from '../../core/timer/timer';
 import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
 import { QuestionContent, QuestionService } from '../../core/questions/question.service';
+import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { QuestionForm } from './question-form';
+import { QuestionMedia } from './question-media';
 
 describe('QuestionForm', () => {
   const themes: ThemeListData = {
@@ -35,12 +37,13 @@ describe('QuestionForm', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: ThemeService, useValue: { list: listThemes } },
-        { provide: QuestionService, useValue: { create, read, update } },
+        { provide: QuestionService, useValue: { create, read, update, readMedia: vi.fn(() => new Promise<never>(() => {})) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id === undefined ? {} : { id }) } } },
         { provide: Router, useValue: { navigate } },
         { provide: TIMER, useValue: { schedule: vi.fn() } },
       ],
     });
+    stubIconIn(QuestionMedia);
     addToast = vi.spyOn(TestBed.inject(ToastService), 'add');
     return TestBed.createComponent(QuestionForm);
   };
@@ -976,6 +979,38 @@ describe('QuestionForm', () => {
       const radios = all<HTMLInputElement>(fixture, 'choice-correct');
       expect(radios.map(radio => [radio.type, radio.name, radio.classList.contains('choice-checkbox'), radio.classList.contains('is-primary')]))
         .toEqual(Array.from({ length: 4 }, () => ['radio', 'correct-choice', true, false]));
+    });
+  });
+  describe('the media of the question (CA-33, CA-34)', () => {
+    const content: QuestionContent = {
+      type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30,
+      imagePath: '/uploads/questions/question-2-image.jpg', audioPath: null,
+    };
+
+    it('shows an image zone and a sound zone, both disabled, when the question is being created', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(all<HTMLButtonElement>(fixture, 'media-dropzone-image').map(zone => zone.disabled)).toEqual([true]);
+      expect(all<HTMLButtonElement>(fixture, 'media-dropzone-audio').map(zone => zone.disabled)).toEqual([true]);
+    });
+
+    it('shows the media the question holds, and an enabled zone for the one it lacks, when it is edited', async () => {
+      const fixture = render(of(themes), { id: 'question-2', content: of(content) });
+
+      await fixture.whenStable();
+
+      expect(find(fixture, 'media-name-image')?.textContent?.trim()).toBe('question-2-image.jpg');
+      expect(find<HTMLButtonElement>(fixture, 'media-dropzone-audio')?.disabled).toBe(false);
+    });
+
+    it('shows no zone before the question has been read', () => {
+      const fixture = render(of(themes), { id: 'question-2' });
+
+      fixture.detectChanges();
+
+      expect(find(fixture, 'media-dropzone-image')).toBeNull();
     });
   });
 });

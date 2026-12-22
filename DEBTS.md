@@ -780,7 +780,6 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `docs(specs): frame the images and sounds milestone on the Angular side`
 
-- **Médias des questions (US-ANG-003 CA-33 à 39, US-016 du hub)** 🟠 : repoussés derrière les sons (#222). Réouverture : CrowPanel Advanced et décision de format.
 - **Ciblage des buzzers d'un jingle (US-ANG-005 CA-16)** 🟡 : broadcast seulement (#223). Réouverture : un deuxième CrowPanel.
 - **Écoute d'un jingle avant envoi** 🟡 : absente (US-ANG-005 CA-2, YAGNI). Réouverture : un maître qui le demande.
 - **Hub sans US-016, 017, 018** 🟠 : les tranches Angular 2 à 6 du jalon attendent les tranches hub.
@@ -1178,3 +1177,14 @@ L'espace manquant sous « Propositions », relevé par la même revue, a déjà 
 - **Une partie en erreur n'a ni « Voir » ni résultats partiels** 🟡 : le hub refuse les résultats d'une partie `IN_ERROR` (`409 GAME_NOT_COMPLETED`, US-013 CA-7), donc US-006 CA-4 réécrit et US-ANG-010 CA-25 (« Voir les résultats partiels ») ne sont pas livrables. Réouverture : le hub sert les résultats partiels d'une partie en erreur.
 - **Une lecture de question par ligne du détail** 🟡 : `/games/:id/results` lit chaque question du hub (titre, type, réponse attendue) sans cache ni limite de parallélisme. Réouverture : un quiz assez long pour que l'écran tarde ; pas séparé : un champ titre et type dans `questions[]` du hub.
 - **`/games/:id/results` jamais vu dans un navigateur ni contre le vrai hub** 🟠 : prouvé en jsdom seulement, sans capture ni e2e ; l'état « Chargement des résultats… » et l'alerte d'échec n'ont pas de maquette. Réouverture : le smoke d'Olivier, ou un e2e après une partie jouée (`e2e/short-game.spec.ts`).
+
+## Mesurées pendant `feat(questions): add an image or a sound to a question`
+
+- **Aucun bouton pour montrer une image ou jouer un son aux buzzers** 🟠 : le hub sait `trigger_media` (hub US-016 CA-41 à CA-52, `question_media`), le pilotage ne l'envoie jamais ; les médias envoyés depuis le formulaire ne servent donc à rien en partie tant que ce bouton manque. Réouverture : une session `feat(pilot)` « annoncer l'image ou le son de la question » (le firmware ne les joue pas encore sur le Basic).
+- **Pas d'envoi à la création** 🟡 : en création, les zones sont grisées (choix d'Olivier, CA-33) ; pour ajouter un média à une question neuve, il faut la créer puis la rouvrir. Réouverture : un maître que cela gêne ; l'envoi enchaîné devra gérer une création réussie dont l'envoi échoue.
+- **Le son n'a pas d'aperçu écoutable** 🟡 : son nom et une icône seulement (choix d'Olivier). Réouverture : un maître qui veut vérifier le fichier sans passer par un buzzer.
+- **Taille et dimensions absentes de l'aperçu** 🟡 : la maquette montre « 312 × 234 · 84 Ko » ; l'aperçu donne le nom du fichier et le rappel « JPEG · Max 10 Mo » (une valeur lue exigerait un second appel ou le fichier chargé). Écart à la maquette, à trancher en revue.
+- **Miniature relue à chaque ouverture** 🟡 : aucun cache ; l'image est téléchargée à chaque ouverture du formulaire (au plus 10 Mo). Réouverture : un hub lent ou des images lourdes.
+- **`/uploads` hors de `ng serve`** 🟠 : le relais `/uploads` n'est posé que dans `proxy.conf.json` (développement) ; derrière un autre serveur d'application, il faudra le même relais vers le hub, sans quoi l'aperçu d'image manque (le nom reste). Réouverture : le déploiement de l'application.
+- **Rendu jamais vu par Olivier** 🟠 : vu en capture Chromium 1440 × 900 (PR) et prouvé en e2e contre le vrai hub ; le glisser-déposer d'un vrai fichier depuis l'explorateur n'est rejoué qu'en jsdom (événement `drop` simulé).
+

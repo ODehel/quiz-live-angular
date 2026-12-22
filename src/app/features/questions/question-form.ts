@@ -16,8 +16,12 @@ type Choices = NonNullable<CreateQuestionDto['choices']>;
 const TIME_LIMIT_BOUNDS = { min: 5, max: 60, step: 5 };
 const POINTS_BOUNDS = { min: 1, max: 50, step: 1 };
 
+// Aucune ligne cochée : la valeur que rend aussi `indexOf` quand rien ne correspond.
+const NO_CHOICE = -1;
+
 const THEME_MESSAGE = 'Le thème est obligatoire';
 const TITLE_TAKEN_MESSAGE = 'Ce titre existe déjà';
+const CORRECT_MESSAGE = 'Choisissez la bonne réponse';
 
 const TITLE_MESSAGES: Record<TitleProblem, string> = {
     TOO_SHORT: `Le titre doit faire au moins ${TITLE_MIN_LENGTH} caractères`,
@@ -54,7 +58,8 @@ export class QuestionForm {
     protected readonly title = signal('');
     protected readonly choices = signal<Choices>(['', '', '', '']);
     // La bonne réponse est la ligne cochée, pas une copie de son texte : elle suit la valeur du choix modifié (CA-21).
-    protected readonly correctIndex = signal(0);
+    protected readonly correctIndex = signal(NO_CHOICE);
+    private readonly noCorrectChoice = computed(() => this.correctIndex() === NO_CHOICE);
     protected readonly answer = signal('');
     protected readonly level = signal(3);
     protected readonly timeLimit = signal(30);
@@ -76,6 +81,9 @@ export class QuestionForm {
     protected readonly timeLimitFill = computed(() => rangeFill(this.timeLimit(), TIME_LIMIT_BOUNDS));
     protected readonly pointsFill = computed(() => rangeFill(this.points(), POINTS_BOUNDS));
 
+    // Dite au clic seulement : avant, ne rien avoir coché n'est pas encore une erreur.
+    private readonly correctMessage = computed(() => this.submitted() && this.noCorrectChoice() ? CORRECT_MESSAGE : null);
+
     protected readonly messages = computed(() => {
         const shown = (field: string) => this.submitted() || this.touched().has(field);
         const titleIssue = titleProblem(this.title());
@@ -85,6 +93,7 @@ export class QuestionForm {
             title: this.titleTaken() ? TITLE_TAKEN_MESSAGE : shown('title') && titleIssue !== null ? TITLE_MESSAGES[titleIssue] : null,
             choices: choiceProblems(this.choices()).map((problem, index) =>
                 shown(`choice-${index}`) && problem !== null ? ANSWER_MESSAGES[problem] : null),
+            correct: this.correctMessage(),
             answer: shown('answer') && answerIssue !== null ? ANSWER_MESSAGES[answerIssue] : null,
         };
     });
@@ -97,6 +106,7 @@ export class QuestionForm {
             return answerProblem(this.answer()) === null ? { ...base, type: 'SPEED', correct_answer: this.answer().trim() } : null;
         }
         if (choiceProblems(this.choices()).some(problem => problem !== null)) return null;
+        if (this.noCorrectChoice()) return null;
         const choices = this.choices().map(choice => choice.trim()) as Choices;
         return { ...base, type: 'MCQ', choices, correct_answer: choices[this.correctIndex()] };
     });

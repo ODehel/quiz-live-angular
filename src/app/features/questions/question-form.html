@@ -43,6 +43,8 @@
                     <div class="field">
                         <div class="choice-line">
                             <input class="choice-checkbox" type="radio" name="correct-choice" data-testid="choice-correct" [attr.aria-label]="'Bonne réponse : choix ' + ($index + 1)"
+                                [attr.aria-invalid]="messages().correct !== null ? true : null"
+                                [attr.aria-describedby]="messages().correct !== null ? 'question-correct-error' : null"
                                 [checked]="correctIndex() === $index" (change)="onCorrectChange($index)" />
                             <input class="field-input" data-testid="choice-input" [attr.aria-label]="'Choix ' + ($index + 1)" [value]="choice"
                                 [attr.aria-invalid]="messages().choices[$index] !== null"
@@ -52,6 +54,9 @@
                             <p class="field-error" [id]="'question-choice-error-' + $index" data-testid="choice-error">{{message}}</p>
                         }
                     </div>
+                }
+                @if (messages().correct; as message) {
+                    <p class="field-error" id="question-correct-error" data-testid="correct-error">{{message}}</p>
                 }
             </fieldset>
         } @else {

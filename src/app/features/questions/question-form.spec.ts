@@ -260,12 +260,45 @@ describe('QuestionForm', () => {
       await fixture.whenStable();
     };
 
-    it('has one radio per choice, and exactly one is checked from the start: the first', async () => {
+    it('has one radio per choice, and checks none on a new question', async () => {
       const fixture = render();
 
       await fixture.whenStable();
 
-      expect(checked(fixture)).toEqual([true, false, false, false]);
+      expect(checked(fixture)).toEqual([false, false, false, false]);
+    });
+
+    it('says "Choisissez la bonne réponse" under the choices on "Créer la question" when none is checked', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'submit-question');
+
+      expect(textOf(fixture, 'correct-error')).toBe('Choisissez la bonne réponse');
+      const message = find(fixture, 'correct-error') as HTMLElement;
+      expect(message.classList).toContain('field-error');
+      expect(message.parentElement?.tagName).toBe('FIELDSET');
+      expect(message.previousElementSibling?.querySelector('[aria-label="Choix 4"]')).not.toBeNull();
+    });
+
+    it('says nothing of the missing answer before the click, even once the choices are typed', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[0], 'Sydney');
+
+      expect(find(fixture, 'correct-error')).toBeNull();
+    });
+
+    it('takes "Choisissez la bonne réponse" back as soon as a radio is checked', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await click(fixture, 'submit-question');
+      expect(find(fixture, 'correct-error')).not.toBeNull();
+
+      await pick(fixture, 3);
+
+      expect(find(fixture, 'correct-error')).toBeNull();
     });
 
     it('moves the check to the radio of the line that is picked, and keeps it on one line', async () => {
@@ -298,18 +331,31 @@ describe('QuestionForm', () => {
     };
     const typeTitle = (fixture: ComponentFixture<QuestionForm>, title: string) =>
       type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, title);
-    const fillMcq = async (fixture: ComponentFixture<QuestionForm>) => {
+    const fillMcqButTheAnswer = async (fixture: ComponentFixture<QuestionForm>) => {
       await pickTheme(fixture, 'theme-1');
       await typeTitle(fixture, '  Quelle   est la capitale\n de l\'Australie ?  ');
       const inputs = all<HTMLInputElement>(fixture, 'choice-input');
       for (const [index, text] of ['Sydney', ' Canberra ', 'Melbourne', 'Perth'].entries()) {
         await type(fixture, inputs[index], text);
       }
+    };
+    const fillMcq = async (fixture: ComponentFixture<QuestionForm>) => {
+      await fillMcqButTheAnswer(fixture);
       const radio = all<HTMLInputElement>(fixture, 'choice-correct')[1];
       radio.checked = true;
       radio.dispatchEvent(new Event('change'));
       await fixture.whenStable();
     };
+
+    it('does not post an MCQ whose correct answer is not chosen, the rest being fine', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillMcqButTheAnswer(fixture);
+
+      await click(fixture, 'submit-question');
+
+      expect(create).not.toHaveBeenCalled();
+    });
 
     it('posts the whole MCQ, with the title and the choices cleaned and the correct answer taken from the checked line', async () => {
       const fixture = render();
@@ -361,6 +407,16 @@ describe('QuestionForm', () => {
         time_limit: 30,
         points: 10,
       });
+    });
+
+    it('posts a SPEED though no radio of the MCQ was ever checked', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await pickAndFill(fixture);
+
+      await click(fixture, 'submit-question');
+
+      expect(create).toHaveBeenCalledTimes(1);
     });
 
     it('does not post an MCQ whose choices repeat each other', async () => {
@@ -874,6 +930,23 @@ describe('QuestionForm', () => {
       await type(fixture, answer, 'Canberra');
 
       expect(answer.hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('marks each correct-answer radio invalid and points it at the message while it shows, and not otherwise', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      const linksOfRadios = () => all(fixture, 'choice-correct').map(radio => [radio.getAttribute('aria-invalid'), messageOf(fixture, radio)]);
+      expect(linksOfRadios()).toEqual(Array(4).fill([null, null]));
+
+      await click(fixture, 'submit-question');
+
+      const message = find(fixture, 'correct-error');
+      expect(message).not.toBeNull();
+      expect(linksOfRadios()).toEqual(Array(4).fill(['true', message]));
+
+      await click(fixture, 'choice-correct');
+
+      expect(linksOfRadios()).toEqual(Array(4).fill([null, null]));
     });
 
     it('carries no aria-describedby on a form nobody has touched', async () => {

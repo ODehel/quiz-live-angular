@@ -1166,3 +1166,11 @@ La liste des violations connues de `npm run layers` (`.dependency-cruiser-known-
 
 - **Ligne d'aide des propositions non reprise** 🟡 : `quiz-buzzer-question-form.html` écrit « 4 / 6 propositions · 1 réponse correcte sélectionnée (C) » sous les choix (choix d'Olivier : dette, #321) ; « 4 / 6 » contredit les 4 propositions du hub. Réouverture : la session de l'écran « formulaire de question » ; pas séparé : une ligne d'aide qui nomme la case cochée, texte à fixer au CDC.
 - **Cases « Bonne réponse » en erreur sans bordure rouge** 🟡 : les champs en erreur ont une bordure `--semantic-danger`, les quatre cases non ; seul le message le dit à l'œil (#321, aucun CA ni maquette). Réouverture : un message manqué à l'usage ; pas séparé : une règle `.choice-checkbox[aria-invalid='true']` dans `styles.scss`.
+
+## Écarts à la maquette du formulaire de question, relevés à la revue de `fix(questions): stop checking an answer by default`
+
+- **Pied de page de la maquette absent** 🟡 : `quiz-buzzer-question-form.html` a un pied avec « Dernière modification … », « Annuler » et « Enregistrer brouillon » ; l'application n'a que le bouton de validation. Le brouillon et le suivi des modifications n'ont aucun CA. Réouverture : la session de l'écran « formulaire de question » ; pas séparé : un CA pour « Annuler », les deux autres à écarter ou spécifier.
+- **Titres de panneaux et cartes de type non repris** 🟡 : la maquette donne à chaque panneau un titre avec icône et présente MCQ / SPEED en deux cartes avec description ; l'application a un libellé et une bascule. La description MCQ de la maquette (« 2 à 6 propositions ») est périmée : le hub en impose 4. Réouverture : la session de l'écran « formulaire de question » ; pas séparé : l'en-tête de panneau et les deux cartes dans `question-form`.
+- **Rouge de la maquette différent du jeton global** 🟡 : la maquette déclare `--semantic-danger: #f87171`, le design system et `styles.scss` `#ef4444`, appliqué ici. Réouverture : une passe sur les jetons de couleur ; pas séparé : réaligner la maquette ou le jeton, pour tous les écrans à la fois.
+
+L'espace manquant sous « Propositions », relevé par la même revue, a déjà son entrée (« Légende « Propositions » collée à la première ligne »).

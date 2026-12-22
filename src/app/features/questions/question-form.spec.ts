@@ -298,18 +298,31 @@ describe('QuestionForm', () => {
     };
     const typeTitle = (fixture: ComponentFixture<QuestionForm>, title: string) =>
       type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, title);
-    const fillMcq = async (fixture: ComponentFixture<QuestionForm>) => {
+    const fillMcqButTheAnswer = async (fixture: ComponentFixture<QuestionForm>) => {
       await pickTheme(fixture, 'theme-1');
       await typeTitle(fixture, '  Quelle   est la capitale\n de l\'Australie ?  ');
       const inputs = all<HTMLInputElement>(fixture, 'choice-input');
       for (const [index, text] of ['Sydney', ' Canberra ', 'Melbourne', 'Perth'].entries()) {
         await type(fixture, inputs[index], text);
       }
+    };
+    const fillMcq = async (fixture: ComponentFixture<QuestionForm>) => {
+      await fillMcqButTheAnswer(fixture);
       const radio = all<HTMLInputElement>(fixture, 'choice-correct')[1];
       radio.checked = true;
       radio.dispatchEvent(new Event('change'));
       await fixture.whenStable();
     };
+
+    it('does not post an MCQ whose correct answer is not chosen, the rest being fine', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillMcqButTheAnswer(fixture);
+
+      await click(fixture, 'submit-question');
+
+      expect(create).not.toHaveBeenCalled();
+    });
 
     it('posts the whole MCQ, with the title and the choices cleaned and the correct answer taken from the checked line', async () => {
       const fixture = render();

@@ -260,12 +260,12 @@ describe('QuestionForm', () => {
       await fixture.whenStable();
     };
 
-    it('has one radio per choice, and exactly one is checked from the start: the first', async () => {
+    it('has one radio per choice, and checks none on a new question', async () => {
       const fixture = render();
 
       await fixture.whenStable();
 
-      expect(checked(fixture)).toEqual([true, false, false, false]);
+      expect(checked(fixture)).toEqual([false, false, false, false]);
     });
 
     it('moves the check to the radio of the line that is picked, and keeps it on one line', async () => {

@@ -16,6 +16,9 @@ type Choices = NonNullable<CreateQuestionDto['choices']>;
 const TIME_LIMIT_BOUNDS = { min: 5, max: 60, step: 5 };
 const POINTS_BOUNDS = { min: 1, max: 50, step: 1 };
 
+// Aucune ligne cochée : la valeur que rend aussi `indexOf` quand rien ne correspond.
+const NO_CHOICE = -1;
+
 const THEME_MESSAGE = 'Le thème est obligatoire';
 const TITLE_TAKEN_MESSAGE = 'Ce titre existe déjà';
 
@@ -54,7 +57,7 @@ export class QuestionForm {
     protected readonly title = signal('');
     protected readonly choices = signal<Choices>(['', '', '', '']);
     // La bonne réponse est la ligne cochée, pas une copie de son texte : elle suit la valeur du choix modifié (CA-21).
-    protected readonly correctIndex = signal(0);
+    protected readonly correctIndex = signal(NO_CHOICE);
     protected readonly answer = signal('');
     protected readonly level = signal(3);
     protected readonly timeLimit = signal(30);

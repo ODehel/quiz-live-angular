@@ -55,6 +55,20 @@ describe('QuestionMedia', () => {
   const wav = (size = 1) => sized(new File(['x'], 'son.wav', { type: 'audio/wav' }), size);
   const sized = (file: File, size: number) => Object.defineProperty(file, 'size', { value: size });
 
+  describe('the file input', () => {
+    it.each<[QuestionMediaKind, string]>([
+      ['image', 'Choisir une image'],
+      ['audio', 'Choisir un fichier audio'],
+    ])('has a label naming the %s it takes', (kind, label) => {
+      const fixture = render(kind, 'question-1');
+      fixture.detectChanges();
+
+      const input = find<HTMLInputElement>(fixture, `media-input-${kind}`)!;
+      expect(input.id).not.toBe('');
+      expect(input.labels?.[0]?.textContent?.trim()).toBe(label);
+    });
+  });
+
   describe('while the question is being created (CA-33)', () => {
     it.each<QuestionMediaKind>(['image', 'audio'])('shows the %s drop zone disabled, with the reason, and sends nothing', async kind => {
       const fixture = render(kind, null);

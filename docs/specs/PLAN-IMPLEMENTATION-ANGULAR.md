@@ -149,7 +149,7 @@ environment.ts
 | 4.3 | `GameService` (CRUD complet) + tests | — |
 | 4.4 | `GameListComponent` (liste avec statuts, badges) | US-ANG-006 |
 | 4.5 | `GameCreateComponent` (formulaire + aperçu quiz) | US-ANG-007 |
-| 4.6 | `GameResultsComponent` (consultation depuis liste) | US-ANG-006 CA-4 (repoussé, #185 ; US-ANG-011 est la composition d'un quiz, corrigé le 2026-12-05) |
+| 4.6 | `GameResultsComponent` (consultation depuis liste) | US-ANG-006 CA-4 (livré le 2026-12-22, #322 ; US-ANG-011 est la composition d'un quiz, corrigé le 2026-12-05) |
 
 **Critère de sortie** : tout le backoffice est fonctionnel end-to-end — thèmes, questions, quiz, jingles, parties.
 

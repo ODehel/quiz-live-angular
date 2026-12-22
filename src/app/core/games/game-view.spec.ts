@@ -113,7 +113,7 @@ describe('isViewable', () => {
         ['QUESTION_OPEN', false],
         ['QUESTION_CLOSED', false],
         ['IN_ERROR', false],
-    ] as const)('says %s is %s: the hub refuses the results of a game in error, and a game in a question has only « Supprimer »', (status, viewable) => {
+    ] as const)('%s is viewable: %s, since the hub refuses the results of a game in error, and a game in a question has only « Supprimer »', (status, viewable) => {
         expect(isViewable(status)).toBe(viewable);
     });
 });

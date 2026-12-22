@@ -246,6 +246,25 @@
   border-color: var(--player-color);
 }
 
+// Consigne d'allumage (CA-31, CA-32), absente de la maquette : une ligne sobre, au cadre du stepper.
+.order-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.order-hint app-icon {
+  flex-shrink: 0;
+  color: var(--accent-primary);
+}
+
 // Grille 5 × 2 des places (CA-27, CA-12).
 .slots-grid {
   display: grid;
@@ -310,4 +329,16 @@
 .btn-danger-ghost:disabled {
   opacity: 0.35;
   cursor: not-allowed;
+}
+
+// Fenêtre basse (1366 × 768) : on resserre les espaces pour garder les deux rangées au-dessus du pied (CA-33).
+// Au-delà de 880px de haut, rien ne change ; les places se resserrent dans `lobby-slot.scss`, au même seuil.
+@media (max-height: 880px) {
+  :host { gap: 8px; padding-top: 10px; }
+  .stepper { padding-block: 5px; }
+  .lobby-header { padding-block: 10px; }
+  .lobby-counter { gap: 2px; }
+  .lobby-counter-current { font-size: 40px; }
+  .order-hint { padding-block: 6px; }
+  .slots-grid { gap: 8px; }
 }

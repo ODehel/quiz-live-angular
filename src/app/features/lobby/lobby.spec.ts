@@ -448,6 +448,78 @@ describe('Lobby', () => {
     });
   });
 
+  describe('the order to turn the buzzers on (CA-31, CA-32)', () => {
+    const hintOf = (fixture: ComponentFixture<Lobby>) => textsOf(fixture, 'buzzer-order-hint');
+
+    it('tells, while a buzzer is missing, to turn the buzzers on one by one in the order of the participants (CA-31)', async () => {
+      const fixture = render(['Charlie', 'Théo', 'Léa']);
+
+      await fixture.whenStable();
+
+      expect(hintOf(fixture)).toEqual([
+        'Allumez les buzzers un par un, dans cet ordre : 1 Charlie, 2 Théo, 3 Léa. Attendez « Connecté » avant d\'allumer le suivant.',
+      ]);
+    });
+
+    it.each([
+      [['Max'], '1 Max'],
+      [['Inès', 'Hugo', 'Lina', 'Noé', 'Emma', 'Adam', 'Zoé', 'Tom', 'Max', 'Léa'], '1 Inès, 2 Hugo, 3 Lina, 4 Noé, 5 Emma, 6 Adam, 7 Zoé, 8 Tom, 9 Max, 10 Léa'],
+    ])('lists every participant of the game, numbered by its order (%#)', async (names, listed) => {
+      const fixture = render(names);
+
+      await fixture.whenStable();
+
+      expect(hintOf(fixture)).toEqual([`Allumez les buzzers un par un, dans cet ordre : ${listed}. Attendez « Connecté » avant d'allumer le suivant.`]);
+    });
+
+    const catchUp = 'Mal placé ? Éteignez-le et les suivants, attendez leurs places « En attente » (jusqu\'à 2 min), puis rallumez dans l\'ordre.';
+
+    it('says, once the lobby is ready, how to put right a buzzer in the wrong slot (CA-32)', async () => {
+      const fixture = render(['Charlie', 'Théo', 'Léa']);
+      connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
+
+      await fixture.whenStable();
+
+      expect(hintOf(fixture)).toEqual([catchUp]);
+    });
+
+    const orderOfLeaTom = 'Allumez les buzzers un par un, dans cet ordre : 1 Léa, 2 Tom. Attendez « Connecté » avant d\'allumer le suivant.';
+
+    it('gives the order again, without reload, as soon as the lobby is no longer ready (CA-32)', async () => {
+      const fixture = render(['Léa', 'Tom']);
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+      await fixture.whenStable();
+      expect(hintOf(fixture)).toEqual([catchUp]);
+
+      incoming.next(JSON.stringify({ type: 'buzzer_disconnected', username: 'quiz_buzzer_02' }));
+      await fixture.whenStable();
+
+      expect(hintOf(fixture)).toEqual([orderOfLeaTom]);
+    });
+
+    it.each([
+      ['before the first sync', false, true],
+      ['while the socket is cut', true, false],
+    ])('gives the order while the list of the buzzers is unknown, even with every buzzer connected, %s (CA-31)', async (_cause, known, authenticated) => {
+      const fixture = render(['Léa', 'Tom'], undefined, known);
+      connect('quiz_buzzer_01', 'quiz_buzzer_02');
+      connected.set(authenticated);
+
+      await fixture.whenStable();
+
+      expect(hintOf(fixture)).toEqual([orderOfLeaTom]);
+    });
+
+    it('shows the hint between the header and the grid of the slots (CA-31)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const hint = element(fixture).querySelector('[data-testid="buzzer-order-hint"]');
+      expect([hint?.previousElementSibling?.matches('.lobby-header'), hint?.nextElementSibling?.matches('.slots-grid')]).toEqual([true, true]);
+    });
+  });
+
   describe('the readiness bar', () => {
     it('is ready when as many buzzers are connected as participants are expected', async () => {
       const fixture = render();

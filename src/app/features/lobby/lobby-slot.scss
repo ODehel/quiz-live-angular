@@ -211,3 +211,16 @@ app-player-avatar {
   border: 2px dashed var(--border-default);
   border-radius: 50%;
 }
+
+// Fenêtre basse : même seuil que `lobby.scss` (CA-33). Tous les éléments restent, plus serrés.
+@media (max-height: 880px) {
+  :host { gap: 5px; min-height: 160px; padding: 10px 10px 8px; }
+  app-player-avatar { width: 42px; height: 42px; margin-top: 0; border-radius: 11px; font-size: 18px; }
+  .player-name { padding-block: 0; }
+  .slot-footer { gap: 2px; padding-top: 5px; }
+  :host(.waiting),
+  :host(.free) { padding: 10px; }
+  .waiting-indicator,
+  .free-indicator { width: 42px; height: 42px; margin-bottom: 2px; }
+  .slot-waiting-meta { margin-top: 0; }
+}

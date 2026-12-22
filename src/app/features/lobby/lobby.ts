@@ -82,6 +82,12 @@ export class Lobby {
         const connected = this.buzzers().length;
         return `${connected} buzzer${plural(connected)} connecté${plural(connected)} sur ${expected} attendu${plural(expected)}`;
     });
+    // La place suit l'ordre de connexion au hub (CA-9) : la consigne donne l'ordre d'allumage, les participants numérotés par leur ordre (CA-31). Une fois « Prêt », elle dit comment rattraper un buzzer mal placé (CA-32).
+    protected readonly orderHint = computed(() => {
+        if (this.isReady()) return 'Mal placé ? Éteignez-le et les suivants, attendez leurs places « En attente » (jusqu\'à 2 min), puis rallumez dans l\'ordre.';
+        const order = this.participants().map(participant => `${participant.order} ${participant.name}`).join(', ');
+        return `Allumez les buzzers un par un, dans cet ordre : ${order}. Attendez « Connecté » avant d'allumer le suivant.`;
+    });
     // Le compteur de l'en-tête (CA-30) : « Prêt », « En attente » ou « Inconnu », et N joueurs connectés sur M participants (« — » en liste inconnue, CA-26).
     protected readonly readinessStatus = computed(() => {
         if (this.unknown()) return 'Inconnu';

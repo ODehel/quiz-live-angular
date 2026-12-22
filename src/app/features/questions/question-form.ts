@@ -100,6 +100,7 @@ export class QuestionForm {
             return answerProblem(this.answer()) === null ? { ...base, type: 'SPEED', correct_answer: this.answer().trim() } : null;
         }
         if (choiceProblems(this.choices()).some(problem => problem !== null)) return null;
+        if (this.correctIndex() === NO_CHOICE) return null;
         const choices = this.choices().map(choice => choice.trim()) as Choices;
         return { ...base, type: 'MCQ', choices, correct_answer: choices[this.correctIndex()] };
     });

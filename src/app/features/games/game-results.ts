@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { firstValueFrom, forkJoin } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { GameService } from '../../core/games/game.service';
 import { QuestionService } from '../../core/questions/question.service';
@@ -64,7 +64,7 @@ export class GameResults {
 
     private async load(id: string): Promise<void> {
         const results = await this.games.getResults(id);
-        const facts = await firstValueFrom(forkJoin(results.questions.map(({ questionId }) => this.questions.read(questionId))));
+        const facts = await Promise.all(results.questions.map(({ questionId }) => firstValueFrom(this.questions.read(questionId))));
         this.history.set(historyOf(results, facts));
     }
 
@@ -87,7 +87,8 @@ export class GameResults {
     // La question, comptée à partir de 1, où la partie a été reprise par « Voir » (décision #306) ; `null` pour une partie jouée de bout en bout,
     // ou reprise avant la première question : rien n'a été perdu (#306 (b)).
     protected readonly resumedQuestion = computed(() => {
-        const resumedAt = this.gameState.state().resumedAt;
+        // Le hub donne toute la partie relue : aucune question perdue, quoi que la mémoire ait gardé d'une reprise.
+        const resumedAt = this.gameId === null ? this.gameState.state().resumedAt : null;
         return resumedAt === null || resumedAt === 0 ? null : resumedAt + 1;
     });
 

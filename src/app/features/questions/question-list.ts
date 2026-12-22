@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, forkJoin, map, Observable, of, shareReplay } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, shareReplay, tap } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
@@ -9,7 +9,7 @@ import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { ThemeService } from '../../core/themes/theme.service';
 import { levelDots } from '../../shared/domain/level-dots/level-dots';
-import { Question, QuestionList as QuestionListData, QuestionService } from '../../core/questions/question.service';
+import { Question, QuestionFilters, QuestionList as QuestionListData, QuestionService, QuestionType } from '../../core/questions/question.service';
 import { QUESTION_TYPE_ICONS } from '../../core/questions/question-type-icon';
 
 const DELETE_FAILED = 'La question n\'a pas pu être supprimée';
@@ -18,6 +18,18 @@ const DELETE_REFUSALS = new Map<unknown, string>([
     ['QUESTION_IN_QUIZ', 'Cette question appartient à un ou plusieurs quiz'],
     ['QUESTION_IN_GAME', 'Cette question a été jouée dans une partie']
 ]);
+
+const LEVELS = [1, 2, 3, 4, 5];
+const TYPE_CHOICES: { value: QuestionType | undefined; label: string }[] = [
+    { value: undefined, label: 'Tous' },
+    { value: 'MCQ', label: 'MCQ' },
+    { value: 'SPEED', label: 'SPEED' }
+];
+
+// `''` : l'option « Tous » d'une liste déroulante.
+function numberOf(value: string): number | undefined {
+    return value === '' ? undefined : Number(value);
+}
 
 interface LoadedQuestions {
     page: QuestionListData;
@@ -47,6 +59,18 @@ export class QuestionList {
     // Un échec de l'un des deux appels masque toute la liste, y compris celle d'une page déjà lue ; le paginateur reste.
     protected readonly failed = signal(false);
 
+    protected readonly levels = LEVELS;
+    protected readonly typeChoices = TYPE_CHOICES;
+    protected readonly themes = signal<{ id: string; name: string }[]>([]);
+    // Ce que les contrôles montrent ; `applied` en est la dernière valeur envoyable (CA-5 : une plage inversée n'est jamais envoyée).
+    protected readonly filters = signal<QuestionFilters>({});
+    private readonly applied = signal<QuestionFilters>({});
+    protected readonly rangeInvalid = computed(() => {
+        const { levelMin, levelMax } = this.filters();
+        return levelMin !== undefined && levelMax !== undefined && levelMin > levelMax;
+    });
+    protected readonly filtering = computed(() => Object.keys(this.applied()).length > 0);
+
     // Le total est celui du hub, pas le nombre de cartes de la page affichée ; inconnu tant que la liste est en échec.
     protected readonly total = computed(() => (this.failed() ? undefined : this.list()?.page.total));
     // Le paginateur n'existe que s'il y a plusieurs pages (comme la liste des parties).
@@ -68,6 +92,7 @@ export class QuestionList {
         // Les thèmes ne dépendent pas de la page : lus une fois, rejoués aux pages suivantes.
         const themeNames = inject(ThemeService).list().pipe(
             map(({ themes }) => new Map(themes.map(theme => [theme.id, theme.name]))),
+            tap(names => this.themes.set(Array.from(names, ([id, name]) => ({ id, name })))),
             shareReplay(1)
         );
         this.pages = pagedLoading({
@@ -82,11 +107,40 @@ export class QuestionList {
 
     // Un échec est rendu `null` plutôt que propagé : l'abonnement de `pagedLoading` reste vivant pour la page suivante.
     private load(page: number, themeNames: Observable<Map<string, string>>): Observable<LoadedQuestions | null> {
-        return forkJoin({ page: this.questions.list(page), themeNames }).pipe(catchError(() => of(null)));
+        return forkJoin({ page: this.questions.list(page, this.applied()), themeNames }).pipe(catchError(() => of(null)));
     }
 
     protected onPageChange(page: number): void {
         this.pages.goTo(page);
+    }
+
+    protected onThemeChange(value: string): void {
+        this.filter({ ...this.filters(), themeId: value === '' ? undefined : value });
+    }
+
+    protected onTypeChange(type: QuestionType | undefined): void {
+        this.filter({ ...this.filters(), type });
+    }
+
+    protected onLevelMinChange(value: string): void {
+        this.filter({ ...this.filters(), levelMin: numberOf(value) });
+    }
+
+    protected onLevelMaxChange(value: string): void {
+        this.filter({ ...this.filters(), levelMax: numberOf(value) });
+    }
+
+    protected onResetClick(): void {
+        this.filter({});
+    }
+
+    // Un filtre qui change ramène à la première page ; une plage inversée est montrée mais pas envoyée.
+    private filter(next: QuestionFilters): void {
+        const filters = Object.fromEntries(Object.entries(next).filter(([, value]) => value !== undefined)) as QuestionFilters;
+        this.filters.set(filters);
+        if (this.rangeInvalid()) return;
+        this.applied.set(filters);
+        this.pages.goTo(1);
     }
 
     protected onEditClick(id: string): void {

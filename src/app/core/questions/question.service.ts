@@ -93,6 +93,24 @@ interface QuestionReadResponse {
     points: number;
 }
 
+// Les filtres du hub (US-006) que la liste expose ; le niveau n'est qu'une plage, jamais `level` exact (US-ANG-003 CA-6).
+export interface QuestionFilters {
+    themeId?: string;
+    type?: QuestionType;
+    levelMin?: number;
+    levelMax?: number;
+}
+
+// Seuls les filtres posés partent dans la requête, sous les noms du hub.
+function filterParams({ themeId, type, levelMin, levelMax }: QuestionFilters): Record<string, string | number> {
+    return {
+        ...(themeId !== undefined && { theme_id: themeId }),
+        ...(type !== undefined && { type }),
+        ...(levelMin !== undefined && { level_min: levelMin }),
+        ...(levelMax !== undefined && { level_max: levelMax })
+    };
+}
+
 @Injectable({ providedIn: 'root' })
 export class QuestionService {
     private readonly http = inject(HttpClient);
@@ -103,9 +121,9 @@ export class QuestionService {
             .pipe(map(response => response.total));
     }
 
-    list(page = 1): Observable<QuestionList> {
+    list(page = 1, filters: QuestionFilters = {}): Observable<QuestionList> {
         return this.http
-            .get<QuestionListResponse>('/api/v1/questions', { params: { page, limit: 20 } })
+            .get<QuestionListResponse>('/api/v1/questions', { params: { page, limit: 20, ...filterParams(filters) } })
             .pipe(map(response => ({
                 questions: response.data.map(({ id, theme_id, title, type, level, time_limit, points, image_path, audio_path }) => ({
                     id,

@@ -1,0 +1,32 @@
+<input #picker type="file" hidden [attr.data-testid]="'media-input-' + kind()" [accept]="wording().accept" [disabled]="!saved()" (change)="onFileChange($event)" />
+@if (current() === null) {
+    <button type="button" class="media-dropzone" [attr.data-testid]="'media-dropzone-' + kind()" [disabled]="!saved() || busy()"
+        [attr.title]="saved() ? null : notSavedTitle" (click)="onZoneClick(picker)" (dragover)="onDragOver($event)" (drop)="onDrop($event)">
+        <span class="media-dropzone-icon"><app-icon [name]="wording().icon" [size]="16" /></span>
+        <span class="media-dropzone-title">{{wording().drop}}</span>
+        <span class="media-dropzone-hint">{{wording().hint}}</span>
+    </button>
+} @else {
+    <div class="media-preview" [attr.data-testid]="'media-preview-' + kind()">
+        <div class="media-preview-thumb">
+            @if (previewUrl(); as url) {
+                <img [attr.data-testid]="'media-thumb-' + kind()" [src]="url" alt="" />
+            } @else {
+                <app-icon [name]="wording().icon" [size]="22" />
+            }
+        </div>
+        <div class="media-preview-info">
+            <div class="media-preview-name" [attr.data-testid]="'media-name-' + kind()">{{name()}}</div>
+            <div class="media-preview-meta">{{wording().hint}}</div>
+        </div>
+        <div class="media-preview-actions">
+            <button type="button" class="media-preview-action" [attr.data-testid]="'media-replace-' + kind()" title="Remplacer" aria-label="Remplacer"
+                [disabled]="busy()" (click)="onZoneClick(picker)"><app-icon name="refresh-cw" [size]="13" /></button>
+            <button type="button" class="media-preview-action danger" [attr.data-testid]="'media-remove-' + kind()" title="Retirer" aria-label="Retirer"
+                [disabled]="busy()" (click)="onRemoveClick()"><app-icon name="trash-2" [size]="13" /></button>
+        </div>
+    </div>
+}
+@if (error(); as message) {
+    <p class="field-error" [attr.data-testid]="'media-error-' + kind()">{{message}}</p>
+}

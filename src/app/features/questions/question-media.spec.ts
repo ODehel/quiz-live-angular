@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { QuestionMediaKind, QuestionService } from '../../core/questions/question.service';
+import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { QuestionMedia } from './question-media';
 
 describe('QuestionMedia', () => {
@@ -28,6 +29,7 @@ describe('QuestionMedia', () => {
         { provide: ConfirmationService, useValue: { ask } },
       ],
     });
+    stubIconIn(QuestionMedia);
     const fixture = TestBed.createComponent(QuestionMedia);
     fixture.componentRef.setInput('kind', kind);
     fixture.componentRef.setInput('questionId', questionId);

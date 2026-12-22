@@ -4,7 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { GameStateService } from '../game-state/game-state.service';
 import { ToastService } from '../toast/toast.service';
 import { GameService } from './game.service';
-import { GameView } from './game-view';
+import { GameView, isViewable } from './game-view';
 
 @Component({ template: '' })
 class BlankPage {}
@@ -83,5 +83,37 @@ describe('GameView, an open game', () => {
             expect(resumeOpenGame).toHaveBeenCalledExactlyOnceWith('game-1');
             expect(url()).toBe('/pilot/play');
         });
+    });
+});
+
+// « Voir » d'une partie terminée (US-ANG-006 CA-4, réécrit) : les résultats se relisent du hub, jamais d'une mémoire qui n'existe plus après un rechargement.
+describe('GameView, a completed game', () => {
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: GameService, useValue: {} },
+                { provide: GameStateService, useValue: {} },
+                provideRouter([{ path: 'games/:id/results', component: BlankPage }]),
+            ],
+        });
+    });
+
+    it('opens the results of the game, whose id is in the address, without touching the state of the pilot', async () => {
+        await TestBed.inject(GameView).open('game-1', 'COMPLETED');
+
+        expect(TestBed.inject(Router).url).toBe('/games/game-1/results');
+    });
+});
+
+describe('isViewable', () => {
+    it.each([
+        ['PENDING', true],
+        ['OPEN', true],
+        ['COMPLETED', true],
+        ['QUESTION_OPEN', false],
+        ['QUESTION_CLOSED', false],
+        ['IN_ERROR', false],
+    ] as const)('%s is viewable: %s, since the hub refuses the results of a game in error, and a game in a question has only « Supprimer »', (status, viewable) => {
+        expect(isViewable(status)).toBe(viewable);
     });
 });

@@ -1,7 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { GameStateService, McqResult, QuestionDetail, SpeedSummary } from '../../core/game-state/game-state.service';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { GameService } from '../../core/games/game.service';
+import { QuestionService } from '../../core/questions/question.service';
 import { timeOf } from '../../shared/format/seconds';
+import { HistoryDetail, historyOf, McqCellSource, SpeedWinnerSource } from './results-history';
 
 // Le podium réunit les participants dont le rang a une médaille : des ex æquo en font plus de trois, et « argent » peut manquer (décision #144).
 const MEDALS = new Map([
@@ -19,18 +23,18 @@ const NO_DATA: DetailCell = { tone: 'neutral', text: '–' };
 
 const pointsText = (points: number): string => points > 0 ? `+${points}` : '0';
 
-function mcqCellOf(results: McqResult[], name: string): DetailCell {
+function mcqCellOf(results: McqCellSource[], name: string): DetailCell {
     const result = results.find(entry => entry.participant_name === name);
     if (result === undefined || result.answer === null) return NO_DATA;
     return { tone: result.correct ? 'success' : 'danger', text: pointsText(result.points_earned) };
 }
 
-function speedCellOf(winner: SpeedSummary['winner'], name: string): DetailCell {
+function speedCellOf(winner: SpeedWinnerSource | null, name: string): DetailCell {
     if (winner === null) return NO_DATA;
     return winner.participant_name === name ? { tone: 'success', text: pointsText(winner.points_earned) } : { tone: 'neutral', text: '0' };
 }
 
-const cellOf = (detail: QuestionDetail, name: string): DetailCell =>
+const cellOf = (detail: HistoryDetail, name: string): DetailCell =>
     detail.type === 'MCQ' ? mcqCellOf(detail.results, name) : speedCellOf(detail.winner, name);
 
 @Component({
@@ -42,8 +46,36 @@ const cellOf = (detail: QuestionDetail, name: string): DetailCell =>
 export class GameResults {
     private readonly gameState = inject(GameStateService);
     private readonly router = inject(Router);
+    private readonly games = inject(GameService);
+    private readonly questions = inject(QuestionService);
+    // `/games/:id/results` relit la partie du hub (CA-43) ; `/pilot/results`, sans identifiant, lit la partie jouée en direct (CA-42).
+    private readonly gameId = inject(ActivatedRoute).snapshot.paramMap.get('id');
+    private readonly history = signal<ReturnType<typeof historyOf> | null>(null);
+    private readonly failed = signal(false);
+    protected readonly loading = computed(() => this.gameId !== null && this.history() === null && !this.failed());
+    protected readonly unavailable = this.failed.asReadonly();
+
+    private readonly ranking = computed(() =>
+        this.gameId === null ? (this.gameState.state().finalRanking ?? []) : (this.history()?.ranking ?? []));
+    private readonly details = computed((): HistoryDetail[] =>
+        this.gameId === null ? this.gameState.state().questionDetails : (this.history()?.details ?? []));
+
+    constructor() {
+        if (this.gameId !== null) void this.load(this.gameId);
+    }
+
+    private async load(id: string): Promise<void> {
+        try {
+            const results = await this.games.getResults(id);
+            const facts = await Promise.all(results.questions.map(({ questionId }) => firstValueFrom(this.questions.read(questionId))));
+            this.history.set(historyOf(results, facts));
+        } catch {
+            this.failed.set(true);
+        }
+    }
+
     protected readonly fullRanking = computed(() =>
-        (this.gameState.state().finalRanking ?? []).map(entry => ({ ...entry, time: timeOf(entry.total_time_ms) })));
+        this.ranking().map(entry => ({ ...entry, time: timeOf(entry.total_time_ms) })));
     protected readonly podium = computed(() =>
         this.fullRanking().flatMap(entry => {
             const medal = MEDALS.get(entry.rank);
@@ -51,7 +83,7 @@ export class GameResults {
         }));
 
     protected readonly detailRows = computed(() =>
-        this.gameState.state().questionDetails.map(detail => ({
+        this.details().map(detail => ({
             number: `Q${detail.questionIndex + 1}`,
             title: detail.title,
             type: detail.type,
@@ -61,7 +93,8 @@ export class GameResults {
     // La question, comptée à partir de 1, où la partie a été reprise par « Voir » (décision #306) ; `null` pour une partie jouée de bout en bout,
     // ou reprise avant la première question : rien n'a été perdu (#306 (b)).
     protected readonly resumedQuestion = computed(() => {
-        const resumedAt = this.gameState.state().resumedAt;
+        // Le hub donne toute la partie relue : aucune question perdue, quoi que la mémoire ait gardé d'une reprise.
+        const resumedAt = this.gameId === null ? this.gameState.state().resumedAt : null;
         return resumedAt === null || resumedAt === 0 ? null : resumedAt + 1;
     });
 

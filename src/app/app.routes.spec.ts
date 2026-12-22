@@ -54,7 +54,7 @@ describe('routes', () => {
         { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }), listForQuiz: () => of({ questions: [], total: 0 }), read: () => of({ type: 'SPEED', themeId: '', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30 }) } },
         { provide: QuizService, useValue: { list: () => of([]), getAll: () => of({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 }), getById: () => of({ name: 'Géographie', question_ids: [] }) } },
         { provide: SoundService, useValue: { getAll: () => of({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 }) } },
-        { provide: GameService, useValue: { create: () => new Promise(() => {}), getAll: () => of({ games: listedGames, page: 1, total: listedGames.length, totalPages: 1 }), getById: (id: string) => readGame(id) } },
+        { provide: GameService, useValue: { create: () => new Promise(() => {}), getAll: () => of({ games: listedGames, page: 1, total: listedGames.length, totalPages: 1 }), getById: (id: string) => readGame(id), getResults: () => Promise.resolve({ ranking: [{ rank: 1, order: 1, name: 'Léa', score: 30, totalTimeMs: 6000 }], questions: [] }) } },
         { provide: HealthService, useValue: { hubVersion: signal<string | null>('1.0.0').asReadonly(), refresh: refreshHubVersion } }
       ],
     });
@@ -467,6 +467,26 @@ describe('routes', () => {
       await harness.fixture.whenStable();
 
       expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    it('opens the results of a finished game by its address, with no game in memory, behind the top bar and the sidebar (US-ANG-008 CA-41, CA-43)', async () => {
+      const harness = await RouterTestingHarness.create('/games/game-1/results');
+      await harness.fixture.whenStable();
+      harness.fixture.detectChanges();
+
+      const root = harness.fixture.nativeElement as HTMLElement;
+      expect(TestBed.inject(Router).url).toBe('/games/game-1/results');
+      expect(podiumNames(harness)).toEqual(['Léa']);
+      expect(root.querySelector('[data-testid="top-bar"]')).not.toBeNull();
+      expect(root.querySelector('[data-testid="sidebar"]')).not.toBeNull();
+    });
+
+    it('redirects /games/:id/results to the error page when the session is not ready', async () => {
+      sessionReady = false;
+
+      await RouterTestingHarness.create('/games/game-1/results');
+
+      expect(TestBed.inject(Router).url).toBe('/error');
     });
 
     it('renders the results screen on /pilot/results once the hub has announced game_completed', async () => {

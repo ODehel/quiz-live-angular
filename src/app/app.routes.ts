@@ -39,6 +39,8 @@ export const routes: Routes = [
             // Lobby (US-ANG-007) puis pilotage (US-ANG-008) : tous deux ne s'ouvrent que pour une partie en cours (CA-1) ; le lobby renvoie au pilotage une partie déjà démarrée (CA-2).
             { path: 'pilot/lobby', component: Lobby, canActivate: [activeGameGuard, startedGameGuard], data: { breadcrumb: ['Parties', 'Lobby'] } },
             { path: 'pilot/play', component: Play, canActivate: [activeGameGuard], data: { breadcrumb: ['Parties', 'Pilotage'] } },
+            // Résultats d'une partie terminée, relus du hub (US-ANG-006 CA-4, US-ANG-008 CA-41 et CA-43) : sans garde, rien n'est lu en mémoire, un rechargement les rouvre.
+            { path: 'games/:id/results', component: GameResults, data: { breadcrumb: ['Parties', 'Résultats finaux'] } },
             // Résultats finaux (US-ANG-008 CA-6, CA-22, CA-44, CA-47) : seulement pour une partie terminée par `game_completed` ; sinon retour au dashboard (décision #173).
             { path: 'pilot/results', component: GameResults, canActivate: [completedGameGuard], data: { breadcrumb: ['Parties', 'Résultats finaux'] } },
             // Ajouter un buzzer par Bluetooth (US-ANG-012) : sans garde de partie, un buzzer visible en Bluetooth n'a pas de hub (CA-2).

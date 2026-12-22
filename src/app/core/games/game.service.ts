@@ -54,6 +54,17 @@ interface GameListResponse {
     total_pages: number;
 }
 
+interface ResultsResponse {
+    ranking: { rank: number; order: number; name: string; score: number; total_time_ms: number }[];
+    questions: { question_id: string; answers: { participant_order: number; answer: string; points_earned: number }[] }[];
+}
+
+// Les résultats d'une partie terminée, tels que l'écran des résultats les lit (US-ANG-008 CA-43) : seul ce que l'écran affiche est gardé.
+export interface GameResultsData {
+    ranking: { rank: number; order: number; name: string; score: number; totalTimeMs: number }[];
+    questions: { questionId: string; answers: { participantOrder: number; answer: string; pointsEarned: number }[] }[];
+}
+
 function toGame({ id, quiz_id, status, participants }: GameResponse): Game {
     return { id, quizId: quiz_id, status, participants };
 }
@@ -84,6 +95,20 @@ export class GameService {
             this.http
                 .get<GameResponse>(`/api/v1/games/${id}`)
                 .pipe(map(toGame)),
+        );
+    }
+
+    getResults(id: string): Promise<GameResultsData> {
+        return firstValueFrom(
+            this.http
+                .get<ResultsResponse>(`/api/v1/games/${id}/results`)
+                .pipe(map(({ ranking, questions }) => ({
+                    ranking: ranking.map(({ rank, order, name, score, total_time_ms }) => ({ rank, order, name, score, totalTimeMs: total_time_ms })),
+                    questions: questions.map(({ question_id, answers }) => ({
+                        questionId: question_id,
+                        answers: answers.map(({ participant_order, answer, points_earned }) => ({ participantOrder: participant_order, answer, pointsEarned: points_earned }))
+                    }))
+                }))),
         );
     }
 

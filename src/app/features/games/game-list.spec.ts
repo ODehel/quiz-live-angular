@@ -51,7 +51,7 @@ describe('GameList', () => {
         { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly(), isActive: piloting.asReadonly(), initFromGame, reset, resumeOpenGame, state: gameInMemory.asReadonly() } },
         { provide: ConfirmationService, useValue: { ask } },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
-        provideRouter([{ path: 'games/new', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }, { path: 'pilot/play', component: BlankPage }, { path: 'dashboard', component: BlankPage }]),
+        provideRouter([{ path: 'games/new', component: BlankPage }, { path: 'games/:id/results', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }, { path: 'pilot/play', component: BlankPage }, { path: 'dashboard', component: BlankPage }]),
       ],
     });
     return TestBed.createComponent(GameList);
@@ -156,14 +156,21 @@ describe('GameList', () => {
       expect(headers).toEqual(['Quiz', 'Statut', 'Créée le', 'Participants', 'Actions']);
     });
 
-    it('keeps the finished rows read-only: no button, no link', async () => {
-      const statuses = ['COMPLETED', 'IN_ERROR'] as const;
-      const fixture = render(of(pageOf(statuses.map((status, index) => game({ id: `game-${index}`, status })))), of(quizzes));
+    it('keeps the row of a game in error read-only: no button, no link', async () => {
+      const fixture = render(of(pageOf([game({ status: 'IN_ERROR' })])), of(quizzes));
 
       await fixture.whenStable();
 
-      expect(rows(fixture).length).toBe(statuses.length);
+      expect(rows(fixture).length).toBe(1);
       expect(element(fixture).querySelectorAll('tbody button, tbody a')).toHaveLength(0);
+    });
+
+    it('lets a completed game be viewed but not deleted: its row offers "Voir" alone', async () => {
+      const fixture = render(of(pageOf([game({ status: 'COMPLETED' })])), of(quizzes));
+
+      await fixture.whenStable();
+
+      expect(Array.from(element(fixture).querySelectorAll('tbody button')).map(button => button.textContent?.trim())).toEqual(['Voir']);
     });
 
     it('lists the games in the order of the hub', async () => {
@@ -584,14 +591,25 @@ describe('GameList', () => {
       expect(viewButtons(fixture)[0]?.classList).toContain('btn-secondary');
     });
 
-    it.each<GameStatus>(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(
-      'is not offered on a %s game: a game in a question only has "Supprimer" (decisions #184, #185 and #306)', async status => {
+    it.each<GameStatus>(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'IN_ERROR'])(
+      'is not offered on a %s game: a game in a question only has "Supprimer" (decisions #184, #185 and #306), and the hub refuses the results of a game in error (006 CA-4)', async status => {
         const fixture = render(of(pageOf([game({ status })])), of(quizzes));
 
         await fixture.whenStable();
 
         expect(viewButtons(fixture)).toEqual([null]);
       });
+
+    it('opens the results of a completed game from its address on a click, reading nothing by REST (006 CA-4)', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-9', status: 'COMPLETED' })])), of(quizzes));
+      await fixture.whenStable();
+
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="game-view"]')?.click();
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/games/game-9/results');
+      expect(getById).not.toHaveBeenCalled();
+    });
 
     describe('a click', () => {
       const pending = { id: 'game-1', quizId: 'quiz-1', status: 'PENDING' as const, participants: [{ order: 1, name: 'Alice' }, { order: 2, name: 'Bob' }] };

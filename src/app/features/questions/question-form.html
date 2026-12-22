@@ -110,6 +110,12 @@
             <div class="slider-marks" data-testid="points-marks"><span>{{pointsBounds.min}} pts</span><span>{{pointsBounds.max}} pts</span></div>
         </div>
     </section>
+    <section class="form-section">
+        <div class="media-grid">
+            <app-question-media kind="image" [questionId]="questionId" [path]="imagePath()" />
+            <app-question-media kind="audio" [questionId]="questionId" [path]="audioPath()" />
+        </div>
+    </section>
     <footer class="page-footer">
         <button type="button" class="btn-primary" data-testid="submit-question" (click)="onSubmit()">{{editing ? 'Enregistrer les modifications' : 'Créer la question'}}</button>
     </footer>

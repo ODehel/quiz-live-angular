@@ -124,3 +124,9 @@
   display: flex;
   justify-content: flex-end;
 }
+
+.media-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}

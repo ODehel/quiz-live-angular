@@ -6,6 +6,7 @@ import { hubCodeOf } from '../../core/hub/hub-code';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { ThemeList, ThemeService } from '../../core/themes/theme.service';
 import { LEVEL_BOUNDS, levelDots } from '../../shared/domain/level-dots/level-dots';
+import { QuestionMedia } from './question-media';
 import { rangeFill } from './range-fill';
 import { ANSWER_MAX_LENGTH, AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, cleanedTitle, TITLE_MAX_LENGTH, TITLE_MIN_LENGTH, TitleProblem, titleProblem } from './question-fields';
 import { CreateQuestionDto, QuestionContent, QuestionService, QuestionType } from '../../core/questions/question.service';
@@ -38,6 +39,7 @@ const ANSWER_MESSAGES: Record<AnswerProblem | ChoiceProblem, string> = {
 @Component({
     selector: 'app-question-form',
     templateUrl: './question-form.html',
+    imports: [QuestionMedia],
     styleUrl: './question-form.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -47,7 +49,7 @@ export class QuestionForm {
     private readonly router = inject(Router);
     private readonly toast = inject(ToastService);
     // `/content/questions/:id` ouvre cette question en édition ; `/content/questions/new` n'a pas d'identifiant : création.
-    private readonly questionId = inject(ActivatedRoute).snapshot.paramMap.get('id');
+    protected readonly questionId = inject(ActivatedRoute).snapshot.paramMap.get('id');
 
     protected readonly editing = this.questionId !== null;
     // Une question en édition n'affiche pas de formulaire avant d'être lue : un formulaire vide tromperait (CA-15).
@@ -64,6 +66,9 @@ export class QuestionForm {
     protected readonly level = signal(3);
     protected readonly timeLimit = signal(30);
     protected readonly points = signal(10);
+    // Les médias que la question tient déjà (CA-34) ; `questionId` est nul en création, où les zones restent grisées (CA-33).
+    protected readonly imagePath = signal<string | null>(null);
+    protected readonly audioPath = signal<string | null>(null);
 
     // Un champ n'affiche son erreur qu'une fois touché, ou après un clic sur le bouton d'envoi qui les montre toutes (CA-26).
     private readonly touched = signal<ReadonlySet<string>>(new Set());
@@ -149,6 +154,8 @@ export class QuestionForm {
         this.level.set(question.level);
         this.timeLimit.set(question.timeLimit);
         this.points.set(question.points);
+        this.imagePath.set(question.imagePath);
+        this.audioPath.set(question.audioPath);
     }
 
     protected onTypeClick(type: QuestionType): void {

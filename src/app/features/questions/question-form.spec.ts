@@ -902,6 +902,23 @@ describe('QuestionForm', () => {
       expect(answer.hasAttribute('aria-describedby')).toBe(false);
     });
 
+    it('marks each correct-answer radio invalid and points it at the message while it shows, and not otherwise', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      const linksOfRadios = () => all(fixture, 'choice-correct').map(radio => [radio.getAttribute('aria-invalid'), messageOf(fixture, radio)]);
+      expect(linksOfRadios()).toEqual(Array(4).fill([null, null]));
+
+      await click(fixture, 'submit-question');
+
+      const message = find(fixture, 'correct-error');
+      expect(message).not.toBeNull();
+      expect(linksOfRadios()).toEqual(Array(4).fill(['true', message]));
+
+      await click(fixture, 'choice-correct');
+
+      expect(linksOfRadios()).toEqual(Array(4).fill([null, null]));
+    });
+
     it('carries no aria-describedby on a form nobody has touched', async () => {
       const fixture = render();
 

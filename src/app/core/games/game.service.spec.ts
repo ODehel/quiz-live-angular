@@ -199,6 +199,71 @@ describe('GameService', () => {
     });
   });
 
+  describe('getResults', () => {
+    const hubResults = {
+      game_id: 'game-1',
+      quiz_id: 'quiz-1',
+      status: 'COMPLETED',
+      ranking: [
+        { rank: 1, order: 2, name: 'Tom', score: 30, total_time_ms: 6000 },
+        { rank: 2, order: 1, name: 'Léa', score: 10, total_time_ms: 11000 },
+      ],
+      questions: [
+        {
+          question_id: 'question-1',
+          answers: [
+            { participant_order: 2, answer: 'A', time_ms: 3200, points_earned: 10, cumulative_score: 10 },
+            { participant_order: 1, answer: 'B', time_ms: 5000, points_earned: 0, cumulative_score: 0 },
+          ],
+        },
+        { question_id: 'question-2', answers: [] },
+      ],
+    };
+
+    it('GETs the results of the game, whose id is in the address', () => {
+      void service.getResults('game-1');
+
+      const req = httpMock.expectOne('/api/v1/games/game-1/results');
+      expect(req.request.method).toBe('GET');
+    });
+
+    it('resolves with the ranking and with the answers of each question, in the order of the quiz', async () => {
+      const results = service.getResults('game-1');
+
+      httpMock.expectOne('/api/v1/games/game-1/results').flush(hubResults);
+
+      await expect(results).resolves.toEqual({
+        ranking: [
+          { rank: 1, order: 2, name: 'Tom', score: 30, totalTimeMs: 6000 },
+          { rank: 2, order: 1, name: 'Léa', score: 10, totalTimeMs: 11000 },
+        ],
+        questions: [
+          {
+            questionId: 'question-1',
+            answers: [
+              { participantOrder: 2, answer: 'A', pointsEarned: 10 },
+              { participantOrder: 1, answer: 'B', pointsEarned: 0 },
+            ],
+          },
+          { questionId: 'question-2', answers: [] },
+        ],
+      });
+    });
+
+    it('rejects with the refusal of the hub, status and code included, so that a game still running is not taken for a game without results', async () => {
+      const results = service.getResults('game-1');
+
+      httpMock.expectOne('/api/v1/games/game-1/results').flush(
+        { status: 409, error: 'GAME_NOT_COMPLETED', message: 'The game is not completed.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+      const refusal = await results.catch((error: unknown) => error);
+      expect(refusal).toBeInstanceOf(HttpErrorResponse);
+      expect(refusal).toMatchObject({ status: 409, error: { error: 'GAME_NOT_COMPLETED' } });
+    });
+  });
+
   describe('getLatest', () => {
     it('GETs the first page of the games, one to a page', () => {
       void service.getLatest();

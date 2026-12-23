@@ -22,6 +22,9 @@ export interface SocketLike {
 
 export type SystemSoundId = 'WAITING' | 'SUSPENSE';
 
+// Le média d'une question tel que le protocole le nomme : l'`audio` de l'upload y devient `sound` (hub US-016 CA-42).
+export type AnnouncedMedia = 'image' | 'sound';
+
 export type OutboundMessage =
   | {
     readonly type:

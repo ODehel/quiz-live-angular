@@ -350,6 +350,27 @@ describe('Play', () => {
       expect(button(fixture, 'image')).toBeNull();
     });
 
+    // Lue pendant la question en cours, elle manquerait un média ajouté ou retiré entre-temps.
+    it('reads the next question once it is the one to come, not during the question before it', async () => {
+      const fixture = await renderWith({});
+      await receive(fixture, questionTitle(), questionChoices(), questionResultSummary());
+      expect(readQuestion.mock.calls).toEqual([['question-1']]);
+
+      await click(fixture, 'next-question');
+
+      expect(readQuestion.mock.calls).toEqual([['question-1'], ['question-2']]);
+    });
+
+    it('does not offer the media of a question already played while the next one is being read', async () => {
+      const fixture = await renderWith({ 'question-1': IMAGE });
+      await receive(fixture, questionTitle(), questionChoices(), questionResultSummary());
+      readQuestion.mockReturnValue(NEVER);
+
+      await click(fixture, 'next-question');
+
+      expect(button(fixture, 'image')).toBeNull();
+    });
+
     it('offers nothing after the last question of the quiz', async () => {
       const fixture = await renderWith({ 'question-3': IMAGE });
       await receive(fixture, questionTitle({ question_index: 2 }), questionChoices(), questionResultSummary());

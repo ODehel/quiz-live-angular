@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { GameStateService, McqSummary } from '../../core/game-state/game-state.service';
+import { CHOICE_LETTERS } from '../../shared/domain/choice-letters/choice-letters';
 import { unitOf } from '../../shared/format/plural';
 import { Icon } from '../../shared/ui/icon/icon';
 import { injectBuzzersKnown } from './buzzers-known';
@@ -8,9 +9,6 @@ import { tallyOf } from './mcq-tally';
 import { ChoiceCard, McqChoice } from './mcq-choice';
 import { PilotFooter } from '../../shared/ui/pilot-footer/pilot-footer';
 import { QuestionBanner, QuestionLine } from './question-line';
-
-// Le hub envoie les propositions dans l'ordre A, B, C, D (`choices` de la question).
-const LETTERS = ['A', 'B', 'C', 'D'];
 
 // Avant la correction (pas de résumé) une proposition n'est ni juste ni fausse : `undefined` n'écrit pas l'attribut (CA-18).
 function stateOf(letter: string, summary: McqSummary | null): ChoiceCard['state'] {
@@ -54,7 +52,7 @@ export class McqControl {
     const { choices, participants, lastSummaryMcq } = this.gameState.state();
     const votes = this.votes();
     return choices.map((text, index) => {
-      const letter = LETTERS[index];
+      const letter = CHOICE_LETTERS[index];
       const count = votes.filter(answer => answer === letter).length;
       // La barre se remplit sur les participants de la partie ; sans participant, elle reste vide.
       const fill = participants.length === 0 ? 0 : (count / participants.length) * 100;
@@ -69,7 +67,7 @@ export class McqControl {
     const { correct_answer, results } = lastSummaryMcq;
     const { right, silent } = tallyOf(results);
     return {
-      answer: correct_answer === null ? null : { text: choices[LETTERS.indexOf(correct_answer)], letter: correct_answer },
+      answer: correct_answer === null ? null : { text: choices[CHOICE_LETTERS.indexOf(correct_answer)], letter: correct_answer },
       right,
       total: results.length,
       points: results.reduce((sum, { points_earned }) => sum + points_earned, 0),

@@ -417,7 +417,7 @@ describe('GameResults', () => {
       ],
     };
     const contents: Record<string, Partial<QuestionContent>> = {
-      'question-1': { type: 'MCQ', title: 'Capitale de la France ?', correctAnswer: 'A' },
+      'question-1': { type: 'MCQ', title: 'Capitale de la France ?', choices: ['Paris', 'Lyon', 'Nice', 'Lille'], correctAnswer: 'Paris' },
       'question-2': { type: 'SPEED', title: 'Qui a écrit Hamlet ?', correctAnswer: 'Shakespeare' },
     };
     let getResults: ReturnType<typeof vi.fn<(id: string) => Promise<GameResultsData>>>;

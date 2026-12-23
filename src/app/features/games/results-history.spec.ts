@@ -1,6 +1,9 @@
 import { GameResultsData } from '../../core/games/game.service';
 import { historyOf } from './results-history';
 
+// Le hub range la lettre choisie (A à D) ; la question dit sa bonne réponse par son texte, parmi ses quatre propositions.
+const CITIES: [string, string, string, string] = ['Paris', 'Lyon', 'Nice', 'Lille'];
+
 const results = (overrides: Partial<GameResultsData> = {}): GameResultsData => ({
   ranking: [
     { rank: 1, order: 2, name: 'Tom', score: 30, totalTimeMs: 6000 },
@@ -36,7 +39,7 @@ describe('historyOf', () => {
     });
 
     it('gives each answer the name of the participant of its order and tells whether it is the expected one', () => {
-      const history = historyOf(played, [{ title: 'Capitale de la France ?', type: 'MCQ', correctAnswer: 'A' }]);
+      const history = historyOf(played, [{ title: 'Capitale de la France ?', type: 'MCQ', choices: CITIES, correctAnswer: 'Paris' }]);
 
       expect(history.details).toEqual([
         {
@@ -51,12 +54,22 @@ describe('historyOf', () => {
       ]);
     });
 
+    it('reads no answer as the expected one when the right answer is not among the choices, and a missing answer as wrong', () => {
+      const withoutAnswer = results({
+        questions: [{ questionId: 'question-1', answers: [{ participantOrder: 2, answer: 'A', pointsEarned: 0 }, { participantOrder: 1, answer: null as unknown as string, pointsEarned: 0 }] }],
+      });
+
+      const history = historyOf(withoutAnswer, [{ title: 'Capitale de la France ?', type: 'MCQ', choices: CITIES, correctAnswer: 'Marseille' }]);
+
+      expect(history.details[0]).toMatchObject({ results: [{ correct: false }, { correct: false }] });
+    });
+
     it('numbers the questions from 0 in the order of the quiz, each with its own title', () => {
       const twoQuestions = results({ questions: [played.questions[0], { questionId: 'question-2', answers: [] }] });
 
       const history = historyOf(twoQuestions, [
-        { title: 'Première', type: 'MCQ', correctAnswer: 'A' },
-        { title: 'Seconde', type: 'MCQ', correctAnswer: 'C' },
+        { title: 'Première', type: 'MCQ', choices: CITIES, correctAnswer: 'Paris' },
+        { title: 'Seconde', type: 'MCQ', choices: CITIES, correctAnswer: 'Nice' },
       ]);
 
       expect(history.details.map(({ questionIndex, title }) => [questionIndex, title])).toEqual([[0, 'Première'], [1, 'Seconde']]);

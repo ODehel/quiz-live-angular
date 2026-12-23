@@ -12,7 +12,11 @@
                 <p class="quiz-question-count" data-testid="quiz-question-count">{{summary.count}}</p>
             </div>
         }
-        <button type="button" class="btn-primary" data-testid="trigger-title" [disabled]="waiting()" (click)="triggerTitle()">{{beforeFirstQuestion() ? 'Lancer la première question' : 'Déclencher la question'}}</button>
+        <!-- L'image ou le son de la question à venir s'annonce avant son titre (CA-86) ; une fois la question demandée, le hub le refuserait. -->
+        <div class="launch">
+            <button type="button" class="btn-primary" data-testid="trigger-title" [disabled]="waiting()" (click)="triggerTitle()">{{beforeFirstQuestion() ? 'Lancer la première question' : 'Déclencher la question'}}</button>
+            <app-media-announcement [media]="comingMedia()" [announced]="gameState.state().announcedMedia" [disabled]="waiting()" (announce)="announceMedia($event)" />
+        </div>
     }
     @switch (scene()) {
         @case ('MCQ') {

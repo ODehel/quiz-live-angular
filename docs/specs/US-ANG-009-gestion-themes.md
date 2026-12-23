@@ -65,9 +65,9 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-17 | Le bouton "Supprimer" ouvre `ConfirmDialogComponent` avec le nom du thème | La confirmation est requise avant tout appel réseau |
-| CA-18 | Après confirmation, `DELETE /api/v1/themes/:id` est appelé | En cas de `204` : la ligne est retirée de la liste locale sans rechargement complet, toast "Thème supprimé" |
-| CA-19 | En cas de `409 THEME_HAS_QUESTIONS` : message d'erreur "Ce thème contient des questions — supprimez ou réaffectez-les d'abord" | Pas de suppression — le dialog se ferme |
+| CA-17 | Le bouton "Supprimer" ouvre `ConfirmDialogComponent` avec le nom du thème | La confirmation est requise avant tout appel réseau. **Implémenté le 2026-12-23** (`feat(themes): delete a theme`, décision #327) : corbeille « Supprimer le thème <nom> » sur chaque carte, `ConfirmationService.ask` destructif (« Supprimer le thème ? », « Le thème « <nom> » sera supprimé. »), `theme-list.spec.ts` |
+| CA-18 | Après confirmation, `DELETE /api/v1/themes/:id` est appelé | En cas de `204` : la ligne est retirée de la liste locale sans rechargement complet, toast "Thème supprimé" (4 s) ; le total baisse d'un ; plus aucun thème : l'invitation de CA-4. **Implémenté le 2026-12-23** (#327) : `ThemeService.delete`, `theme-list.spec.ts` |
+| CA-19 | En cas de `409 THEME_HAS_QUESTIONS` : message d'erreur "Ce thème contient des questions — supprimez ou réaffectez-les d'abord" | Pas de suppression — le dialog se ferme. Le message est un toast d'erreur ; la carte reste. Constat reporté d'office : tout autre échec dit « Erreur lors de la suppression » (le CDC est muet). **Implémenté le 2026-12-23** (#327) |
 
 ---
 
@@ -215,5 +215,5 @@ Après une suppression réussie (`204`), la liste est mise à jour localement vi
 ---
 
 **Dernière mise à jour** : 2026-12-18 (`feat(themes): rename a theme`, CA-11 à CA-16)
-**Statut** : en cours. Faits : CA-1 à CA-5, CA-9, CA-20, CA-21 (sessions précédentes), CA-6 à CA-8 et CA-10 (`feat(themes): create a theme from the new theme dialog`, décision #315) et, par `feat(themes): rename a theme` (décision #316), CA-11 (`theme-name-dialog.spec.ts`, `theme-list.spec.ts`), CA-12 (`theme-name-dialog.spec.ts`), CA-13 (`theme-name-dialog.spec.ts`, `theme-list.spec.ts`), CA-14 (`theme.service.spec.ts`, `theme-name-dialog.spec.ts`, `theme-list.spec.ts`), CA-15 (`theme-name-dialog.spec.ts`, `theme-list.spec.ts`), CA-16 (`theme-list.spec.ts`). Non faits : CA-17 à CA-19 (suppression).
+**Statut** : Implémentée (2026-12-23). Faits : CA-1 à CA-5, CA-9, CA-20, CA-21 (sessions précédentes), CA-6 à CA-8 et CA-10 (`feat(themes): create a theme from the new theme dialog`, décision #315) et, par `feat(themes): rename a theme` (décision #316), CA-11 (`theme-name-dialog.spec.ts`, `theme-list.spec.ts`), CA-12 (`theme-name-dialog.spec.ts`), CA-13 (`theme-name-dialog.spec.ts`, `theme-list.spec.ts`), CA-14 (`theme.service.spec.ts`, `theme-name-dialog.spec.ts`, `theme-list.spec.ts`), CA-15 (`theme-name-dialog.spec.ts`, `theme-list.spec.ts`), CA-16 (`theme-list.spec.ts`). CA-17 à CA-19 (suppression) par `feat(themes): delete a theme` (décision #327, prouvés en jsdom, non vus dans un navigateur ni sur le hub réel). Toute l'US est livrée.
 **Sprint** : 2

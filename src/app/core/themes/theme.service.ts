@@ -53,6 +53,11 @@ export class ThemeService {
         return toTheme(await firstValueFrom(this.http.put<ThemeResponse>(`/api/v1/themes/${id}`, { name })));
     }
 
+    // `204` attendu sans corps ; le refus du hub remonte tel quel, la liste lit son code (US-ANG-009 CA-19).
+    async delete(id: string): Promise<void> {
+        await firstValueFrom(this.http.delete(`/api/v1/themes/${id}`));
+    }
+
     list(): Observable<ThemeList> {
         return this.http
             .get<ThemeListResponse>('/api/v1/themes', { params: { page: 1, limit: 100 } })

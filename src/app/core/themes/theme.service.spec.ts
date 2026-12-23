@@ -115,6 +115,28 @@ describe('ThemeService', () => {
     });
   });
 
+  describe('delete (US-ANG-009 CA-18)', () => {
+    it('sends a DELETE to the theme, whose id is in the address, and resolves when the hub answers 204', async () => {
+      const deleted = service.delete('theme-1');
+
+      const req = httpMock.expectOne('/api/v1/themes/theme-1');
+      expect(req.request.method).toBe('DELETE');
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await expect(deleted).resolves.toBeUndefined();
+    });
+
+    it('fails with the refusal of the hub, for the list to read its code (CA-19)', async () => {
+      const deleted = service.delete('theme-1');
+
+      httpMock.expectOne('/api/v1/themes/theme-1').flush(
+        { status: 409, error: 'THEME_HAS_QUESTIONS' },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+      await expect(deleted).rejects.toMatchObject({ status: 409, error: { error: 'THEME_HAS_QUESTIONS' } });
+    });
+  });
+
   describe('getById (the theme of the question in play, CA-53)', () => {
     it('GETs the theme by its id and gives its name, and nothing else: all the header of the piloting shows', () => {
       let result: unknown;

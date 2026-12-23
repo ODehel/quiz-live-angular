@@ -6,6 +6,7 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { ThemeNameDialog } from './theme-name-dialog';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { ThemeList } from './theme-list';
 
@@ -482,16 +483,6 @@ describe('ThemeList', () => {
         expect(icons.map(icon => [icon.componentInstance.name(), icon.componentInstance.size()])).toEqual(Array(3).fill(['pencil', 14]));
       });
 
-      it('offers nothing else than the pencil to click on a card (no trash before CA-17)', async () => {
-        const { fixture } = renderWith(() => Promise.resolve(renamed));
-        await fixture.whenStable();
-
-        const buttons = Array.from(element(fixture).querySelectorAll('[data-testid="theme-card"] button'));
-
-        expect(buttons).toHaveLength(3);
-        expect(buttons.every(button => button.getAttribute('data-testid') === 'rename-theme')).toBe(true);
-      });
-
       it('opens the dialog "Renommer le thème" on the theme of the card, its name in the field', async () => {
         const { fixture } = renderWith(() => Promise.resolve(renamed));
 
@@ -684,6 +675,127 @@ describe('ThemeList', () => {
         const hover = rules().find(rule => /\.theme-card-action\[[^\]]+\]:hover$/.test(rule.selectorText));
         expect(['background', 'color', 'border-color'].map(property => hover?.style.getPropertyValue(property)))
           .toEqual(['var(--bg-surface-2)', 'var(--text-primary)', 'var(--border-default)']);
+      });
+    });
+  });
+  describe('deleting a theme (US-ANG-009 CA-17 to CA-19)', () => {
+    const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration }));
+
+    const renderWith = (answer: boolean, remove: () => Promise<void> = () => Promise.resolve()) => {
+      const list = vi.fn().mockReturnValue(of({ themes, total: 3 }));
+      const deleteSpy = vi.fn(remove);
+      const ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(answer));
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: ThemeService, useValue: { list, delete: deleteSpy } },
+          { provide: ConfirmationService, useValue: { ask } },
+        ],
+      });
+      stubIconIn(ThemeList);
+      return { fixture: TestBed.createComponent(ThemeList), list, deleteSpy, ask };
+    };
+
+    const trashes = (fixture: ComponentFixture<ThemeList>) =>
+      Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="delete-theme"]'));
+
+    // The user clicks the trash of a card (the second, « Histoire », by default).
+    const clickTrash = async (fixture: ComponentFixture<ThemeList>, index = 1) => {
+      await fixture.whenStable();
+      trashes(fixture)[index].click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    const names = (fixture: ComponentFixture<ThemeList>) =>
+      cards(fixture).map(card => card.querySelector('[data-testid="theme-name"]')?.textContent?.trim());
+
+    it('offers one trash button per card, named after its theme, with a trash icon', async () => {
+      const { fixture } = renderWith(true);
+
+      await fixture.whenStable();
+
+      expect(trashes(fixture).map(button => button.getAttribute('aria-label')))
+        .toEqual(['Supprimer le thème Géographie', 'Supprimer le thème Histoire', 'Supprimer le thème Cinéma']);
+      expect(trashes(fixture)[0].querySelector('app-icon')?.getAttribute('name')).toBe('trash-2');
+    });
+
+    it('asks a destructive confirmation that names the theme, before any call (CA-17)', async () => {
+      const { fixture, ask, deleteSpy } = renderWith(false);
+
+      await clickTrash(fixture);
+
+      expect(ask).toHaveBeenCalledExactlyOnceWith({
+        title: 'Supprimer le thème ?',
+        message: 'Le thème « Histoire » sera supprimé.',
+        confirmLabel: 'Supprimer',
+        cancelLabel: 'Annuler',
+        variant: 'destructive',
+      });
+      expect(deleteSpy).not.toHaveBeenCalled();
+      expect(toasts()).toEqual([]);
+      expect(names(fixture)).toEqual(['Géographie', 'Histoire', 'Cinéma']);
+    });
+
+    describe('once the confirmation is accepted (CA-18)', () => {
+      it('deletes the theme of the clicked card', async () => {
+        const { fixture, deleteSpy } = renderWith(true);
+
+        await clickTrash(fixture);
+
+        expect(deleteSpy).toHaveBeenCalledExactlyOnceWith('theme-2');
+      });
+
+      it('removes its card and lowers the total, without reading the list again, with a toast of 4 seconds', async () => {
+        const { fixture, list } = renderWith(true);
+
+        await clickTrash(fixture);
+
+        expect(names(fixture)).toEqual(['Géographie', 'Cinéma']);
+        expect(textOf(fixture, 'theme-total')).toBe('2 au total');
+        expect(list).toHaveBeenCalledTimes(1);
+        expect(toasts()).toEqual([{ message: 'Thème supprimé', type: 'success', duration: 4000 }]);
+      });
+
+      it('invites to create a first theme when the last one is gone', async () => {
+        const list = vi.fn().mockReturnValue(of({ themes: themes.slice(0, 1), total: 1 }));
+        TestBed.configureTestingModule({
+          providers: [
+            { provide: ThemeService, useValue: { list, delete: () => Promise.resolve() } },
+            { provide: ConfirmationService, useValue: { ask: () => Promise.resolve(true) } },
+          ],
+        });
+        stubIconIn(ThemeList);
+        const fixture = TestBed.createComponent(ThemeList);
+
+        await clickTrash(fixture, 0);
+
+        expect(textOf(fixture, 'empty-state-message')).toBe('Aucun thème — créez votre premier thème');
+      });
+    });
+
+    describe('when the hub refuses (CA-19)', () => {
+      const refuse = (status: number, error: string) => () =>
+        Promise.reject(new HttpErrorResponse({ status, error: { status, error } }));
+
+      it('says the theme still holds questions, and keeps the card', async () => {
+        const { fixture } = renderWith(true, refuse(409, 'THEME_HAS_QUESTIONS'));
+
+        await clickTrash(fixture);
+
+        expect(toasts().map(({ message, type }) => ({ message, type })))
+          .toEqual([{ message: 'Ce thème contient des questions — supprimez ou réaffectez-les d\'abord', type: 'error' }]);
+        expect(names(fixture)).toEqual(['Géographie', 'Histoire', 'Cinéma']);
+        expect(textOf(fixture, 'theme-total')).toBe('3 au total');
+      });
+
+      it('says the deletion failed for any other refusal, and keeps the card (choice reported by default)', async () => {
+        const { fixture } = renderWith(true, refuse(500, 'INTERNAL'));
+
+        await clickTrash(fixture);
+
+        expect(toasts().map(({ message, type }) => ({ message, type })))
+          .toEqual([{ message: 'Erreur lors de la suppression', type: 'error' }]);
+        expect(names(fixture)).toEqual(['Géographie', 'Histoire', 'Cinéma']);
       });
     });
   });

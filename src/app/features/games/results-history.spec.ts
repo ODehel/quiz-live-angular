@@ -54,6 +54,16 @@ describe('historyOf', () => {
       ]);
     });
 
+    it('reads no answer as the expected one when the right answer is not among the choices, and a missing answer as wrong', () => {
+      const withoutAnswer = results({
+        questions: [{ questionId: 'question-1', answers: [{ participantOrder: 2, answer: 'A', pointsEarned: 0 }, { participantOrder: 1, answer: null as unknown as string, pointsEarned: 0 }] }],
+      });
+
+      const history = historyOf(withoutAnswer, [{ title: 'Capitale de la France ?', type: 'MCQ', choices: CITIES, correctAnswer: 'Marseille' }]);
+
+      expect(history.details[0]).toMatchObject({ results: [{ correct: false }, { correct: false }] });
+    });
+
     it('numbers the questions from 0 in the order of the quiz, each with its own title', () => {
       const twoQuestions = results({ questions: [played.questions[0], { questionId: 'question-2', answers: [] }] });
 

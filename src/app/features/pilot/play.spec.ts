@@ -427,7 +427,25 @@ describe('Play', () => {
       expect(TestBed.inject(ToastService).notifications()).toEqual([
         { message: 'La question n\'a plus ce média', type: 'error', duration: 4000 },
       ]);
-      expect(textsOf(fixture, 'announce-image')).toEqual(["Montrer l'image"]);
+    });
+
+    it('reads the question again on MEDIA_NOT_FOUND, so that the lost media is no longer offered and the other still is (CA-88)', async () => {
+      const fixture = await renderWith({ 'question-1': { ...IMAGE, ...SOUND } });
+      readQuestion.mockReturnValue(of(content(SOUND)));
+      await click(fixture, 'announce-image');
+
+      await receive(fixture, { ...REFUSED, code: 'MEDIA_NOT_FOUND' });
+
+      expect(button(fixture, 'image')).toBeNull();
+      expect(button(fixture, 'sound')).not.toBeNull();
+    });
+
+    it('reads the question only once on another refusal', async () => {
+      const fixture = await renderWith({ 'question-1': IMAGE });
+
+      await receive(fixture, { ...REFUSED, code: 'INVALID_STATE' });
+
+      expect(readQuestion).toHaveBeenCalledTimes(1);
     });
 
     it('leaves the launch of the question waiting on MEDIA_NOT_FOUND: that refusal answers the media, not the launch (CA-88)', async () => {

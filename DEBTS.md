@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-20 (`feat(buzzers): add a buzzer over Bluetooth`) ; avant : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-23 (`feat(themes): delete a theme`) ; avant : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -1194,3 +1194,9 @@ L'espace manquant sous « Propositions », relevé par la même revue, a déjà 
 - **Chaque question est lue deux fois au hub** 🟡 : `QuestionService.read` en `OPEN` pour ses médias, puis `getById` une fois en jeu pour sa réponse, ses points et son thème. Réouverture : une lecture qui se fait attendre en partie ; pas séparé : une seule lecture gardée de `OPEN` à la fin de la question.
 - **Une annonce envoyée pendant une coupure est perdue sans message** 🟡 : comme toutes les commandes du pilotage, `WebSocketService.send` n'envoie rien sans socket ; le bouton reste « Montrer l'image », le maître peut recliquer. Déduit du code, non constaté. Réouverture : une session sur les commandes pendant une coupure ; pas séparé : désactiver les commandes tant que `isConnected()` est faux.
 - **Propositions du formulaire de question non vues dans un navigateur** 🟡 : lettres, ligne verte, anneau de focus et espacement de 8 px (`fix(questions): align the choices with the mockup`, #264) sont prouvés par le DOM, jamais par un rendu (jsdom ne calcule pas le CSS) ; le focus de la case cumule peut-être l'anneau natif et celui de la ligne ; `:has()` sans repli. Réouverture : le prochain passage dans un navigateur sur ce formulaire ; pas séparé : une capture côte à côte à 1440×900.
+
+## Mesurées pendant `feat(themes): delete a theme` (#327)
+
+- **Suppression d'un thème non vue dans un navigateur ni sur le hub réel** 🟡 : corbeille, confirmation, toasts, `409 THEME_HAS_QUESTIONS` prouvés en jsdom seulement ; pas de capture côte à côte (la maquette `quiz-buzzer-themes-list.html` n'est pas rejouée). Réouverture : le smoke d'Olivier.
+- **Suppression d'un thème déjà supprimé (`404`) et double clic** 🟡 : le hub répond `404`, le toast dit « Erreur lors de la suppression » et la carte reste, comme le renommage ; deux clics rapides envoient deux `DELETE`. Pas séparé : un message dédié au `404` avec relecture de la liste, partagé avec le renommage.
+- **Au-delà de 100 thèmes, la carte n°101 n'apparaît pas après une suppression** 🟡 : la liste n'est pas relue (CA-18) et ne lit qu'une page de 100. Même famille que la dette de la page de thèmes.

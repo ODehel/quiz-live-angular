@@ -11,6 +11,8 @@ import { ThemeService } from '../../core/themes/theme.service';
 import { levelDots } from '../../shared/domain/level-dots/level-dots';
 import { Question, QuestionFilters, QuestionList as QuestionListData, QuestionService, QuestionType } from '../../core/questions/question.service';
 import { QUESTION_TYPE_ICONS } from '../../core/questions/question-type-icon';
+import { QuestionAdvancedFilters } from './question-advanced-filters';
+import { invalidBounds } from './question-filter-ranges';
 
 const DELETE_FAILED = 'La question n\'a pas pu être supprimée';
 // Les refus du hub qui disent pourquoi (`error` du corps) ; tout autre échec garde le message générique.
@@ -19,17 +21,11 @@ const DELETE_REFUSALS = new Map<unknown, string>([
     ['QUESTION_IN_GAME', 'Cette question a été jouée dans une partie']
 ]);
 
-const LEVELS = [1, 2, 3, 4, 5];
 const TYPE_CHOICES: { value: QuestionType | undefined; label: string }[] = [
     { value: undefined, label: 'Tous' },
     { value: 'MCQ', label: 'MCQ' },
     { value: 'SPEED', label: 'SPEED' }
 ];
-
-// `''` : l'option « Tous » d'une liste déroulante.
-function numberOf(value: string): number | undefined {
-    return value === '' ? undefined : Number(value);
-}
 
 interface LoadedQuestions {
     page: QuestionListData;
@@ -47,7 +43,7 @@ interface QuestionCard extends Question {
     templateUrl: './question-list.html',
     styleUrl: './question-list.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [Icon, Paginator]
+    imports: [Icon, Paginator, QuestionAdvancedFilters]
 })
 export class QuestionList {
     private readonly router = inject(Router);
@@ -59,16 +55,11 @@ export class QuestionList {
     // Un échec de l'un des deux appels masque toute la liste, y compris celle d'une page déjà lue ; le paginateur reste.
     protected readonly failed = signal(false);
 
-    protected readonly levels = LEVELS;
     protected readonly typeChoices = TYPE_CHOICES;
     protected readonly themes = signal<{ id: string; name: string }[]>([]);
     // Ce que les contrôles montrent ; `applied` en est la dernière valeur envoyable (CA-5 : une plage inversée n'est jamais envoyée).
     protected readonly filters = signal<QuestionFilters>({});
-    private readonly applied = signal<QuestionFilters>({});
-    protected readonly rangeInvalid = computed(() => {
-        const { levelMin, levelMax } = this.filters();
-        return levelMin !== undefined && levelMax !== undefined && levelMin > levelMax;
-    });
+    protected readonly applied = signal<QuestionFilters>({});
     protected readonly filtering = computed(() => Object.keys(this.applied()).length > 0);
 
     // Le total est celui du hub, pas le nombre de cartes de la page affichée ; inconnu tant que la liste est en échec.
@@ -114,31 +105,33 @@ export class QuestionList {
         this.pages.goTo(page);
     }
 
+    // Le thème et le type partent de ce qui filtre déjà : une plage jamais envoyée ne les bloque pas.
     protected onThemeChange(value: string): void {
-        this.filter({ ...this.filters(), themeId: value === '' ? undefined : value });
+        this.filter({ ...this.applied(), themeId: value === '' ? undefined : value });
     }
 
     protected onTypeChange(type: QuestionType | undefined): void {
-        this.filter({ ...this.filters(), type });
+        this.filter({ ...this.applied(), type });
     }
 
-    protected onLevelMinChange(value: string): void {
-        this.filter({ ...this.filters(), levelMin: numberOf(value) });
+    protected onRangesChange(ranges: Partial<QuestionFilters>): void {
+        this.filter({ ...this.filters(), ...ranges });
     }
 
-    protected onLevelMaxChange(value: string): void {
-        this.filter({ ...this.filters(), levelMax: numberOf(value) });
+    // Le popover fermé, une plage jamais envoyée ne se verrait plus : elle est oubliée.
+    protected onAdvancedFiltersClosed(): void {
+        this.filters.set(this.applied());
     }
 
     protected onResetClick(): void {
         this.filter({});
     }
 
-    // Un filtre qui change ramène à la première page ; une plage inversée est montrée mais pas envoyée.
+    // Un filtre qui change ramène à la première page ; une plage invalide est montrée mais pas envoyée.
     private filter(next: QuestionFilters): void {
         const filters = Object.fromEntries(Object.entries(next).filter(([, value]) => value !== undefined)) as QuestionFilters;
         this.filters.set(filters);
-        if (this.rangeInvalid()) return;
+        if (invalidBounds(filters).size > 0) return;
         this.applied.set(filters);
         this.pages.goTo(1);
     }

@@ -2,6 +2,10 @@ export const TITLE_MIN_LENGTH = 10;
 export const TITLE_MAX_LENGTH = 250;
 export const ANSWER_MAX_LENGTH = 40;
 
+// Le domaine du hub pour la durée et les points d'une question : le formulaire les saisit, la liste les filtre.
+export const TIME_LIMIT_BOUNDS = { min: 5, max: 60, step: 5 };
+export const POINTS_BOUNDS = { min: 1, max: 50, step: 1 };
+
 // Le titre tel que le hub le compte : sans espaces autour, chaque suite de blancs réduite à une espace (US-ANG-003 CA-26).
 export function cleanedTitle(title: string): string {
     return title.trim().replace(/\s+/g, ' ');

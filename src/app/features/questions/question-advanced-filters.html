@@ -1,0 +1,57 @@
+<button #toggle type="button" class="btn-advanced" data-testid="filter-advanced" aria-haspopup="dialog" [attr.aria-expanded]="open()" [class.active]="open() || count() > 0" (click)="onToggleClick()">
+    <app-icon name="sliders-horizontal" [size]="14" />
+    Filtres avancés
+    @if (count() > 0) {
+        <span class="badge" data-testid="filter-advanced-count">{{count()}}</span>
+    }
+</button>
+@if (open()) {
+    <div class="popover" role="dialog" aria-labelledby="advanced-filters-title" data-testid="filter-popover">
+        <div class="popover-header">
+            <h2 class="popover-title" id="advanced-filters-title">Filtres avancés</h2>
+            <button type="button" class="popover-close" data-testid="filter-popover-close" aria-label="Fermer" (click)="onLeave()">
+                <app-icon name="x" [size]="14" />
+            </button>
+        </div>
+
+        <div class="popover-section" role="group" [attr.aria-label]="levelRange.label">
+            <div class="popover-label">
+                {{levelRange.label}}
+                <span class="popover-label-value" data-testid="filter-level-value">{{summary(filters(), levelRange)}}</span>
+            </div>
+            <div class="popover-bounds">
+                <select class="field-input" data-testid="filter-level-min" aria-label="Niveau minimum" [attr.aria-invalid]="invalid().has('levelMin') ? 'true' : null" [value]="filters().levelMin ?? ''" (change)="onBoundChange('levelMin', $any($event.target).value)">
+                    <option value="">Min</option>
+                    @for (level of levels; track level) {
+                        <option [value]="level">{{level}}</option>
+                    }
+                </select>
+                →
+                <select class="field-input" data-testid="filter-level-max" aria-label="Niveau maximum" [attr.aria-invalid]="invalid().has('levelMax') ? 'true' : null" [value]="filters().levelMax ?? ''" (change)="onBoundChange('levelMax', $any($event.target).value)">
+                    <option value="">Max</option>
+                    @for (level of levels; track level) {
+                        <option [value]="level">{{level}}</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        @for (range of numberRanges; track range.id) {
+            <div class="popover-section" role="group" [attr.aria-label]="range.label">
+                <div class="popover-label">
+                    {{range.label}}
+                    <span class="popover-label-value" [attr.data-testid]="'filter-' + range.id + '-value'">{{summary(filters(), range)}}</span>
+                </div>
+                <div class="popover-bounds">
+                    <input type="number" class="field-input" [attr.data-testid]="'filter-' + range.id + '-min'" [attr.aria-label]="range.label + ', minimum'" [min]="range.bounds.min" [max]="range.bounds.max" step="1" [placeholder]="range.bounds.min" [attr.aria-invalid]="invalid().has(range.minKey) ? 'true' : null" [value]="filters()[range.minKey] ?? ''" (change)="onBoundChange(range.minKey, $any($event.target).value)">
+                    →
+                    <input type="number" class="field-input" [attr.data-testid]="'filter-' + range.id + '-max'" [attr.aria-label]="range.label + ', maximum'" [min]="range.bounds.min" [max]="range.bounds.max" step="1" [placeholder]="range.bounds.max" [attr.aria-invalid]="invalid().has(range.maxKey) ? 'true' : null" [value]="filters()[range.maxKey] ?? ''" (change)="onBoundChange(range.maxKey, $any($event.target).value)">
+                </div>
+            </div>
+        }
+
+        <div class="popover-actions">
+            <button type="button" class="btn-secondary" data-testid="filter-popover-reset" (click)="onResetClick()">Réinitialiser</button>
+        </div>
+    </div>
+}

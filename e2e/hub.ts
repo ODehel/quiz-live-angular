@@ -159,3 +159,23 @@ export async function attachMedia(id: string, type: 'image' | 'audio', file: Buf
         throw new Error(`POST /questions/${id}/media answered ${response.status}: ${await response.text()}`);
     }
 }
+
+// Trois questions SPEED d'un même thème, de durées et de points différents, sans le suffixe du passage dans la valeur filtrée :
+// de quoi filtrer la banque sans dépendre de ce que la base contient déjà.
+export async function createFilterBank(): Promise<{ themeId: string; short: string; medium: string; long: string }> {
+    const run = randomUUID().slice(0, 8);
+    const token = await tokenOf(environment.username, environment.password);
+    const theme = await post<{ id: string }>('/themes', { name: `E2E ${run}` }, token);
+    const bank = {
+        short: `Quelle est la couleur du ciel par beau temps ? (${run})`,
+        medium: `Combien de côtés compte un hexagone régulier ? (${run})`,
+        long: `Quel fleuve traverse la ville de Budapest ? (${run})`,
+    };
+    const create = (title: string, time_limit: number, points: number) => post('/questions', {
+        type: 'SPEED', theme_id: theme.id, title, correct_answer: 'Réponse', level: 2, time_limit, points,
+    }, token);
+    await create(bank.short, 10, 5);
+    await create(bank.medium, 30, 20);
+    await create(bank.long, 60, 45);
+    return { themeId: theme.id, ...bank };
+}

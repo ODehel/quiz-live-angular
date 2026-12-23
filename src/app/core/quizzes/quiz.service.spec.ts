@@ -88,7 +88,9 @@ describe('QuizService', () => {
     it('sends no name when there is none or it is empty (US-ANG-004 CA-6)', () => {
       service.getAll({ page: 1, limit: 20, name: '' }).subscribe();
 
-      httpMock.expectOne('/api/v1/quizzes?page=1&limit=20').flush({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 });
+      const req = httpMock.expectOne('/api/v1/quizzes?page=1&limit=20');
+      expect(req.request.params.has('name')).toBe(false);
+      req.flush({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 });
     });
 
     it('gives the page of the hub as it is', () => {

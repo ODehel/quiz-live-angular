@@ -980,6 +980,31 @@ describe('QuestionForm', () => {
       expect(radios.map(radio => [radio.type, radio.name, radio.classList.contains('choice-checkbox'), radio.classList.contains('is-primary')]))
         .toEqual(Array.from({ length: 4 }, () => ['radio', 'correct-choice', true, false]));
     });
+
+    it('puts each choice on a row of the mockup, headed by its letter A to D (CA-44)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(all(fixture, 'choice-letter').map(letter => letter.textContent?.trim())).toEqual(['A', 'B', 'C', 'D']);
+      expect(all(fixture, 'choice-line').map(row => row.classList.contains('choice-item'))).toEqual([true, true, true, true]);
+    });
+
+    it('marks only the row of the checked answer as correct, and moves the mark with the answer (CA-44)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      const marked = () => all(fixture, 'choice-line').map(row => row.classList.contains('is-correct'));
+
+      expect(marked()).toEqual([false, false, false, false]);
+
+      all<HTMLInputElement>(fixture, 'choice-correct')[2].click();
+      await fixture.whenStable();
+      expect(marked()).toEqual([false, false, true, false]);
+
+      all<HTMLInputElement>(fixture, 'choice-correct')[0].click();
+      await fixture.whenStable();
+      expect(marked()).toEqual([true, false, false, false]);
+    });
   });
   describe('the media of the question (CA-33, CA-34)', () => {
     const content: QuestionContent = {

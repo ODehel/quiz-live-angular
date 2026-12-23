@@ -1086,3 +1086,18 @@ describe('screen styles: a podium entry is a card like a ranking row (pilotage-r
     });
   });
 });
+
+describe('global styles: the level colors (design system, "Couleurs des niveaux de difficulté", US-ANG-004 CA-3)', () => {
+  // La feuille globale définit les cinq jetons ; la liste des quiz les lit pour ses badges de niveau.
+  it.each([
+    [1, '#4dd4e8'],
+    [2, '#6ba6f0'],
+    [3, '#9d6bff'],
+    [4, '#d946ef'],
+    [5, '#ff4d8f'],
+  ])('defines --level-%i as %s', (level, color) => {
+    const root = Object.entries(rulesFor(globalStyles, ':root')).find(([selector]) => selector.endsWith(':root'))?.[1];
+
+    expect(root?.[`--level-${level}`]).toBe(color);
+  });
+});

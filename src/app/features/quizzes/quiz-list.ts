@@ -67,9 +67,10 @@ export class QuizList {
         const now = new Date();
         return (this.loaded()?.data ?? []).map(quiz => ({
             ...quiz,
-            levels: LEVELS
-                .filter(level => quiz.question_summary.by_level[level].MCQ + quiz.question_summary.by_level[level].SPEED > 0)
-                .map(level => ({ level, label: levelLabel(level, quiz.question_summary.by_level[level]) })),
+            levels: LEVELS.flatMap(level => {
+                const counts = quiz.question_summary.by_level[level];
+                return counts.MCQ + counts.SPEED > 0 ? [{ level, label: levelLabel(level, counts) }] : [];
+            }),
             created: dayLabel(quiz.created_at, now),
             updated: quiz.last_updated_at === null ? null : dayLabel(quiz.last_updated_at, now)
         }));

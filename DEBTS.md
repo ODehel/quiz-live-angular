@@ -1175,7 +1175,7 @@ L'espace manquant sous « Propositions », relevé par la même revue, a déjà 
 
 - **Une partie en erreur n'a ni « Voir » ni résultats partiels** 🟡 : le hub refuse les résultats d'une partie `IN_ERROR` (`409 GAME_NOT_COMPLETED`, US-013 CA-7), donc US-006 CA-4 réécrit et US-ANG-010 CA-25 (« Voir les résultats partiels ») ne sont pas livrables. Réouverture : le hub sert les résultats partiels d'une partie en erreur.
 - **Une lecture de question par ligne du détail** 🟡 : `/games/:id/results` lit chaque question du hub (titre, type, réponse attendue) sans cache ni limite de parallélisme. Réouverture : un quiz assez long pour que l'écran tarde ; pas séparé : un champ titre et type dans `questions[]` du hub.
-- **`/games/:id/results` jamais vu dans un navigateur ni contre le vrai hub** 🟠 : prouvé en jsdom seulement, sans capture ni e2e ; l'état « Chargement des résultats… » et l'alerte d'échec n'ont pas de maquette. Réouverture : le smoke d'Olivier, ou un e2e après une partie jouée (`e2e/short-game.spec.ts`).
+- **`/games/:id/results` jamais vu dans un navigateur** 🟠 : le parcours est rejoué contre le vrai hub (`e2e/game-results.spec.ts`, « Voir » puis F5), mais le rendu n'a ni capture ni smoke ; l'état « Chargement des résultats… » et l'alerte d'échec n'ont pas de maquette. Réouverture : le smoke d'Olivier.
 
 ## Mesurées pendant `feat(questions): add an image or a sound to a question`
 

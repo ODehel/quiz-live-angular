@@ -58,6 +58,13 @@
   --buzzer-8: #4ade80;
   --buzzer-9: #34d399;
   --buzzer-10: #7c5cf5;
+
+  /* Niveaux de difficulté */
+  --level-1: #4dd4e8;
+  --level-2: #6ba6f0;
+  --level-3: #9d6bff;
+  --level-4: #d946ef;
+  --level-5: #ff4d8f;
   /* Liseré de l'en-tête du lobby (`.lobby-header::before` de lobby-10p, décision #277) : ici, seule feuille qui nomme les jetons des buzzers. */
   --buzzers-stripe: linear-gradient(90deg, var(--buzzer-1), var(--buzzer-3), var(--buzzer-4), var(--buzzer-6), var(--buzzer-8));
 

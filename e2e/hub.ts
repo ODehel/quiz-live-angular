@@ -179,3 +179,39 @@ export async function createFilterBank(): Promise<{ themeId: string; short: stri
     await create(bank.long, 60, 45);
     return { themeId: theme.id, ...bank };
 }
+
+export interface MixedBank {
+    themeId: string;
+    otherThemeId: string;
+    // Du thème `themeId` : une MCQ de niveau 1, une SPEED de niveau 3, une MCQ de niveau 5 ; du thème `otherThemeId` : une SPEED de niveau 3.
+    easyMcq: string;
+    speed: string;
+    hardMcq: string;
+    otherSpeed: string;
+}
+
+// Deux thèmes, deux types et trois niveaux, de quoi filtrer la banque par thème, type et niveau sans dépendre de ce que la base contient déjà.
+export async function createMixedBank(): Promise<MixedBank> {
+    const run = randomUUID().slice(0, 8);
+    const token = await tokenOf(environment.username, environment.password);
+    const theme = await post<{ id: string }>('/themes', { name: `E2E ${run}` }, token);
+    const otherTheme = await post<{ id: string }>('/themes', { name: `E2E bis ${run}` }, token);
+    const bank = {
+        easyMcq: `Quelle est la capitale de la France ? (${run})`,
+        speed: `Quel animal est le roi de la jungle ? (${run})`,
+        hardMcq: `Quel est le symbole chimique de l'or ? (${run})`,
+        otherSpeed: `Combien de jours compte une semaine ? (${run})`,
+    };
+    const choices = ['Paris', 'Lyon', 'Nice', 'Lille'];
+    const mcq = (themeId: string, title: string, level: number) => post('/questions', {
+        type: 'MCQ', theme_id: themeId, title, choices, correct_answer: choices[0], level, time_limit: 20, points: 10,
+    }, token);
+    const speed = (themeId: string, title: string, level: number) => post('/questions', {
+        type: 'SPEED', theme_id: themeId, title, correct_answer: 'Réponse', level, time_limit: 20, points: 10,
+    }, token);
+    await mcq(theme.id, bank.easyMcq, 1);
+    await speed(theme.id, bank.speed, 3);
+    await mcq(theme.id, bank.hardMcq, 5);
+    await speed(otherTheme.id, bank.otherSpeed, 3);
+    return { themeId: theme.id, otherThemeId: otherTheme.id, ...bank };
+}

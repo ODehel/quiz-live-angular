@@ -10,7 +10,7 @@ import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { GameService } from '../../core/games/game.service';
-import { PagedResponse, Quiz, QuizService } from '../../core/quizzes/quiz.service';
+import { LevelCounts, PagedResponse, Quiz, QuizService } from '../../core/quizzes/quiz.service';
 
 const PAGE_SIZE = 20;
 // Une recherche part quand la saisie s'arrête, non à chaque lettre (US-ANG-004 CA-5).
@@ -22,6 +22,13 @@ const DELETE_FAILED = 'Le quiz n\'a pas pu être supprimé';
 // Un refus du hub qui dit pourquoi (`error` du corps) ; tout autre échec garde le message générique.
 const QUIZ_IN_USE_CODE = 'QUIZ_IN_USE';
 const QUIZ_IN_USE_MESSAGE = 'Ce quiz est utilisé par une partie active';
+
+const LEVELS = ['1', '2', '3', '4', '5'] as const;
+
+// « N2 · 3 MCQ · 1 SPEED » : un type absent d'un niveau n'est pas nommé.
+function levelLabel(level: string, { MCQ, SPEED }: LevelCounts): string {
+    return ['N' + level, MCQ > 0 ? `${MCQ} MCQ` : '', SPEED > 0 ? `${SPEED} SPEED` : ''].filter(part => part !== '').join(' · ');
+}
 
 function confirmationTitle(gameCount: number): string {
     if (gameCount === 0) return 'Supprimer le quiz ?';
@@ -60,6 +67,10 @@ export class QuizList {
         const now = new Date();
         return (this.loaded()?.data ?? []).map(quiz => ({
             ...quiz,
+            levels: LEVELS.flatMap(level => {
+                const counts = quiz.question_summary.by_level[level];
+                return counts.MCQ + counts.SPEED > 0 ? [{ level, label: levelLabel(level, counts) }] : [];
+            }),
             created: dayLabel(quiz.created_at, now),
             updated: quiz.last_updated_at === null ? null : dayLabel(quiz.last_updated_at, now)
         }));

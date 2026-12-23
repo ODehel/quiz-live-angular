@@ -12,7 +12,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 > **je veux** lister les quiz existants sous forme de cards avec leur nom, leur nombre de questions et leurs dates, paginer, et supprimer un quiz,
 > **afin de** retrouver et gérer rapidement mes quiz avant de créer une partie.
 
-> **Énoncé réécrit le 2026-12-05** ([JALON-preparer-quiz.md](JALON-preparer-quiz.md), Q9, décisions #202 et #205) : ni résumé par niveau et par type (CA-3), ni filtre par nom (CA-5, CA-6) à cette date : le filtre est livré depuis `feat(quizzes): search quizzes by name`. La création et l'édition d'un quiz relèvent d'[US-ANG-011 « composer un quiz »](US-ANG-011-composer-quiz.md) (rédigée le 2026-12-06, Q5), sans glisser-déposer.
+> **Énoncé réécrit le 2026-12-05** ([JALON-preparer-quiz.md](JALON-preparer-quiz.md), Q9, décisions #202 et #205) : ni résumé par niveau et par type (CA-3), ni filtre par nom (CA-5, CA-6) à cette date : le filtre est livré depuis `feat(quizzes): search quizzes by name`, le résumé par niveau depuis `feat(quizzes): show the questions of each quiz by level`. La création et l'édition d'un quiz relèvent d'[US-ANG-011 « composer un quiz »](US-ANG-011-composer-quiz.md) (rédigée le 2026-12-06, Q5), sans glisser-déposer.
 
 ---
 
@@ -27,8 +27,8 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | # | Critère | Résultat attendu |
 |---|---|---|
 | CA-1 | Au chargement, `GET /api/v1/quizzes?page=1&limit=20` est appelé | La liste des quiz est affichée sous forme de cards |
-| CA-2 | Chaque card affiche le nom du quiz et le nombre total de questions (`question_summary.total`) | Informations visibles sans interaction. **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), Q9, #205) : nom, `question_summary.total` et dates (CA-14, CA-15) ; `by_level` n'est pas lu. Tranche 5 |
-| CA-3 | Chaque card affiche le résumé des questions par niveau avec les badges MCQ et SPEED (`question_summary.by_level`) | Les niveaux sans questions ne sont pas affichés. **Repoussé le 2026-12-05** (#205, dette) |
+| CA-2 | Chaque card affiche le nom du quiz et le nombre total de questions (`question_summary.total`) | Informations visibles sans interaction. **Réécrit le 2026-12-05** ([jalon « Préparer ses quiz »](JALON-preparer-quiz.md), Q9, #205) : nom, `question_summary.total` et dates (CA-14, CA-15) ; `by_level` est lu depuis CA-3 (livré). Tranche 5 |
+| CA-3 | Chaque card affiche le résumé des questions par niveau avec les badges MCQ et SPEED (`question_summary.by_level`) | Les niveaux sans questions ne sont pas affichés. **Repoussé le 2026-12-05** (#205), **livré** par `feat(quizzes): show the questions of each quiz by level` (#328) : un badge par niveau non vide, « N2 · 3 MCQ · 1 SPEED » (un type n'est nommé que s'il a des questions), dans l'ordre N1 à N5, coloré par `--level-1` à `--level-5` ; un quiz sans question n'a aucun badge, seulement « 0 question ». Choix d'Olivier : la barre de composition de la maquette n'est pas reprise |
 | CA-4 | Le total de résultats retourné par le serveur (`total`) est affiché en badge à côté du titre | Mis à jour à chaque requête |
 
 ### Filtrage par nom
@@ -100,9 +100,16 @@ export class QuizService {
 ### Types — dans `core/quizzes/quiz.service.ts` (pas de `core/models/`)
 
 ```typescript
-// `by_level` n'est pas lu (CA-3 repoussé, #205)
+// Questions d'un niveau par type
+export interface LevelCounts {
+  MCQ: number;
+  SPEED: number;
+}
+
+// `by_level` : clés "1" à "5", toujours les cinq niveaux, vides compris (CA-3, hub US-008 CA-19)
 export interface QuizQuestionSummary {
   total: number;
+  by_level: Record<string, LevelCounts>;
 }
 
 export interface Quiz {
@@ -170,9 +177,9 @@ Chemins corrigés le 2026-12-05 (#206 point 13) : l'ancienne version citait `src
 
 ## 🔍 Points de vigilance
 
-### `question_summary.by_level` — sans objet
+### `question_summary.by_level` — cinq niveaux toujours présents
 
-Corrigé le 2026-12-05 (#206 point 14) : l'ancienne vigilance disait que les clés absentes signalaient un niveau sans question ; le hub rend toujours les cinq niveaux (`question-summary.ts:7-8` du hub). Sans objet tant que CA-3 est repoussé.
+Corrigé le 2026-12-05 (#206 point 14) : l'ancienne vigilance disait que les clés absentes signalaient un niveau sans question ; le hub rend toujours les cinq niveaux (`question-summary.ts:7-8` du hub), un niveau vide porte `{ MCQ: 0, SPEED: 0 }`. CA-3 (livré) saute donc les niveaux dont les deux compteurs sont à 0 ; la réponse du hub n'est pas validée par `QuizService.getAll` (comme `total`) : un `by_level` absent ferait échouer le rendu de la liste (dette).
 
 ### Garde de suppression côté serveur
 
@@ -199,5 +206,5 @@ La route est ajoutée comme enfant de `content` avec le même guard `noActiveGam
 ---
 
 **Dernière mise à jour** : 2026-12-06 (`feat(quizzes): delete a quiz`)
-**Statut** : Partiellement implémentée (2026-12-06, `feat(quizzes): list the quizzes`, #212) : **livrés** CA-1, 2, 4, 7 et 13 à 18 (tranche 5) : `QuizService.getAll`, `QuizList` (`features/quizzes/quiz-list.*`), route `/content/quizzes`, lien « Quiz » de la sidebar ; rendu non vérifié, smoke d'Olivier attendu. Puis CA-9 (« Nouveau quiz ») livré par la tranche 6 (`feat(quizzes): compose a new quiz`, #214). Puis CA-8 (crayon, route `/content/quizzes/:id`) livré par la tranche 7 (`feat(quizzes): edit a quiz`, #215), non vu dans un navigateur. Puis CA-10 à 12 (corbeille, dialogue avec N parties, `DELETE`, `403 QUIZ_IN_USE`) livrés par la tranche 8 (`feat(quizzes): delete a quiz`, décision #216) : rendu non vu au navigateur, `DELETE` et `QUIZ_IN_USE` non observés sur le vrai hub, smoke d'Olivier attendu. **Restent** : CA-3, 5 et 6 repoussés (dette). Voir [JALON-preparer-quiz.md](JALON-preparer-quiz.md).
+**Statut** : Partiellement implémentée (2026-12-06, `feat(quizzes): list the quizzes`, #212) : **livrés** CA-1, 2, 4, 7 et 13 à 18 (tranche 5) : `QuizService.getAll`, `QuizList` (`features/quizzes/quiz-list.*`), route `/content/quizzes`, lien « Quiz » de la sidebar ; rendu non vérifié, smoke d'Olivier attendu. Puis CA-9 (« Nouveau quiz ») livré par la tranche 6 (`feat(quizzes): compose a new quiz`, #214). Puis CA-8 (crayon, route `/content/quizzes/:id`) livré par la tranche 7 (`feat(quizzes): edit a quiz`, #215), non vu dans un navigateur. Puis CA-10 à 12 (corbeille, dialogue avec N parties, `DELETE`, `403 QUIZ_IN_USE`) livrés par la tranche 8 (`feat(quizzes): delete a quiz`, décision #216) : rendu non vu au navigateur, `DELETE` et `QUIZ_IN_USE` non observés sur le vrai hub, smoke d'Olivier attendu. CA-3 livré par `feat(quizzes): show the questions of each quiz by level` (#328), rendu vérifié dans Chromium 1440 × 900 contre un hub simulé, non contre le hub réel. Voir [JALON-preparer-quiz.md](JALON-preparer-quiz.md).
 **Sprint** : 3

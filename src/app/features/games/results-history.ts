@@ -41,7 +41,8 @@ export function historyOf(results: GameResultsData, facts: QuestionFacts[]) {
                 const winner = answers.find(({ answer }) => answer === SPEED_WIN);
                 return { questionIndex, title, type, winner: winner === undefined ? null : { participant_name: winner.participant_name, points_earned: winner.points_earned } };
             }
-            const expected = CHOICE_LETTERS[(choices ?? ([] as string[])).indexOf(correctAnswer)];
+            const options: readonly string[] = choices ?? [];
+            const expected = CHOICE_LETTERS[options.indexOf(correctAnswer)];
             return { questionIndex, title, type, results: answers.map(entry => ({ ...entry, correct: entry.answer === expected })) };
         })
     };

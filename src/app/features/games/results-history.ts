@@ -1,9 +1,11 @@
 import { GameResultsData } from '../../core/games/game.service';
 
-// Ce que l'écran lit d'une question pour la décrire : son titre, son type et, en MCQ, la réponse attendue.
+// Ce que l'écran lit d'une question pour la décrire : son titre, son type et, en MCQ, ses propositions et la réponse attendue.
 export interface QuestionFacts {
     title: string;
     type: 'MCQ' | 'SPEED';
+    // Les quatre propositions d'une MCQ : le hub range la lettre choisie, la bonne réponse se dit par son texte.
+    choices?: [string, string, string, string];
     correctAnswer: string;
 }
 

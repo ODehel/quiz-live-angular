@@ -118,3 +118,32 @@ export async function gameStatus(id: string): Promise<string> {
     const { status } = await response.json() as { status: string };
     return status;
 }
+
+export interface BankQuestion {
+    id: string;
+    title: string;
+}
+
+// Une question SPEED seule, dans un thème à elle (les noms portent un suffixe propre au passage : le hub refuse les doublons),
+// sans partie ni quiz : de quoi ouvrir le formulaire d'édition d'une question.
+export async function createBankQuestion(): Promise<BankQuestion> {
+    const run = randomUUID().slice(0, 8);
+    const token = await tokenOf(environment.username, environment.password);
+    const theme = await post<{ id: string }>('/themes', { name: `E2E ${run}` }, token);
+    const title = `Quelle est la plus haute montagne du monde ? (${run})`;
+    const { id } = await post<{ id: string }>('/questions', {
+        type: 'SPEED', theme_id: theme.id, title, correct_answer: 'Everest', level: 2, time_limit: 20, points: 10,
+    }, token);
+    return { id, title };
+}
+
+// Les chemins de média que le hub garde pour la question (GET /api/v1/questions/:id) : ce que le formulaire montrera au prochain chargement.
+export async function mediaPathsOf(id: string): Promise<{ image: string | null; audio: string | null }> {
+    const token = await tokenOf(environment.username, environment.password);
+    const response = await fetch(`${HUB_API_URL}/questions/${id}`, { headers: { authorization: `Bearer ${token}` } });
+    if (!response.ok) {
+        throw new Error(`GET /questions/${id} answered ${response.status}: ${await response.text()}`);
+    }
+    const { image_path, audio_path } = await response.json() as { image_path: string | null; audio_path: string | null };
+    return { image: image_path, audio: audio_path };
+}

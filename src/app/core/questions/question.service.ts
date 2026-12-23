@@ -48,6 +48,9 @@ export interface QuestionContent {
     level: number;
     timeLimit: number;
     points: number;
+    // Les chemins relatifs des médias (`/uploads/questions/…`), `null` sans fichier (US-ANG-003 CA-34, CA-37).
+    imagePath: string | null;
+    audioPath: string | null;
 }
 
 // Ce que le formulaire de quiz lit d'une question : de quoi la reconnaître et la cocher (US-ANG-011 CA-6).
@@ -91,7 +94,17 @@ interface QuestionReadResponse {
     level: number;
     time_limit: number;
     points: number;
+    image_path?: string | null;
+    audio_path?: string | null;
 }
+
+// Ce que le hub rend d'un envoi de média : les deux chemins de la question (hub US-016 CA-1, CA-2).
+interface MediaUploadResponse {
+    image_path: string | null;
+    audio_path: string | null;
+}
+
+export type QuestionMediaKind = 'image' | 'audio';
 
 // Les filtres du hub (US-006) que la liste expose ; le niveau n'est qu'une plage, jamais `level` exact (US-ANG-003 CA-6).
 export interface QuestionFilters {
@@ -110,6 +123,9 @@ function filterParams({ themeId, type, levelMin, levelMax }: QuestionFilters): R
         ...(levelMax !== undefined && { level_max: levelMax })
     };
 }
+
+// Le type que le hub exige de la partie `file` de chaque média (hub US-016 CA-9).
+const MEDIA_TYPES: Record<QuestionMediaKind, string> = { image: 'image/jpeg', audio: 'audio/wav' };
 
 @Injectable({ providedIn: 'root' })
 export class QuestionService {
@@ -162,7 +178,7 @@ export class QuestionService {
     read(id: string): Observable<QuestionContent> {
         return this.http
             .get<QuestionReadResponse>(`/api/v1/questions/${id}`)
-            .pipe(map(({ type, theme_id, title, choices, correct_answer, level, time_limit, points }) => ({
+            .pipe(map(({ type, theme_id, title, choices, correct_answer, level, time_limit, points, image_path, audio_path }) => ({
                 type,
                 themeId: theme_id,
                 title,
@@ -170,7 +186,9 @@ export class QuestionService {
                 correctAnswer: correct_answer,
                 level,
                 timeLimit: time_limit,
-                points
+                points,
+                imagePath: image_path ?? null,
+                audioPath: audio_path ?? null
             })));
     }
 
@@ -187,5 +205,25 @@ export class QuestionService {
     // La réponse `204` n'est pas lue ; le refus du hub remonte tel quel, la liste lit son code (CA-12).
     async delete(id: string): Promise<void> {
         await firstValueFrom(this.http.delete(`/api/v1/questions/${id}`));
+    }
+
+    // `POST` en `multipart/form-data` (`type`, `file`) ; rend le chemin que le hub a gardé pour ce type (US-ANG-003 CA-36).
+    // Le fichier part typé comme le hub l'accepte, quel que soit le type que le navigateur lui a donné (hub US-016 CA-9).
+    async uploadMedia(id: string, kind: QuestionMediaKind, file: File): Promise<string | null> {
+        const body = new FormData();
+        body.append('type', kind);
+        body.append('file', new File([file], file.name, { type: MEDIA_TYPES[kind] }));
+        const response = await firstValueFrom(this.http.post<MediaUploadResponse>(`/api/v1/questions/${id}/media`, body));
+        return kind === 'image' ? response.image_path : response.audio_path;
+    }
+
+    // `204` attendu, réponse non lue (US-ANG-003 CA-38).
+    async deleteMedia(id: string, kind: QuestionMediaKind): Promise<void> {
+        await firstValueFrom(this.http.delete(`/api/v1/questions/${id}/media/${kind}`));
+    }
+
+    // Le hub ne sert `/uploads` qu'avec un jeton : une balise `img` n'en envoie pas, la lecture passe par `HttpClient` (CA-39).
+    readMedia(path: string): Promise<Blob> {
+        return firstValueFrom(this.http.get(path, { responseType: 'blob' }));
     }
 }

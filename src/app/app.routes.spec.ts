@@ -51,7 +51,7 @@ describe('routes', () => {
         },
         { provide: SERVER_ADDRESS, useValue: 'localhost:3000' },
         { provide: ThemeService, useValue: { list: () => of({ themes: [], total: 0 }), count: () => of(0) } },
-        { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }), listForQuiz: () => of({ questions: [], total: 0 }), read: () => of({ type: 'SPEED', themeId: '', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30 }) } },
+        { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }), listForQuiz: () => of({ questions: [], total: 0 }), read: () => of({ type: 'SPEED', themeId: '', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30, imagePath: null, audioPath: null }) } },
         { provide: QuizService, useValue: { list: () => of([]), getAll: () => of({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 }), getById: () => of({ name: 'Géographie', question_ids: [] }) } },
         { provide: SoundService, useValue: { getAll: () => of({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 }) } },
         { provide: GameService, useValue: { create: () => new Promise(() => {}), getAll: () => of({ games: listedGames, page: 1, total: listedGames.length, totalPages: 1 }), getById: (id: string) => readGame(id), getResults: () => Promise.resolve({ ranking: [{ rank: 1, order: 1, name: 'Léa', score: 30, totalTimeMs: 6000 }], questions: [] }) } },

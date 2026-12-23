@@ -7,7 +7,9 @@ import { ToastService } from '../../core/toast/toast.service';
 import { TIMER } from '../../core/timer/timer';
 import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
 import { QuestionContent, QuestionService } from '../../core/questions/question.service';
+import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { QuestionForm } from './question-form';
+import { QuestionMedia } from './question-media';
 
 describe('QuestionForm', () => {
   const themes: ThemeListData = {
@@ -35,12 +37,13 @@ describe('QuestionForm', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: ThemeService, useValue: { list: listThemes } },
-        { provide: QuestionService, useValue: { create, read, update } },
+        { provide: QuestionService, useValue: { create, read, update, readMedia: vi.fn(() => new Promise<never>(() => {})) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id === undefined ? {} : { id }) } } },
         { provide: Router, useValue: { navigate } },
         { provide: TIMER, useValue: { schedule: vi.fn() } },
       ],
     });
+    stubIconIn(QuestionMedia);
     addToast = vi.spyOn(TestBed.inject(ToastService), 'add');
     return TestBed.createComponent(QuestionForm);
   };
@@ -524,7 +527,7 @@ describe('QuestionForm', () => {
   describe('editing a question (CA-14)', () => {
     const mcqContent: QuestionContent = {
       type: 'MCQ', themeId: 'theme-2', title: 'Quelle est la capitale de l\'Australie ?',
-      choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'], correctAnswer: 'Canberra', level: 4, timeLimit: 25, points: 12,
+      choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'], correctAnswer: 'Canberra', level: 4, timeLimit: 25, points: 12, imagePath: null, audioPath: null,
     };
 
     it('reads the whole question and the themes, both at once, and fills the form with what it holds', async () => {
@@ -545,7 +548,7 @@ describe('QuestionForm', () => {
     it('fills a SPEED with its expected answer, and shows no choice', async () => {
       const fixture = render(of(themes), {
         id: 'question-2',
-        content: of({ type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30 }),
+        content: of({ type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30, imagePath: null, audioPath: null }),
       });
 
       await fixture.whenStable();
@@ -555,7 +558,7 @@ describe('QuestionForm', () => {
       expect(find<HTMLSelectElement>(fixture, 'theme-select')?.value).toBe('theme-1');
     });
 
-    it.each([['MCQ', mcqContent], ['SPEED', { type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30 } as QuestionContent]])(
+    it.each([['MCQ', mcqContent], ['SPEED', { type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30, imagePath: null, audioPath: null } as QuestionContent]])(
       'shows the type %s as a plain label, with no toggle to change it (CA-17)', async (expected, content) => {
         const fixture = render(of(themes), { id: 'question-1', content: of(content) });
 
@@ -625,7 +628,7 @@ describe('QuestionForm', () => {
 
     describe('saving (CA-30, CA-31)', () => {
       const speedContent: QuestionContent = {
-        type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30,
+        type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30, imagePath: null, audioPath: null,
       };
 
       it('puts the whole MCQ as it was read, `type` included and no `id`, even though nothing was modified', async () => {
@@ -976,6 +979,47 @@ describe('QuestionForm', () => {
       const radios = all<HTMLInputElement>(fixture, 'choice-correct');
       expect(radios.map(radio => [radio.type, radio.name, radio.classList.contains('choice-checkbox'), radio.classList.contains('is-primary')]))
         .toEqual(Array.from({ length: 4 }, () => ['radio', 'correct-choice', true, false]));
+    });
+  });
+  describe('the media of the question (CA-33, CA-34)', () => {
+    const content: QuestionContent = {
+      type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30,
+      imagePath: '/uploads/questions/question-2-image.jpg', audioPath: null,
+    };
+
+    it('shows an image zone and a sound zone, both disabled, when the question is being created', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(all<HTMLButtonElement>(fixture, 'media-dropzone-image').map(zone => zone.disabled)).toEqual([true]);
+      expect(all<HTMLButtonElement>(fixture, 'media-dropzone-audio').map(zone => zone.disabled)).toEqual([true]);
+    });
+
+    it('shows the media the question holds, and an enabled zone for the one it lacks, when it is edited', async () => {
+      const fixture = render(of(themes), { id: 'question-2', content: of(content) });
+
+      await fixture.whenStable();
+
+      expect(find(fixture, 'media-name-image')?.textContent?.trim()).toBe('question-2-image.jpg');
+      expect(find<HTMLButtonElement>(fixture, 'media-dropzone-audio')?.disabled).toBe(false);
+    });
+
+    it('names the section of the two zones, which is their group', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'media-title')).toBe('Médias optionnels');
+      expect(find(fixture, 'media-group')?.getAttribute('aria-labelledby')).toBe(find(fixture, 'media-title')?.id);
+    });
+
+    it('shows no zone before the question has been read', () => {
+      const fixture = render(of(themes), { id: 'question-2' });
+
+      fixture.detectChanges();
+
+      expect(find(fixture, 'media-dropzone-image')).toBeNull();
     });
   });
 });

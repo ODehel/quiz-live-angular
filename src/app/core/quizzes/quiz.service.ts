@@ -29,7 +29,7 @@ export interface LevelCounts {
 }
 
 // `by_level` : clés "1" à "5", toujours les cinq niveaux, vides compris (hub US-008 CA-19).
-export interface QuizQuestionSummary {
+interface QuizQuestionSummary {
     total: number;
     by_level: Record<string, LevelCounts>;
 }

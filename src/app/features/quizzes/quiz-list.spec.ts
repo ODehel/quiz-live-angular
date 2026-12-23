@@ -615,6 +615,72 @@ describe('QuizList', () => {
     });
   });
 
+  describe('questions by level (US-ANG-004 CA-3)', () => {
+    type Counts = { MCQ: number; SPEED: number };
+    const none: Counts = { MCQ: 0, SPEED: 0 };
+    // Le hub rend toujours les cinq niveaux, vides compris (hub US-008 CA-19).
+    const quizWith = (levels: Partial<Record<1 | 2 | 3 | 4 | 5, Partial<Counts>>>, total = 12): Quiz => {
+      const by_level = Object.fromEntries([1, 2, 3, 4, 5].map(level => [String(level), { ...none, ...levels[level as 1] }]));
+      const question_summary = { total, by_level };
+      return { ...geography, question_summary };
+    };
+    const badges = (fixture: ComponentFixture<QuizList>) =>
+      Array.from(cards(fixture)[0].querySelectorAll<HTMLElement>('[data-testid="quiz-level"]'));
+
+    it('shows a badge "N2 · 3 MCQ · 1 SPEED" for a level that has both types', async () => {
+      const fixture = render(of(pageOf([quizWith({ 2: { MCQ: 3, SPEED: 1 } })])));
+
+      await fixture.whenStable();
+
+      expect(badges(fixture).map(badge => badge.textContent?.trim())).toEqual(['N2 · 3 MCQ · 1 SPEED']);
+    });
+
+    it.each([
+      ['MCQ only', { MCQ: 4 }, 'N1 · 4 MCQ'],
+      ['SPEED only', { SPEED: 2 }, 'N1 · 2 SPEED'],
+    ])('names only the type that has questions at a level with %s', async (_case, counts, expected) => {
+      const fixture = render(of(pageOf([quizWith({ 1: counts })])));
+
+      await fixture.whenStable();
+
+      expect(badges(fixture).map(badge => badge.textContent?.trim())).toEqual([expected]);
+    });
+
+    it('shows the non-empty levels in ascending order and skips the empty ones', async () => {
+      const fixture = render(of(pageOf([quizWith({ 5: { SPEED: 1 }, 3: { MCQ: 2 }, 1: { MCQ: 1 } })])));
+
+      await fixture.whenStable();
+
+      expect(badges(fixture).map(badge => badge.textContent?.trim())).toEqual(['N1 · 1 MCQ', 'N3 · 2 MCQ', 'N5 · 1 SPEED']);
+    });
+
+    it('marks each badge with its level, which picks its color', async () => {
+      const fixture = render(of(pageOf([quizWith({ 2: { MCQ: 1 }, 4: { MCQ: 1 } })])));
+
+      await fixture.whenStable();
+
+      expect(badges(fixture).map(badge => badge.dataset['level'])).toEqual(['2', '4']);
+    });
+
+    it('shows no badge for a quiz without any question, only its "0 question"', async () => {
+      const fixture = render(of(pageOf([quizWith({}, 0)])));
+
+      await fixture.whenStable();
+
+      expect(badges(fixture)).toEqual([]);
+      expect(textIn(cards(fixture)[0], 'quiz-questions')).toBe('0 question');
+    });
+
+    it('shows each quiz its own levels', async () => {
+      const fixture = render(of(pageOf([quizWith({ 1: { MCQ: 1 } }), { ...quizWith({ 3: { SPEED: 2 } }), id: 'quiz-3' }])));
+
+      await fixture.whenStable();
+
+      const levelsOf = (card: Element) => Array.from(card.querySelectorAll('[data-testid="quiz-level"]')).map(badge => badge.textContent?.trim());
+      expect(cards(fixture).map(levelsOf)).toEqual([['N1 · 1 MCQ'], ['N3 · 2 SPEED']]);
+    });
+  });
+
   describe('dates (CA-14, CA-15)', () => {
     const at = (day: number, hour = 10) => new Date(2026, 11, day, hour).toISOString();
     const dated = (created_at: string, last_updated_at: string | null): Quiz => ({ ...geography, created_at, last_updated_at });

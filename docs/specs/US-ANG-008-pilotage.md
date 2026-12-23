@@ -215,7 +215,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 |---|---|---|
 | CA-86 | En `OPEN` (avant la première question ou entre deux questions), « Montrer l'image » (icône `image`) et « Jouer le son » (icône `music`) sont proposés à côté de « Déclencher la question », chacun **seulement si la question à venir a ce média** | Question à venir : la première, ou celle qui suit la dernière jouée. Ses médias (`image_path`, `audio_path`) sont lus par `GET /api/v1/questions/:id` à l'entrée en `OPEN` ; lecture en cours, en échec, quiz inconnu ou plus de question : aucun bouton, la partie reste jouable. Absents pendant une question : le hub refuse hors `OPEN` |
 | CA-87 | Un clic envoie `{ type: 'trigger_media', media: 'image' }` (ou `'sound'`). À la réception de `question_media`, le bouton devient « Image envoyée » (ou « Son envoyé ») avec une coche (icône `check`) et **reste cliquable** pour renvoyer | Le clic seul ne change rien : c'est le hub qui confirme. Aucune attente : « Déclencher la question » reste actif. Une fois la question demandée, les deux boutons sont désactivés. La confirmation est oubliée quand une question commence |
-| CA-88 | `error { code: 'MEDIA_NOT_FOUND' }` (média retiré depuis la lecture) : toast « La question n'a plus ce média » | Ce refus répond au média seul : « Déclencher la question » en attente le reste. Les autres refus gardent leur texte (CA-17, décision #139) |
+| CA-88 | `error { code: 'MEDIA_NOT_FOUND' }` (média retiré depuis la lecture) : toast « La question n'a plus ce média », et la question est relue : le bouton du média perdu disparaît, l'autre reste | Ce refus répond au média seul : « Déclencher la question » en attente le reste. Les autres refus gardent leur texte (CA-17, décision #139) |
 
 ---
 
@@ -334,6 +334,7 @@ ngOnInit(): void {
 | Message | Déclencheur |
 |---|---|
 | `trigger_title` | Bouton « Déclencher la question » ou, avant la première question, « Lancer la première question » (état `OPEN`) |
+| `trigger_media { media }` | Boutons « Montrer l'image » et « Jouer le son » (état `OPEN`, si la question à venir a ce média, CA-86) |
 | `trigger_choices` | Bouton "Afficher les choix" (état `QUESTION_TITLE`, MCQ) |
 | `trigger_correction` | Bouton "Corriger" (état `QUESTION_OPEN`, MCQ, `canCorrect()` true) |
 | `trigger_next_question` | Bouton "Question suivante" (état `QUESTION_CLOSED`) |
@@ -355,6 +356,7 @@ ngOnInit(): void {
 | `buzz_locked` | `status → QUESTION_BUZZED`, `currentBuzzer` |
 | `buzz_unlocked` | `status → QUESTION_OPEN`, `currentBuzzer: null`, `remainingSeconds` restauré |
 | `question_result_summary` | `status → QUESTION_CLOSED`, `lastSummaryMcq` ou `lastSummarySpeed`, scores, rangs et évolution (`move`) des participants mis à jour, `standing` (classement de droite) ; en plus, une entrée du détail par question (CA-45) : `question_index` et titre pris dans l'état au moment de la réception (le message ne porte pas `question_index`), type selon la forme du message, `results[]` (MCQ) ou `winner` (SPEED) |
+| `question_media` | `announcedMedia` (ajout, une fois par média ; vidé quand une question commence, CA-87) |
 | `intermediate_ranking` | `standing` (classement de droite, sans toucher à l'évolution `move`), `rankingBroadcasts` + 1 (clignotement) |
 | `game_state_sync { status: COMPLETED }` | `status → COMPLETED` → navigation via `effect()` |
 

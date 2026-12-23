@@ -53,6 +53,7 @@ const EXPECTATIONS: Record<string, Expectation> = {
   buzzer_connected: (session, example) => expect(session.service.connectedBuzzers()).toEqual([example['username']]),
   question_title: (session, example) =>
     expect(state(session)).toMatchObject({ status: 'QUESTION_TITLE', questionType: example['question_type'], questionIndex: example['question_index'], questionTitle: example['title'], timeLimit: example['time_limit'] }),
+  question_media: (session, example) => expect(state(session).announcedMedia).toEqual([example['media']]),
   question_open: (session, example) =>
     expect(state(session)).toMatchObject({ status: 'QUESTION_OPEN', questionType: 'SPEED', questionIndex: example['question_index'], questionTitle: example['title'], timeLimit: example['time_limit'] }),
   question_choices: (session, example) => expect(state(session)).toMatchObject({ status: 'QUESTION_OPEN', choices: example['choices'] }),
@@ -70,7 +71,6 @@ const EXPECTATIONS: Record<string, Expectation> = {
 
 // Ce que l'application ne lit pas du tout, avec la raison : un type du hub absent des deux listes fait échouer la spec.
 const NOT_READ: Record<string, string> = {
-  question_media: 'le média se voit sur les buzzers, l’admin ne l’affiche pas',
   token_expired: 'le hub ferme ensuite la socket en 4002, l’application se reconnecte sur ce code',
 };
 

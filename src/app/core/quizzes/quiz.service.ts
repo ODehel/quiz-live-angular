@@ -38,6 +38,8 @@ export interface Quiz {
 export interface QuizFilters {
     page: number;
     limit: number;
+    // Le texte cherché dans le nom ; absent ou vide, rien n'est filtré (US-ANG-004 CA-5, CA-6).
+    name?: string;
 }
 
 export interface PagedResponse<T> {
@@ -59,8 +61,9 @@ export class QuizService {
     }
 
     // Liste paginée des quiz, distincte de `list()` (l'index { id, name } des 100 plus récents).
-    getAll({ page, limit }: QuizFilters): Observable<PagedResponse<Quiz>> {
-        return this.http.get<PagedResponse<Quiz>>('/api/v1/quizzes', { params: { page, limit } });
+    getAll({ page, limit, name }: QuizFilters): Observable<PagedResponse<Quiz>> {
+        const params: Record<string, string | number> = name ? { page, limit, name } : { page, limit };
+        return this.http.get<PagedResponse<Quiz>>('/api/v1/quizzes', { params });
     }
 
     getById(id: string): Observable<QuizDetail> {

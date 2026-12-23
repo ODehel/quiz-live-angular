@@ -178,7 +178,7 @@ export class QuestionForm {
     }
 
     protected letterOf(index: number): string {
-        return String.fromCharCode(65 + index);
+        return 'ABCD'[index];
     }
 
     protected onCorrectChange(index: number): void {

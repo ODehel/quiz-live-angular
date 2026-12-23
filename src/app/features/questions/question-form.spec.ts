@@ -981,7 +981,7 @@ describe('QuestionForm', () => {
         .toEqual(Array.from({ length: 4 }, () => ['radio', 'correct-choice', true, false]));
     });
 
-    it('puts each choice on a row of the mockup, headed by its letter A to D (CA-44)', async () => {
+    it('puts each choice on a row of the mockup, headed by its letter A to D (CA-43)', async () => {
       const fixture = render();
 
       await fixture.whenStable();
@@ -990,7 +990,7 @@ describe('QuestionForm', () => {
       expect(all(fixture, 'choice-line').map(row => row.classList.contains('choice-item'))).toEqual([true, true, true, true]);
     });
 
-    it('marks only the row of the checked answer as correct, and moves the mark with the answer (CA-44)', async () => {
+    it('marks only the row of the checked answer as correct, and moves the mark with the answer (CA-43)', async () => {
       const fixture = render();
       await fixture.whenStable();
       const marked = () => all(fixture, 'choice-line').map(row => row.classList.contains('is-correct'));

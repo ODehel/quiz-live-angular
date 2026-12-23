@@ -12,7 +12,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 > **je veux** lister les quiz existants sous forme de cards avec leur nom, leur nombre de questions et leurs dates, paginer, et supprimer un quiz,
 > **afin de** retrouver et gérer rapidement mes quiz avant de créer une partie.
 
-> **Énoncé réécrit le 2026-12-05** ([JALON-preparer-quiz.md](JALON-preparer-quiz.md), Q9, décisions #202 et #205) : ni résumé par niveau et par type (CA-3), ni filtre par nom (CA-5, CA-6), repoussés en dette. La création et l'édition d'un quiz relèvent d'[US-ANG-011 « composer un quiz »](US-ANG-011-composer-quiz.md) (rédigée le 2026-12-06, Q5), sans glisser-déposer.
+> **Énoncé réécrit le 2026-12-05** ([JALON-preparer-quiz.md](JALON-preparer-quiz.md), Q9, décisions #202 et #205) : ni résumé par niveau et par type (CA-3), ni filtre par nom (CA-5, CA-6) à cette date : le filtre est livré depuis `feat(quizzes): search quizzes by name`. La création et l'édition d'un quiz relèvent d'[US-ANG-011 « composer un quiz »](US-ANG-011-composer-quiz.md) (rédigée le 2026-12-06, Q5), sans glisser-déposer.
 
 ---
 
@@ -35,8 +35,8 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-5 | La saisie dans le champ de recherche déclenche un appel `GET /api/v1/quizzes?name=<valeur>` | Filtrage 100 % côté serveur — recherche insensible à la casse, contient. **Repoussé le 2026-12-05** (Q9, dette) |
-| CA-6 | Le bouton "Réinitialiser" remet le filtre à vide et relance `GET /api/v1/quizzes` sans paramètre `name` | Appel sans query param de filtrage. **Repoussé le 2026-12-05** (Q9, dette) |
+| CA-5 | La saisie dans le champ de recherche déclenche un appel `GET /api/v1/quizzes?name=<valeur>` | Filtrage 100 % côté serveur — recherche insensible à la casse, contient. **Livré** (`feat(quizzes): search quizzes by name`, décision d'Olivier) : l'appel part 300 ms après la dernière frappe ; le texte est rogné avant l'envoi (le hub garde les blancs) ; le champ vide n'envoie pas `name` ; chaque changement de texte revient à la page 1 et le changement de page garde le texte ; sans résultat, « Aucun quiz ne correspond à cette recherche. » remplace « Aucun quiz » |
+| CA-6 | Le bouton "Réinitialiser" remet le filtre à vide et relance `GET /api/v1/quizzes` sans paramètre `name` | Appel sans query param de filtrage. **Livré** : le bouton « Réinitialiser » est toujours visible (choix d'Olivier), agit sans attendre les 300 ms et annule une frappe en attente |
 
 ### Pagination
 
@@ -161,7 +161,7 @@ Chemins corrigés le 2026-12-05 (#206 point 13) : l'ancienne version citait `src
 |---|---|
 | Liste paginée des quiz sous forme de cards | Formulaire de création / édition (US-ANG-011) |
 | Nombre de questions (`question_summary.total`) | Glisser-déposer de composition (écarté, Q5) |
-| Suppression avec garde `QUIZ_IN_USE` et parties terminées en cascade (Q6) | Résumé par niveau et type (CA-3), filtre par nom (CA-5, CA-6) : repoussés |
+| Suppression avec garde `QUIZ_IN_USE` et parties terminées en cascade (Q6) | Résumé par niveau et type (CA-3), filtre par nom (CA-5, CA-6) : repoussés puis livrés |
 | Route `/content/quizzes` et lien « Quiz » de la sidebar | Suppression en lot, tri des colonnes (YAGNI) |
 | `QuizService` : liste paginée (US-ANG-011 ajoute création et modification) | |
 | Tests unitaires (couverture ≥ 70 %) | |

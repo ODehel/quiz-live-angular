@@ -76,6 +76,23 @@ describe('QuizService', () => {
       req.flush({ data: [], page: 2, limit: 20, total: 0, total_pages: 0 });
     });
 
+    it('asks for the quizzes whose name contains the text (US-ANG-004 CA-5)', () => {
+      service.getAll({ page: 1, limit: 20, name: 'Géo' }).subscribe();
+
+      const req = httpMock.expectOne(r => r.url === '/api/v1/quizzes');
+      expect(req.request.params.get('name')).toBe('Géo');
+      expect(req.request.params.get('page')).toBe('1');
+      req.flush({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 });
+    });
+
+    it('sends no name when there is none or it is empty (US-ANG-004 CA-6)', () => {
+      service.getAll({ page: 1, limit: 20, name: '' }).subscribe();
+
+      const req = httpMock.expectOne('/api/v1/quizzes?page=1&limit=20');
+      expect(req.request.params.has('name')).toBe(false);
+      req.flush({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 });
+    });
+
     it('gives the page of the hub as it is', () => {
       let result: unknown;
       service.getAll({ page: 1, limit: 20 }).subscribe(page => result = page);

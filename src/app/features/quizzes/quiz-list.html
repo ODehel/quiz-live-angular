@@ -5,9 +5,16 @@
     }
     <button type="button" class="btn-primary" data-testid="new-quiz-button" (click)="onNewQuizClick()">Nouveau quiz</button>
 </header>
+<div class="filter-bar" role="search" aria-label="Rechercher un quiz">
+    <label class="search-input">
+        <app-icon name="search" [size]="16" aria-hidden="true" />
+        <input #search type="search" data-testid="quiz-search" placeholder="Rechercher un quiz..." aria-label="Rechercher un quiz" (input)="onSearchInput(search.value)">
+    </label>
+    <button type="button" class="btn-secondary" data-testid="quiz-search-reset" (click)="onSearchReset(search)">Réinitialiser</button>
+</div>
 @if (loaded(); as list) {
     @if (list.total === 0) {
-        <p class="empty-state" data-testid="quizzes-empty">Aucun quiz</p>
+        <p class="empty-state" data-testid="quizzes-empty">{{searching() ? 'Aucun quiz ne correspond à cette recherche.' : 'Aucun quiz'}}</p>
     }
     <div class="cards-grid">
         @for (quiz of cards(); track quiz.id) {

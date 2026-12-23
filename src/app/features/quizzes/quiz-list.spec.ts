@@ -393,6 +393,176 @@ describe('QuizList', () => {
     });
   });
 
+  describe('search by name (CA-5, CA-6)', () => {
+    const DEBOUNCE_MS = 300;
+    const input = (fixture: ComponentFixture<QuizList>) =>
+      element(fixture).querySelector<HTMLInputElement>('[data-testid="quiz-search"]') as HTMLInputElement;
+    const reset = (fixture: ComponentFixture<QuizList>) =>
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="quiz-search-reset"]') as HTMLButtonElement;
+    const type = (fixture: ComponentFixture<QuizList>, text: string) => {
+      input(fixture).value = text;
+      input(fixture).dispatchEvent(new Event('input'));
+    };
+    // Le temps passe, puis les effets (le rechargement de pagedLoading) et leurs réponses sont rendus.
+    const settle = async (fixture: ComponentFixture<QuizList>, ms: number) => {
+      await vi.advanceTimersByTimeAsync(ms);
+      fixture.detectChanges();
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
+    };
+    const lastCall = () => getAll.mock.calls.at(-1)?.[0] as { page: number; name?: string };
+
+    const renderWithTimers = async (answer: Parameters<typeof render>[0] = of(pageOf([geography, cinema]))) => {
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+      vi.setSystemTime(new Date(2026, 11, 6, 15, 30));
+      const fixture = render(answer);
+      fixture.detectChanges();
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
+      return fixture;
+    };
+
+    it('has a search field with the placeholder of the mockup', async () => {
+      const fixture = render(of(pageOf([geography])));
+      await fixture.whenStable();
+
+      expect(input(fixture).placeholder).toBe('Rechercher un quiz...');
+      expect(input(fixture).getAttribute('aria-label')).toBe('Rechercher un quiz');
+    });
+
+    it('loads without any name at first', async () => {
+      await renderWithTimers();
+
+      expect(lastCall().name).toBeUndefined();
+    });
+
+    it('asks the hub for the typed name once the typing has paused for 300 ms, not before', async () => {
+      const fixture = await renderWithTimers();
+      const callsBefore = getAll.mock.calls.length;
+
+      type(fixture, 'Géo');
+      await settle(fixture, DEBOUNCE_MS - 1);
+      expect(getAll.mock.calls.length).toBe(callsBefore);
+      await settle(fixture, 1);
+
+      expect(getAll.mock.calls.length).toBe(callsBefore + 1);
+      expect(lastCall()).toMatchObject({ page: 1, name: 'Géo' });
+    });
+
+    it('asks only once for a burst of keystrokes, with the last text', async () => {
+      const fixture = await renderWithTimers();
+      const callsBefore = getAll.mock.calls.length;
+
+      type(fixture, 'G');
+      await settle(fixture, 100);
+      type(fixture, 'Gé');
+      await settle(fixture, 100);
+      type(fixture, 'Géo');
+      await settle(fixture, DEBOUNCE_MS);
+
+      expect(getAll.mock.calls.length).toBe(callsBefore + 1);
+      expect(lastCall().name).toBe('Géo');
+    });
+
+    it('sends the text without the blanks around it, and does not ask again for the same trimmed text', async () => {
+      const fixture = await renderWithTimers();
+
+      type(fixture, ' Géo ');
+      await settle(fixture, DEBOUNCE_MS);
+      const calls = getAll.mock.calls.length;
+      type(fixture, 'Géo');
+      await settle(fixture, DEBOUNCE_MS);
+
+      expect(getAll.mock.calls.at(-1)?.[0]).toMatchObject({ name: 'Géo' });
+      expect(getAll.mock.calls.length).toBe(calls);
+    });
+
+    it('goes back to the first page when the text changes', async () => {
+      const fixture = await renderWithTimers(page => of(pageOf([geography], 22, { page, totalPages: 2 })));
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+      await settle(fixture, 0);
+      expect(lastCall().page).toBe(2);
+
+      type(fixture, 'Géo');
+      await settle(fixture, DEBOUNCE_MS);
+
+      expect(lastCall()).toMatchObject({ page: 1, name: 'Géo' });
+    });
+
+    it('keeps the typed name when changing page', async () => {
+      const fixture = await renderWithTimers(page => of(pageOf([geography], 22, { page, totalPages: 2 })));
+      type(fixture, 'Géo');
+      await settle(fixture, DEBOUNCE_MS);
+
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="paginator-next"]')?.click();
+      await settle(fixture, 0);
+
+      expect(lastCall()).toMatchObject({ page: 2, name: 'Géo' });
+    });
+
+    it('empties the field and asks again without any name at once when "Réinitialiser" is clicked', async () => {
+      const fixture = await renderWithTimers();
+      type(fixture, 'Géo');
+      await settle(fixture, DEBOUNCE_MS);
+      const calls = getAll.mock.calls.length;
+
+      reset(fixture).click();
+      await settle(fixture, 0);
+
+      expect(input(fixture).value).toBe('');
+      expect(getAll.mock.calls.length).toBe(calls + 1);
+      expect(lastCall().name).toBeUndefined();
+    });
+
+    it('is not undone by a keystroke still waiting when "Réinitialiser" is clicked', async () => {
+      const fixture = await renderWithTimers();
+      type(fixture, 'Géo');
+
+      reset(fixture).click();
+      await settle(fixture, DEBOUNCE_MS * 2);
+
+      expect(getAll.mock.calls.some(([filters]) => (filters as { name?: string }).name === 'Géo')).toBe(false);
+      expect(lastCall().name).toBeUndefined();
+    });
+
+    it('asks again at every click on "Réinitialiser", even with nothing to empty (CA-6)', async () => {
+      const fixture = await renderWithTimers();
+      const calls = getAll.mock.calls.length;
+
+      reset(fixture).click();
+      await settle(fixture, 0);
+
+      expect(getAll.mock.calls.length).toBe(calls + 1);
+    });
+
+    it('does not say that nothing matches a search that is still waiting for its answer', async () => {
+      const answers = new Subject<PagedResponse<Quiz>>();
+      const fixture = await renderWithTimers(page => page === 1 && getAll.mock.calls.length > 1 ? answers : of(pageOf([], 0, { totalPages: 0 })));
+      type(fixture, 'zzz');
+      await settle(fixture, DEBOUNCE_MS);
+
+      expect(textIn(element(fixture), 'quizzes-empty')).toBe('Aucun quiz');
+    });
+
+    it('does not ask for a text made of blanks only', async () => {
+      const fixture = await renderWithTimers();
+      const calls = getAll.mock.calls.length;
+
+      type(fixture, '   ');
+      await settle(fixture, DEBOUNCE_MS);
+
+      expect(getAll.mock.calls.length).toBe(calls);
+    });
+
+    it('says that nothing matches the search, and not "Aucun quiz", when a search finds nothing', async () => {
+      const fixture = await renderWithTimers(of(pageOf([], 0, { totalPages: 0 })));
+      type(fixture, 'zzz');
+      await settle(fixture, DEBOUNCE_MS);
+
+      expect(textIn(element(fixture), 'quizzes-empty')).toBe('Aucun quiz ne correspond à cette recherche.');
+    });
+  });
+
   describe('empty state (CA-13)', () => {
     it('says "Aucun quiz", without any card, the button "Nouveau quiz" being the only way out', async () => {
       const fixture = render(of(pageOf([], 0, { totalPages: 0 })));
@@ -401,7 +571,7 @@ describe('QuizList', () => {
 
       expect(textIn(element(fixture), 'quizzes-empty')).toBe('Aucun quiz');
       expect(cards(fixture)).toHaveLength(0);
-      expect(Array.from(element(fixture).querySelectorAll('button')).map(button => button.dataset['testid'])).toEqual(['new-quiz-button']);
+      expect(Array.from(element(fixture).querySelectorAll('button')).map(button => button.dataset['testid'])).toEqual(['new-quiz-button', 'quiz-search-reset']);
     });
 
     it('is not said for an empty page past the last one: the hub still counts quizzes (choice of the agent)', async () => {

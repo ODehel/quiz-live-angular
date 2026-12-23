@@ -113,24 +113,21 @@ export class Play {
     const { questionIndex } = this.gameState.state();
     return this.questionIds()?.[questionIndex === null ? 0 : questionIndex + 1] ?? null;
   });
-  // Ses médias, avec son id : ceux d'une autre question ne sont jamais proposés. Un échec de lecture n'en propose aucun, la partie reste jouable (CA-86).
-  private readonly loadedMedia = toSignal(
+  // Ses médias ; aucun pendant une question, ce qui vide ceux de la précédente avant de lire la suivante. Un échec de lecture n'en propose aucun, la partie reste
+  // jouable (CA-86).
+  protected readonly comingMedia = toSignal(
     toObservable(this.comingQuestionId).pipe(
       switchMap(id =>
         id === null
-          ? of(null)
+          ? of([])
           : this.questions.read(id).pipe(
-              map(({ imagePath, audioPath }) => ({ id, media: mediaOf(imagePath, audioPath) })),
-              catchError(() => of(null)),
+              map(({ imagePath, audioPath }) => mediaOf(imagePath, audioPath)),
+              catchError(() => of([])),
             ),
       ),
     ),
-    { initialValue: null },
+    { initialValue: [] },
   );
-  protected readonly comingMedia = computed(() => {
-    const loaded = this.loadedMedia();
-    return loaded !== null && loaded.id === this.comingQuestionId() ? loaded.media : [];
-  });
   // Seule `SpeedControl` la montre (décision #138).
   protected readonly expectedAnswer = computed(() => this.currentQuestion()?.question.correct_answer ?? null);
   protected readonly theme = computed(() => this.currentQuestion()?.theme ?? null);

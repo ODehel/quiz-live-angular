@@ -1180,7 +1180,6 @@ L'espace manquant sous « Propositions », relevé par la même revue, a déjà 
 
 ## Mesurées pendant `feat(questions): add an image or a sound to a question`
 
-- **Aucun bouton pour montrer une image ou jouer un son aux buzzers** 🟠 : le hub sait `trigger_media` (hub US-016 CA-41 à CA-52, `question_media`), le pilotage ne l'envoie jamais ; les médias envoyés depuis le formulaire ne servent donc à rien en partie tant que ce bouton manque. Réouverture : une session `feat(pilot)` « annoncer l'image ou le son de la question » (le firmware ne les joue pas encore sur le Basic).
 - **Pas d'envoi à la création** 🟡 : en création, les zones sont grisées (choix d'Olivier, CA-33) ; pour ajouter un média à une question neuve, il faut la créer puis la rouvrir. Réouverture : un maître que cela gêne ; l'envoi enchaîné devra gérer une création réussie dont l'envoi échoue.
 - **Le son n'a pas d'aperçu écoutable** 🟡 : son nom et une icône seulement (choix d'Olivier). Réouverture : un maître qui veut vérifier le fichier sans passer par un buzzer.
 - **Taille et dimensions absentes de l'aperçu** 🟡 : la maquette montre « 312 × 234 · 84 Ko » ; l'aperçu donne le nom du fichier et le rappel « JPEG · Max 10 Mo » (une valeur lue exigerait un second appel ou le fichier chargé). Écart à la maquette, à trancher en revue.
@@ -1188,3 +1187,8 @@ L'espace manquant sous « Propositions », relevé par la même revue, a déjà 
 - **`/uploads` hors de `ng serve`** 🟠 : le relais `/uploads` n'est posé que dans `proxy.conf.json` (développement) ; derrière un autre serveur d'application, il faudra le même relais vers le hub, sans quoi l'aperçu d'image manque (le nom reste). Réouverture : le déploiement de l'application.
 - **Rendu jamais vu par Olivier** 🟠 : vu en capture Chromium 1440 × 900 (PR) et prouvé en e2e contre le vrai hub ; le glisser-déposer d'un vrai fichier depuis l'explorateur n'est rejoué qu'en jsdom (événement `drop` simulé).
 
+## Mesurées pendant `feat(pilot): announce the image or the sound of a question to the buzzers`
+
+- **L'image annoncée ne se voit pas encore sur un buzzer** 🟠 : le firmware lit `question_media` mais n'a ni l'écran « photo » ni « Écoute bien ! » (US-FW-020 CA-2, CA-3, CA-8, CA-9 non codés). « Image envoyée » dit que le hub l'a diffusée, pas qu'un joueur la voit. Réouverture : le `feat` firmware de US-FW-020.
+- **Pas d'aperçu avant l'envoi** 🟡 : le maître voit qu'il y a une image, pas laquelle (choix d'Olivier). Réouverture : un maître qui veut la vérifier en partie ; pas séparé : une miniature lue par `QuestionService.readMedia`.
+- **État `OPEN` du pilotage sans maquette** 🟡 : la place des boutons n'a pas de cible visuelle. Réouverture : une session de maquette du pilotage ; pas séparé : ajouter l'état « entre deux questions » à `quiz-buzzer-pilotage.html`.

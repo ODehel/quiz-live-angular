@@ -3,10 +3,17 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, Observable } from 'rxjs';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
+import { hubCodeOf } from '../../core/hub/hub-code';
 import { THEME_NAME_DIALOG_TITLE_ID, ThemeNameDialog } from './theme-name-dialog';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Theme, ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
+
+const THEME_HAS_QUESTIONS_CODE = 'THEME_HAS_QUESTIONS';
+const THEME_HAS_QUESTIONS_MESSAGE = 'Ce thème contient des questions — supprimez ou réaffectez-les d\'abord';
+// Constat reporté d'office : le CDC ne dit que le refus `409` ; tout autre échec garde ce message générique.
+const DELETE_FAILED = 'Erreur lors de la suppression';
 
 @Component({
     selector: 'app-theme-list',
@@ -19,6 +26,7 @@ export class ThemeList {
     private readonly dialog = inject(Dialog);
     private readonly themes = inject(ThemeService);
     private readonly toast = inject(ToastService);
+    private readonly confirmation = inject(ConfirmationService);
     private readonly destroyRef = inject(DestroyRef);
     protected readonly page = signal<ThemeListData | null>(null);
     // Un échec laisse la page sans rien à montrer : ni cartes, ni « Aucun thème » (la liste est inconnue, pas vide).
@@ -55,6 +63,27 @@ export class ThemeList {
             this.page.update(page => page && { ...page, themes: page.themes.map(t => (t.id === renamed.id ? renamed : t)) });
             this.toast.add({ message: 'Thème renommé', type: 'success', duration: TOAST_DURATION });
         });
+    }
+
+    // Confirmation avant tout appel (CA-17). Sur `204`, la carte est retirée sur place et le total baissé, sans relire la liste (CA-18) ;
+    // sur un refus, la carte reste et un toast dit pourquoi (CA-19).
+    protected async onDeleteClick({ id, name }: Theme): Promise<void> {
+        const confirmed = await this.confirmation.ask({
+            title: 'Supprimer le thème ?',
+            message: `Le thème « ${name} » sera supprimé.`,
+            confirmLabel: 'Supprimer',
+            cancelLabel: 'Annuler',
+            variant: 'destructive'
+        });
+        if (!confirmed) return;
+        try {
+            await this.themes.delete(id);
+        } catch (error) {
+            this.toast.error(hubCodeOf(error) === THEME_HAS_QUESTIONS_CODE ? THEME_HAS_QUESTIONS_MESSAGE : DELETE_FAILED);
+            return;
+        }
+        this.page.update(page => page && { themes: page.themes.filter(t => t.id !== id), total: page.total - 1 });
+        this.toast.add({ message: 'Thème supprimé', type: 'success', duration: TOAST_DURATION });
     }
 
     // Le même `ThemeNameDialog` sert la création et le renommage ; le nom de la modale suit son titre (CA-20).

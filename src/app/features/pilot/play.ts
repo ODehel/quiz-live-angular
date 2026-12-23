@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, filter, map, of, startWith, switchMap } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { AnnouncedMedia, OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
@@ -114,15 +114,21 @@ export class Play {
     return this.questionIds()?.[questionIndex === null ? 0 : questionIndex + 1] ?? null;
   });
   // Ses médias ; aucun pendant une question, ce qui vide ceux de la précédente avant de lire la suivante. Un échec de lecture n'en propose aucun, la partie reste
-  // jouable (CA-86).
+  // jouable (CA-86). `MEDIA_NOT_FOUND` dit que la lecture est périmée : la question est relue (CA-88).
   protected readonly comingMedia = toSignal(
     toObservable(this.comingQuestionId).pipe(
       switchMap(id =>
         id === null
           ? of([])
-          : this.questions.read(id).pipe(
-              map(({ imagePath, audioPath }) => mediaOf(imagePath, audioPath)),
-              catchError(() => of([])),
+          : this.gameState.hubErrors$.pipe(
+              filter(code => code === 'MEDIA_NOT_FOUND'),
+              startWith(null),
+              switchMap(() =>
+                this.questions.read(id).pipe(
+                  map(({ imagePath, audioPath }) => mediaOf(imagePath, audioPath)),
+                  catchError(() => of([])),
+                ),
+              ),
             ),
       ),
     ),

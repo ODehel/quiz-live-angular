@@ -1,4 +1,5 @@
 import { GameResultsData } from '../../core/games/game.service';
+import { CHOICE_LETTERS } from '../../shared/domain/choice-letters/choice-letters';
 
 // Ce que l'écran lit d'une question pour la décrire : son titre, son type et, en MCQ, ses propositions et la réponse attendue.
 export interface QuestionFacts {
@@ -34,13 +35,14 @@ export function historyOf(results: GameResultsData, facts: QuestionFacts[]) {
     return {
         ranking: results.ranking.map(({ rank, name, score, totalTimeMs }) => ({ rank, participant_name: name, cumulative_score: score, total_time_ms: totalTimeMs })),
         details: results.questions.map((question, questionIndex): HistoryDetail => {
-            const { title, type, correctAnswer } = facts[questionIndex];
+            const { title, type, choices, correctAnswer } = facts[questionIndex];
             const answers = question.answers.map(({ participantOrder, answer, pointsEarned }) => ({ participant_name: nameOf(participantOrder), answer, points_earned: pointsEarned }));
             if (type === 'SPEED') {
                 const winner = answers.find(({ answer }) => answer === SPEED_WIN);
                 return { questionIndex, title, type, winner: winner === undefined ? null : { participant_name: winner.participant_name, points_earned: winner.points_earned } };
             }
-            return { questionIndex, title, type, results: answers.map(entry => ({ ...entry, correct: entry.answer === correctAnswer })) };
+            const expected = CHOICE_LETTERS[(choices ?? ([] as string[])).indexOf(correctAnswer)];
+            return { questionIndex, title, type, results: answers.map(entry => ({ ...entry, correct: entry.answer === expected })) };
         })
     };
 }

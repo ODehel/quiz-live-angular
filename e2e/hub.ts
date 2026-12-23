@@ -39,8 +39,8 @@ export interface ShortGame {
     // Deux participants au moins ; le N-ième prend le buzzer connecté au rang N (US-ANG-007 CA-9).
     participants: [string, string, ...string[]];
     // `correctAnswer` est le choix de `correctLetter`, déduit une fois ici.
-    mcq: { title: string; choices: string[]; correctLetter: string; correctAnswer: string; wrongLetter: string; points: number; timeLimit: number };
-    speed: { title: string; answer: string; points: number; timeLimit: number };
+    mcq: { id: string; title: string; choices: string[]; correctLetter: string; correctAnswer: string; wrongLetter: string; points: number; timeLimit: number };
+    speed: { id: string; title: string; answer: string; points: number; timeLimit: number };
     // Les MCQ qui complètent le quiz jusqu'au minimum du hub, mêmes choix et même bonne réponse que la première.
     fillerTitles: string[];
 }
@@ -62,7 +62,7 @@ export async function createShortGame(
     const run = randomUUID().slice(0, 8);
     const token = await tokenOf(environment.username, environment.password);
     const correctLetter = 'B';
-    const game: Omit<ShortGame, 'id'> = {
+    const game = {
         quizName: `E2E quiz ${run}`,
         participants,
         mcq: {
@@ -95,7 +95,7 @@ export async function createShortGame(
     const questionIds = [mcq, speed, ...fillers].map(({ id }) => id);
     const quiz = await post<{ id: string }>('/quizzes', { name: game.quizName, question_ids: questionIds }, token);
     const { id } = await post<{ id: string }>('/games', { quiz_id: quiz.id, participants: game.participants }, token);
-    return { id, ...game };
+    return { ...game, id, mcq: { id: mcq.id, ...game.mcq }, speed: { id: speed.id, ...game.speed } };
 }
 
 // Supprime la partie (DELETE /api/v1/games/:id), qu'elle soit encore active ou non : un scénario rouge ne laisse pas au
@@ -146,4 +146,16 @@ export async function mediaPathsOf(id: string): Promise<{ image: string | null; 
     }
     const { image_path, audio_path } = await response.json() as { image_path: string | null; audio_path: string | null };
     return { image: image_path, audio: audio_path };
+}
+
+// Envoie un média à une question (POST /api/v1/questions/:id/media), comme le formulaire le fait : de quoi préparer un scénario de partie.
+export async function attachMedia(id: string, type: 'image' | 'audio', file: Buffer): Promise<void> {
+    const token = await tokenOf(environment.username, environment.password);
+    const body = new FormData();
+    body.append('type', type);
+    body.append('file', new Blob([new Uint8Array(file)], { type: type === 'image' ? 'image/jpeg' : 'audio/wav' }), type === 'image' ? 'image.jpg' : 'son.wav');
+    const response = await fetch(`${HUB_API_URL}/questions/${id}/media`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body });
+    if (!response.ok) {
+        throw new Error(`POST /questions/${id}/media answered ${response.status}: ${await response.text()}`);
+    }
 }

@@ -41,12 +41,13 @@
                 <legend class="field-label">Propositions</legend>
                 @for (choice of choices(); track $index) {
                     <div class="field">
-                        <div class="choice-line">
+                        <div class="choice-item" data-testid="choice-line" [class.is-correct]="correctIndex() === $index">
+                            <span class="choice-letter" data-testid="choice-letter" aria-hidden="true">{{letterOf($index)}}</span>
                             <input class="choice-checkbox" type="radio" name="correct-choice" data-testid="choice-correct" [attr.aria-label]="'Bonne réponse : choix ' + ($index + 1)"
                                 [attr.aria-invalid]="messages().correct !== null ? true : null"
                                 [attr.aria-describedby]="messages().correct !== null ? 'question-correct-error' : null"
                                 [checked]="correctIndex() === $index" (change)="onCorrectChange($index)" />
-                            <input class="field-input" data-testid="choice-input" [attr.aria-label]="'Choix ' + ($index + 1)" [value]="choice"
+                            <input class="choice-input" data-testid="choice-input" [attr.aria-label]="'Choix ' + ($index + 1)" [value]="choice"
                                 [attr.aria-invalid]="messages().choices[$index] !== null"
                                 [attr.aria-describedby]="messages().choices[$index] !== null ? 'question-choice-error-' + $index : null" (input)="onChoiceInput($index, $event)" />
                         </div>

@@ -177,6 +177,10 @@ export class QuestionForm {
         this.touch(`choice-${index}`);
     }
 
+    protected letterOf(index: number): string {
+        return 'ABCD'[index];
+    }
+
     protected onCorrectChange(index: number): void {
         this.correctIndex.set(index);
     }

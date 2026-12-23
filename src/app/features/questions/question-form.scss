@@ -12,7 +12,7 @@
 .proposals {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -59,10 +59,67 @@
   color: var(--accent-primary);
 }
 
-.choice-line {
+/* Ligne d'un choix : `.choice-item` de `quiz-buzzer-question-form.html` (lettre, case, texte), verte pour la bonne réponse. */
+.choice-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 8px 10px;
+  transition: all 0.15s ease;
+}
+
+.choice-item:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-primary-soft);
+}
+
+.choice-item.is-correct {
+  border-color: var(--semantic-success);
+  background: var(--semantic-success-soft);
+}
+
+.choice-letter {
+  width: 28px;
+  height: 28px;
+  background: var(--bg-surface-3);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.choice-item.is-correct .choice-letter {
+  background: var(--semantic-success);
+  color: white;
+}
+
+/* Le texte du choix se fond dans la ligne (`.choice-input` de la maquette) ; un texte invalide rougit la ligne, comme les autres champs. */
+.choice-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  padding: 4px 0;
+}
+
+.choice-input::placeholder {
+  color: var(--text-muted);
+}
+
+.choice-item:has(.choice-input[aria-invalid='true']) {
+  border-color: var(--semantic-danger);
 }
 
 /* Curseur du design system § 9 (`.popover-section` de `quiz-buzzer-questions-list.html`) : libellé et valeur, piste, repères. */

@@ -2,19 +2,19 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { importProvidersFrom } from '@angular/core';
-import { Armchair, ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, CircleDot, Drum, Hourglass, List, Lock, LucideAngularModule, Pause, ShieldCheck, Timer, TimerOff, Trophy, GripVertical, Move, Users, Volume2, WifiOff, X, Zap } from 'lucide-angular';
+import { Armchair, ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, CircleDot, Drum, Hourglass, List, Lock, LucideAngularModule, Pause, ShieldCheck, Timer, TimerOff, Trophy, GripVertical, Image, Move, Music, Users, Volume2, WifiOff, X, Zap } from 'lucide-angular';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { NEVER, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { buzzLocked, buzzUnlocked, gameCompleted, intermediateRanking, playerAnswered, questionChoices, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, gameCompleted, intermediateRanking, playerAnswered, questionChoices, questionMedia, questionOpen, questionResultSummary, questionTitle, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { TIMER } from '../../core/timer/timer';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { GameService } from '../../core/games/game.service';
-import { QuestionService } from '../../core/questions/question.service';
+import { QuestionContent, QuestionService } from '../../core/questions/question.service';
 import { QuizService } from '../../core/quizzes/quiz.service';
 import { SoundService } from '../../core/sounds/sound.service';
 import { ThemeService } from '../../core/themes/theme.service';
@@ -26,11 +26,18 @@ class AnotherPage {}
 // Une question lue du hub (`GET /api/v1/questions/:id`), telle que `QuestionService.getById` la donne : sa réponse, ses points, son thème.
 const detail = (correct_answer: string, changes: { points?: number; theme_id?: string } = {}) => ({ correct_answer, points: 10, theme_id: 'theme-1', ...changes });
 
+// La question à venir, telle que `QuestionService.read` la donne : seuls ses médias comptent ici (CA-86).
+const content = (media: Partial<Pick<QuestionContent, 'imagePath' | 'audioPath'>> = {}): QuestionContent => ({
+  type: 'SPEED', themeId: 'theme-1', title: 'Quel océan est le plus grand ?', correctAnswer: 'Le Pacifique', level: 1, timeLimit: 30, points: 10,
+  imagePath: null, audioPath: null, ...media,
+});
+
 describe('Play', () => {
   let incoming: Subject<string>;
   let send: ReturnType<typeof vi.fn>;
   let getById: ReturnType<typeof vi.fn<QuizService['getById']>>;
   let getQuestion: ReturnType<typeof vi.fn<QuestionService['getById']>>;
+  let readQuestion: ReturnType<typeof vi.fn<QuestionService['read']>>;
   let getTheme: ReturnType<typeof vi.fn<ThemeService['getById']>>;
   let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
   let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
@@ -49,19 +56,20 @@ describe('Play', () => {
     nowMs = 0;
     getById = vi.fn<QuizService['getById']>(() => quiz);
     getQuestion = vi.fn<QuestionService['getById']>(() => question);
+    readQuestion = vi.fn<QuestionService['read']>(() => of(content()));
     getTheme = vi.fn<ThemeService['getById']>(() => theme);
     remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
-        importProvidersFrom(LucideAngularModule.pick({ Armchair, ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, CircleDot, Drum, Hourglass, List, Lock, Pause, ShieldCheck, Timer, TimerOff, Trophy, GripVertical, Move, Users, Volume2, WifiOff, X, Zap })),
+        importProvidersFrom(LucideAngularModule.pick({ Armchair, ArrowLeft, ArrowRight, BarChart3, Check, CheckCircle, CheckCircle2, CircleDot, Drum, Hourglass, List, Lock, Pause, ShieldCheck, Timer, TimerOff, Trophy, GripVertical, Image, Move, Music, Users, Volume2, WifiOff, X, Zap })),
         provideRouter([{ path: 'pilot/play', component: Play }, { path: 'pilot/results', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
         { provide: GameService, useValue: { delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
         { provide: WebSocketService, useValue: { send } },
         { provide: QuizService, useValue: { getById } },
-        { provide: QuestionService, useValue: { getById: getQuestion } },
+        { provide: QuestionService, useValue: { getById: getQuestion, read: readQuestion } },
         { provide: ThemeService, useValue: { getById: getTheme } },
         { provide: SoundService, useValue: { getAll: () => of({ data: [], page: 1, limit: 100, total: 0, total_pages: 0 }) } },
         { provide: MONOTONIC_CLOCK, useValue: { now: () => nowMs } },
@@ -290,6 +298,125 @@ describe('Play', () => {
 
       expect(triggerButton(fixture)?.textContent?.trim()).toBe('Déclencher la question');
       expect(summary(fixture)).toBeNull();
+    });
+  });
+
+  describe('the image and the sound of the question to come (CA-86 to CA-88)', () => {
+    const IMAGE = { imagePath: '/uploads/questions/q-image.jpg' };
+    const SOUND = { audioPath: '/uploads/questions/q-audio.wav' };
+    const REFUSED = { type: 'error', message: 'hub text, not shown' };
+    const button = (fixture: ComponentFixture<Play>, media: 'image' | 'sound') =>
+      element(fixture).querySelector<HTMLButtonElement>(`[data-testid="announce-${media}"]`);
+    // Les médias de chaque question du quiz, par son id ; une question absente n'en a pas.
+    const renderWith = async (media: Record<string, Partial<QuestionContent>>) => {
+      const fixture = render();
+      readQuestion.mockImplementation(id => of(content(media[id])));
+      await fixture.whenStable();
+      return fixture;
+    };
+    const receive = async (fixture: ComponentFixture<Play>, ...messages: Record<string, unknown>[]) => {
+      messages.forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+    };
+
+    it.each([
+      ['its image', IMAGE, [true, false]],
+      ['its sound', SOUND, [false, true]],
+      ['both', { ...IMAGE, ...SOUND }, [true, true]],
+      ['neither when it has none', {}, [false, false]],
+    ])('offers before the first question %s (CA-86)', async (_name, media, expected) => {
+      const fixture = await renderWith({ 'question-1': media });
+
+      expect([button(fixture, 'image') !== null, button(fixture, 'sound') !== null]).toEqual(expected);
+    });
+
+    it('offers, between two questions, the media of the next question, not of the one just played (CA-86)', async () => {
+      const fixture = await renderWith({ 'question-1': IMAGE, 'question-2': SOUND });
+      await receive(fixture, questionTitle(), questionChoices(), questionResultSummary());
+      await click(fixture, 'next-question');
+
+      expect(button(fixture, 'image')).toBeNull();
+      expect(button(fixture, 'sound')).not.toBeNull();
+    });
+
+    it.each([
+      ['its title is shown', [questionTitle()]],
+      ['it is corrected', [questionTitle(), questionChoices(), questionResultSummary()]],
+    ])('offers nothing during a question, once %s: the hub only accepts it between two questions (CA-86)', async (_name, messages) => {
+      const fixture = await renderWith({ 'question-1': IMAGE, 'question-2': IMAGE });
+
+      await receive(fixture, ...messages);
+
+      expect(button(fixture, 'image')).toBeNull();
+    });
+
+    it('offers nothing after the last question of the quiz', async () => {
+      const fixture = await renderWith({ 'question-3': IMAGE });
+      await receive(fixture, questionTitle({ question_index: 2 }), questionChoices(), questionResultSummary());
+      await click(fixture, 'next-question');
+
+      expect(button(fixture, 'image')).toBeNull();
+    });
+
+    it('offers nothing, and keeps the game playable, when the question could not be read', async () => {
+      const fixture = render();
+      readQuestion.mockReturnValue(throwError(() => new Error('boom')));
+      await fixture.whenStable();
+      await click(fixture, 'trigger-title');
+
+      expect(button(fixture, 'image')).toBeNull();
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_title' });
+    });
+
+    it.each(['image', 'sound'] as const)('asks the hub to announce the %s at the click, and leaves the question ready to launch (CA-87)', async media => {
+      const fixture = await renderWith({ 'question-1': { ...IMAGE, ...SOUND } });
+
+      await click(fixture, `announce-${media}`);
+
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_media', media });
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(false);
+    });
+
+    it('says "Image envoyée" once the hub confirms, not at the click, and can send it again (CA-87)', async () => {
+      const fixture = await renderWith({ 'question-1': IMAGE });
+      await click(fixture, 'announce-image');
+      expect(textsOf(fixture, 'announce-image')).toEqual(["Montrer l'image"]);
+
+      await receive(fixture, questionMedia());
+      expect(textsOf(fixture, 'announce-image')).toEqual(['Image envoyée']);
+
+      await click(fixture, 'announce-image');
+      expect(send).toHaveBeenCalledTimes(2);
+    });
+
+    it('waits with the launch of the question: once it is asked for, the hub would refuse the media', async () => {
+      const fixture = await renderWith({ 'question-1': IMAGE });
+
+      await click(fixture, 'trigger-title');
+
+      expect(button(fixture, 'image')?.disabled).toBe(true);
+    });
+
+    it('tells the master when the question has lost its media since it was read (CA-88)', async () => {
+      const fixture = await renderWith({ 'question-1': IMAGE });
+      await click(fixture, 'announce-image');
+
+      await receive(fixture, { ...REFUSED, code: 'MEDIA_NOT_FOUND' });
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([
+        { message: 'La question n\'a plus ce média', type: 'error', duration: 4000 },
+      ]);
+      expect(textsOf(fixture, 'announce-image')).toEqual(["Montrer l'image"]);
+    });
+
+    it('leaves the launch of the question waiting on MEDIA_NOT_FOUND: that refusal answers the media, not the launch (CA-88)', async () => {
+      const fixture = await renderWith({ 'question-1': IMAGE });
+      await click(fixture, 'announce-image');
+      await click(fixture, 'trigger-title');
+
+      await receive(fixture, { ...REFUSED, code: 'MEDIA_NOT_FOUND' });
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(true);
     });
   });
 

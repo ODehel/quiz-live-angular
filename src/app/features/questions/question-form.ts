@@ -8,14 +8,12 @@ import { ThemeList, ThemeService } from '../../core/themes/theme.service';
 import { LEVEL_BOUNDS, levelDots } from '../../shared/domain/level-dots/level-dots';
 import { QuestionMedia } from './question-media';
 import { rangeFill } from './range-fill';
-import { ANSWER_MAX_LENGTH, AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, cleanedTitle, TITLE_MAX_LENGTH, TITLE_MIN_LENGTH, TitleProblem, titleProblem } from './question-fields';
+import { ANSWER_MAX_LENGTH, AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, cleanedTitle, TITLE_MAX_LENGTH, TITLE_MIN_LENGTH, TitleProblem, titleProblem, TIME_LIMIT_BOUNDS, POINTS_BOUNDS } from './question-fields';
 import { CreateQuestionDto, QuestionContent, QuestionService, QuestionType } from '../../core/questions/question.service';
 
 type Choices = NonNullable<CreateQuestionDto['choices']>;
 
 // Bornes du hub (CA-24, CA-25 ; celles du niveau, CA-23, dans level-dots) : celles de chaque curseur, de ses repères et de son remplissage (CA-42).
-const TIME_LIMIT_BOUNDS = { min: 5, max: 60, step: 5 };
-const POINTS_BOUNDS = { min: 1, max: 50, step: 1 };
 
 // Aucune ligne cochée : la valeur que rend aussi `indexOf` quand rien ne correspond.
 const NO_CHOICE = -1;

@@ -17,21 +17,7 @@
             <button type="button" [attr.data-testid]="'filter-type-' + (choice.value ?? 'ALL')" [class.active]="filters().type === choice.value" [attr.aria-pressed]="filters().type === choice.value" (click)="onTypeChange(choice.value)">{{choice.label}}</button>
         }
     </div>
-    <label class="filter-level">Niveau
-        <select class="field-input" data-testid="filter-level-min" aria-label="Niveau minimum" [attr.aria-invalid]="rangeInvalid() ? 'true' : null" [value]="filters().levelMin ?? ''" (change)="onLevelMinChange($any($event.target).value)">
-            <option value="">Min</option>
-            @for (level of levels; track level) {
-                <option [value]="level">{{level}}</option>
-            }
-        </select>
-        →
-        <select class="field-input" data-testid="filter-level-max" aria-label="Niveau maximum" [attr.aria-invalid]="rangeInvalid() ? 'true' : null" [value]="filters().levelMax ?? ''" (change)="onLevelMaxChange($any($event.target).value)">
-            <option value="">Max</option>
-            @for (level of levels; track level) {
-                <option [value]="level">{{level}}</option>
-            }
-        </select>
-    </label>
+    <app-question-advanced-filters class="filter-advanced" [filters]="filters()" [applied]="applied()" (rangesChange)="onRangesChange($event)" (closed)="onAdvancedFiltersClosed()" />
     <button type="button" class="btn-secondary" data-testid="filter-reset" (click)="onResetClick()">Réinitialiser</button>
 </div>
 @if (failed()) {

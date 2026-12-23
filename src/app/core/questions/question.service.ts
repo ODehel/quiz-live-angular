@@ -118,14 +118,22 @@ export interface QuestionFilters {
     pointsMax?: number;
 }
 
+// Le nom que le hub donne à chaque filtre.
+const FILTER_PARAMS: Record<keyof QuestionFilters, string> = {
+    themeId: 'theme_id',
+    type: 'type',
+    levelMin: 'level_min',
+    levelMax: 'level_max',
+    timeLimitMin: 'time_limit_min',
+    timeLimitMax: 'time_limit_max',
+    pointsMin: 'points_min',
+    pointsMax: 'points_max'
+};
+
 // Seuls les filtres posés partent dans la requête, sous les noms du hub.
-function filterParams({ themeId, type, levelMin, levelMax }: QuestionFilters): Record<string, string | number> {
-    return {
-        ...(themeId !== undefined && { theme_id: themeId }),
-        ...(type !== undefined && { type }),
-        ...(levelMin !== undefined && { level_min: levelMin }),
-        ...(levelMax !== undefined && { level_max: levelMax })
-    };
+function filterParams(filters: QuestionFilters): Record<string, string | number> {
+    return Object.fromEntries((Object.keys(FILTER_PARAMS) as (keyof QuestionFilters)[])
+        .flatMap(key => (filters[key] === undefined ? [] : [[FILTER_PARAMS[key], filters[key]]])));
 }
 
 // Le type que le hub exige de la partie `file` de chaque média (hub US-016 CA-9).

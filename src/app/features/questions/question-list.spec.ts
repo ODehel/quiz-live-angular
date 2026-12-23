@@ -9,6 +9,7 @@ import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
 import { Question, QuestionList as QuestionListData, QuestionService } from '../../core/questions/question.service';
 import { QuestionList } from './question-list';
+import { QuestionAdvancedFilters } from './question-advanced-filters';
 
 describe('QuestionList', () => {
   const themes: ThemeListData = {
@@ -63,6 +64,7 @@ describe('QuestionList', () => {
       ],
     });
     stubIconIn(QuestionList);
+    stubIconIn(QuestionAdvancedFilters);
     return TestBed.createComponent(QuestionList);
   };
 
@@ -874,6 +876,7 @@ describe('QuestionList', () => {
 
       expect(list).toHaveBeenLastCalledWith(1, {});
       expect(control<HTMLSelectElement>(fixture, 'filter-theme').value).toBe('');
+      await openAdvanced(fixture);
       expect(control<HTMLSelectElement>(fixture, 'filter-level-min').value).toBe('');
       expect(control<HTMLSelectElement>(fixture, 'filter-level-max').value).toBe('');
       expect(control(fixture, 'filter-type-ALL').getAttribute('aria-pressed')).toBe('true');
@@ -952,7 +955,6 @@ describe('QuestionList', () => {
 
       it('stays open on a click inside', async () => {
         const fixture = render(of(questionsOf([mcq])));
-        document.body.appendChild(fixture.nativeElement);
         await fixture.whenStable();
         await openAdvanced(fixture);
 
@@ -960,7 +962,6 @@ describe('QuestionList', () => {
         await fixture.whenStable();
 
         expect(popover(fixture)).not.toBeNull();
-        fixture.nativeElement.remove();
       });
 
       it.each([
@@ -1093,6 +1094,7 @@ describe('QuestionList', () => {
         await click(fixture, 'filter-type-SPEED');
         expect(list).toHaveBeenLastCalledWith(1, { type: 'SPEED' });
 
+        await openAdvanced(fixture);
         await choose(fixture, 'filter-points-min', '99');
         await choose(fixture, 'filter-theme', 'theme-1');
         expect(list).toHaveBeenLastCalledWith(1, { type: 'SPEED', themeId: 'theme-1' });

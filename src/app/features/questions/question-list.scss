@@ -27,12 +27,8 @@
   min-width: 140px;
 }
 
-.filter-level {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--text-secondary);
-  font-size: 13px;
+.filter-advanced {
+  margin-left: auto;
 }
 
 .filter-toggle {

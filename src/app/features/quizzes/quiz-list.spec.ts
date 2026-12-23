@@ -10,13 +10,15 @@ import { PagedResponse, Quiz, QuizService } from '../../core/quizzes/quiz.servic
 import { QuizList } from './quiz-list';
 
 describe('QuizList', () => {
+  // Le hub rend toujours les cinq niveaux, vides compris (hub US-008 CA-19).
+  const emptyLevels = Object.fromEntries(['1', '2', '3', '4', '5'].map(level => [level, { MCQ: 0, SPEED: 0 }]));
   const geography: Quiz = {
     id: 'quiz-1', name: 'Géographie', created_at: '2026-11-01T10:00:00.000Z', last_updated_at: null,
-    question_summary: { total: 12 },
+    question_summary: { total: 12, by_level: emptyLevels },
   };
   const cinema: Quiz = {
     id: 'quiz-2', name: 'Cinéma', created_at: '2026-11-02T10:00:00.000Z', last_updated_at: null,
-    question_summary: { total: 1 },
+    question_summary: { total: 1, by_level: emptyLevels },
   };
 
   const pageOf = (
@@ -607,7 +609,7 @@ describe('QuizList', () => {
       [1, '1 question'],
       [0, '0 question'],
     ])('shows the number of questions of a quiz that has %i of them as "%s"', async (total, expected) => {
-      const fixture = render(of(pageOf([{ ...geography, question_summary: { total } }])));
+      const fixture = render(of(pageOf([{ ...geography, question_summary: { total, by_level: emptyLevels } }])));
 
       await fixture.whenStable();
 
@@ -617,10 +619,8 @@ describe('QuizList', () => {
 
   describe('questions by level (US-ANG-004 CA-3)', () => {
     type Counts = { MCQ: number; SPEED: number };
-    const none: Counts = { MCQ: 0, SPEED: 0 };
-    // Le hub rend toujours les cinq niveaux, vides compris (hub US-008 CA-19).
     const quizWith = (levels: Partial<Record<1 | 2 | 3 | 4 | 5, Partial<Counts>>>, total = 12): Quiz => {
-      const by_level = Object.fromEntries([1, 2, 3, 4, 5].map(level => [String(level), { ...none, ...levels[level as 1] }]));
+      const by_level = Object.fromEntries(Object.entries(emptyLevels).map(([level, counts]) => [level, { ...counts, ...levels[Number(level) as 1] }]));
       const question_summary = { total, by_level };
       return { ...geography, question_summary };
     };

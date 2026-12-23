@@ -22,9 +22,16 @@ export interface CreateQuizDto {
     question_ids: string[];
 }
 
-// `by_level` n'est pas lu (US-ANG-004 CA-3 repoussé, décision #205).
-interface QuizQuestionSummary {
+// Questions d'un niveau par type.
+export interface LevelCounts {
+    MCQ: number;
+    SPEED: number;
+}
+
+// `by_level` : clés "1" à "5", toujours les cinq niveaux, vides compris (hub US-008 CA-19).
+export interface QuizQuestionSummary {
     total: number;
+    by_level: Record<string, LevelCounts>;
 }
 
 export interface Quiz {

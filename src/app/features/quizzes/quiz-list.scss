@@ -128,6 +128,34 @@
   color: var(--accent-primary);
 }
 
+/* La couleur d'un badge vient du niveau (design system : --level-1 à --level-5). */
+.quiz-card-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quiz-level {
+  --level-color: var(--text-secondary);
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--level-color) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--level-color) 14%, transparent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--level-color);
+}
+
+.quiz-level[data-level='1'] { --level-color: var(--level-1); }
+.quiz-level[data-level='2'] { --level-color: var(--level-2); }
+.quiz-level[data-level='3'] { --level-color: var(--level-3); }
+.quiz-level[data-level='4'] { --level-color: var(--level-4); }
+.quiz-level[data-level='5'] { --level-color: var(--level-5); }
+
 .quiz-card-dates {
   display: flex;
   flex-direction: column;

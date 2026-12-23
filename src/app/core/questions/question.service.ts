@@ -112,6 +112,10 @@ export interface QuestionFilters {
     type?: QuestionType;
     levelMin?: number;
     levelMax?: number;
+    timeLimitMin?: number;
+    timeLimitMax?: number;
+    pointsMin?: number;
+    pointsMax?: number;
 }
 
 // Seuls les filtres posés partent dans la requête, sous les noms du hub.

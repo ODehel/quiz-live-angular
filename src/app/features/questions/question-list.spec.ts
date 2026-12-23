@@ -741,6 +741,7 @@ describe('QuestionList', () => {
       control<HTMLButtonElement>(fixture, testId).click();
       await fixture.whenStable();
     };
+    const openAdvanced = (fixture: ComponentFixture<QuestionList>) => click(fixture, 'filter-advanced');
     const twoPages = (page: number) =>
       of(page === 1 ? questionsOf([mcq], 2, { page: 1, totalPages: 2 }) : questionsOf([speed], 2, { page: 2, totalPages: 2 }));
 
@@ -781,6 +782,7 @@ describe('QuestionList', () => {
       const fixture = render(of(questionsOf([mcq])));
       await fixture.whenStable();
 
+      await openAdvanced(fixture);
       await choose(fixture, 'filter-level-min', '2');
       expect(list).toHaveBeenLastCalledWith(1, { levelMin: 2 });
 
@@ -794,6 +796,7 @@ describe('QuestionList', () => {
 
       await choose(fixture, 'filter-theme', 'theme-1');
       await click(fixture, 'filter-type-MCQ');
+      await openAdvanced(fixture);
       await choose(fixture, 'filter-level-max', '3');
 
       expect(list).toHaveBeenLastCalledWith(1, { themeId: 'theme-1', type: 'MCQ', levelMax: 3 });
@@ -802,6 +805,7 @@ describe('QuestionList', () => {
     it('marks both level bounds in red and sends nothing while the minimum is above the maximum (CA-5)', async () => {
       const fixture = render(of(questionsOf([mcq])));
       await fixture.whenStable();
+      await openAdvanced(fixture);
       await choose(fixture, 'filter-level-max', '2');
       const calls = list.mock.calls.length;
 
@@ -815,6 +819,7 @@ describe('QuestionList', () => {
     it('asks the hub again as soon as the range is valid', async () => {
       const fixture = render(of(questionsOf([mcq])));
       await fixture.whenStable();
+      await openAdvanced(fixture);
       await choose(fixture, 'filter-level-max', '2');
       await choose(fixture, 'filter-level-min', '4');
 
@@ -827,6 +832,7 @@ describe('QuestionList', () => {
     it('keeps the last valid filters for the pages while the range is invalid', async () => {
       const fixture = render(twoPages);
       await fixture.whenStable();
+      await openAdvanced(fixture);
       await choose(fixture, 'filter-level-max', '2');
       await choose(fixture, 'filter-level-min', '4');
 
@@ -860,6 +866,7 @@ describe('QuestionList', () => {
       await fixture.whenStable();
       await choose(fixture, 'filter-theme', 'theme-2');
       await click(fixture, 'filter-type-SPEED');
+      await openAdvanced(fixture);
       await choose(fixture, 'filter-level-min', '2');
       await choose(fixture, 'filter-level-max', '4');
 
@@ -902,6 +909,210 @@ describe('QuestionList', () => {
 
       expect(control(fixture, 'questions-error')).not.toBeNull();
       expect(control(fixture, 'filter-theme')).not.toBeNull();
+    });
+
+    describe('popover « Filtres avancés »', () => {
+      const popover = (fixture: ComponentFixture<QuestionList>) => control(fixture, 'filter-popover');
+
+      it('is closed at first, and its button says so', async () => {
+        const fixture = render(of(questionsOf([mcq])));
+        await fixture.whenStable();
+
+        expect(popover(fixture)).toBeNull();
+        expect(control(fixture, 'filter-advanced').getAttribute('aria-expanded')).toBe('false');
+        expect(control(fixture, 'filter-advanced-count')).toBeNull();
+      });
+
+      it('opens and closes on its button', async () => {
+        const fixture = render(of(questionsOf([mcq])));
+        await fixture.whenStable();
+
+        await openAdvanced(fixture);
+        expect(popover(fixture)).not.toBeNull();
+        expect(control(fixture, 'filter-advanced').getAttribute('aria-expanded')).toBe('true');
+
+        await openAdvanced(fixture);
+        expect(popover(fixture)).toBeNull();
+      });
+
+      it.each([
+        ['its cross', (fixture: ComponentFixture<QuestionList>) => control(fixture, 'filter-popover-close').click()],
+        ['Escape', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+        ['a click outside', () => document.body.click()],
+      ])('closes on %s', async (_, leave) => {
+        const fixture = render(of(questionsOf([mcq])));
+        await fixture.whenStable();
+        await openAdvanced(fixture);
+
+        leave(fixture);
+        await fixture.whenStable();
+
+        expect(popover(fixture)).toBeNull();
+      });
+
+      it('stays open on a click inside', async () => {
+        const fixture = render(of(questionsOf([mcq])));
+        document.body.appendChild(fixture.nativeElement);
+        await fixture.whenStable();
+        await openAdvanced(fixture);
+
+        popover(fixture).click();
+        await fixture.whenStable();
+
+        expect(popover(fixture)).not.toBeNull();
+        fixture.nativeElement.remove();
+      });
+
+      it.each([
+        ['filter-duration', 'timeLimitMin', 'timeLimitMax', 10, 45],
+        ['filter-points', 'pointsMin', 'pointsMax', 5, 20],
+      ])('asks the hub for the questions within %s, bounds included (CA-4)', async (id, minKey, maxKey, min, max) => {
+        const fixture = render(of(questionsOf([mcq])));
+        await fixture.whenStable();
+        await openAdvanced(fixture);
+
+        await choose(fixture, `${id}-min`, String(min));
+        expect(list).toHaveBeenLastCalledWith(1, { [minKey]: min });
+
+        await choose(fixture, `${id}-max`, String(max));
+        expect(list).toHaveBeenLastCalledWith(1, { [minKey]: min, [maxKey]: max });
+
+        await choose(fixture, `${id}-min`, '');
+        expect(list).toHaveBeenLastCalledWith(1, { [maxKey]: max });
+      });
+
+      it.each([
+        ['filter-duration', 30, 10],
+        ['filter-points', 30, 10],
+      ])('marks %s in red and sends nothing while the minimum is above the maximum (CA-5)', async (id, min, max) => {
+        const fixture = render(of(questionsOf([mcq])));
+        await fixture.whenStable();
+        await openAdvanced(fixture);
+        await choose(fixture, `${id}-max`, String(max));
+        const calls = list.mock.calls.length;
+
+        await choose(fixture, `${id}-min`, String(min));
+
+        expect(list).toHaveBeenCalledTimes(calls);
+        expect(control(fixture, `${id}-min`).getAttribute('aria-invalid')).toBe('true');
+        expect(control(fixture, `${id}-max`).getAttribute('aria-invalid')).toBe('true');
+        expect(control(fixture, 'filter-level-min').getAttribute('aria-invalid')).toBeNull();
+      });
+
+      it.each([
+        ['filter-duration-min', '4'],
+        ['filter-duration-max', '61'],
+        ['filter-points-min', '0'],
+        ['filter-points-max', '51'],
+        ['filter-points-min', '1.5'],
+      ])('marks %s in red and sends nothing on %s, outside what the hub holds', async (id, value) => {
+        const fixture = render(of(questionsOf([mcq])));
+        await fixture.whenStable();
+        await openAdvanced(fixture);
+        const calls = list.mock.calls.length;
+
+        await choose(fixture, id, value);
+
+        expect(list).toHaveBeenCalledTimes(calls);
+        expect(control(fixture, id).getAttribute('aria-invalid')).toBe('true');
+      });
+
+      it.each([
+        ['filter-duration-min', '5'],
+        ['filter-duration-max', '60'],
+        ['filter-points-min', '1'],
+        ['filter-points-max', '50'],
+      ])('accepts %s at %s, the edge of the domain', async (id, value) => {
+        const fixture = render(of(questionsOf([mcq])));
+        await fixture.whenStable();
+        await openAdvanced(fixture);
+        const calls = list.mock.calls.length;
+
+        await choose(fixture, id, value);
+
+        expect(list).toHaveBeenCalledTimes(calls + 1);
+      });
+
+      it('writes each range as "Tous" or from its lowest to its highest value', async () => {
+        const fixture = render(of(questionsOf([mcq])));
+        await fixture.whenStable();
+        await openAdvanced(fixture);
+        expect(textOf(fixture, 'filter-duration-value')).toBe('Tous');
+
+        await choose(fixture, 'filter-duration-min', '15');
+        expect(textOf(fixture, 'filter-duration-value')).toBe('15 → 60');
+
+        await choose(fixture, 'filter-points-max', '20');
+        expect(textOf(fixture, 'filter-points-value')).toBe('1 → 20');
+      });
+
+      it('counts on its button the ranges that filter the list', async () => {
+        const fixture = render(of(questionsOf([mcq])));
+        await fixture.whenStable();
+        await click(fixture, 'filter-type-MCQ');
+        await openAdvanced(fixture);
+        await choose(fixture, 'filter-duration-min', '10');
+        await choose(fixture, 'filter-duration-max', '30');
+        await choose(fixture, 'filter-points-min', '5');
+
+        expect(textOf(fixture, 'filter-advanced-count')).toBe('2');
+      });
+
+      it('keeps its values once closed and reopened', async () => {
+        const fixture = render(of(questionsOf([mcq])));
+        await fixture.whenStable();
+        await openAdvanced(fixture);
+        await choose(fixture, 'filter-points-min', '5');
+
+        await openAdvanced(fixture);
+        await openAdvanced(fixture);
+
+        expect(control<HTMLInputElement>(fixture, 'filter-points-min').value).toBe('5');
+      });
+
+      it('forgets a range never sent once closed', async () => {
+        const fixture = render(of(questionsOf([mcq])));
+        await fixture.whenStable();
+        await openAdvanced(fixture);
+        await choose(fixture, 'filter-points-max', '10');
+        await choose(fixture, 'filter-points-min', '30');
+
+        await openAdvanced(fixture);
+        await openAdvanced(fixture);
+
+        expect(control<HTMLInputElement>(fixture, 'filter-points-min').value).toBe('');
+        expect(control<HTMLInputElement>(fixture, 'filter-points-max').value).toBe('10');
+      });
+
+      it('still filters by theme and type, without the range never sent', async () => {
+        const fixture = render(of(questionsOf([mcq])));
+        await fixture.whenStable();
+        await openAdvanced(fixture);
+        await choose(fixture, 'filter-points-min', '99');
+
+        await click(fixture, 'filter-type-SPEED');
+        expect(list).toHaveBeenLastCalledWith(1, { type: 'SPEED' });
+
+        await choose(fixture, 'filter-points-min', '99');
+        await choose(fixture, 'filter-theme', 'theme-1');
+        expect(list).toHaveBeenLastCalledWith(1, { type: 'SPEED', themeId: 'theme-1' });
+      });
+
+      it('empties its three ranges on its "Réinitialiser", keeping theme and type', async () => {
+        const fixture = render(of(questionsOf([mcq])));
+        await fixture.whenStable();
+        await click(fixture, 'filter-type-SPEED');
+        await openAdvanced(fixture);
+        await choose(fixture, 'filter-level-min', '2');
+        await choose(fixture, 'filter-duration-max', '30');
+        await choose(fixture, 'filter-points-min', '5');
+
+        await click(fixture, 'filter-popover-reset');
+
+        expect(list).toHaveBeenLastCalledWith(1, { type: 'SPEED' });
+        expect(control<HTMLInputElement>(fixture, 'filter-duration-max').value).toBe('');
+        expect(popover(fixture)).not.toBeNull();
+      });
     });
   });
 });

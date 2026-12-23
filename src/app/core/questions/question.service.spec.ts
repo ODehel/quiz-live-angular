@@ -91,6 +91,14 @@ describe('QuestionService', () => {
       req.flush({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 });
     });
 
+    it('sends the duration and points ranges under the hub names', () => {
+      service.list(1, { timeLimitMin: 10, timeLimitMax: 30, pointsMin: 5, pointsMax: 20 }).subscribe();
+
+      const req = httpMock.expectOne('/api/v1/questions?page=1&limit=20&time_limit_min=10&time_limit_max=30&points_min=5&points_max=20');
+      expect(req.request.method).toBe('GET');
+      req.flush({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 });
+    });
+
     it('sends only the filters that are set, a level bound of 1 included', () => {
       service.list(2, { levelMin: 1 }).subscribe();
 

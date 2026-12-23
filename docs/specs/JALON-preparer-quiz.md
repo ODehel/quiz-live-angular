@@ -37,7 +37,7 @@ Relevé dans le code du hub (lecture seule), `main` `aa7293a`.
 | US | CA nécessaires | CA repoussés | Raison | Condition de réouverture |
 |---|---|---|---|---|
 | **003** questions | 8, 9 (réécrits) ; 10 à 12 (12 réécrit) ; 13 à 32 (13, 24, 25, 26, 30, 31 réécrits ; 14, 15 précisés) | 4 à 7 ; 33 à 39 | Filtres (Q2, Q8) ; médias sans son firmware (Q2) | Plusieurs centaines de questions ; le firmware sait jouer un son |
-| **004** quiz | 1, 2 (réécrit), 4, 7 à 18 (11 réécrit, 12 gardé, à revérifier) | 3 ; 5 ; 6 | 3 : `by_level` (#205) ; 5, 6 : filtre `name` (Q9) | Plusieurs dizaines de quiz |
+| **004** quiz | 1, 2 (réécrit), 4, 7 à 18 (11 réécrit, 12 gardé, à revérifier) | 3 ; 5 ; 6 | 3 livré (#328) ; 5, 6 : filtre `name` (Q9) | Plusieurs dizaines de quiz |
 | **011** composer un quiz | tous (CA-1 à 27, rédigés le 2026-12-06, #213) : tranche 6 = création, tranche 7 = édition | | Glisser-déposer écarté (Q5) ; filtres de la banque (Q2, Q8) | La 101e question (CA-12) |
 
 CA-1 à 3 d'US-ANG-003 sont déjà livrés (#120, #121). Détail des réécritures dans les US elles-mêmes ; décisions : `docs/decisions/DECISIONS.md` #202 à #207.

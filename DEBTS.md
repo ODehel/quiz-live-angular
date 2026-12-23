@@ -656,7 +656,6 @@ Points laissés ouverts par le cadrage du 2026-12-05 (Q2 à Q10, #202), puis ré
 
 - **Aucune garde hub sur `PUT`/`DELETE` d'une question ou d'un quiz de la partie active** 🟡 : Angular seul protège (liens de Contenu désactivés, `noActiveGameGuard`, Q7). Trou accepté (#203) : après un rechargement en partie `OPEN` ou `QUESTION_*`, l'état reste initial (#182, voir la dette « Partie active `OPEN` ou `QUESTION_*` sans signal propre après un rechargement ») et Contenu reste ouvert ; le hub relit quiz et questions à chaque question (`repository-quiz-questions.ts:16`, `28` du hub), une modification est donc vue en pleine partie. Réouverture : un second client d'administration, un appel direct à l'API, ou une modification de contenu vue pendant une partie réelle ; pas séparé : un signal « partie active connue » qui verrouille Contenu, ou une garde côté hub.
 - **Formulaire de quiz limité à 100 questions (`limit=100`)** 🟡 : le formulaire charge une page de 100 questions (Q8) ; au-delà, les plus anciennes ne sont pas cochables (avis CA-12 d'US-ANG-011). **N'est plus destructif** (réglé le 2026-12-06, CA-11 : une question du quiz hors de la page reste dans la sélection). Réouverture : la 101e question ; pas séparé : lire les pages suivantes ou filtrer la banque.
-- **Résumé par niveau d'un quiz non affiché (US-ANG-004 CA-3)** 🟡 : seule `question_summary.total` est lue (#205). Réouverture : un besoin d'Olivier de voir l'équilibre des niveaux sans ouvrir le quiz ; pas séparé : lire `by_level` (cinq niveaux toujours présents).
 - **Parties terminées supprimées en cascade avec leur quiz (pas de `SET NULL`)** 🟡 : Q6 ; leur trace disparaît. Réouverture : livraison d'US-013 (historique des résultats).
 - **US-007 (`PATCH`) non utilisée** 🟡 : l'édition envoie la question entière (Q3). Réouverture : besoin de modifier un seul champ sans renvoyer toute la question.
 - **Médias absents (US-016, US-ANG-003 CA-33 à 39)** 🟡 : Q2. Réouverture : le firmware sait jouer un son.
@@ -707,7 +706,7 @@ Points laissés ouverts par le cadrage du 2026-12-05 (Q2 à Q10, #202), puis ré
 
 ## Mesurées pendant `feat(quizzes): list the quizzes`
 
-Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparation milestone on the Angular side` », non rouvertes ici : filtre `name`, résumé `by_level` (CA-3), plafond de 100 questions, N sur 100 parties.
+Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparation milestone on the Angular side` », non rouvertes ici : filtre `name`, plafond de 100 questions, N sur 100 parties.
 
 - **Liste des quiz jamais vue dans un navigateur** 🟠 : jsdom ne calcule ni la grille `minmax(320px, 1fr)`, ni le survol, ni les états « Chargement... » et « Aucun quiz » ; `ng build` passe, le rendu non vérifié. À regarder par Olivier (smoke de la tranche 5). Réouverture : le smoke ; pas séparé : un `docs:` de relevé.
 - **Après un premier échec de chargement, la page n'a que son titre et un toast** 🟡 : ni cartes, ni message d'état, ni bouton « Réessayer » ; recharger la page. Un échec au changement de page garde la page affichée et se réessaie d'un clic. Réouverture : un hub éteint vu en usage ; pas séparé : un état d'erreur avec réessai (comme `games-error`).
@@ -1199,3 +1198,8 @@ L'espace manquant sous « Propositions », relevé par la même revue, a déjà 
 - **Suppression d'un thème non vue dans un navigateur ni sur le hub réel** 🟡 : corbeille, confirmation, toasts, `409 THEME_HAS_QUESTIONS` prouvés en jsdom seulement ; pas de capture côte à côte (la maquette `quiz-buzzer-themes-list.html` n'est pas rejouée). Réouverture : le smoke d'Olivier.
 - **Suppression d'un thème déjà supprimé (`404`) et double clic** 🟡 : le hub répond `404`, le toast dit « Erreur lors de la suppression » et la carte reste, comme le renommage ; deux clics rapides envoient deux `DELETE`. Pas séparé : un message dédié au `404` avec relecture de la liste, partagé avec le renommage.
 - **Au-delà de 100 thèmes, la carte n°101 n'apparaît pas après une suppression** 🟡 : la liste n'est pas relue (CA-18) et ne lit qu'une page de 100. Même famille que la dette de la page de thèmes.
+
+## Mesurées pendant `feat(quizzes): show the questions of each quiz by level` (#328)
+
+- **Un `by_level` absent ou incomplet casse la liste des quiz** 🟡 : `QuizService.getAll` ne valide pas la réponse du hub (comme `total`), la card lit `by_level[niveau]` sans garde ; une clé manquante lève une erreur de rendu. Le hub rend toujours les cinq niveaux (US-008 CA-19). Réouverture : un hub qui omet un niveau, ou la validation des réponses de `getAll` ; pas séparé : valider la forme dans `getAll`.
+- **Liste des quiz vue dans un navigateur contre un hub simulé seulement** 🟡 : capture Chromium 1440 × 900 avec les réponses du hub interceptées (Playwright), jamais contre le hub réel ; la capture n'est pas jointe à la PR (pas de dépôt d'image possible depuis l'environnement). Réouverture : le smoke d'Olivier.

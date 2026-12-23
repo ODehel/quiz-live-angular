@@ -2,10 +2,10 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { catchError, map, of, startWith, switchMap } from 'rxjs';
+import { catchError, filter, map, of, startWith, switchMap } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
-import { OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
+import { AnnouncedMedia, OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { GameCancellation } from '../../core/games/game-cancellation';
 import { QuestionService } from '../../core/questions/question.service';
@@ -13,6 +13,7 @@ import { QuizService } from '../../core/quizzes/quiz.service';
 import { ThemeService } from '../../core/themes/theme.service';
 import { Chrono } from './chrono';
 import { McqControl } from './mcq-control';
+import { MediaAnnouncement } from './media-announcement';
 import { PilotHeader } from './pilot-header';
 import { PilotTable } from './pilot-table';
 import { isQuestionStatus } from './question-status';
@@ -20,25 +21,31 @@ import { RankingPanel } from './ranking-panel';
 import { SoundPanel } from './sound-panel';
 import { SpeedControl } from './speed-control';
 
-// Les refus qui répondent à un son du panneau, jamais à une commande de partie (US-ANG-005 CA-14, CA-19).
-const SOUND_REFUSALS = new Map([
+// Les refus qui répondent à un son ou à un média envoyé aux buzzers, jamais à une commande de partie (US-ANG-005 CA-14, CA-19, US-ANG-008 CA-88).
+const BROADCAST_REFUSALS = new Map([
   // Un son système : cas théoriquement impossible, géré défensivement (US-ANG-005 CA-14).
   ['UNKNOWN_SYSTEM_SOUND', 'Son système inconnu du serveur'],
   // Le jingle a pu être supprimé entre la lecture du panneau et l'envoi (US-ANG-005 CA-19).
   ['SOUND_NOT_FOUND', 'Jingle introuvable sur le serveur'],
+  // Le média a pu être retiré de la question entre sa lecture et l'annonce (US-ANG-008 CA-88).
+  ['MEDIA_NOT_FOUND', 'La question n\'a plus ce média'],
 ]);
 const REFUSALS = new Map([
   ['ANSWERS_PENDING', 'Des joueurs n\'ont pas encore répondu'],
   ['INVALID_STATE', 'Cette action n\'est pas possible dans l\'état actuel de la partie'],
-  ...SOUND_REFUSALS,
+  ...BROADCAST_REFUSALS,
 ]);
 const UNKNOWN_REFUSAL = 'Le hub a refusé la commande';
 // Le refus du classement porte son propre texte : le maître n'a rien d'autre à comprendre de « l'état actuel » (CA-40).
 const RANKING_REFUSAL = 'Classement indisponible dans cet état';
 
+function mediaOf(imagePath: string | null, audioPath: string | null): AnnouncedMedia[] {
+  return [...(imagePath === null ? [] : ['image' as const]), ...(audioPath === null ? [] : ['sound' as const])];
+}
+
 @Component({
   selector: 'app-play',
-  imports: [Chrono, Icon, McqControl, NgTemplateOutlet, PilotHeader, PilotTable, RankingPanel, SoundPanel, SpeedControl],
+  imports: [Chrono, Icon, McqControl, MediaAnnouncement, NgTemplateOutlet, PilotHeader, PilotTable, RankingPanel, SoundPanel, SpeedControl],
   templateUrl: './play.html',
   styleUrl: './play.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -99,6 +106,34 @@ export class Play {
     const loaded = this.loadedQuestion();
     return loaded !== null && loaded.id === this.questionId() ? loaded : null;
   });
+  // La question à venir, celle que « Déclencher la question » annoncera : la première, ou celle qui suit la dernière jouée ; seulement en `OPEN`, où le hub accepte
+  // l'annonce d'un média (hub US-016 CA-44).
+  private readonly comingQuestionId = computed(() => {
+    if (this.gameState.status() !== 'OPEN') return null;
+    const { questionIndex } = this.gameState.state();
+    return this.questionIds()?.[questionIndex === null ? 0 : questionIndex + 1] ?? null;
+  });
+  // Ses médias ; aucun pendant une question, ce qui vide ceux de la précédente avant de lire la suivante. Un échec de lecture n'en propose aucun, la partie reste
+  // jouable (CA-86). `MEDIA_NOT_FOUND` dit que la lecture est périmée : la question est relue (CA-88).
+  protected readonly comingMedia = toSignal(
+    toObservable(this.comingQuestionId).pipe(
+      switchMap(id =>
+        id === null
+          ? of([])
+          : this.gameState.hubErrors$.pipe(
+              filter(code => code === 'MEDIA_NOT_FOUND'),
+              startWith(null),
+              switchMap(() =>
+                this.questions.read(id).pipe(
+                  map(({ imagePath, audioPath }) => mediaOf(imagePath, audioPath)),
+                  catchError(() => of([])),
+                ),
+              ),
+            ),
+      ),
+    ),
+    { initialValue: [] },
+  );
   // Seule `SpeedControl` la montre (décision #138).
   protected readonly expectedAnswer = computed(() => this.currentQuestion()?.question.correct_answer ?? null);
   protected readonly theme = computed(() => this.currentQuestion()?.theme ?? null);
@@ -149,14 +184,19 @@ export class Play {
       if (this.gameState.status() === 'COMPLETED') void this.router.navigate(['/pilot/results']);
     });
     this.gameState.hubErrors$.pipe(takeUntilDestroyed()).subscribe(code => {
-      // Le refus d'un son répond au son : une commande de partie en attente le reste.
-      if (!SOUND_REFUSALS.has(code)) this.waiting.set(false);
+      // Le refus d'un son ou d'un média répond à lui seul : une commande de partie en attente le reste.
+      if (!BROADCAST_REFUSALS.has(code)) this.waiting.set(false);
       this.toast.error(this.refusalText(code));
     });
   }
 
   protected triggerTitle(): void {
     this.send({ type: 'trigger_title' });
+  }
+
+  // Sans attente : l'annonce ne change pas le statut ; `question_media` la confirme (CA-87).
+  protected announceMedia(media: AnnouncedMedia): void {
+    this.post({ type: 'trigger_media', media });
   }
 
   protected triggerChoices(): void {

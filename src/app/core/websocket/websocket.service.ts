@@ -22,6 +22,9 @@ export interface SocketLike {
 
 export type SystemSoundId = 'WAITING' | 'SUSPENSE';
 
+// Le média d'une question tel que le protocole le nomme : l'`audio` de l'upload y devient `sound` (hub US-016 CA-42).
+export type AnnouncedMedia = 'image' | 'sound';
+
 export type OutboundMessage =
   | {
     readonly type:
@@ -36,6 +39,8 @@ export type OutboundMessage =
   }
   // Sans `targets` : broadcast à tous les buzzers (US-ANG-005 CA-12, CA-13).
   | { readonly type: 'trigger_system_sound'; readonly sound_id: SystemSoundId }
+  // L'image ou le son de la question à venir, aux buzzers et à l'admin (hub US-016 CA-41, CA-42).
+  | { readonly type: 'trigger_media'; readonly media: AnnouncedMedia }
   // Sans `targets` : broadcast à tous les buzzers (US-ANG-005 CA-17, CA-16 repoussé).
   | { readonly type: 'play_sound'; readonly sound_id: string };
 

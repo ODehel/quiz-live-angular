@@ -1,7 +1,7 @@
 import { computed, signal } from '@angular/core';
 import { AsyncSubject, firstValueFrom, map, Observable, race, Subject, timer } from 'rxjs';
 import { messageType } from '../websocket/message-type';
-import { OutboundMessage } from '../websocket/websocket.service';
+import { AnnouncedMedia, OutboundMessage } from '../websocket/websocket.service';
 
 export type GameStatus =
     | 'PENDING'
@@ -56,6 +56,8 @@ export interface GameState {
     standing: Standing | null;
     // Le nombre d'`intermediate_ranking` reçus pendant la partie : le classement de droite clignote à chacun (CA-85).
     rankingBroadcasts: number;
+    // Les médias de la question à venir que le hub a confirmés aux buzzers (US-ANG-008 CA-87) ; oubliés quand une question commence.
+    announcedMedia: AnnouncedMedia[];
 }
 
 // Un classement du hub et la question après laquelle il vaut (« après la question N », CA-83).
@@ -168,6 +170,7 @@ const INITIAL_STATE: GameState = {
     resumedAt: null,
     standing: null,
     rankingBroadcasts: 0,
+    announcedMedia: [],
 };
 
 export class GameStateService {
@@ -216,6 +219,7 @@ export class GameStateService {
         ['question_result_summary', data => this.onResultSummary(data)],
         ['game_completed', data => this.when(data, hasRanking, message => this.complete(message))],
         ['intermediate_ranking', data => this.when(data, hasIntermediateRanking, message => this.broadcastRanking(message))],
+        ['question_media', data => this.when(data, isQuestionMedia, message => this.recordMedia(message))],
         ['error', data => this.when(data, isHubError, message => this.onHubError(message))],
     ]);
 
@@ -305,6 +309,7 @@ export class GameStateService {
             remainingSeconds: null,
             invalidatedOrders: [],
             lastSummarySpeed: null,
+            announcedMedia: [],
         }));
     }
 
@@ -368,6 +373,11 @@ export class GameStateService {
             standing: standingOf(state, message.ranking),
             rankingBroadcasts: state.rankingBroadcasts + 1,
         }));
+    }
+
+    // Un média renvoyé reste noté une seule fois.
+    private recordMedia({ media }: { media: AnnouncedMedia }): void {
+        this.state.update(state => (state.announcedMedia.includes(media) ? state : { ...state, announcedMedia: [...state.announcedMedia, media] }));
     }
 
     private onHubError(message: { code: string }): void {
@@ -434,6 +444,7 @@ export class GameStateService {
             resumedAt: null,
             standing: null,
             rankingBroadcasts: 0,
+            announcedMedia: [],
         }));
     }
 
@@ -652,6 +663,10 @@ function isRankingEntry(value: unknown): value is RankingEntry {
 
 function isListOf<Item>(value: unknown, isItem: (item: unknown) => item is Item): value is Item[] {
     return Array.isArray(value) && value.every(isItem);
+}
+
+function isQuestionMedia(message: unknown): message is { media: AnnouncedMedia } {
+    return isRecord(message) && (message['media'] === 'image' || message['media'] === 'sound');
 }
 
 function isHubError(message: unknown): message is { code: string } {

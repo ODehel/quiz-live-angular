@@ -339,8 +339,15 @@ describe('a whole game on the wired application', () => {
     await hubAnswers(`/api/v1/themes/${THEME_ID}`, { id: THEME_ID, name: THEME_NAME, created_at: '2026-10-14T12:00:00.000Z', last_updated_at: null });
   };
 
-  const playMcq = async (index: number, question: McqQuestion) => {
+  // Entre deux questions, le pilotage lit la question à venir pour en proposer l'image et le son (CA-86) : celles de ce quiz n'en ont pas.
+  const launchQuestion = async (index: number) => {
+    await hubAnswers(`/api/v1/questions/${QUESTION_IDS[index]}`, { id: QUESTION_IDS[index], theme_id: THEME_ID, image_path: null, audio_path: null });
+    expect([find('announce-image'), find('announce-sound')]).toEqual([null, null]);
     await pressing('trigger-title', 'trigger_title');
+  };
+
+  const playMcq = async (index: number, question: McqQuestion) => {
+    await launchQuestion(index);
     await hubSends(questionTitle({ question_index: index, title: question.title, time_limit: MCQ_TIME_LIMIT }));
     await hubAnswersTheQuestionAndItsTheme(index, { type: 'MCQ', correct_answer: question.correct, points: MCQ_POINTS });
     expect(text('question-title')).toBe(question.title);
@@ -383,7 +390,7 @@ describe('a whole game on the wired application', () => {
     SEATS.map(({ order }) => (isInvalidated(invalidated, order) ? 'Invalidé' : 'Prêt'));
 
   const openSpeed = async (index: number, question: SpeedQuestion) => {
-    await pressing('trigger-title', 'trigger_title');
+    await launchQuestion(index);
     await hubSends(questionOpen({ question_index: index, title: question.title, time_limit: SPEED_TIME_LIMIT }));
     await hubAnswersTheQuestionAndItsTheme(index, { type: 'SPEED', correct_answer: question.answer, points: SPEED_POINTS });
     expect(text('question-title')).toBe(question.title);
@@ -534,7 +541,7 @@ describe('a whole game on the wired application', () => {
     await createTheGame();
     await connectTheBuzzers();
     await startFromTheLobby();
-    await pressing('trigger-title', 'trigger_title');
+    await launchQuestion(0);
     const first = QUIZ[0] as McqQuestion;
     await hubSends(questionTitle({ question_index: 0, title: first.title, time_limit: MCQ_TIME_LIMIT }));
     await hubAnswersTheQuestionAndItsTheme(0, { type: 'MCQ', correct_answer: first.correct, points: MCQ_POINTS });

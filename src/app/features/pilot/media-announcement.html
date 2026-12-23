@@ -1,0 +1,3 @@
+@for (button of buttons(); track button.media) {
+    <button type="button" class="btn-secondary" [attr.data-testid]="'announce-' + button.media" [attr.data-sent]="button.sent || null" [disabled]="disabled()" (click)="announce.emit(button.media)"><app-icon [name]="button.icon" [size]="14" />{{button.label}}</button>
+}

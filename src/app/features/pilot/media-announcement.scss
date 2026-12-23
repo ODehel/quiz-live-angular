@@ -1,0 +1,15 @@
+// Sur la rangée de « Déclencher la question » : les boutons de l'hôte se posent directement dans cette rangée.
+:host {
+  display: contents;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+// Envoyé : la coche en vert, comme les autres états acquis du pilotage.
+button[data-sent] app-icon {
+  color: var(--semantic-success);
+}

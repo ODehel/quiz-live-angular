@@ -26,6 +26,15 @@ export const questionTitle = (changes: Record<string, unknown> = {}): Record<str
   ...changes,
 });
 
+/** `question_media` du hub, renvoyé à l'admin émetteur (hub US-016 CA-41) : l'image de la première question. */
+export const questionMedia = (changes: Record<string, unknown> = {}): Record<string, unknown> => ({
+  type: 'question_media',
+  question_index: 0,
+  media: 'image',
+  url: 'http://192.168.1.10:3000/uploads/questions/question-1-image.jpg',
+  ...changes,
+});
+
 /** `question_choices` du hub (`revealChoices`, `ws-route.ts`) : les quatre propositions A à D, dans l'ordre de la question. */
 export const questionChoices = (changes: Record<string, unknown> = {}): Record<string, unknown> => ({
   type: 'question_choices',

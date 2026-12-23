@@ -325,6 +325,7 @@ describe('GameStateService', () => {
             resumedAt: null,
             standing: null,
             rankingBroadcasts: 0,
+            announcedMedia: [],
         });
     });
     it('should take the start time and the time limit of a full game_state_sync that carries them', () => {

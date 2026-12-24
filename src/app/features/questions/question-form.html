@@ -1,16 +1,36 @@
-<header class="page-header">
-    <h1 class="page-title" data-testid="question-form-title">{{editing ? 'Modifier la question' : 'Nouvelle question'}}</h1>
+<header class="page-header form-header">
+    <div class="form-header-text">
+        <p class="form-eyebrow" data-testid="question-form-eyebrow"><app-icon name="pencil" [size]="12" />{{editing ? 'Édition d\'une question' : 'Création d\'une question'}}</p>
+        <h1 class="page-title" data-testid="question-form-title">{{heading()}}</h1>
+        <p class="form-intro" data-testid="question-form-intro">{{editing ? 'Modifiez les informations de cette question.' : 'Choisissez le type, écrivez l\'énoncé et les réponses de la question.'}}</p>
+    </div>
 </header>
 @if (ready()) {
     <section class="form-section">
-        @if (editing) {
-            <span class="type-label" data-testid="type-readonly">{{type()}}</span>
-        } @else {
-            <div class="type-toggle">
-                <button type="button" class="type-button" data-testid="type-mcq" (click)="onTypeClick('MCQ')" [attr.aria-pressed]="type() === 'MCQ'">MCQ</button>
-                <button type="button" class="type-button" data-testid="type-speed" (click)="onTypeClick('SPEED')" [attr.aria-pressed]="type() === 'SPEED'">SPEED</button>
-            </div>
-        }
+        <app-section-header icon="layers" title="Type de question" hint="Étape 1" />
+        <div class="type-cards">
+            @if (editing) {
+                <div class="type-card selected" data-testid="type-card-readonly">
+                    <span class="type-card-icon"><app-icon [name]="type() === 'MCQ' ? 'list' : 'zap'" [size]="16" /></span>
+                    <span class="type-card-name" data-testid="type-readonly">{{type()}}</span>
+                    <span class="type-card-desc">{{typeDescriptions[type()]}}</span>
+                </div>
+            } @else {
+                <button type="button" class="type-card" data-testid="type-mcq" (click)="onTypeClick('MCQ')" [attr.aria-pressed]="type() === 'MCQ'">
+                    <span class="type-card-icon"><app-icon name="list" [size]="16" /></span>
+                    <span class="type-card-name">MCQ</span>
+                    <span class="type-card-desc">{{typeDescriptions.MCQ}}</span>
+                </button>
+                <button type="button" class="type-card" data-testid="type-speed" (click)="onTypeClick('SPEED')" [attr.aria-pressed]="type() === 'SPEED'">
+                    <span class="type-card-icon"><app-icon name="zap" [size]="16" /></span>
+                    <span class="type-card-name">SPEED</span>
+                    <span class="type-card-desc">{{typeDescriptions.SPEED}}</span>
+                </button>
+            }
+        </div>
+    </section>
+    <section class="form-section" data-testid="main-section">
+        <app-section-header icon="file-text" title="Informations principales" hint="Étape 2" />
         <div class="field">
             <label class="field-label" for="question-theme">Thème</label>
             <select class="field-input" id="question-theme" data-testid="theme-select" [attr.aria-invalid]="messages().theme !== null"
@@ -26,7 +46,10 @@
             }
         </div>
         <div class="field">
-            <label class="field-label" for="question-title">Titre</label>
+            <div class="field-head">
+                <label class="field-label" for="question-title">Titre</label>
+                <span class="field-counter" data-testid="title-counter">{{titleCounter()}}</span>
+            </div>
             <textarea class="field-input" id="question-title" data-testid="title-input" rows="3" [attr.aria-invalid]="messages().title !== null"
                 [attr.aria-describedby]="messages().title !== null ? 'question-title-error' : null"
                 [value]="title()" (input)="onTitleInput($event)"></textarea>
@@ -34,45 +57,6 @@
                 <p class="field-error" id="question-title-error" data-testid="title-error">{{message}}</p>
             }
         </div>
-    </section>
-    <section class="form-section">
-        @if (type() === 'MCQ') {
-            <fieldset class="proposals">
-                <legend class="field-label">Propositions</legend>
-                @for (choice of choices(); track $index) {
-                    <div class="field">
-                        <div class="choice-item" data-testid="choice-line" [class.is-correct]="correctIndex() === $index">
-                            <span class="choice-letter" data-testid="choice-letter" aria-hidden="true">{{letterOf($index)}}</span>
-                            <input class="choice-checkbox" type="radio" name="correct-choice" data-testid="choice-correct" [attr.aria-label]="'Bonne réponse : choix ' + ($index + 1)"
-                                [attr.aria-invalid]="messages().correct !== null ? true : null"
-                                [attr.aria-describedby]="messages().correct !== null ? 'question-correct-error' : null"
-                                [checked]="correctIndex() === $index" (change)="onCorrectChange($index)" />
-                            <input class="choice-input" data-testid="choice-input" [attr.aria-label]="'Choix ' + ($index + 1)" [value]="choice"
-                                [attr.aria-invalid]="messages().choices[$index] !== null"
-                                [attr.aria-describedby]="messages().choices[$index] !== null ? 'question-choice-error-' + $index : null" (input)="onChoiceInput($index, $event)" />
-                        </div>
-                        @if (messages().choices[$index]; as message) {
-                            <p class="field-error" [id]="'question-choice-error-' + $index" data-testid="choice-error">{{message}}</p>
-                        }
-                    </div>
-                }
-                @if (messages().correct; as message) {
-                    <p class="field-error" id="question-correct-error" data-testid="correct-error">{{message}}</p>
-                }
-            </fieldset>
-        } @else {
-            <div class="field">
-                <label class="field-label" for="question-answer">Réponse attendue</label>
-                <input class="field-input" id="question-answer" data-testid="answer-input" [attr.aria-invalid]="messages().answer !== null"
-                    [attr.aria-describedby]="messages().answer !== null ? 'question-answer-error' : null"
-                    [value]="answer()" (input)="onAnswerInput($event)" />
-                @if (messages().answer; as message) {
-                    <p class="field-error" id="question-answer-error" data-testid="answer-error">{{message}}</p>
-                }
-            </div>
-        }
-    </section>
-    <section class="form-section">
         <div class="slider">
             <div class="slider-head">
                 <label class="field-label" for="question-level">Niveau</label>
@@ -111,14 +95,54 @@
             <div class="slider-marks" data-testid="points-marks"><span>{{pointsBounds.min}} pts</span><span>{{pointsBounds.max}} pts</span></div>
         </div>
     </section>
+    <section class="form-section">
+        @if (type() === 'MCQ') {
+            <app-section-header icon="square-check-big" title="Propositions de réponse" hint="Étape 3 · MCQ" titleId="question-choices-title" />
+            <fieldset class="proposals" aria-labelledby="question-choices-title">
+                @for (choice of choices(); track $index) {
+                    <div class="field">
+                        <div class="choice-item" data-testid="choice-line" [class.is-correct]="correctIndex() === $index">
+                            <span class="choice-letter" data-testid="choice-letter" aria-hidden="true">{{letterOf($index)}}</span>
+                            <input class="choice-checkbox" type="radio" name="correct-choice" data-testid="choice-correct" [attr.aria-label]="'Bonne réponse : choix ' + ($index + 1)"
+                                [attr.aria-invalid]="messages().correct !== null ? true : null"
+                                [attr.aria-describedby]="messages().correct !== null ? 'question-correct-error' : null"
+                                [checked]="correctIndex() === $index" (change)="onCorrectChange($index)" />
+                            <input class="choice-input" data-testid="choice-input" [attr.aria-label]="'Choix ' + ($index + 1)" [value]="choice"
+                                [attr.aria-invalid]="messages().choices[$index] !== null"
+                                [attr.aria-describedby]="messages().choices[$index] !== null ? 'question-choice-error-' + $index : null" (input)="onChoiceInput($index, $event)" />
+                        </div>
+                        @if (messages().choices[$index]; as message) {
+                            <p class="field-error" [id]="'question-choice-error-' + $index" data-testid="choice-error">{{message}}</p>
+                        }
+                    </div>
+                }
+                @if (messages().correct; as message) {
+                    <p class="field-error" id="question-correct-error" data-testid="correct-error">{{message}}</p>
+                }
+            </fieldset>
+            <p class="choices-info" data-testid="choices-info"><app-icon name="info" [size]="14" />{{choicesInfo()}}</p>
+        } @else {
+            <app-section-header icon="square-check-big" title="Réponse attendue" hint="Étape 3 · SPEED" />
+            <div class="field">
+                <label class="field-label" for="question-answer">Réponse attendue</label>
+                <input class="field-input" id="question-answer" data-testid="answer-input" [attr.aria-invalid]="messages().answer !== null"
+                    [attr.aria-describedby]="messages().answer !== null ? 'question-answer-error' : null"
+                    [value]="answer()" (input)="onAnswerInput($event)" />
+                @if (messages().answer; as message) {
+                    <p class="field-error" id="question-answer-error" data-testid="answer-error">{{message}}</p>
+                }
+            </div>
+        }
+    </section>
     <section class="form-section" role="group" data-testid="media-group" aria-labelledby="question-media-title">
-        <span class="field-label" id="question-media-title" data-testid="media-title">Médias optionnels</span>
+        <app-section-header icon="image" title="Médias optionnels" hint="Étape 4 · Optionnel" titleId="question-media-title" />
         <div class="media-grid">
             <app-question-media kind="image" [questionId]="questionId" [path]="imagePath()" />
             <app-question-media kind="audio" [questionId]="questionId" [path]="audioPath()" />
         </div>
     </section>
     <footer class="page-footer">
+        <button type="button" class="btn-secondary" data-testid="cancel-question" (click)="onCancel()">Annuler</button>
         <button type="button" class="btn-primary" data-testid="submit-question" (click)="onSubmit()">{{editing ? 'Enregistrer les modifications' : 'Créer la question'}}</button>
     </footer>
 }

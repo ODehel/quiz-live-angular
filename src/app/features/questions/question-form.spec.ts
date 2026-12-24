@@ -10,6 +10,7 @@ import { QuestionContent, QuestionService } from '../../core/questions/question.
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { QuestionForm } from './question-form';
 import { QuestionMedia } from './question-media';
+import { SectionHeader } from './section-header';
 
 describe('QuestionForm', () => {
   const themes: ThemeListData = {
@@ -44,6 +45,8 @@ describe('QuestionForm', () => {
       ],
     });
     stubIconIn(QuestionMedia);
+    stubIconIn(QuestionForm);
+    stubIconIn(SectionHeader);
     addToast = vi.spyOn(TestBed.inject(ToastService), 'add');
     return TestBed.createComponent(QuestionForm);
   };
@@ -570,12 +573,12 @@ describe('QuestionForm', () => {
         expect(find(fixture, 'type-speed')).toBeNull();
       });
 
-    it('is titled "Modifier la question" and offers "Enregistrer les modifications" (CA-30)', async () => {
+    it('is titled with the question and offers "Enregistrer les modifications" (CA-30, CA-45)', async () => {
       const fixture = render(of(themes), { id: 'question-1', content: of(mcqContent) });
 
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'question-form-title')).toBe('Modifier la question');
+      expect(textOf(fixture, 'question-form-title')).toBe('Quelle est la capitale de l\'Australie ?');
       expect(textOf(fixture, 'submit-question')).toBe('Enregistrer les modifications');
     });
 
@@ -1006,6 +1009,135 @@ describe('QuestionForm', () => {
       expect(marked()).toEqual([true, false, false, false]);
     });
   });
+  describe('the layout of the mockup (CA-45 to CA-49)', () => {
+    const mcqContent: QuestionContent = {
+      type: 'MCQ', themeId: 'theme-2', title: 'Quelle est la capitale de l\'Australie ?',
+      choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'], correctAnswer: 'Canberra', level: 4, timeLimit: 25, points: 12, imagePath: null, audioPath: null,
+    };
+    const sections = (fixture: ComponentFixture<QuestionForm>) =>
+      all(fixture, 'section-title').map((title, index) => [title.textContent?.trim(), all(fixture, 'section-hint')[index].textContent?.trim()]);
+
+    it('heads a new question with its eyebrow, its title and an introduction (CA-45)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'question-form-eyebrow')).toBe('Création d\'une question');
+      expect(textOf(fixture, 'question-form-title')).toBe('Nouvelle question');
+      expect(textOf(fixture, 'question-form-intro')).toBe('Choisissez le type, écrivez l\'énoncé et les réponses de la question.');
+    });
+
+    it('heads an edited question with its eyebrow and its saved title, which typing does not change (CA-45)', async () => {
+      const fixture = render(of(themes), { id: 'question-1', content: of(mcqContent) });
+      await fixture.whenStable();
+
+      await type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, 'Un autre énoncé encore');
+
+      expect(textOf(fixture, 'question-form-eyebrow')).toBe('Édition d\'une question');
+      expect(textOf(fixture, 'question-form-title')).toBe('Quelle est la capitale de l\'Australie ?');
+      expect(textOf(fixture, 'question-form-intro')).toBe('Modifiez les informations de cette question.');
+    });
+
+    it('numbers the four sections of an MCQ, each with its title and its step (CA-46)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(sections(fixture)).toEqual([
+        ['Type de question', 'Étape 1'],
+        ['Informations principales', 'Étape 2'],
+        ['Propositions de réponse', 'Étape 3 · MCQ'],
+        ['Médias optionnels', 'Étape 4 · Optionnel'],
+      ]);
+    });
+
+    it('names the third section after the expected answer for a SPEED (CA-46)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'type-speed');
+
+      expect(sections(fixture)[2]).toEqual(['Réponse attendue', 'Étape 3 · SPEED']);
+    });
+
+    it('gathers the theme, the title and the three sliders in the second section (CA-46)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const main = find(fixture, 'main-section') as HTMLElement;
+      for (const testId of ['theme-select', 'title-input', 'level-input', 'duration-input', 'points-input']) {
+        expect(main.querySelector(`[data-testid="${testId}"]`), testId).not.toBeNull();
+      }
+    });
+
+    it('offers MCQ and SPEED as two cards that say what each type is, with 4 proposals for the MCQ (CA-47)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'type-mcq')).toContain('4 propositions, le maître de jeu valide la bonne réponse après le vote des joueurs.');
+      expect(textOf(fixture, 'type-speed')).toContain('Le premier joueur qui buzze a la main pour répondre oralement.');
+      expect(find(fixture, 'type-mcq')?.tagName).toBe('BUTTON');
+      expect(find(fixture, 'type-mcq')?.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('shows an edited question\'s type as one selected card that cannot be clicked (CA-47)', async () => {
+      const fixture = render(of(themes), { id: 'question-1', content: of(mcqContent) });
+
+      await fixture.whenStable();
+
+      const card = find(fixture, 'type-card-readonly') as HTMLElement;
+      expect(card.tagName).not.toBe('BUTTON');
+      expect(card.textContent).toContain('4 propositions, le maître de jeu');
+      expect(all(fixture, 'type-card-readonly').length).toBe(1);
+    });
+
+    it('counts the characters of the title against the hub\'s 250 (CA-48)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      expect(textOf(fixture, 'title-counter')).toBe('0 / 250 caractères');
+
+      await type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input') as HTMLTextAreaElement, 'Quel est le plus grand océan ?');
+
+      expect(textOf(fixture, 'title-counter')).toBe('30 / 250 caractères');
+    });
+
+    it('tells how many proposals there are and which one is the answer (CA-49)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      expect(textOf(fixture, 'choices-info')).toBe('4 propositions · aucune réponse correcte choisie');
+
+      all<HTMLInputElement>(fixture, 'choice-correct')[2].click();
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'choices-info')).toBe('4 propositions · 1 réponse correcte (C)');
+    });
+  });
+
+  describe('the heading while the question is read (CA-45)', () => {
+    it('is not empty before the hub has answered', async () => {
+      const fixture = render(of(themes), { id: 'question-1' });
+
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'question-form-title')).toBe('Modifier la question');
+    });
+  });
+
+  describe('cancelling (CA-50)', () => {
+    it('goes back to the list without any call to the hub, on a new question as on an edited one', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'cancel-question');
+
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/questions']);
+      expect(create).not.toHaveBeenCalled();
+      expect(update).not.toHaveBeenCalled();
+    });
+  });
+
   describe('the media of the question (CA-33, CA-34)', () => {
     const content: QuestionContent = {
       type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30,
@@ -1035,8 +1167,9 @@ describe('QuestionForm', () => {
 
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'media-title')).toBe('Médias optionnels');
-      expect(find(fixture, 'media-group')?.getAttribute('aria-labelledby')).toBe(find(fixture, 'media-title')?.id);
+      const title = find(fixture, 'media-group')?.querySelector('[data-testid="section-title"]');
+      expect(title?.textContent?.trim()).toBe('Médias optionnels');
+      expect(find(fixture, 'media-group')?.getAttribute('aria-labelledby')).toBe(title?.id);
     });
 
     it('shows no zone before the question has been read', () => {

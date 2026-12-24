@@ -149,6 +149,16 @@ export async function mediaPathsOf(id: string): Promise<{ image: string | null; 
     return { image: image_path, audio: audio_path };
 }
 
+// Ce que le hub garde d'un média : son type et son poids, lus à son chemin (`/uploads` ne se sert qu'avec un jeton).
+export async function storedMediaOf(path: string): Promise<{ type: string; size: number }> {
+    const token = await tokenOf(environment.username, environment.password);
+    const response = await fetch(`http://localhost:3000${path}`, { headers: { authorization: `Bearer ${token}` } });
+    if (!response.ok) {
+        throw new Error(`GET ${path} answered ${response.status}`);
+    }
+    return { type: response.headers.get('content-type') ?? '', size: (await response.arrayBuffer()).byteLength };
+}
+
 // Envoie un média à une question (POST /api/v1/questions/:id/media), comme le formulaire le fait : de quoi préparer un scénario de partie.
 export async function attachMedia(id: string, type: 'image' | 'audio', file: Buffer): Promise<void> {
     const token = await tokenOf(environment.username, environment.password);

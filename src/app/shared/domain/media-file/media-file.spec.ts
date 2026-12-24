@@ -1,4 +1,4 @@
-import { isJpeg, isWav, MEDIA_MAX_SIZE, mediaRefusal } from './media-file';
+import { isImage, isJpeg, isWav, MEDIA_MAX_SIZE, mediaRefusal } from './media-file';
 
 const fileOf = (name: string, type: string, size = 1) => {
   const file = new File(['x'], name, { type });
@@ -35,7 +35,28 @@ describe('media-file', () => {
     expect(isWav(fileOf('son.mp3', 'audio/mpeg'))).toBe(false);
   });
 
-  it('accepts a jpeg for an image and a wav for a sound', () => {
+  it.each([
+    ['image/jpeg', 'photo.bin'],
+    ['image/png', 'photo.bin'],
+    ['image/webp', 'photo.bin'],
+    ['', 'PHOTO.PNG'],
+    ['application/octet-stream', 'photo.webp'],
+    ['', 'photo.jpeg'],
+  ])('recognises a photo as a jpeg, a png or a webp, by its type or its extension (%s, %s)', (type, name) => {
+    expect(isImage(fileOf(name, type))).toBe(true);
+  });
+
+  it.each([
+    ['image/gif', 'photo.gif'],
+    ['image/heic', 'photo.heic'],
+    ['audio/wav', 'son.wav'],
+  ])('does not take %s %s for a photo', (type, name) => {
+    expect(isImage(fileOf(name, type))).toBe(false);
+  });
+
+  it('accepts a jpeg, a png or a webp for an image and a wav for a sound', () => {
+    expect(mediaRefusal('image', fileOf('a.png', 'image/png'))).toBeNull();
+    expect(mediaRefusal('image', fileOf('a.webp', 'image/webp'))).toBeNull();
     expect(mediaRefusal('image', fileOf('a.jpg', 'image/jpeg'))).toBeNull();
     expect(mediaRefusal('audio', fileOf('a.wav', 'audio/wav'))).toBeNull();
   });
@@ -52,6 +73,6 @@ describe('media-file', () => {
   });
 
   it('judges the type before the size', () => {
-    expect(mediaRefusal('image', fileOf('a.png', 'image/png', MEDIA_MAX_SIZE + 1))).toBe('INVALID_MEDIA_TYPE');
+    expect(mediaRefusal('image', fileOf('a.gif', 'image/gif', MEDIA_MAX_SIZE + 1))).toBe('INVALID_MEDIA_TYPE');
   });
 });

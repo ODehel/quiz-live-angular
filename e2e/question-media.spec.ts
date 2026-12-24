@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { createBankQuestion, mediaPathsOf } from './hub';
-import { jpegBuffer, wavBuffer } from './media-files';
+import { createBankQuestion, mediaPathsOf, storedMediaOf } from './hub';
+import { bigPngBuffer, jpegBuffer, wavBuffer } from './media-files';
 
 // L'image et le son d'une question, de l'envoi au retrait, contre le vrai hub (US-ANG-003 CA-33 à CA-39, hub US-016).
 // Le hub ne sert `/uploads` qu'avec un jeton : la miniature n'apparaît que si l'application la lit elle-même (CA-39).
@@ -25,9 +25,9 @@ test.describe('the image and the sound of a question', () => {
             await expect(page.getByTestId('media-dropzone-audio')).toBeEnabled();
         });
 
-        await test.step('CA-35: a png and an mp3 are refused before any request', async () => {
-            await page.getByTestId('media-input-image').setInputFiles({ name: 'carte.png', mimeType: 'image/png', buffer: Buffer.from('png') });
-            await expect(page.getByTestId('media-error-image')).toHaveText('Seuls les fichiers JPEG sont acceptés');
+        await test.step('CA-35: a gif and an mp3 are refused before any request', async () => {
+            await page.getByTestId('media-input-image').setInputFiles({ name: 'carte.gif', mimeType: 'image/gif', buffer: Buffer.from('gif') });
+            await expect(page.getByTestId('media-error-image')).toHaveText('Seuls les fichiers JPEG, PNG ou WebP sont acceptés');
             await page.getByTestId('media-input-audio').setInputFiles({ name: 'son.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('mp3') });
             await expect(page.getByTestId('media-error-audio')).toHaveText('Seuls les fichiers WAV sont acceptés');
             expect(await mediaPathsOf(question.id)).toEqual({ image: null, audio: null });
@@ -72,5 +72,21 @@ test.describe('the image and the sound of a question', () => {
             expect((await mediaPathsOf(question.id)).image).toBeNull();
             await expect(audio).toBeVisible();
         });
+    });
+
+    test('lightens a big photo to what the buzzer can display before sending it to the real hub', async ({ page }) => {
+        page.setDefaultTimeout(20_000);
+        const question = await createBankQuestion();
+        await page.goto(`/content/questions/${question.id}`);
+
+        await page.getByTestId('media-input-image').setInputFiles({ name: 'vacances.png', mimeType: 'image/png', buffer: await bigPngBuffer(page) });
+
+        const thumbnail = page.getByTestId('media-thumb-image');
+        await expect(thumbnail).toHaveJSProperty('naturalWidth', 800, { timeout: 20_000 });
+        await expect(thumbnail).toHaveJSProperty('naturalHeight', 533);
+        // Ce que le hub garde est un JPEG de moins de 1 Mo, pas le PNG de plusieurs Mo.
+        const stored = await storedMediaOf((await mediaPathsOf(question.id)).image!);
+        expect(stored.type).toContain('image/jpeg');
+        expect(stored.size).toBeLessThanOrEqual(1_000_000);
     });
 });

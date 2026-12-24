@@ -138,39 +138,12 @@ jobs:
         working-directory: quiz-live-server
         run: npm ci
 
-      # Comptes et secret d'un hub jetable, non secrets ; l'admin est celui d'`environment.development.ts`.
+      # Le hub jetable (base SQLite jetable, comptes seedés, limites relevées) est lancé par `scripts/e2e-hub.mjs`, que les tests
+      # rappellent pour faire tomber puis revenir le hub (`e2e/hub-restart.spec.ts`) ; son journal est `e2e-hub/hub.log`.
       - name: Start the hub on a throwaway database
-        working-directory: quiz-live-server
         env:
-          JWT_SECRET: e2e-only-secret-of-a-throwaway-hub-0123456789
-          SEED_PASSWORD_ADMIN: dev-password
-          SEED_PASSWORD_BUZZER_01: buzz-01-pass
-          SEED_PASSWORD_BUZZER_02: buzz-02-pass
-          SEED_PASSWORD_BUZZER_03: buzz-03-pass
-          SEED_PASSWORD_BUZZER_04: buzz-04-pass
-          SEED_PASSWORD_BUZZER_05: buzz-05-pass
-          SEED_PASSWORD_BUZZER_06: buzz-06-pass
-          SEED_PASSWORD_BUZZER_07: buzz-07-pass
-          SEED_PASSWORD_BUZZER_08: buzz-08-pass
-          SEED_PASSWORD_BUZZER_09: buzz-09-pass
-          SEED_PASSWORD_BUZZER_10: buzz-10-pass
-          SQLITE_DB_PATH: ${{ runner.temp }}/e2e-quiz.db
-          # Plusieurs scénarios dans la minute : la limite par défaut (100 requêtes par minute) n'est pas ce que l'e2e teste.
-          MAX_REQUESTS_PER_MINUTE: 1000
-          # La suite ouvre 16 connexions WebSocket en moins d'une minute : la limite par défaut (15 par IP et par minute) la coupe.
-          MAX_WS_CONNECTIONS_PER_MINUTE: 1000
-          NODE_NO_WARNINGS: 1
-        run: |
-          npx tsx src/seed.ts
-          nohup npx tsx src/index.ts > "$GITHUB_WORKSPACE/hub.log" 2>&1 &
-          for attempt in $(seq 1 60); do
-            if curl --silent --fail http://localhost:3000/api/v1/health > /dev/null; then
-              exit 0
-            fi
-            sleep 1
-          done
-          cat "$GITHUB_WORKSPACE/hub.log"
-          exit 1
+          E2E_HUB_DIR: quiz-live-server
+        run: node scripts/e2e-hub.mjs start
 
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
@@ -189,5 +162,5 @@ jobs:
           path: |
             playwright-report/
             test-results/
-            hub.log
+            e2e-hub/hub.log
           retention-days: 7

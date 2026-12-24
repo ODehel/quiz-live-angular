@@ -16,6 +16,7 @@ export interface HeldCommand {
 // connaît (un second administrateur évincerait le premier). À installer avant la navigation.
 export class HubSocketProxy {
     private server: WebSocketRoute | undefined;
+    private page: WebSocketRoute | undefined;
     private hold: Hold | undefined;
 
     static async install(page: Page): Promise<HubSocketProxy> {
@@ -39,9 +40,18 @@ export class HubSocketProxy {
         this.server.send(JSON.stringify(message));
     }
 
+    // Un message du hub que le vrai hub n'enverrait pas ici (une défaillance qu'on ne sait pas provoquer), remis à la page comme s'il venait de lui.
+    sendToPage(message: { type: string; [field: string]: unknown }): void {
+        if (this.page === undefined) {
+            throw new Error('the page has no WebSocket to the hub yet');
+        }
+        this.page.send(JSON.stringify(message));
+    }
+
     private open(page: WebSocketRoute): void {
         const server = page.connectToServer();
         this.server = server;
+        this.page = page;
         page.onMessage(data => {
             const hold = this.hold;
             if (hold !== undefined && typeOf(data) === hold.type) {

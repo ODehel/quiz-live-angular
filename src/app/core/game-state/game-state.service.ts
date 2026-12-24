@@ -208,20 +208,27 @@ export class GameStateService {
         ['game_state_sync', data => this.onSync(data)],
         ['buzzer_connected', data => this.onBuzzerEvent(data, username => this.addBuzzer(username))],
         ['buzzer_disconnected', data => this.onBuzzerEvent(data, username => this.removeBuzzer(username))],
-        ['question_title', data => this.when(data, isQuestionTitle, message => this.openTitle(message))],
-        ['question_open', data => this.when(data, isQuestionOpen, message => this.openSpeed(message))],
-        ['buzz_locked', data => this.when(data, isBuzzLocked, message => this.lockOn(message))],
-        ['buzz_unlocked', data => this.when(data, isBuzzUnlocked, message => this.reopen(message))],
-        ['question_choices', data => this.when(data, isQuestionChoices, message => this.openChoices(message))],
-        ['player_answered', data => this.when(data, isPlayerAnswer, message => this.recordAnswer(message))],
-        ['all_answered', () => this.state.update(state => ({ ...state, allAnswered: true }))],
-        ['timer_end', () => this.state.update(state => ({ ...state, timerEnded: true }))],
-        ['question_result_summary', data => this.onResultSummary(data)],
-        ['game_completed', data => this.when(data, hasRanking, message => this.complete(message))],
-        ['intermediate_ranking', data => this.when(data, hasIntermediateRanking, message => this.broadcastRanking(message))],
-        ['question_media', data => this.when(data, isQuestionMedia, message => this.recordMedia(message))],
+        ['question_title', this.inGame(data => this.when(data, isQuestionTitle, message => this.openTitle(message)))],
+        ['question_open', this.inGame(data => this.when(data, isQuestionOpen, message => this.openSpeed(message)))],
+        ['buzz_locked', this.inGame(data => this.when(data, isBuzzLocked, message => this.lockOn(message)))],
+        ['buzz_unlocked', this.inGame(data => this.when(data, isBuzzUnlocked, message => this.reopen(message)))],
+        ['question_choices', this.inGame(data => this.when(data, isQuestionChoices, message => this.openChoices(message)))],
+        ['player_answered', this.inGame(data => this.when(data, isPlayerAnswer, message => this.recordAnswer(message)))],
+        ['all_answered', this.inGame(() => this.state.update(state => ({ ...state, allAnswered: true })))],
+        ['timer_end', this.inGame(() => this.state.update(state => ({ ...state, timerEnded: true })))],
+        ['question_result_summary', this.inGame(data => this.onResultSummary(data))],
+        ['game_completed', this.inGame(data => this.when(data, hasRanking, message => this.complete(message)))],
+        ['intermediate_ranking', this.inGame(data => this.when(data, hasIntermediateRanking, message => this.broadcastRanking(message)))],
+        ['question_media', this.inGame(data => this.when(data, isQuestionMedia, message => this.recordMedia(message)))],
         ['error', data => this.when(data, isHubError, message => this.onHubError(message))],
     ]);
+
+    // Une partie en erreur ne bouge plus : un message que le hub a émis avant `INTERNAL_ERROR` peut arriver après lui, il est ignoré (IN_ERROR est terminal, US-ANG-010 CA-24).
+    private inGame(handler: (data: string) => void): (data: string) => void {
+        return data => {
+            if (this.status() !== 'IN_ERROR') handler(data);
+        };
+    }
 
     constructor(private readonly hub: HubChannel) {
         hub.messages$.subscribe(data => this.handlers.get(messageType(data))?.(data));

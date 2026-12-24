@@ -290,6 +290,17 @@ describe('appConfig', () => {
     expect(icons).toEqual(Array(5).fill(true));
   });
 
+  describe('question form icons', () => {
+    it.each(['layers', 'file-text', 'square-check-big'])('registers the %s icon the section headers draw', async (name) => {
+      const fixture = TestBed.createComponent(Icon);
+      fixture.componentRef.setInput('name', name);
+
+      await fixture.whenStable();
+
+      expect((fixture.nativeElement as HTMLElement).querySelector('svg')).not.toBeNull();
+    });
+  });
+
   describe('toast icons', () => {
     it.each(['check-circle-2', 'info', 'alert-circle', 'x-circle'])('registers the %s icon the toasts draw', async (name) => {
       const fixture = TestBed.createComponent(Icon);

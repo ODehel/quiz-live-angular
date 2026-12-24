@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-24 (`feat(pilot): show the admin that the game is in error`) ; avant : 2026-12-23 (`feat(themes): delete a theme`) ; avant : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-24 (`feat(questions): align the question form with the mockup`) ; avant : 2026-12-24 (`feat(pilot): show the admin that the game is in error`) ; avant : 2026-12-23 (`feat(themes): delete a theme`) ; avant : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -949,7 +949,6 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Curseurs et cases jamais vus dans Firefox** 🟡 : capture et mesures faites sous Chromium ; la poignée Firefox a sa règle (`::-moz-range-thumb`), la piste Firefox (`::-moz-range-track`) n'est pas stylée. Réouverture : un rendu différent vu par Olivier dans Firefox ; pas séparé : une règle de piste Firefox dans `styles.scss`.
 - **Poignée du curseur écrite deux fois** 🟡 : `::-webkit-slider-thumb` et `::-moz-range-thumb` portent les mêmes déclarations, un sélecteur inconnu invalidant toute la liste ; un mixin SCSS rendrait la règle illisible pour `styles.spec.ts` (qui lit la feuille écrite). Réouverture : un troisième moteur ou un changement de poignée ; pas séparé : un mixin et un test lisant la feuille compilée.
 - **Carte de quiz de la création de partie non reprise** 🟡 : `quiz-buzzer-game-setup.html` montre le quiz choisi dans une carte (statistiques, composition, bouton « Changer ») ; `/games/new` garde la liste « Quiz » stylée (choix d'Olivier, #271). Réouverture : la session de l'écran de création de partie ; pas séparé : la carte de quiz dans `game-setup`.
-- **Légende « Propositions » collée à la première ligne** 🟡 : le `fieldset` du formulaire de question ignore le `gap` pour sa `legend` (choix d'Olivier : dette, #271). Réouverture : la session de l'écran « formulaire de question » ; pas séparé : une marge sous la `legend` dans `question-form.scss`.
 - **Unités « s » et « pts » écrites deux fois** 🟡 : `question-form.html` écrit chaque unité dans la valeur du curseur et dans ses repères (DRY, relevé par la revue). Réouverture : un changement d'unité ou un quatrième curseur ; pas séparé : l'unité portée par les bornes de chaque curseur, lue par la valeur et les repères.
 - **Styles locaux du curseur figés par aucun test** 🟡 : la valeur violette (mono 11 px, 600) et les repères (10 px, `--text-muted`) du CA-42 vivent dans `question-form.scss` ; seule la capture les prouve (relevé par la revue). Réouverture : une régression vue à l'écran ; pas séparé : un test lisant les règles `.slider-value` et `.slider-marks` de la feuille.
 
@@ -1157,16 +1156,17 @@ La liste des violations connues de `npm run layers` (`.dependency-cruiser-known-
 
 ## Mesurées pendant `fix(questions): stop checking an answer by default`
 
-- **Ligne d'aide des propositions non reprise** 🟡 : `quiz-buzzer-question-form.html` écrit « 4 / 6 propositions · 1 réponse correcte sélectionnée (C) » sous les choix (choix d'Olivier : dette, #321) ; « 4 / 6 » contredit les 4 propositions du hub. Réouverture : la session de l'écran « formulaire de question » ; pas séparé : une ligne d'aide qui nomme la case cochée, texte à fixer au CDC.
 - **Cases « Bonne réponse » en erreur sans bordure rouge** 🟡 : les champs en erreur ont une bordure `--semantic-danger`, les quatre cases non ; seul le message le dit à l'œil (#321, aucun CA ni maquette). Réouverture : un message manqué à l'usage ; pas séparé : une règle `.choice-checkbox[aria-invalid='true']` dans `styles.scss`.
 
 ## Écarts à la maquette du formulaire de question, relevés à la revue de `fix(questions): stop checking an answer by default`
 
-- **Pied de page de la maquette absent** 🟡 : `quiz-buzzer-question-form.html` a un pied avec « Dernière modification … », « Annuler » et « Enregistrer brouillon » ; l'application n'a que le bouton de validation. Le brouillon et le suivi des modifications n'ont aucun CA. Réouverture : la session de l'écran « formulaire de question » ; pas séparé : un CA pour « Annuler », les deux autres à écarter ou spécifier.
-- **Titres de panneaux et cartes de type non repris** 🟡 : la maquette donne à chaque panneau un titre avec icône et présente MCQ / SPEED en deux cartes avec description ; l'application a un libellé et une bascule. La description MCQ de la maquette (« 2 à 6 propositions ») est périmée : le hub en impose 4. Réouverture : la session de l'écran « formulaire de question » ; pas séparé : l'en-tête de panneau et les deux cartes dans `question-form`.
+- **Brouillon et suivi des modifications absents du pied de page** 🟡 : `quiz-buzzer-question-form.html` a un pied avec « Dernière modification … », « Enregistrer brouillon » et « Annuler » ; seul « Annuler » est repris (`feat(questions): align the question form with the mockup`, CA-50), le brouillon et le suivi des modifications n'ayant ni donnée ni CA (choix d'Olivier, porte 1). Réouverture : un besoin de brouillon ; pas séparé : un CA de brouillon avec une donnée du hub.
+- **« Annuler » abandonne sans confirmation** 🟡 : un clic sur « Annuler » (CA-50) revient à la liste même si le formulaire a été modifié ; la maquette parle de « modifications non sauvegardées » sans dire ce qui se passe à l'annulation. Réouverture : une saisie perdue par un clic d'« Annuler » ; pas séparé : une confirmation (`ConfirmationService`) quand le formulaire diffère de la question lue.
+- **Colonne « Aperçu pilotage » de la maquette absente** 🟡 : `quiz-buzzer-question-form.html` montre à droite le rendu de la question au pilotage (Question / Correction) ; hors périmètre (choix d'Olivier, porte 1), aucun CA. Réouverture : un feat d'aperçu ; pas séparé : un composant d'aperçu qui réutilise l'écran de jeu.
+- **Champs de la maquette non repris en structure** 🟡 : durée et points en champs numériques avec suffixe, niveau en pastilles cliquables, astérisques « obligatoire », thème / durée / points sur une ligne ; l'application garde les curseurs de #271. Réouverture : une décision de revenir aux champs numériques ; pas séparé : tout le bloc « Informations principales » en une ligne de grille.
 - **Rouge de la maquette différent du jeton global** 🟡 : la maquette déclare `--semantic-danger: #f87171`, le design system et `styles.scss` `#ef4444`, appliqué ici. Réouverture : une passe sur les jetons de couleur ; pas séparé : réaligner la maquette ou le jeton, pour tous les écrans à la fois.
 
-L'espace manquant sous « Propositions », relevé par la même revue, a déjà son entrée (« Légende « Propositions » collée à la première ligne »).
+La légende « Propositions » a disparu avec `feat(questions): align the question form with the mockup` : le groupe est nommé par le titre de sa section (CA-46).
 
 ## Mesurées pendant `feat(games): show the results of a completed game`
 

@@ -6,7 +6,9 @@ import { hubCodeOf } from '../../core/hub/hub-code';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { ThemeList, ThemeService } from '../../core/themes/theme.service';
 import { LEVEL_BOUNDS, levelDots } from '../../shared/domain/level-dots/level-dots';
+import { Icon } from '../../shared/ui/icon/icon';
 import { QuestionMedia } from './question-media';
+import { SectionHeader } from './section-header';
 import { rangeFill } from './range-fill';
 import { ANSWER_MAX_LENGTH, AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, cleanedTitle, TITLE_MAX_LENGTH, TITLE_MIN_LENGTH, TitleProblem, titleProblem, TIME_LIMIT_BOUNDS, POINTS_BOUNDS } from './question-fields';
 import { CreateQuestionDto, QuestionContent, QuestionService, QuestionType } from '../../core/questions/question.service';
@@ -17,6 +19,12 @@ type Choices = NonNullable<CreateQuestionDto['choices']>;
 
 // Aucune ligne cochée : la valeur que rend aussi `indexOf` quand rien ne correspond.
 const NO_CHOICE = -1;
+
+// Ce que dit chaque carte de type (CA-47) ; le hub impose 4 propositions, la maquette en disait « 2 à 6 ».
+const TYPE_DESCRIPTIONS: Record<QuestionType, string> = {
+    MCQ: '4 propositions, le maître de jeu valide la bonne réponse après le vote des joueurs.',
+    SPEED: 'Le premier joueur qui buzze a la main pour répondre oralement.',
+};
 
 const THEME_MESSAGE = 'Le thème est obligatoire';
 const TITLE_TAKEN_MESSAGE = 'Ce titre existe déjà';
@@ -37,7 +45,7 @@ const ANSWER_MESSAGES: Record<AnswerProblem | ChoiceProblem, string> = {
 @Component({
     selector: 'app-question-form',
     templateUrl: './question-form.html',
-    imports: [QuestionMedia],
+    imports: [Icon, QuestionMedia, SectionHeader],
     styleUrl: './question-form.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -49,6 +57,7 @@ export class QuestionForm {
     // `/content/questions/:id` ouvre cette question en édition ; `/content/questions/new` n'a pas d'identifiant : création.
     protected readonly questionId = inject(ActivatedRoute).snapshot.paramMap.get('id');
 
+    protected readonly typeDescriptions = TYPE_DESCRIPTIONS;
     protected readonly editing = this.questionId !== null;
     // Une question en édition n'affiche pas de formulaire avant d'être lue : un formulaire vide tromperait (CA-15).
     protected readonly ready = signal(this.questionId === null);
@@ -56,6 +65,8 @@ export class QuestionForm {
     protected readonly type = signal<QuestionType>('MCQ');
     protected readonly themeId = signal('');
     protected readonly title = signal('');
+    // L'énoncé tel que le hub le tient : le titre de la page d'une question en édition ne suit pas la frappe (CA-45).
+    protected readonly savedTitle = signal('');
     protected readonly choices = signal<Choices>(['', '', '', '']);
     // La bonne réponse est la ligne cochée, pas une copie de son texte : elle suit la valeur du choix modifié (CA-21).
     protected readonly correctIndex = signal(NO_CHOICE);
@@ -74,6 +85,18 @@ export class QuestionForm {
     private submitting = false;
     // Le hub a refusé le titre saisi (`409 QUESTION_ALREADY_EXISTS`) : vrai jusqu'à la prochaine frappe dans le titre (CA-28).
     private readonly titleTaken = signal(false);
+
+    // Tant que la question n'est pas lue, la page n'a pas encore son énoncé : un titre vide n'est pas un titre.
+    protected readonly heading = computed(() => {
+        if (!this.editing) return 'Nouvelle question';
+        return this.savedTitle() === '' ? 'Modifier la question' : this.savedTitle();
+    });
+    protected readonly titleCounter = computed(() => `${this.title().length} / ${TITLE_MAX_LENGTH} caractères`);
+    // Ligne d'aide sous les propositions (CA-49) : leur nombre est celui du hub, la lettre est celle de la ligne cochée.
+    protected readonly choicesInfo = computed(() => {
+        const count = `${this.choices().length} propositions`;
+        return this.noCorrectChoice() ? `${count} · aucune réponse correcte choisie` : `${count} · 1 réponse correcte (${this.letterOf(this.correctIndex())})`;
+    });
 
     protected readonly levelDots = computed(() => levelDots(this.level()));
     protected readonly levelBounds = LEVEL_BOUNDS;
@@ -143,6 +166,7 @@ export class QuestionForm {
         this.type.set(question.type);
         this.themeId.set(question.themeId);
         this.title.set(question.title);
+        this.savedTitle.set(question.title);
         if (question.choices === undefined) {
             this.answer.set(question.correctAnswer);
         } else {
@@ -200,6 +224,10 @@ export class QuestionForm {
 
     protected onPointsInput(event: Event): void {
         this.points.set(Number((event.target as HTMLInputElement).value));
+    }
+
+    protected onCancel(): void {
+        void this.router.navigate(['/content/questions']);
     }
 
     protected async onSubmit(): Promise<void> {

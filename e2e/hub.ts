@@ -5,6 +5,7 @@ import { environment } from '../src/environments/environment.development';
 // WebSocket en direct (`environment.development.ts`, dont les tests reprennent l'adresse et le compte administrateur).
 // Les tests y créent leurs données et y branchent leurs faux buzzers.
 const HUB_API_URL = 'http://localhost:3000/api/v1';
+export const HUB_HEALTH_URL = `${HUB_API_URL}/health`;
 export const HUB_WS_URL = environment.wsUrl;
 
 const LETTERS = 'ABCD';

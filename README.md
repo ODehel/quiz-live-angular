@@ -50,16 +50,16 @@ The end-to-end tests ([Playwright](https://playwright.dev/), `e2e/`) play a game
 ([quiz-live-server](https://github.com/ODehel/quiz-live-server)) and fake WebSocket buzzers. The CI runs them in the `e2e` job.
 To run them locally:
 
-1. Start the hub (Node 26) on port 3000 with a throwaway database. From the hub folder, with `JWT_SECRET` (32 characters
-   or more), `SEED_PASSWORD_ADMIN=dev-password`, `SEED_PASSWORD_BUZZER_01` to `_10` set to `buzz-01-pass` to `buzz-10-pass`,
-   `SQLITE_DB_PATH` pointing to a new file and `MAX_REQUESTS_PER_MINUTE=1000` (the scenarios send more than the default
-   limit of 100 requests per minute): `npx tsx src/seed.ts`, then `npx tsx src/index.ts`.
+1. Start the hub (Node 26) with `node scripts/e2e-hub.mjs start`. The script seeds a throwaway database and starts the hub of the
+   folder `E2E_HUB_DIR` (default `quiz-live-server`, the hub cloned in the root of this repository) on port 3000, with the accounts,
+   secret and limits of the tests; its log and database are in `e2e-hub/`. The tests call the same script to stop the hub without
+   a word and start it again (`crash`, `restart`).
 2. Install Chromium once (`npx playwright install chromium`), or point `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed
    Chrome or Chromium.
 3. Run `npm run e2e`. Playwright starts `ng serve` on port 4200, or reuses the one already running.
 
 Each scenario deletes its game at the end, even when it fails. A run stopped midway can leave its game in progress, and
-the hub refuses a new game while one is active: restart the hub on a new database.
+the hub refuses a new game while one is active: restart the hub on a new database (stop it with `node scripts/e2e-hub.mjs crash`, delete `e2e-hub/`, then `start`).
 
 ## Additional Resources
 

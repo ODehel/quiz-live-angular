@@ -48,3 +48,4 @@ smoke-test-summary.txt
 # End-to-end tests (Playwright)
 /playwright-report
 /test-results
+/e2e-hub

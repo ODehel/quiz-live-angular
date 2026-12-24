@@ -48,7 +48,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-7 | Le bouton "Supprimer" est visible uniquement sur les parties en statut `PENDING` | Les parties `OPEN`, `COMPLETED` ou `IN_ERROR` n'ont pas de bouton de suppression |
+| CA-7 | Le bouton "Supprimer" est visible uniquement sur les parties en statut `PENDING` | Les parties `OPEN`, `COMPLETED` ou `IN_ERROR` n'ont pas de bouton de suppression. **Réécrit par la décision #184 puis par la décision #330 (2026-12-24)** : « Supprimer » est visible sur toute partie en cours (`PENDING`, `OPEN`, `QUESTION_*`) et sur une partie `IN_ERROR` (le hub accepte `DELETE` sur ce statut, US-010 CA-47) ; jamais sur `COMPLETED`. Une partie `IN_ERROR` n'a que « Supprimer » (pas de « Voir », CA-4). Le dialogue (CA-8) y est écrit pour l'erreur : titre « Supprimer la partie en erreur ? », bouton d'annulation « Conserver la partie » |
 | CA-8 | Un clic sur "Supprimer" ouvre `ConfirmDialogComponent` avec le nom du quiz associé | La confirmation est requise avant tout appel réseau |
 | CA-9 | Après confirmation, `DELETE /api/v1/games/:id` est appelé | En cas de `204` : la liste est rechargée avec toast "Partie supprimée" |
 

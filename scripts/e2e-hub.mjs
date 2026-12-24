@@ -9,14 +9,17 @@
 // - `restart` : `crash`, puis `start` sur la même base : ce que le hub a écrit avant de tomber est ce qu'il retrouve.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const HEALTH_URL = 'http://localhost:3000/api/v1/health';
-const STATE_DIR = resolve('e2e-hub');
+// Ancrés sur la racine du dépôt, d'où que le script soit lancé.
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const STATE_DIR = resolve(ROOT, 'e2e-hub');
 const DB_PATH = resolve(STATE_DIR, 'quiz.db');
 const PID_PATH = resolve(STATE_DIR, 'hub.pid');
 const LOG_PATH = resolve(STATE_DIR, 'hub.log');
-const HUB_DIR = resolve(process.env['E2E_HUB_DIR'] ?? 'quiz-live-server');
+const HUB_DIR = resolve(ROOT, process.env['E2E_HUB_DIR'] ?? 'quiz-live-server');
 
 // Comptes et secret d'un hub jetable, non secrets ; l'administrateur est celui d'`environment.development.ts`, les buzzers suivent
 // la convention de `buzzerAccount()` (e2e/hub.ts).
@@ -72,8 +75,14 @@ async function start() {
     const hub = spawn(command, args, options);
     hub.unref();
     writeFileSync(PID_PATH, String(hub.pid));
+    // Un hub qui s'arrête au démarrage (port pris, base refusée) échoue tout de suite, sans attendre les 60 s.
+    let exitCode;
+    hub.once('exit', code => { exitCode = code ?? 'a signal'; });
     try {
-        await waitUntil(isUp, 60, 'The hub does not answer on port 3000.');
+        await waitUntil(async () => {
+            if (exitCode !== undefined) throw new Error(`The hub stopped at startup (${exitCode}).`);
+            return isUp();
+        }, 60, 'The hub does not answer on port 3000.');
     } catch (error) {
         console.error(readFileSync(LOG_PATH, 'utf8'));
         throw error;
@@ -81,7 +90,12 @@ async function start() {
 }
 
 async function crash() {
-    process.kill(Number(readFileSync(PID_PATH, 'utf8')), 'SIGKILL');
+    // Sans effet quand le hub est déjà tombé ou n'a jamais été lancé par ce script.
+    try {
+        process.kill(Number(readFileSync(PID_PATH, 'utf8')), 'SIGKILL');
+    } catch (error) {
+        if (error.code !== 'ENOENT' && error.code !== 'ESRCH') throw error;
+    }
     await waitUntil(async () => !await isUp(), 30, 'The hub still answers on port 3000 after its kill.');
 }
 

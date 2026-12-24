@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { FakeBuzzer } from './fake-buzzer';
 import { createShortGame, deleteGame, gameStatus, HUB_HEALTH_URL } from './hub';
@@ -13,6 +14,8 @@ import { expectRows, sendRanking } from './ranking';
 // La MCQ interrompue n'est pas la SPEED : la reprise d'une SPEED sans gagnant est en cours de changement côté hub.
 // Chaque étape cite les critères d'acceptation qu'elle prouve.
 test('resumes the game at the question the hub was playing when it fell', async ({ page }) => {
+    // La chute et le retour du hub gèlent le worker pendant leur exécution : une borne à eux, plus large que celle des autres scénarios.
+    test.setTimeout(120_000);
     const game = await createShortGame();
     const [alice, bob] = game.participants;
     const interrupted = game.fillerTitles[0];
@@ -36,13 +39,13 @@ test('resumes the game at the question the hub was playing when it fell', async 
         await test.step('the hub falls without a word, the application and the buzzers lose it', async () => {
             // Une attente d'un message qui ne vient jamais : elle est rejetée quand la socket tombe.
             const lost = buzzers.map(buzzer => buzzer.waitFor('never_sent').then(() => 'still connected', (error: Error) => error.message));
-            execFileSync(process.execPath, ['scripts/e2e-hub.mjs', 'crash'], { stdio: 'inherit' });
+            runHubScript('crash');
             expect(await Promise.all(lost)).toEqual(buzzers.map(() => expect.stringMatching(/socket (closed|error)/)));
             await expect(page.getByTestId('connection-label')).not.toHaveText('Connecté');
         });
 
         await test.step('US-019 CA-2, CA-3, CA-8: the hub comes back on its base and reopens the game before it listens', async () => {
-            execFileSync(process.execPath, ['scripts/e2e-hub.mjs', 'start'], { stdio: 'inherit' });
+            runHubScript('start');
             await expect.poll(() => gameStatus(game.id)).toBe('OPEN');
         });
 
@@ -111,14 +114,19 @@ test('resumes the game at the question the hub was playing when it fell', async 
     } finally {
         buzzers.forEach(buzzer => buzzer.close());
         // Un scénario rouge entre la chute et le retour laisserait le hub éteint à tous les suivants.
-        await ensureHubIsUp();
-        await deleteGame(game.id);
+        // Aucun nettoyage ne masque l'échec du scénario ni ne coupe le suivant.
+        await ensureHubIsUp().then(() => deleteGame(game.id)).catch((error: unknown) => console.error('Cleanup of the restart scenario failed:', error));
     }
 });
+
+// `scripts/e2e-hub.mjs`, borné : un hub qui ne tombe ou ne revient pas fait échouer l'étape qui l'appelle.
+function runHubScript(command: 'start' | 'crash'): void {
+    execFileSync(process.execPath, [resolve(__dirname, '../scripts/e2e-hub.mjs'), command], { stdio: 'inherit', timeout: 90_000 });
+}
 
 async function ensureHubIsUp(): Promise<void> {
     const up = await fetch(HUB_HEALTH_URL).then(response => response.ok, () => false);
     if (!up) {
-        execFileSync(process.execPath, ['scripts/e2e-hub.mjs', 'start'], { stdio: 'inherit' });
+        runHubScript('start');
     }
 }

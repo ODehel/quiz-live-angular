@@ -1212,7 +1212,6 @@ L'espace manquant sous « Propositions », relevé par la même revue, a déjà 
 - **Un message en vol après `IN_ERROR` peut relever le statut** 🟡 : un `buzz` ou un `timer_end` déjà émis par le hub avant l'erreur peut arriver après elle et repasser le statut en actif, ce qui lève le banner. Non gardé ni testé (relevé en revue). Réouverture : ignorer les messages de partie une fois `IN_ERROR`, dans le dispatch du service.
 - **Le banner de la partie en erreur n'est vu que sur une question MCQ en titre** 🟡 : l'e2e et la capture ouvrent une MCQ ; SPEED et chrono en cours ne sont pas capturés. Bouton unique en style secondaire (relevé en revue) : à reprendre en `btn-primary` si Olivier le veut.
 
-
 ## Mesurées pendant `test(e2e): resume the game after the hub restarts`
 
 - **La reprise d'une SPEED interrompue n'est pas rejouée en e2e** 🟡 : `e2e/hub-restart.spec.ts` interrompt une MCQ (la troisième question) ; une SPEED en cours au plantage est rejouée par le hub sans gagnant gardé (dette du hub « SPEED sans gagnant rejouée »), et une PR du hub change ce traitement. Réouverture : cette PR du hub fusionnée ; pas séparé : une seconde étape du spec qui interrompt la SPEED et lit ce que le maître et les buzzers revoient.

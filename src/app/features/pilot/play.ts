@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, filter, map, of, startWith, switchMap } from 'rxjs';
@@ -170,6 +170,7 @@ export class Play {
   protected readonly waiting = linkedSignal({ source: this.gameState.status, computation: () => false });
 
   protected readonly abandoning = signal(false);
+  private readonly backButton = viewChild<ElementRef<HTMLButtonElement>>('backButton');
   // Le hub a mis la partie en `IN_ERROR` : elle ne reprend pas (US-ANG-010 CA-24, CA-26).
   protected readonly inError = computed(() => this.gameState.status() === 'IN_ERROR');
   // Le classement se montre entre deux questions seulement : une question corrigée, ou l'attente de la suivante une fois une question jouée (CA-35, décision #218).
@@ -185,11 +186,13 @@ export class Play {
     effect(() => {
       if (this.gameState.status() === 'COMPLETED') void this.router.navigate(['/pilot/results']);
     });
+    // Le reste de la page devient inerte : le clavier perdrait son focus, la seule issue le reçoit (CA-26).
+    effect(() => this.backButton()?.nativeElement.focus());
     this.gameState.hubErrors$.pipe(takeUntilDestroyed()).subscribe(code => {
       // Le refus d'un son ou d'un média répond à lui seul : une commande de partie en attente le reste.
       if (!BROADCAST_REFUSALS.has(code)) this.waiting.set(false);
-      // Le bandeau de la partie en erreur dit tout : un toast « le hub a refusé la commande » serait faux (CA-24).
-      if (code === 'INTERNAL_ERROR') return;
+      // Le bandeau de la partie en erreur dit tout : un toast « le hub a refusé la commande » serait faux (CA-24). Sans partie mise en erreur, le toast reste.
+      if (code === 'INTERNAL_ERROR' && this.inError()) return;
       this.toast.error(this.refusalText(code));
     });
   }

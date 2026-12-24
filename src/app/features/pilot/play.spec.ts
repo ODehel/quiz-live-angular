@@ -1168,7 +1168,6 @@ describe('Play', () => {
     it.each([
       ['INVALID_STATE', 'Cette action n\'est pas possible dans l\'état actuel de la partie'],
       ['NO_MORE_QUESTIONS', 'Le hub a refusé la commande'],
-      ['INTERNAL_ERROR', 'Le hub a refusé la commande'],
     ])('tells the master about %s with the toast "%s"', async (code, message) => {
       const fixture = render();
       await askForCorrection(fixture);
@@ -1177,6 +1176,72 @@ describe('Play', () => {
       await fixture.whenStable();
 
       expect(TestBed.inject(ToastService).notifications()).toEqual([{ message, type: 'error', duration: 4000 }]);
+    });
+  });
+
+  describe('a game the hub put in error (US-ANG-008 CA-7, US-ANG-010 CA-24 to CA-26)', () => {
+    const internalError = { type: 'error', code: 'INTERNAL_ERROR', message: 'hub text, not shown' };
+    const banner = (fixture: ComponentFixture<Play>) => element(fixture).querySelector('[data-testid="game-in-error"]');
+    const fail = async (fixture: ComponentFixture<Play>, ...before: Record<string, unknown>[]) => {
+      [...before, internalError].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+    };
+
+    it('shows no banner while the game goes on', async () => {
+      const fixture = render();
+      incoming.next(JSON.stringify(questionOpen()));
+      await fixture.whenStable();
+
+      expect(banner(fixture)).toBeNull();
+    });
+
+    it('blocks the page with a red banner that tells the master the game was interrupted (CA-24)', async () => {
+      const fixture = render();
+
+      await fail(fixture, questionOpen());
+
+      expect(banner(fixture)?.getAttribute('role')).toBe('alert');
+      expect(banner(fixture)?.textContent).toContain('La partie est en erreur serveur — le jeu a été interrompu');
+    });
+
+    it.each(['.stage', '.zones'])('leaves nothing to click under the banner: %s is inert (CA-26)', async selector => {
+      const fixture = render();
+
+      await fail(fixture, questionOpen());
+
+      expect(element(fixture).querySelector(selector)?.hasAttribute('inert')).toBe(true);
+    });
+
+    it('leaves the page alone before the error: nothing is inert', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector('.stage')?.hasAttribute('inert')).toBe(false);
+    });
+
+    it('offers no retry and no partial results: the hub gives results for a completed game only (CA-25 rewritten)', async () => {
+      const fixture = render();
+
+      await fail(fixture, questionOpen());
+
+      expect(Array.from(banner(fixture)?.querySelectorAll('button') ?? []).map(button => button.textContent?.trim())).toEqual(['Retour au tableau de bord']);
+    });
+
+    it('goes back to the dashboard from the banner', async () => {
+      const fixture = render();
+      await fail(fixture, questionOpen());
+
+      await click(fixture, 'game-in-error-back');
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    it('shows no refusal toast: the banner says it all', async () => {
+      const fixture = render();
+
+      await fail(fixture, questionOpen());
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([]);
     });
   });
 

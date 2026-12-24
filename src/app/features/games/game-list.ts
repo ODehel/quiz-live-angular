@@ -51,8 +51,8 @@ export class GameList {
         return (loaded?.page.games ?? []).map(game => ({
             ...game,
             quizName: loaded?.quizNames.get(game.quizId) ?? game.quizId,
-            // Toute partie en cours se supprime, `PENDING` compris ; jamais une partie terminée ni en erreur (décision #184).
-            deletable: isInProgressStatus(game.status)
+            // Toute partie en cours se supprime, `PENDING` compris, et une partie en erreur, seule issue (décisions #184 et #330) ; jamais une partie terminée.
+            deletable: isInProgressStatus(game.status) || game.status === 'IN_ERROR'
         }));
     });
 
@@ -77,12 +77,13 @@ export class GameList {
     }
 
     // Supprimer une partie active depuis la liste (US-ANG-006 CA-8, décision #184) ; pas `GameCancellation.run` : il vide l'état de pilotage et quitte la liste.
-    protected async onDeleteClick(id: string, quizName: string): Promise<void> {
+    protected async onDeleteClick(id: string, quizName: string, status: GameStatus): Promise<void> {
+        const inError = status === 'IN_ERROR';
         const confirmed = await this.confirmation.ask({
-            title: 'Supprimer la partie en cours ?',
+            title: inError ? 'Supprimer la partie en erreur ?' : 'Supprimer la partie en cours ?',
             message: `La partie « ${quizName} » et ses scores seront supprimés.`,
             confirmLabel: 'Supprimer',
-            cancelLabel: 'Poursuivre la partie',
+            cancelLabel: inError ? 'Conserver la partie' : 'Poursuivre la partie',
             variant: 'destructive'
         });
         if (!confirmed) return;

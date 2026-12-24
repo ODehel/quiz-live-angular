@@ -156,13 +156,13 @@ describe('GameList', () => {
       expect(headers).toEqual(['Quiz', 'Statut', 'Créée le', 'Participants', 'Actions']);
     });
 
-    it('keeps the row of a game in error read-only: no button, no link', async () => {
+    it('lets a game in error be deleted but not viewed: its row offers "Supprimer" alone (006 CA-7)', async () => {
       const fixture = render(of(pageOf([game({ status: 'IN_ERROR' })])), of(quizzes));
 
       await fixture.whenStable();
 
-      expect(rows(fixture).length).toBe(1);
-      expect(element(fixture).querySelectorAll('tbody button, tbody a')).toHaveLength(0);
+      expect(Array.from(element(fixture).querySelectorAll('tbody button')).map(button => button.textContent?.trim())).toEqual(['Supprimer']);
+      expect(element(fixture).querySelectorAll('tbody a')).toHaveLength(0);
     });
 
     it('lets a completed game be viewed but not deleted: its row offers "Voir" alone', async () => {
@@ -413,6 +413,33 @@ describe('GameList', () => {
         variant: 'destructive',
       });
       expect(deleteGame).not.toHaveBeenCalled();
+    });
+
+    it('words the confirmation for a game in error as such, and offers to keep it (006 CA-7 and CA-8)', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'IN_ERROR' })])), of(quizzes));
+      await fixture.whenStable();
+
+      await clickDelete(fixture);
+
+      expect(ask).toHaveBeenCalledExactlyOnceWith({
+        title: 'Supprimer la partie en erreur ?',
+        message: 'La partie « Cinéma des années 80 » et ses scores seront supprimés.',
+        confirmLabel: 'Supprimer',
+        cancelLabel: 'Conserver la partie',
+        variant: 'destructive',
+      });
+      expect(deleteGame).not.toHaveBeenCalled();
+    });
+
+    it('deletes a game in error once the confirmation is accepted (006 CA-9)', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'IN_ERROR' })])), of(quizzes));
+      ask.mockResolvedValue(true);
+      deleteGame.mockResolvedValue(undefined);
+      await fixture.whenStable();
+
+      await clickDelete(fixture);
+
+      expect(deleteGame).toHaveBeenCalledExactlyOnceWith('game-1');
     });
 
     it('deletes the game of the clicked row once the confirmation is accepted (006 CA-9)', async () => {

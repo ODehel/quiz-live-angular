@@ -170,6 +170,8 @@ export class Play {
   protected readonly waiting = linkedSignal({ source: this.gameState.status, computation: () => false });
 
   protected readonly abandoning = signal(false);
+  // Le hub a mis la partie en `IN_ERROR` : elle ne reprend pas (US-ANG-010 CA-24, CA-26).
+  protected readonly inError = computed(() => this.gameState.status() === 'IN_ERROR');
   // Le classement se montre entre deux questions seulement : une question corrigée, ou l'attente de la suivante une fois une question jouée (CA-35, décision #218).
   protected readonly canShowRanking = computed(() => {
     const status = this.gameState.status();
@@ -186,8 +188,14 @@ export class Play {
     this.gameState.hubErrors$.pipe(takeUntilDestroyed()).subscribe(code => {
       // Le refus d'un son ou d'un média répond à lui seul : une commande de partie en attente le reste.
       if (!BROADCAST_REFUSALS.has(code)) this.waiting.set(false);
+      // Le bandeau de la partie en erreur dit tout : un toast « le hub a refusé la commande » serait faux (CA-24).
+      if (code === 'INTERNAL_ERROR') return;
       this.toast.error(this.refusalText(code));
     });
+  }
+
+  protected backToDashboard(): void {
+    void this.router.navigate(['/dashboard']);
   }
 
   protected triggerTitle(): void {

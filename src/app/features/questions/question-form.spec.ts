@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
@@ -1091,6 +1092,44 @@ describe('QuestionForm', () => {
       expect(card.tagName).not.toBe('BUTTON');
       expect(card.textContent).toContain('4 propositions, le maître de jeu');
       expect(all(fixture, 'type-card-readonly').length).toBe(1);
+    });
+
+    it('names the group of proposals by the title of its section, and leaves no native tooltip on the headers (CA-46)', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const group = element(fixture).querySelector('fieldset.proposals') as HTMLElement;
+      const title = element(fixture).querySelector(`#${group.getAttribute('aria-labelledby')}`);
+      expect(title?.textContent?.trim()).toBe('Propositions de réponse');
+      expect(Array.from(element(fixture).querySelectorAll('app-section-header')).some(header => header.hasAttribute('title'))).toBe(false);
+    });
+
+    it('shows a SPEED question as one selected card with its own description and icon (CA-47)', async () => {
+      const fixture = render(of(themes), {
+        id: 'question-2',
+        content: of({ type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30, imagePath: null, audioPath: null }),
+      });
+
+      await fixture.whenStable();
+
+      const card = find(fixture, 'type-card-readonly') as HTMLElement;
+      expect(card.classList).toContain('selected');
+      expect(textOf(fixture, 'type-readonly')).toBe('SPEED');
+      expect(card.textContent).toContain('Le premier joueur qui buzze');
+      expect(card.textContent).not.toContain('4 propositions');
+      expect(fixture.debugElement.query(By.css('[data-testid="type-card-readonly"] app-icon')).componentInstance.name()).toBe('zap');
+    });
+
+    it('presses the card of the chosen type only, and moves the press with the choice (CA-47)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      const pressed = () => [find(fixture, 'type-mcq'), find(fixture, 'type-speed')].map(card => card?.getAttribute('aria-pressed'));
+      expect(pressed()).toEqual(['true', 'false']);
+
+      await click(fixture, 'type-speed');
+
+      expect(pressed()).toEqual(['false', 'true']);
     });
 
     it('counts the characters of the title against the hub\'s 250 (CA-48)', async () => {

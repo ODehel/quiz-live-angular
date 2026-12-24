@@ -87,7 +87,10 @@ export class QuestionForm {
     private readonly titleTaken = signal(false);
 
     // Tant que la question n'est pas lue, la page n'a pas encore son énoncé : un titre vide n'est pas un titre.
-    protected readonly heading = computed(() => (!this.editing ? 'Nouvelle question' : this.savedTitle() === '' ? 'Modifier la question' : this.savedTitle()));
+    protected readonly heading = computed(() => {
+        if (!this.editing) return 'Nouvelle question';
+        return this.savedTitle() === '' ? 'Modifier la question' : this.savedTitle();
+    });
     protected readonly titleCounter = computed(() => `${this.title().length} / ${TITLE_MAX_LENGTH} caractères`);
     // Ligne d'aide sous les propositions (CA-49) : leur nombre est celui du hub, la lettre est celle de la ligne cochée.
     protected readonly choicesInfo = computed(() => {

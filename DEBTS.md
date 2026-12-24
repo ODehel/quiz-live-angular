@@ -949,7 +949,6 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Curseurs et cases jamais vus dans Firefox** 🟡 : capture et mesures faites sous Chromium ; la poignée Firefox a sa règle (`::-moz-range-thumb`), la piste Firefox (`::-moz-range-track`) n'est pas stylée. Réouverture : un rendu différent vu par Olivier dans Firefox ; pas séparé : une règle de piste Firefox dans `styles.scss`.
 - **Poignée du curseur écrite deux fois** 🟡 : `::-webkit-slider-thumb` et `::-moz-range-thumb` portent les mêmes déclarations, un sélecteur inconnu invalidant toute la liste ; un mixin SCSS rendrait la règle illisible pour `styles.spec.ts` (qui lit la feuille écrite). Réouverture : un troisième moteur ou un changement de poignée ; pas séparé : un mixin et un test lisant la feuille compilée.
 - **Carte de quiz de la création de partie non reprise** 🟡 : `quiz-buzzer-game-setup.html` montre le quiz choisi dans une carte (statistiques, composition, bouton « Changer ») ; `/games/new` garde la liste « Quiz » stylée (choix d'Olivier, #271). Réouverture : la session de l'écran de création de partie ; pas séparé : la carte de quiz dans `game-setup`.
-- **Légende « Propositions » collée à la première ligne** 🟡 : le `fieldset` du formulaire de question ignore le `gap` pour sa `legend` (choix d'Olivier : dette, #271). Réouverture : la session de l'écran « formulaire de question » ; pas séparé : une marge sous la `legend` dans `question-form.scss`.
 - **Unités « s » et « pts » écrites deux fois** 🟡 : `question-form.html` écrit chaque unité dans la valeur du curseur et dans ses repères (DRY, relevé par la revue). Réouverture : un changement d'unité ou un quatrième curseur ; pas séparé : l'unité portée par les bornes de chaque curseur, lue par la valeur et les repères.
 - **Styles locaux du curseur figés par aucun test** 🟡 : la valeur violette (mono 11 px, 600) et les repères (10 px, `--text-muted`) du CA-42 vivent dans `question-form.scss` ; seule la capture les prouve (relevé par la revue). Réouverture : une régression vue à l'écran ; pas séparé : un test lisant les règles `.slider-value` et `.slider-marks` de la feuille.
 
@@ -1167,7 +1166,7 @@ La liste des violations connues de `npm run layers` (`.dependency-cruiser-known-
 - **Champs de la maquette non repris en structure** 🟡 : durée et points en champs numériques avec suffixe, niveau en pastilles cliquables, astérisques « obligatoire », thème / durée / points sur une ligne ; l'application garde les curseurs de #271. Réouverture : une décision de revenir aux champs numériques ; pas séparé : tout le bloc « Informations principales » en une ligne de grille.
 - **Rouge de la maquette différent du jeton global** 🟡 : la maquette déclare `--semantic-danger: #f87171`, le design system et `styles.scss` `#ef4444`, appliqué ici. Réouverture : une passe sur les jetons de couleur ; pas séparé : réaligner la maquette ou le jeton, pour tous les écrans à la fois.
 
-L'espace manquant sous « Propositions », relevé par la même revue, a déjà son entrée (« Légende « Propositions » collée à la première ligne »).
+La légende « Propositions » a disparu avec `feat(questions): align the question form with the mockup` : le groupe est nommé par le titre de sa section (CA-46).
 
 ## Mesurées pendant `feat(games): show the results of a completed game`
 

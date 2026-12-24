@@ -7,7 +7,7 @@
 </header>
 @if (ready()) {
     <section class="form-section">
-        <app-section-header icon="layers" title="Type de question" hint="Étape 1" />
+        <app-section-header icon="layers" heading="Type de question" hint="Étape 1" />
         <div class="type-cards">
             @if (editing) {
                 <div class="type-card selected" data-testid="type-card-readonly">
@@ -30,7 +30,7 @@
         </div>
     </section>
     <section class="form-section" data-testid="main-section">
-        <app-section-header icon="file-text" title="Informations principales" hint="Étape 2" />
+        <app-section-header icon="file-text" heading="Informations principales" hint="Étape 2" />
         <div class="field">
             <label class="field-label" for="question-theme">Thème</label>
             <select class="field-input" id="question-theme" data-testid="theme-select" [attr.aria-invalid]="messages().theme !== null"
@@ -97,7 +97,7 @@
     </section>
     <section class="form-section">
         @if (type() === 'MCQ') {
-            <app-section-header icon="square-check-big" title="Propositions de réponse" hint="Étape 3 · MCQ" titleId="question-choices-title" />
+            <app-section-header icon="square-check-big" heading="Propositions de réponse" hint="Étape 3 · MCQ" titleId="question-choices-title" />
             <fieldset class="proposals" aria-labelledby="question-choices-title">
                 @for (choice of choices(); track $index) {
                     <div class="field">
@@ -122,7 +122,7 @@
             </fieldset>
             <p class="choices-info" data-testid="choices-info"><app-icon name="info" [size]="14" />{{choicesInfo()}}</p>
         } @else {
-            <app-section-header icon="square-check-big" title="Réponse attendue" hint="Étape 3 · SPEED" />
+            <app-section-header icon="square-check-big" heading="Réponse attendue" hint="Étape 3 · SPEED" />
             <div class="field">
                 <label class="field-label" for="question-answer">Réponse attendue</label>
                 <input class="field-input" id="question-answer" data-testid="answer-input" [attr.aria-invalid]="messages().answer !== null"
@@ -135,7 +135,7 @@
         }
     </section>
     <section class="form-section" role="group" data-testid="media-group" aria-labelledby="question-media-title">
-        <app-section-header icon="image" title="Médias optionnels" hint="Étape 4 · Optionnel" titleId="question-media-title" />
+        <app-section-header icon="image" heading="Médias optionnels" hint="Étape 4 · Optionnel" titleId="question-media-title" />
         <div class="media-grid">
             <app-question-media kind="image" [questionId]="questionId" [path]="imagePath()" />
             <app-question-media kind="audio" [questionId]="questionId" [path]="audioPath()" />

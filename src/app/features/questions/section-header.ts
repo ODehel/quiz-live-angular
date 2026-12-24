@@ -12,7 +12,7 @@ import { Icon } from '../../shared/ui/icon/icon';
 })
 export class SectionHeader {
     readonly icon = input.required<string>();
-    readonly title = input.required<string>();
+    readonly heading = input.required<string>();
     readonly hint = input.required<string>();
     readonly titleId = input<string | null>(null);
 }

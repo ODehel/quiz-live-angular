@@ -159,7 +159,7 @@ describe('Play', () => {
 
       await fixture.whenStable();
 
-      expect(soundButtons(fixture)).toEqual(['Waiting', 'Suspense']);
+      expect(soundButtons(fixture)).toEqual(['Attente', 'Suspense']);
     });
 
     it('keeps them while a question is played', async () => {
@@ -167,7 +167,7 @@ describe('Play', () => {
       incoming.next(JSON.stringify(questionTitle()));
       await fixture.whenStable();
 
-      expect(soundButtons(fixture)).toEqual(['Waiting', 'Suspense']);
+      expect(soundButtons(fixture)).toEqual(['Attente', 'Suspense']);
     });
 
     it('sends the sound through the hub at the click and leaves the game button usable: a sound changes no status, nothing to wait for', async () => {

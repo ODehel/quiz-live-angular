@@ -65,8 +65,8 @@ Ce composant est intégré dans la colonne droite de `PlayComponent`. Il est vis
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-11 | Deux boutons sont affichés en permanence : "Waiting" et "Suspense" | Ces sons sont déclenchables à tout moment pendant la partie |
-| CA-12 | Un clic sur "Waiting" envoie `{ "type": "trigger_system_sound", "sound_id": "WAITING" }` via `WebSocketService.send()` | Broadcast à tous les buzzers — pas de `targets` dans le message |
+| CA-11 | Deux boutons sont affichés en permanence : "Attente" et "Suspense" | Ces sons sont déclenchables à tout moment pendant la partie |
+| CA-12 | Un clic sur "Attente" envoie `{ "type": "trigger_system_sound", "sound_id": "WAITING" }` via `WebSocketService.send()` | Broadcast à tous les buzzers — pas de `targets` dans le message |
 | CA-13 | Un clic sur "Suspense" envoie `{ "type": "trigger_system_sound", "sound_id": "SUSPENSE" }` via `WebSocketService.send()` | Broadcast à tous les buzzers — pas de `targets` dans le message |
 | CA-14 | Si le serveur retourne `error { code: "UNKNOWN_SYSTEM_SOUND" }`, un toast d'erreur discret est affiché | Cas théoriquement impossible mais géré défensivement |
 
@@ -154,7 +154,7 @@ export interface Sound {
 
 | Message | Déclencheur | Contexte |
 |---|---|---|
-| `trigger_system_sound { sound_id: "WAITING" }` | Bouton "Waiting" | `SoundPanelComponent` |
+| `trigger_system_sound { sound_id: "WAITING" }` | Bouton "Attente" | `SoundPanelComponent` |
 | `trigger_system_sound { sound_id: "SUSPENSE" }` | Bouton "Suspense" | `SoundPanelComponent` |
 | `play_sound { sound_id, targets? }` | Bouton "Envoyer" | `SoundPanelComponent` |
 

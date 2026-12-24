@@ -1236,6 +1236,28 @@ describe('Play', () => {
       expect(TestBed.inject(Router).url).toBe('/dashboard');
     });
 
+    it('moves the focus to the way out, which the keyboard user would otherwise lose with the inert page', async () => {
+      const fixture = render();
+      fixture.autoDetectChanges();
+      document.body.appendChild(element(fixture));
+
+      await fail(fixture, questionOpen());
+
+      expect(document.activeElement).toBe(element(fixture).querySelector('[data-testid="game-in-error-back"]'));
+      element(fixture).remove();
+    });
+
+    it('still tells the master with a toast when INTERNAL_ERROR does not put a game in error (a finished game)', async () => {
+      const fixture = render();
+      incoming.next(JSON.stringify(gameCompleted()));
+      await fixture.whenStable();
+
+      incoming.next(JSON.stringify(internalError));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([{ message: 'Le hub a refusé la commande', type: 'error', duration: 4000 }]);
+    });
+
     it('shows no refusal toast: the banner says it all', async () => {
       const fixture = render();
 

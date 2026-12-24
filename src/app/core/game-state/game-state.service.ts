@@ -384,6 +384,10 @@ export class GameStateService {
         if (message.code === 'INVALID_STATE' && this.state().nextQuestionRequested) {
             this.state.update(state => ({ ...state, status: 'QUESTION_CLOSED', nextQuestionRequested: false }));
         }
+        // Le hub a rejoué trois fois une sauvegarde puis mis la partie en `IN_ERROR` (US-011 CA-36) : il ne l'envoie qu'à l'admin, sans sync (US-019 CA-15).
+        if (message.code === 'INTERNAL_ERROR' && this.isActive()) {
+            this.state.update(state => ({ ...state, status: 'IN_ERROR', nextQuestionRequested: false }));
+        }
         this.hubErrors.next(message.code);
     }
 

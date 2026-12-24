@@ -6,7 +6,7 @@
 
 ## Objectif
 
-Le maître de jeu gère ses jingles depuis Angular (liste, envoi d'un fichier, suppression) et anime la partie depuis le pilotage : deux sons d'ambiance (« Waiting », « Suspense ») et l'envoi d'un jingle à tous les buzzers.
+Le maître de jeu gère ses jingles depuis Angular (liste, envoi d'un fichier, suppression) et anime la partie depuis le pilotage : deux sons d'ambiance (« Attente », « Suspense ») et l'envoi d'un jingle à tous les buzzers.
 
 **Ordre des jalons images et sons** : sons d'abord (#222, choix d'Olivier). Le Basic garde de la place pour les sons (`spiffs`, US-FW-021) ; les images (US-FW-020) attendent le CrowPanel Advanced.
 
@@ -28,10 +28,10 @@ Les tranches Angular 2 à 6 attendent les tranches hub correspondantes (cadrées
 | 2 | `feat(sounds): list the jingles` (route `/content/sounds`, lien « Jingles ») | US-ANG-005 CA-1 à CA-3 | US-017 CA-11 à CA-14 | oui |
 | 3 | `feat(sounds): upload a jingle` | CA-4 à CA-8 | US-017 CA-1 à CA-10 | oui |
 | 4 | `feat(sounds): delete a jingle` | CA-9, CA-10 | US-017 CA-18 à CA-21 | oui |
-| 5 | `feat(pilot): play the system sounds` (`SoundPanel`, « Waiting » et « Suspense ») | CA-11 à CA-14 ; US-ANG-008 CA-4 | US-018 CA-10 à CA-13 | oui |
+| 5 | `feat(pilot): play the system sounds` (`SoundPanel`, « Attente » et « Suspense ») | CA-11 à CA-14 ; US-ANG-008 CA-4 | US-018 CA-10 à CA-13 | oui |
 | 6 | `feat(pilot): play a jingle on the buzzers` | CA-15, CA-17 à CA-19 | US-017 CA-22 à CA-30 | oui |
 
-**État** (2026-12-11) : les six tranches sont livrées ; le jalon est clos côté Angular (smokes des tranches 2 à 6 à venir). Tranche 6 : CA-15, CA-17 à CA-19 ; US-ANG-008 CA-4, part jingles (select et « Envoyer » dans `SoundPanel`, sous Waiting et Suspense ; `SOUND_NOT_FOUND` dit par `Play`, décisions #233 et #234 ; smoke à venir). Tranche 4 : CA-9 et CA-10 (`SoundService.delete()`, corbeille de chaque carte de `SoundList`, confirmation avant le `DELETE`, décisions #231 et #232 ; smoke à venir). Tranche 3 : CA-4 à CA-8 (`SoundService.upload()`, dialogue `SoundUploadDialog` ouvert par « Uploader un jingle », décisions #229 et #230 ; smoke à venir). Tranche 2 : CA-1 à CA-3 (`SoundService.getAll()`, page `SoundList` sous `/content/sounds`, lien « Jingles » de la sidebar, décisions #227 et #228 ; smoke à venir). Tranche 5 : CA-11 à CA-14 ; US-ANG-008 CA-4, part sons ; `SoundPanel` dans `Play`, décision #226.
+**État** (2026-12-11) : les six tranches sont livrées ; le jalon est clos côté Angular (smokes des tranches 2 à 6 à venir). Tranche 6 : CA-15, CA-17 à CA-19 ; US-ANG-008 CA-4, part jingles (select et « Envoyer » dans `SoundPanel`, sous Attente et Suspense ; `SOUND_NOT_FOUND` dit par `Play`, décisions #233 et #234 ; smoke à venir). Tranche 4 : CA-9 et CA-10 (`SoundService.delete()`, corbeille de chaque carte de `SoundList`, confirmation avant le `DELETE`, décisions #231 et #232 ; smoke à venir). Tranche 3 : CA-4 à CA-8 (`SoundService.upload()`, dialogue `SoundUploadDialog` ouvert par « Uploader un jingle », décisions #229 et #230 ; smoke à venir). Tranche 2 : CA-1 à CA-3 (`SoundService.getAll()`, page `SoundList` sous `/content/sounds`, lien « Jingles » de la sidebar, décisions #227 et #228 ; smoke à venir). Tranche 5 : CA-11 à CA-14 ; US-ANG-008 CA-4, part sons ; `SoundPanel` dans `Play`, décision #226.
 
 ## 3. Réécritures
 

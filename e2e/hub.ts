@@ -216,3 +216,49 @@ export async function createMixedBank(): Promise<MixedBank> {
     await speed(otherTheme.id, bank.otherSpeed, 3);
     return { themeId: theme.id, otherThemeId: otherTheme.id, ...bank };
 }
+
+// Un thème créé côté hub (POST /api/v1/themes), avec une question SPEED si `withQuestion` : de quoi refuser sa suppression (409).
+// Le nom est donné tel quel : le hub le veut unique, commençant par une majuscule, de 3 à 40 caractères.
+export async function createTheme(name: string, withQuestion = false): Promise<string> {
+    const token = await tokenOf(environment.username, environment.password);
+    const theme = await post<{ id: string }>('/themes', { name }, token);
+    if (withQuestion) {
+        await post('/questions', {
+            type: 'SPEED', theme_id: theme.id, title: `Quelle est la capitale de la Norvège ? (${name})`, correct_answer: 'Oslo', level: 2, time_limit: 20, points: 10,
+        }, token);
+    }
+    return theme.id;
+}
+
+export interface QuizSearchBank {
+    // Le texte propre au passage : tous les noms des trois quiz le portent, et aucun autre quiz de la base.
+    run: string;
+    // Deux quiz qui portent « volcans » (le second à la suite du premier), un troisième qui n'en parle pas.
+    volcans: string;
+    volcansBis: string;
+    oceans: string;
+}
+
+// Trois quiz de dix questions chacun (le minimum du hub, US-008), les mêmes questions partagées : sept MCQ de niveau 1 et trois de niveau 3,
+// dont deux SPEED : de quoi chercher des quiz par leur nom sans dépendre de ce que la base contient déjà, et lire leurs badges de niveau.
+export async function createQuizSearchBank(): Promise<QuizSearchBank> {
+    const run = randomUUID().slice(0, 8);
+    const token = await tokenOf(environment.username, environment.password);
+    const theme = await post<{ id: string }>('/themes', { name: `E2E ${run}` }, token);
+    const choices = ['Paris', 'Lyon', 'Nice', 'Lille'];
+    const questionIds: string[] = [];
+    for (let index = 0; index < MIN_QUIZ_QUESTIONS; index++) {
+        const level = index < 7 ? 1 : 3;
+        const speed = index >= 8;
+        const { id } = await post<{ id: string }>('/questions', {
+            theme_id: theme.id, title: `Question de recherche ${index + 1} (${run})`, level, time_limit: 20, points: 10,
+            ...(speed ? { type: 'SPEED', correct_answer: 'Réponse' } : { type: 'MCQ', choices, correct_answer: choices[0] }),
+        }, token);
+        questionIds.push(id);
+    }
+    const bank = { run, volcans: `E2E ${run} Volcans`, volcansBis: `E2E ${run} Volcans et geysers`, oceans: `E2E ${run} Océans` };
+    for (const name of [bank.volcans, bank.volcansBis, bank.oceans]) {
+        await post('/quizzes', { name, question_ids: questionIds }, token);
+    }
+    return bank;
+}

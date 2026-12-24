@@ -80,7 +80,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-16 | À la réception de `game_state_sync` avec `status: 'QUESTION_TITLE'` ou `'QUESTION_CLOSED'`, le signal est mis à jour sans `started_at` ni `time_limit` | L'écran MCQ affiche le titre ou le récapitulatif de correction sans chrono actif |
 | CA-17 | À la réception de `game_state_sync` avec `status: 'QUESTION_OPEN'` ou `'QUESTION_BUZZED'` incluant `started_at` et `time_limit`, le chrono local est recalculé | `remaining = time_limit - (Date.now() - new Date(started_at).getTime()) / 1000` — puis le chrono reprend normalement |
 | CA-18 | À la réception de `game_state_sync` avec `status: 'COMPLETED'`, navigation automatique vers `/pilot/results` | Via `effect()` dans `PlayComponent` |
-| CA-19 | À la réception de `game_state_sync` avec `status: 'IN_ERROR'`, le banner d'erreur bloquant est affiché | Conforme à US-ANG-008 CA-7 |
+| CA-19 | À la réception de `game_state_sync` avec `status: 'IN_ERROR'`, le banner d'erreur bloquant est affiché | Conforme à US-ANG-008 CA-7. Le hub n'envoie aucun sync `IN_ERROR` (US-019 CA-15) : cas défensif, le chemin réel est `INTERNAL_ERROR` (CA-24, décision #329) |
 | CA-20 | Après une reconnexion, l'état de partie n'est pas réinitialisé quand aucun `game_state_sync` complet n'arrive : le hub n'en envoie ni pour `PENDING`, ni pour `IN_ERROR`, ni pour `COMPLETED` (US-019 CA-15), et la réponse partielle à `request_game_state` ne change que les buzzers (US-ANG-001 CA-31, CA-33) | **Rouvert par le jalon Parties, puis repoussé** (`GET /api/v1/games` est livré, mais CA-20 reste hors jalon, décision #187 : il rouvre avec le sync complet du hub, US-019 ; [`JALON-parties.md`](JALON-parties.md)). Détecter qu'une partie a disparu pendant la coupure relève de `GameStateService.syncInitial()` (US-ANG-001 CA-17 à CA-19). D'ici là, une partie terminée ou en erreur pendant la coupure reste affichée |
 
 #### Recalcul du chrono après reconnexion
@@ -97,9 +97,9 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-24 | Si `GameStateService.status()` passe à `IN_ERROR` pendant le pilotage, un banner rouge bloquant est affiché par-dessus `PlayComponent` | Message : "La partie est en erreur serveur — le jeu a été interrompu" |
-| CA-25 | Le banner `IN_ERROR` propose un bouton "Voir les résultats partiels" | Navigation vers `/games/:id/results` — `GameResultsComponent` appelle `GET /api/v1/games/:id/results` |
-| CA-26 | Aucune action de pilotage n'est possible depuis l'état `IN_ERROR` | Tous les boutons de pilotage sont masqués ou désactivés |
+| CA-24 | Quand le hub envoie `error` avec le code `INTERNAL_ERROR` pendant le pilotage (une sauvegarde échouée trois fois, hub US-011 CA-36), `GameStateService` pose le statut `IN_ERROR` et un banner rouge bloquant est affiché par-dessus `PlayComponent` | Message : « La partie est en erreur serveur — le jeu a été interrompu ». **Précisé par la décision #329** : le hub n'envoie ce message qu'à l'admin, sans `game_state_sync` ni fermeture de socket ; il ne change le statut que d'une partie active (`OPEN` à `QUESTION_CLOSED`), jamais `PENDING` ni `COMPLETED` ; aucun toast de refus (le banner dit tout) ; le code reste donné à `hubErrors$` une fois le statut posé |
+| CA-25 | Le banner `IN_ERROR` propose un seul bouton, « Retour au tableau de bord » | Navigation vers `/dashboard`. **Réécrit par la décision #329** : le bouton « Voir les résultats partiels » est impossible, `GET /api/v1/games/:id/results` répond `409 GAME_NOT_COMPLETED` hors `COMPLETED` (hub US-013 CA-7) |
+| CA-26 | Aucune action de pilotage n'est possible depuis l'état `IN_ERROR` | Le banner couvre la page de pilotage, dont la scène et les zones sont inertes (attribut `inert` : ni clic ni focus) |
 
 ---
 

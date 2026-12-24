@@ -4,7 +4,7 @@
         <app-chrono [questionType]="question.questionType" [status]="question.status" [seconds]="question.seconds" [limit]="question.timeLimit" [ended]="gameState.state().timerEnded" />
     </app-pilot-header>
 }
-<section class="stage" [attr.data-scene]="scene()">
+<section class="stage" [attr.data-scene]="scene()" [attr.inert]="inError() ? '' : null">
     @if (gameState.status() === 'OPEN') {
         @if (beforeFirstQuestion() && quizSummary(); as summary) {
             <div class="quiz-summary" data-testid="quiz-summary">
@@ -39,7 +39,7 @@
 </section>
 <!-- Sous la bande question : la table vue de dessus à gauche, la colonne de droite (340 px) avec le classement permanent au-dessus
      du panneau des sons (CA-71, CA-83). -->
-<div class="zones">
+<div class="zones" [attr.inert]="inError() ? '' : null">
     <app-pilot-table [points]="points()" />
     <div class="right-col">
         <app-ranking-panel />
@@ -56,3 +56,14 @@
 <ng-template #abandonAction>
     <button type="button" class="btn-secondary abandon" data-testid="abandon-game" [disabled]="abandoning()" (click)="onAbandonClick()">Abandonner la partie</button>
 </ng-template>
+<!-- La partie est en erreur (US-ANG-010 CA-24) : le hub l'a mise en `IN_ERROR` après trois échecs de sauvegarde. Le bandeau couvre la page, dont les commandes sont inertes (CA-26) ;
+     les résultats partiels ne se lisent pas (le hub ne les donne que d'une partie terminée) : la seule issue est le retour au tableau de bord. -->
+@if (inError()) {
+    <div class="game-in-error" role="alert" data-testid="game-in-error">
+        <p class="game-in-error-title">La partie est en erreur serveur — le jeu a été interrompu</p>
+        <!-- Dans son propre bloc : la marge automatique des boutons secondaires de la page (`.btn-secondary`) ne l'écarte pas de son message. -->
+        <div>
+            <button #backButton type="button" class="btn-secondary" data-testid="game-in-error-back" (click)="backToDashboard()">Retour au tableau de bord</button>
+        </div>
+    </div>
+}

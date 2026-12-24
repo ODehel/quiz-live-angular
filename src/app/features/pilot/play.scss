@@ -2,6 +2,7 @@
 // sans défilement (CA-71, `.content` de `quiz-buzzer-pilotage.html` : 78 px en bas pour le pied d'actions fixe) : la bande question en tête,
 // puis les zones, qui prennent la hauteur restante.
 :host {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -126,4 +127,30 @@ app-pilot-header,
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--text-secondary);
+}
+
+// Le bandeau de la partie en erreur couvre tout l'écran de pilotage, au-dessus du pied d'actions (US-ANG-010 CA-24).
+.game-in-error {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 28px;
+  background: color-mix(in srgb, var(--bg-base) 88%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.game-in-error-title {
+  max-width: 520px;
+  padding: 16px 22px;
+  color: var(--semantic-danger);
+  background: var(--semantic-danger-soft);
+  border: 1px solid var(--semantic-danger);
+  border-radius: 12px;
+  font-weight: 600;
+  text-align: center;
 }

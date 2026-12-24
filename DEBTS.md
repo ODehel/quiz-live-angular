@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-23 (`feat(themes): delete a theme`) ; avant : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-24 (`feat(pilot): show the admin that the game is in error`) ; avant : 2026-12-23 (`feat(themes): delete a theme`) ; avant : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -400,7 +400,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 - **Un rechargement de `/pilot/results` rouvre les résultats, jamais observé sur un vrai hub** 🟠 : `completedGameGuard` attend le premier `game_state_sync` (10 s au plus) et le sync `COMPLETED` porte le classement (`chore(game-state): reopen the final ranking from a full game_state_sync and ignore an active game`, #195) ; code dormant, le hub n'émet pas encore ce sync. Réouverture : smokes des tranches hub 4 et 6 ; pas séparé : sans sync, retour au dashboard (comportement de #173).
 - **`US-ANG-006` CA-14 redirige vers `/pilot/play` quel que soit le statut** 🟡 : « si `isPiloting()` est `true` au chargement, redirection vers `/pilot/play` avec toast d'avertissement » ; or la destination de la bannière (US-ANG-002 CA-8) et de `noActiveGameGuard` (CA-22, décision #89) est `/pilot/lobby` pour une partie `PENDING`. Écart observable : sur une partie `PENDING`, le CA-14 mène à `/pilot/play` au lieu de `/pilot/lobby`. Contradiction avec US-ANG-007 CA-2 : le lobby renvoie vers `/pilot/play` quand la partie a démarré, pas l'inverse. Non tranché ici (hors périmètre : US-ANG-006) : à aligner sur la règle du CA-8 ou à justifier.
-- **Le chemin par lequel `status()` devient `IN_ERROR` n'est pas spécifié de façon cohérente** 🟡 : US-ANG-008 CA-7 et US-ANG-010 CA-18 et CA-19 parlent d'un `game_state_sync` portant `IN_ERROR`, alors que le hub n'en envoie aucun (US-019 CA-15, US-ANG-001 CA-20) et n'émet jamais `IN_ERROR`. `COMPLETED` est réglé : `game_completed` le pose localement (décisions #136 et #175). Réouverture : le hub livre `IN_ERROR` ; pas séparé : dire par quel message. *Annotation (`docs(specs): add the sync slice to the second milestone on the Angular side`) : le chemin est le sync (hub #161), toujours sans émetteur ; la tranche 4b ne change rien (statut posé, aucun écran, #192).*
 
 ## Mesurées pendant `chore(game-state): expose whether a game is being piloted`
 
@@ -1203,3 +1202,14 @@ L'espace manquant sous « Propositions », relevé par la même revue, a déjà 
 
 - **Un `by_level` absent ou incomplet casse la liste des quiz** 🟡 : `QuizService.getAll` ne valide pas la réponse du hub (comme `total`), la card lit `by_level[niveau]` sans garde ; une clé manquante lève une erreur de rendu. Le hub rend toujours les cinq niveaux (US-008 CA-19). Réouverture : un hub qui omet un niveau, ou la validation des réponses de `getAll` ; pas séparé : valider la forme dans `getAll`.
 - **Liste des quiz vue dans un navigateur contre un hub simulé seulement** 🟡 : capture Chromium 1440 × 900 avec les réponses du hub interceptées (Playwright), jamais contre le hub réel ; la capture n'est pas jointe à la PR (pas de dépôt d'image possible depuis l'environnement). Réouverture : le smoke d'Olivier.
+
+## Mesurées pendant `feat(pilot): show the admin that the game is in error` (#329)
+
+- **Une partie `IN_ERROR` de la liste n'a ni « Voir » ni « Supprimer »** 🟠 : US-ANG-006 CA-7 et la décision #184 réservent « Supprimer » aux parties en cours, alors que le hub accepte `DELETE` sur une partie en erreur (204) et que le CDC d'US-ANG-010 la dit seule issue. Choix d'Olivier (2026-12-24) : hors de cette PR. Réouverture : session `feat(games)` qui ajoute « Supprimer » sur `IN_ERROR` (CA-7 et #184 à réécrire).
+- **Après un F5 sur la page de pilotage, la partie en erreur est oubliée** 🟠 : le hub n'envoie aucun `game_state_sync` pour `IN_ERROR` (US-019 CA-15) ; l'application repart d'un état vide et retombe sur le dashboard, sans dire que la partie est en erreur. Réouverture : un sync `IN_ERROR` du hub, ou une lecture de `GET /api/v1/games` au démarrage.
+- **Le banner d'une partie en erreur n'a pas de maquette** 🟡 : `quiz-buzzer-error-page.html` est la page d'erreur de l'application, pas un état du pilotage. Banner dessiné avec `--semantic-danger` et `--semantic-danger-soft` du design system ; aucune capture côte à côte possible (la capture de l'application est dans la PR).
+- **L'erreur n'a été vue que par injection** 🟡 : le vrai hub ne sait pas échouer à sauvegarder sur commande ; l'e2e `game-in-error.spec.ts` remet à la page le message `INTERNAL_ERROR` par un proxy WebSocket, sans smoke (choix d'Olivier). La chaîne hub réelle (3 échecs puis message) n'est prouvée que côté hub (PR #435).
+- **`INTERNAL_ERROR` hors du pilotage n'est pas traité** 🟡 : reçu dans le lobby (`PENDING`) ou sans partie, il est ignoré sans toast ; le hub ne l'envoie que pour une écriture du pilote, donc théorique aujourd'hui.
+- **Un message en vol après `IN_ERROR` peut relever le statut** 🟡 : un `buzz` ou un `timer_end` déjà émis par le hub avant l'erreur peut arriver après elle et repasser le statut en actif, ce qui lève le banner. Non gardé ni testé (relevé en revue). Réouverture : ignorer les messages de partie une fois `IN_ERROR`, dans le dispatch du service.
+- **Le banner de la partie en erreur n'est vu que sur une question MCQ en titre** 🟡 : l'e2e et la capture ouvrent une MCQ ; SPEED et chrono en cours ne sont pas capturés. Bouton unique en style secondaire (relevé en revue) : à reprendre en `btn-primary` si Olivier le veut.
+

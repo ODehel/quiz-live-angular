@@ -154,8 +154,3 @@ app-pilot-header,
   font-weight: 600;
   text-align: center;
 }
-
-// Le bouton du bandeau reste sous son message : pas la marge automatique des boutons secondaires de la page.
-.game-in-error .btn-secondary {
-  margin-top: 0;
-}

@@ -61,6 +61,9 @@
 @if (inError()) {
     <div class="game-in-error" role="alert" data-testid="game-in-error">
         <p class="game-in-error-title">La partie est en erreur serveur — le jeu a été interrompu</p>
-        <button type="button" class="btn-secondary" data-testid="game-in-error-back" (click)="backToDashboard()">Retour au tableau de bord</button>
+        <!-- Dans son propre bloc : la marge automatique des boutons secondaires de la page (`.btn-secondary`) ne l'écarte pas de son message. -->
+        <div>
+            <button type="button" class="btn-secondary" data-testid="game-in-error-back" (click)="backToDashboard()">Retour au tableau de bord</button>
+        </div>
     </div>
 }

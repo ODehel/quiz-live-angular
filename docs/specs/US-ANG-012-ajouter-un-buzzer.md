@@ -110,6 +110,7 @@ Source de vérité : US-FW-024, section « Contrat Bluetooth » (dépôt `quiz-l
 |---|---|
 | [US-FW-024 — Appairage Bluetooth depuis Angular](https://github.com/ODehel/quiz-live-buzzer/blob/main/docs/specs/US-FW-024-appairage-bluetooth-depuis-angular.md) | Contrat Bluetooth, source de vérité |
 | [US-FW-022](https://github.com/ODehel/quiz-live-buzzer/blob/main/docs/specs/) | Bornes des champs (CA-7) |
+| [US-ANG-013](US-ANG-013-hub-en-https.md) | Ajoute `hubFingerprint` à `configuration` (CA-5 à CA-8) et son libellé de refus (CA-14) |
 | [CONVENTIONS-TECHNIQUES-ANGULAR.md](CONVENTIONS-TECHNIQUES-ANGULAR.md) | Stack, principes, conventions de code |
 | [Maquette « Buzzers › Ajouter »](../quiz-buzzer-buzzers-add.html) | Cible visuelle, quatre états |
 

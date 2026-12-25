@@ -212,6 +212,7 @@ export class GameStateService {
         ['question_open', this.inGame(data => this.when(data, isQuestionOpen, message => this.openSpeed(message)))],
         ['buzz_locked', this.inGame(data => this.when(data, isBuzzLocked, message => this.lockOn(message)))],
         ['buzz_unlocked', this.inGame(data => this.when(data, isBuzzUnlocked, message => this.reopen(message)))],
+        ['timer_tick', this.inGame(data => this.when(data, isBuzzUnlocked, message => this.resynchronize(message)))],
         ['question_choices', this.inGame(data => this.when(data, isQuestionChoices, message => this.openChoices(message)))],
         ['player_answered', this.inGame(data => this.when(data, isPlayerAnswer, message => this.recordAnswer(message)))],
         ['all_answered', this.inGame(() => this.state.update(state => ({ ...state, allAnswered: true })))],
@@ -336,6 +337,11 @@ export class GameStateService {
             currentBuzzer: null,
             remainingSeconds: message.remaining_seconds,
         }));
+    }
+
+    // Le hub corrige la dérive du chrono toutes les 5 s (CA-11). Seule une question ouverte se recale : au buzz et à la clôture, la valeur est figée (CA-56).
+    private resynchronize(message: { remaining_seconds: number }): void {
+        this.state.update(state => (state.status === 'QUESTION_OPEN' ? { ...state, remainingSeconds: message.remaining_seconds } : state));
     }
 
     private openChoices(message: { choices: string[] }): void {

@@ -137,7 +137,7 @@ describe('the reference messages of the hub (hub docs/protocol/messages.json), r
 
   it.each(ofType('timer_tick'))('resynchronizes the timer of the open question on %s', (_, { example }) => {
     const session = openSession();
-    session.receive({ type: 'question_open', question_index: 0, title: 'Q', time_limit: 30 });
+    session.receive(toAdmin.find(({ type }) => type === 'question_open')?.example ?? {});
 
     session.receive(example);
 

@@ -59,6 +59,8 @@ export class Chrono {
     inject(DestroyRef).onDestroy(() => (this.alive = false));
     effect(() => {
       const mode = this.mode();
+      // Un nouveau temps du hub (`buzz_unlocked`, `timer_tick`) remet le décompte à zéro : il repart de cette valeur (CA-11).
+      this.seconds();
       if (mode === 'running') return this.start();
       this.run++;
       // Avant les choix, la jauge est pleine, même quand elle a montré la question précédente sans être démontée (CA-55).

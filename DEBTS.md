@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-24 (`feat(questions): align the question form with the mockup`) ; avant : 2026-12-24 (`feat(pilot): show the admin that the game is in error`) ; avant : 2026-12-23 (`feat(themes): delete a theme`) ; avant : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-25 (`feat(pilot): resynchronize the timer on the hub tick`) ; avant : 2026-12-24 (`feat(questions): align the question form with the mockup`) ; avant : 2026-12-24 (`feat(pilot): show the admin that the game is in error`) ; avant : 2026-12-23 (`feat(themes): delete a theme`) ; avant : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -1229,3 +1229,7 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 - **Le rendu de la modale de création et les CA de forme ne sont pas rejoués** 🟡 : US-ANG-009 CA-5 (largeur 540 px, ni description ni icône, `aria-describedby`, pas de placeholder) et la date « Modifié le » (CA-14, seule sa forme est lue) restent mesurés par capture Chromium à 1440 × 900 sur un hub simulé (PR de création), jamais contre le vrai hub ; le smoke d'Olivier n'a pas rejoué la création. Réouverture : un rendu différent vu au smoke ; pas séparé : des assertions de style dans `e2e/themes.spec.ts`.
 
 - **Réduction de la photo : EXIF, alpha et envoi vers une autre question non prouvés** 🟡 : le CA-51 est prouvé en jsdom (règles) et par un e2e Chromium sur un PNG opaque de 3000 × 2000 ; ni l'orientation EXIF, ni le fond blanc d'un PNG transparent, ni le JPEG de base n'ont de test. La réduction étant asynchrone, `questionId` n'est pas relu après elle : un changement de question pendant la réduction enverrait la photo à l'ancienne (même défaut que `uploadMedia`, attente plus longue).
+
+## Mesurées pendant `feat(pilot): resynchronize the timer on the hub tick`
+
+- **Saut d'une seconde au tick non mesuré** 🟡 : le tick arrondit au supérieur (hub #152) et le chrono local aussi, mais leurs horloges diffèrent ; l'affichage peut reculer ou avancer d'une seconde toutes les 5 s. Prouvé par des tests et un e2e, jamais vu à l'œil sur un navigateur.

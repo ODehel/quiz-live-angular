@@ -6,6 +6,7 @@
 > **Pilotage en trois zones** (2026-12-17) : nouvelle disposition (table vue de dessus, classement permanent), CA-71 à CA-85 ajoutés (décision #308, maquette [`quiz-buzzer-pilotage.html`](../quiz-buzzer-pilotage.html)) ; CA-3, CA-37 à CA-39, CA-57, CA-59, CA-60, CA-63 à CA-68 remplacés, CA-61, CA-69 et CA-70 précisés.
 > **Classement permanent** (2026-12-18) : CA-83, CA-84 et CA-85 précisés (décision #312, choix d'Olivier A à G et lectures annoncées) ; CA-3, CA-37, CA-38 et CA-39 retirés du code (`Ranking` plein écran supprimé).
 > **Image et son avant une question** (2026-12-23) : CA-86 à CA-88 ajoutés (décision #323).
+> **Chrono recalé sur le hub** (2026-12-25) : CA-11, CA-23 et CA-30 précisés, CA-89 ajouté (décision #332, le hub envoie `timer_tick` depuis sa décision #285).
 > **Détail par question** (2026-12-12) : CA-41, CA-42, CA-45 et CA-46 sont réécrits ou précisés (décision #256, qui remplace #136 sur ce point) ; le tableau est construit en mémoire des seuls messages reçus pendant la partie.
 
 ## 📋 Contexte projet
@@ -56,7 +57,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-11 | À la réception de `question_choices`, les 4 choix A/B/C/D sont affichés, le chronomètre démarre | Chrono calculé localement depuis `started_at` — resynchronisé sur `timer_tick` |
+| CA-11 | À la réception de `question_choices`, les 4 choix A/B/C/D sont affichés, le chronomètre démarre | Chrono calculé localement depuis `started_at` — resynchronisé sur `timer_tick` *(précisé le 2026-12-25, #332 : voir CA-89)* |
 | CA-12 | En MCQ, les réponses reçues (`player_answered`) s'affichent dans les pastilles des votants (CA-57) : nom, choix, temps | *(Réécrit le 2026-12-13, décision #274.)* |
 | CA-13 | Le compteur de réponses reçues est affiché sous forme `N / total` | Mis à jour à chaque `player_answered` |
 | CA-13b | Quand la liste des buzzers est inconnue (aucun `game_state_sync` accepté encore, ou socket non authentifiée, reconnexion comprise), le compteur affiche `N / —` ; sinon `N / M` comme en CA-13 | Même règle que le lobby (US-ANG-007 CA-26, décision #264) : `!buzzersKnown() \|\| !isConnected()`. N, `all_answered` et « Corriger » ne changent pas. Retour à `N / M` sans rechargement. Le dashboard garde la dernière liste (CA-12). Décision #265. |
@@ -216,6 +217,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-86 | En `OPEN` (avant la première question ou entre deux questions), « Montrer l'image » (icône `image`) et « Jouer le son » (icône `music`) sont proposés à côté de « Déclencher la question », chacun **seulement si la question à venir a ce média** | Question à venir : la première, ou celle qui suit la dernière jouée. Ses médias (`image_path`, `audio_path`) sont lus par `GET /api/v1/questions/:id` à l'entrée en `OPEN` ; lecture en cours, en échec, quiz inconnu ou plus de question : aucun bouton, la partie reste jouable. Absents pendant une question : le hub refuse hors `OPEN` |
 | CA-87 | Un clic envoie `{ type: 'trigger_media', media: 'image' }` (ou `'sound'`). À la réception de `question_media`, le bouton devient « Image envoyée » (ou « Son envoyé ») avec une coche (icône `check`) et **reste cliquable** pour renvoyer | Le clic seul ne change rien : c'est le hub qui confirme. Aucune attente : « Déclencher la question » reste actif. Une fois la question demandée, les deux boutons sont désactivés. La confirmation est oubliée quand une question commence |
 | CA-88 | `error { code: 'MEDIA_NOT_FOUND' }` (média retiré depuis la lecture) : toast « La question n'a plus ce média », et la question est relue : le bouton du média perdu disparaît, l'autre reste | Ce refus répond au média seul : « Déclencher la question » en attente le reste. Les autres refus gardent leur texte (CA-17, décision #139) |
+| CA-89 | Le hub envoie `timer_tick { remaining_seconds }` à l'admin toutes les 5 s tant qu'une question décompte (hub US-011 CA-11, décision hub #285) : le premier tick part 5 s après `question_choices`, `question_open` ou `buzz_unlocked`, aucun n'est envoyé à 0. En `QUESTION_OPEN`, `remainingSeconds` prend la valeur du tick et la jauge (CA-54) repart de cette valeur : elle l'affiche aussitôt, puis compte à partir de là. Hors `QUESTION_OPEN` (`QUESTION_TITLE`, `QUESTION_BUZZED`, `QUESTION_CLOSED`, partie non en question), le tick est ignoré : le temps figé au buzz et à la clôture ne change pas (CA-56). Un tick sans `remaining_seconds` numérique est ignoré. `remainingSeconds` est remis à `null` au début de chaque question | `GameStateService` (`timer_tick`, même garde de forme que `buzz_unlocked`) ; `Chrono` relance son décompte à chaque nouvelle valeur de `seconds`. Le tick peut ramener l'affichage en arrière ou l'avancer d'une seconde : il corrige la dérive, c'est son rôle. Choix d'Olivier du 2026-12-25 (carte) : ignorer le tick hors `QUESTION_OPEN` |
 
 ---
 

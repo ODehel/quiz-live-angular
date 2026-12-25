@@ -340,8 +340,9 @@ export class GameStateService {
     }
 
     // Le hub corrige la dérive du chrono toutes les 5 s (CA-11). Seule une question ouverte se recale : au buzz et à la clôture, la valeur est figée (CA-56).
+    // Un tick qui suit `timer_end` ne relance rien : le temps est écoulé, le chrono reste à zéro (décision #141).
     private resynchronize(message: { remaining_seconds: number }): void {
-        this.state.update(state => (state.status === 'QUESTION_OPEN' ? { ...state, remainingSeconds: message.remaining_seconds } : state));
+        this.state.update(state => (state.status === 'QUESTION_OPEN' && !state.timerEnded ? { ...state, remainingSeconds: message.remaining_seconds } : state));
     }
 
     private openChoices(message: { choices: string[] }): void {

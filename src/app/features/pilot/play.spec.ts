@@ -41,7 +41,7 @@ describe('Play', () => {
   let getTheme: ReturnType<typeof vi.fn<ThemeService['getById']>>;
   let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
   let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
-  let schedule: ReturnType<typeof vi.fn<(callback: () => void, delay: number) => void>>;
+  let schedule: ReturnType<typeof vi.fn<(callback: () => void, delay: number) => () => void>>;
   let nowMs: number;
 
   // Une partie démarrée de deux participants, comme le lobby la laisse : `OPEN`, aucune question encore posée.
@@ -52,7 +52,7 @@ describe('Play', () => {
   ) => {
     incoming = new Subject<string>();
     send = vi.fn();
-    schedule = vi.fn();
+    schedule = vi.fn(() => () => undefined);
     nowMs = 0;
     getById = vi.fn<QuizService['getById']>(() => quiz);
     getQuestion = vi.fn<QuestionService['getById']>(() => question);

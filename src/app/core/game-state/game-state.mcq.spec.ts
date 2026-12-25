@@ -99,6 +99,17 @@ describe('GameStateService, MCQ question', () => {
     });
 
     describe('timer_tick', () => {
+        it('is left aside once the hub has said that the time is over (decision #141)', () => {
+            receive(questionTitle());
+            receive(questionChoices());
+            receive({ type: 'timer_end' });
+            const before = service.state();
+
+            receive(timerTick({ remaining_seconds: 5 }));
+
+            expect(service.state()).toEqual(before);
+        });
+
         it('takes the time left of the hub while the choices are shown (CA-11)', () => {
             receive(questionTitle());
             receive(questionChoices());

@@ -71,7 +71,7 @@ describe('ToastService', () => {
     });
     describe('automatic removing after parameterized duration', () => {
         it('removes the notification when the scheduled callback fires', () => {
-            fakeTimer.schedule.mockImplementation(callback => callback());
+            fakeTimer.schedule.mockImplementation(callback => { callback(); return () => undefined; });
             toastService.add({ message: 'text', type: 'info', duration: 3000 });
             expect(toastService.notifications().length).toBe(0);
         });

@@ -211,8 +211,8 @@ export class GameStateService {
         ['question_title', this.inGame(data => this.when(data, isQuestionTitle, message => this.openTitle(message)))],
         ['question_open', this.inGame(data => this.when(data, isQuestionOpen, message => this.openSpeed(message)))],
         ['buzz_locked', this.inGame(data => this.when(data, isBuzzLocked, message => this.lockOn(message)))],
-        ['buzz_unlocked', this.inGame(data => this.when(data, isBuzzUnlocked, message => this.reopen(message)))],
-        ['timer_tick', this.inGame(data => this.when(data, isBuzzUnlocked, message => this.resynchronize(message)))],
+        ['buzz_unlocked', this.inGame(data => this.when(data, hasTimeLeft, message => this.reopen(message)))],
+        ['timer_tick', this.inGame(data => this.when(data, hasTimeLeft, message => this.resynchronize(message)))],
         ['question_choices', this.inGame(data => this.when(data, isQuestionChoices, message => this.openChoices(message)))],
         ['player_answered', this.inGame(data => this.when(data, isPlayerAnswer, message => this.recordAnswer(message)))],
         ['all_answered', this.inGame(() => this.state.update(state => ({ ...state, allAnswered: true })))],
@@ -624,7 +624,7 @@ function isBuzzLocked(message: unknown): message is { participant_order: number;
     return hasFieldsOf(message, { participant_order: 'number', participant_name: 'string' });
 }
 
-function isBuzzUnlocked(message: unknown): message is { remaining_seconds: number } {
+function hasTimeLeft(message: unknown): message is { remaining_seconds: number } {
     return hasFieldsOf(message, { remaining_seconds: 'number' });
 }
 

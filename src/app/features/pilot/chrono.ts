@@ -32,6 +32,8 @@ export class Chrono {
   private alive = true;
   // Chaque départ du décompte a son numéro : un rendez-vous réservé par un décompte précédent ne compte plus.
   private run = 0;
+  // Le seul rendez-vous en attente : un nouveau décompte, une suspension ou la destruction l'annulent au lieu de le laisser s'éteindre seul.
+  private cancelWait: () => void = () => undefined;
   readonly seconds = input.required<number>();
   // Le temps total de la question (`time_limit`) : « / Ls » et la base de la barre (CA-54).
   readonly limit = input.required<number>();
@@ -56,11 +58,15 @@ export class Chrono {
   });
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => (this.alive = false));
+    inject(DestroyRef).onDestroy(() => {
+      this.alive = false;
+      this.cancelWait();
+    });
     effect(() => {
       const mode = this.mode();
       // Un nouveau temps du hub (`buzz_unlocked`, `timer_tick`) remet le décompte à zéro : il repart de cette valeur (CA-11).
       this.seconds();
+      this.cancelWait();
       if (mode === 'running') return this.start();
       this.run++;
       // Avant les choix, la jauge est pleine, même quand elle a montré la question précédente sans être démontée (CA-55).
@@ -77,7 +83,7 @@ export class Chrono {
   }
 
   private tick(run: number, startedAt: number): void {
-    this.timer.schedule(() => {
+    this.cancelWait = this.timer.schedule(() => {
       if (!this.alive || run !== this.run) return;
       this.elapsedMs.set(this.clock.now() - startedAt);
       if (this.left() > 0) this.tick(run, startedAt);

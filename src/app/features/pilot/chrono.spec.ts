@@ -10,7 +10,7 @@ import { QuestionStatus } from './question-status';
 
 describe('Chrono', () => {
   let nowMs: number;
-  let scheduled: { callback: () => void; delay: number }[];
+  let scheduled: { callback: () => void; delay: number; cancelled: boolean }[];
 
   // Le temps ne passe que par l'horloge posée ici ; chaque `schedule` du `Timer` attend d'être déclenché par le test.
   // Une question MCQ ouverte par défaut : le décompte tourne.
@@ -21,7 +21,16 @@ describe('Chrono', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: MONOTONIC_CLOCK, useValue: { now: () => nowMs } },
-        { provide: TIMER, useValue: { schedule: (callback: () => void, delay: number) => scheduled.push({ callback, delay }) } },
+        {
+          provide: TIMER,
+          useValue: {
+            schedule: (callback: () => void, delay: number) => {
+              const wait = { callback, delay, cancelled: false };
+              scheduled.push(wait);
+              return () => (wait.cancelled = true);
+            },
+          },
+        },
       ],
     });
     const fixture = TestBed.createComponent(Chrono);
@@ -56,6 +65,48 @@ describe('Chrono', () => {
     fixture.componentRef.setInput('seconds', seconds);
     fixture.detectChanges();
   };
+
+  describe('the waits it books are cancelled as soon as they are useless', () => {
+    it('cancels the wait of the count that a new time of the hub replaces', () => {
+      const fixture = render(30);
+      const [first] = scheduled;
+
+      setSeconds(fixture, 20);
+
+      expect(first.cancelled).toBe(true);
+      expect(scheduled[1].cancelled).toBe(false);
+    });
+
+    it('cancels its wait when the count is suspended', () => {
+      const fixture = render(30);
+      const [wait] = scheduled;
+
+      setStatus(fixture, 'QUESTION_BUZZED');
+
+      expect(wait.cancelled).toBe(true);
+    });
+
+    it('cancels its wait when it is gone', () => {
+      const fixture = render(30);
+      const [wait] = scheduled;
+
+      fixture.destroy();
+
+      expect(wait.cancelled).toBe(true);
+    });
+
+    it('cancels nothing that has already been held', () => {
+      const fixture = render(30);
+      const [held] = scheduled;
+      elapse(fixture, 1000);
+      const [next] = scheduled;
+
+      fixture.destroy();
+
+      expect(held.cancelled).toBe(false);
+      expect(next.cancelled).toBe(true);
+    });
+  });
 
   describe('the tick of the hub (CA-11)', () => {
     it('shows the time of the hub as soon as it comes, whatever the local count says', () => {

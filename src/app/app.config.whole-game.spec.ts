@@ -163,7 +163,7 @@ describe('a whole game on the wired application', () => {
         { provide: WEB_SOCKET_CONSTRUCTOR, useValue: FakeSocket },
         // Ni chrono ni toast ne passent par un vrai délai : aucune seconde ne s'écoule pendant la partie.
         { provide: MONOTONIC_CLOCK, useValue: { now: () => 0 } },
-        { provide: TIMER, useValue: { schedule: () => {} } },
+        { provide: TIMER, useValue: { schedule: () => () => undefined } },
       ],
     });
   });

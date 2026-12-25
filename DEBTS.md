@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-25 (`feat(pilot): resynchronize the timer on the hub tick`) ; avant : 2026-12-24 (`feat(questions): align the question form with the mockup`) ; avant : 2026-12-24 (`feat(pilot): show the admin that the game is in error`) ; avant : 2026-12-23 (`feat(themes): delete a theme`) ; avant : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-25 (`fix(pilot): keep the chrono from running after the time is over`) ; avant : 2026-12-25 (`feat(pilot): resynchronize the timer on the hub tick`) ; avant : 2026-12-24 (`feat(questions): align the question form with the mockup`) ; avant : 2026-12-24 (`feat(pilot): show the admin that the game is in error`) ; avant : 2026-12-23 (`feat(themes): delete a theme`) ; avant : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -1233,5 +1233,3 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 ## Mesurées pendant `feat(pilot): resynchronize the timer on the hub tick`
 
 - **Saut d'une seconde au tick non mesuré** 🟡 : le tick arrondit au supérieur (hub #152) et le chrono local aussi, mais leurs horloges diffèrent ; l'affichage peut reculer ou avancer d'une seconde toutes les 5 s. Prouvé par des tests et un e2e, jamais vu à l'œil sur un navigateur.
-- **Tick après `timer_end` accepté, non testé** 🟡 : le hub n'en envoie aucun après `timer_end` (hub CA-11), mais le service l'applique tant que le statut est `QUESTION_OPEN` ; l'affichage reste à 0 (`ended()`), le décompte relancé s'arrête au premier tour. À rouvrir si le hub change.
-- **Rendez-vous du `Timer` jamais annulés** 🟡 : chaque tick relance le décompte et laisse un rendez-vous orphelin qui s'éteint seul en moins d'une seconde (comportement existant, multiplié par le tick). À traiter avec une annulation dans `Timer`.

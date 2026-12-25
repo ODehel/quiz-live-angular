@@ -61,6 +61,16 @@ describe('GameStateService, SPEED question', () => {
     });
 
     describe('timer_tick', () => {
+        it('is left aside once the hub has said that the time is over (decision #141)', () => {
+            receive(questionOpen());
+            receive({ type: 'timer_end' });
+            const before = service.state();
+
+            receive(timerTick({ remaining_seconds: 5 }));
+
+            expect(service.state()).toEqual(before);
+        });
+
         it('takes the time left of the hub while the question is open (CA-11, CA-23)', () => {
             receive(questionOpen());
 

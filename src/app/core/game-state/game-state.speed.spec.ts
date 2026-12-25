@@ -1,6 +1,6 @@
 import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
-import { buzzLocked, buzzUnlocked, questionOpen, questionTitle, speedResultSummary } from './game-state.test-helpers';
+import { buzzLocked, buzzUnlocked, questionOpen, questionTitle, speedResultSummary, timerTick } from './game-state.test-helpers';
 
 const without = (message: Record<string, unknown>, field: string) => Object.fromEntries(Object.entries(message).filter(([name]) => name !== field));
 
@@ -57,6 +57,46 @@ describe('GameStateService, SPEED question', () => {
 
             expect(service.status()).toBe('QUESTION_BUZZED');
             expect(service.state()).toMatchObject({ currentBuzzer: { order: 2, name: 'Tom' } });
+        });
+    });
+
+    describe('timer_tick', () => {
+        it('takes the time left of the hub while the question is open (CA-11, CA-23)', () => {
+            receive(questionOpen());
+
+            receive(timerTick({ remaining_seconds: 25 }));
+
+            expect(service.state().remainingSeconds).toBe(25);
+        });
+
+        it('takes the latest tick over the time of a buzz_unlocked (CA-30)', () => {
+            receive(questionOpen());
+            receive(buzzLocked());
+            receive(buzzUnlocked({ remaining_seconds: 14 }));
+
+            receive(timerTick({ remaining_seconds: 9 }));
+
+            expect(service.state().remainingSeconds).toBe(9);
+        });
+
+        it('is left aside while somebody holds the question: the time stays frozen (CA-56)', () => {
+            receive(questionOpen());
+            receive(buzzLocked());
+            const before = service.state();
+
+            receive(timerTick());
+
+            expect(service.state()).toEqual(before);
+        });
+
+        it('is left aside once the question is closed (CA-56)', () => {
+            receive(questionOpen());
+            receive(speedResultSummary());
+            const before = service.state();
+
+            receive(timerTick());
+
+            expect(service.state()).toEqual(before);
         });
     });
 

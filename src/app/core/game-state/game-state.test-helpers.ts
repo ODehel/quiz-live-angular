@@ -100,6 +100,13 @@ export const buzzUnlocked = (changes: Record<string, unknown> = {}): Record<stri
   ...changes,
 });
 
+/** `timer_tick` du hub (`startTicks`, `ws-route.ts`) : le temps restant toutes les 5 s, arrondi au supérieur (décision hub #285). */
+export const timerTick = (changes: Record<string, unknown> = {}): Record<string, unknown> => ({
+  type: 'timer_tick',
+  remaining_seconds: 25,
+  ...changes,
+});
+
 /**
  * `question_result_summary` d'une SPEED (`sendSpeedResults`, `ws-route.ts`) : Tom (2) gagne en 3,2 s, Léa (1) a été invalidée.
  * Ni `results` ni `correct_answer` ; `ranking` sans `participant_order`.

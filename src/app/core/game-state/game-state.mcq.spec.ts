@@ -1,6 +1,6 @@
 import { Subject } from 'rxjs';
 import { GameStateService } from './game-state.service';
-import { playerAnswered, questionChoices, questionResultSummary, questionTitle } from './game-state.test-helpers';
+import { playerAnswered, questionChoices, questionResultSummary, questionTitle, timerTick } from './game-state.test-helpers';
 
 describe('GameStateService, MCQ question', () => {
     let incoming: Subject<string>;
@@ -95,6 +95,60 @@ describe('GameStateService, MCQ question', () => {
             receive({ type: 'timer_end' });
 
             expect(service.state()).toMatchObject({ timerEnded: true });
+        });
+    });
+
+    describe('timer_tick', () => {
+        it('takes the time left of the hub while the choices are shown (CA-11)', () => {
+            receive(questionTitle());
+            receive(questionChoices());
+
+            receive(timerTick({ remaining_seconds: 25 }));
+
+            expect(service.state().remainingSeconds).toBe(25);
+        });
+
+        it('is left aside before the choices are shown, whatever the hub says (CA-11)', () => {
+            receive(questionTitle());
+            const before = service.state();
+
+            receive(timerTick());
+
+            expect(service.state()).toEqual(before);
+        });
+
+        it('is left aside once the question is closed (CA-56)', () => {
+            receive(questionTitle());
+            receive(questionChoices());
+            receive(questionResultSummary());
+            const before = service.state();
+
+            receive(timerTick());
+
+            expect(service.state()).toEqual(before);
+        });
+
+        it.each([
+            ['without the time left', { type: 'timer_tick' }],
+            ['whose time left is not a number', timerTick({ remaining_seconds: '25' })],
+        ])('is ignored when malformed: %s', (_name, message) => {
+            receive(questionTitle());
+            receive(questionChoices());
+            const before = service.state();
+
+            receive(message);
+
+            expect(service.state()).toEqual(before);
+        });
+
+        it('is forgotten by the next question: its gauge starts from its own time limit', () => {
+            receive(questionTitle());
+            receive(questionChoices());
+            receive(timerTick({ remaining_seconds: 5 }));
+
+            receive(questionTitle({ question_index: 1 }));
+
+            expect(service.state().remainingSeconds).toBeNull();
         });
     });
 

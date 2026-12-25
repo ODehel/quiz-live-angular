@@ -78,6 +78,7 @@ const NOT_READ: Record<string, string> = {
 const REPLAYED_APART: Record<string, string> = {
   buzzer_disconnected: 'il retire un buzzer, il faut d’abord l’avoir connecté',
   token_expiring_soon: 'lu par WebSocketService, pas par GameStateService',
+  timer_tick: 'il ne recale que le chrono d’une question ouverte, il faut d’abord en ouvrir une',
 };
 
 const ofType = (type: string) => toAdmin.filter(message => message.type === type).map(message => [label(message), message] as const);
@@ -132,6 +133,15 @@ describe('the reference messages of the hub (hub docs/protocol/messages.json), r
     session.receive(example);
 
     expect(session.service.connectedBuzzers()).toEqual([]);
+  });
+
+  it.each(ofType('timer_tick'))('resynchronizes the timer of the open question on %s', (_, { example }) => {
+    const session = openSession();
+    session.receive({ type: 'question_open', question_index: 0, title: 'Q', time_limit: 30 });
+
+    session.receive(example);
+
+    expect(state(session).remainingSeconds).toBe(example['remaining_seconds']);
   });
 
   it.each(ofType('token_expiring_soon'))('refreshes the token on %s', (_, { example }) => {

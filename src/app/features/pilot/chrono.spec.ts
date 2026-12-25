@@ -52,6 +52,50 @@ describe('Chrono', () => {
     fixture.detectChanges();
   };
 
+  const setSeconds = (fixture: ReturnType<typeof render>, seconds: number) => {
+    fixture.componentRef.setInput('seconds', seconds);
+    fixture.detectChanges();
+  };
+
+  describe('the tick of the hub (CA-11)', () => {
+    it('shows the time of the hub as soon as it comes, whatever the local count says', () => {
+      const fixture = render(30);
+      elapse(fixture, 2000);
+
+      setSeconds(fixture, 25);
+
+      expect(textOf(fixture)).toBe('25s');
+    });
+
+    it('counts again from the time of the hub, not from the opening of the question', () => {
+      const fixture = render(30);
+      elapse(fixture, 2000);
+      setSeconds(fixture, 25);
+
+      elapse(fixture, 1000);
+
+      expect(textOf(fixture)).toBe('24s');
+    });
+
+    it('does not count the time that went by before the tick twice', () => {
+      const fixture = render(30);
+      elapse(fixture, 4000);
+      setSeconds(fixture, 25);
+
+      elapse(fixture, 3000);
+
+      expect(textOf(fixture)).toBe('22s');
+    });
+
+    it('keeps the value it froze on at a buzz, when the time of the hub does not change', () => {
+      const fixture = render(30);
+      elapse(fixture, 3000);
+      setStatus(fixture, 'QUESTION_BUZZED');
+
+      expect(textOf(fixture)).toBe('27s');
+    });
+  });
+
   it('shows the whole time limit when the question opens', () => {
     expect(textOf(render(30))).toBe('30s');
   });

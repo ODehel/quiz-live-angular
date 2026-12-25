@@ -85,23 +85,6 @@ describe("WebSocket service", () => {
 
         expect(fakeTokenProvider.refresh).toHaveBeenCalledTimes(1);
     });
-    it("should stay silent when the token refresh fails after the expiry announcement", async () => {
-        // Fonction nue, pas un spy : vi.fn() attache un gestionnaire aux promesses qu'il retourne
-        // et masquerait un rejet non capturé.
-        let refreshCalls = 0;
-        Object.assign(fakeTokenProvider, {
-            refresh: () => {
-                refreshCalls++;
-                return Promise.reject(new Error('network down'));
-            }
-        });
-        service.connect();
-
-        capturedSocket!.simulateMessage('{"type":"token_expiring_soon"}');
-        await new Promise<void>((resolve) => setTimeout(resolve, 0));
-
-        expect(refreshCalls).toBe(1);
-    });
     it("should send the refreshed token to the hub on the open connection", async () => {
         service.connect();
         capturedSocket!.simulateOpen();
@@ -114,15 +97,39 @@ describe("WebSocket service", () => {
 
         expect(JSON.parse(capturedSocket!.sentMessage!)).toEqual({ type: 'auth_refresh', token: 'new-jwt' });
     });
-    it("should not send a token to the hub when the refresh fails", async () => {
-        service.connect();
-        capturedSocket!.simulateOpen();
-        fakeTokenProvider.refresh.mockImplementation(() => Promise.reject(new Error('network down')));
+    // Un refresh qui échoue arme un réessai de 5 s, puis la fermeture et la reconnexion du service :
+    // sous temps réel, ces minuteurs se déclencheraient dans les specs suivantes, qui partagent le
+    // worker (`isolate: false`) et `FakeSocket.instances`. Le temps simulé les abandonne avec le test.
+    describe("when the token refresh fails", () => {
+        beforeEach(() => vi.useFakeTimers());
+        afterEach(() => vi.useRealTimers());
+        it("should stay silent when the token refresh fails after the expiry announcement", async () => {
+            // Fonction nue, pas un spy : vi.fn() attache un gestionnaire aux promesses qu'il retourne
+            // et masquerait un rejet non capturé.
+            let refreshCalls = 0;
+            Object.assign(fakeTokenProvider, {
+                refresh: () => {
+                    refreshCalls++;
+                    return Promise.reject(new Error('network down'));
+                }
+            });
+            service.connect();
 
-        capturedSocket!.simulateMessage('{"type":"token_expiring_soon"}');
-        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+            capturedSocket!.simulateMessage('{"type":"token_expiring_soon"}');
+            await vi.advanceTimersByTimeAsync(0);
 
-        expect(JSON.parse(capturedSocket!.sentMessage!).type).toBe('auth');
+            expect(refreshCalls).toBe(1);
+        });
+        it("should not send a token to the hub when the refresh fails", async () => {
+            service.connect();
+            capturedSocket!.simulateOpen();
+            fakeTokenProvider.refresh.mockImplementation(() => Promise.reject(new Error('network down')));
+
+            capturedSocket!.simulateMessage('{"type":"token_expiring_soon"}');
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(JSON.parse(capturedSocket!.sentMessage!).type).toBe('auth');
+        });
     });
     describe("when opening the socket throws", () => {
         let openAttempts: number;

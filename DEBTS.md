@@ -1233,3 +1233,5 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 ## Mesurées pendant `feat(pilot): resynchronize the timer on the hub tick`
 
 - **Saut d'une seconde au tick non mesuré** 🟡 : le tick arrondit au supérieur (hub #152) et le chrono local aussi, mais leurs horloges diffèrent ; l'affichage peut reculer ou avancer d'une seconde toutes les 5 s. Prouvé par des tests et un e2e, jamais vu à l'œil sur un navigateur.
+- **Tick après `timer_end` accepté, non testé** 🟡 : le hub n'en envoie aucun après `timer_end` (hub CA-11), mais le service l'applique tant que le statut est `QUESTION_OPEN` ; l'affichage reste à 0 (`ended()`), le décompte relancé s'arrête au premier tour. À rouvrir si le hub change.
+- **Rendez-vous du `Timer` jamais annulés** 🟡 : chaque tick relance le décompte et laisse un rendez-vous orphelin qui s'éteint seul en moins d'une seconde (comportement existant, multiplié par le tick). À traiter avec une annulation dans `Timer`.

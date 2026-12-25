@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
+import { ImageLightener, UnreadableImage } from '../../core/questions/image-lightener';
 import { QuestionMediaKind, QuestionService } from '../../core/questions/question.service';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { QuestionMedia } from './question-media';
@@ -13,6 +14,7 @@ describe('QuestionMedia', () => {
   let uploadMedia: ReturnType<typeof vi.fn<QuestionService['uploadMedia']>>;
   let deleteMedia: ReturnType<typeof vi.fn<QuestionService['deleteMedia']>>;
   let readMedia: ReturnType<typeof vi.fn<QuestionService['readMedia']>>;
+  let lighten: ReturnType<typeof vi.fn<ImageLightener['lighten']>>;
   let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
   let revoke: ReturnType<typeof vi.fn>;
 
@@ -20,12 +22,14 @@ describe('QuestionMedia', () => {
     uploadMedia = vi.fn<QuestionService['uploadMedia']>(() => Promise.resolve(kind === 'image' ? IMAGE_PATH : AUDIO_PATH));
     deleteMedia = vi.fn<QuestionService['deleteMedia']>(() => Promise.resolve());
     readMedia = vi.fn<QuestionService['readMedia']>(() => Promise.resolve(new Blob(['jpeg'], { type: 'image/jpeg' })));
+    lighten = vi.fn<ImageLightener['lighten']>(file => Promise.resolve(file));
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     revoke = vi.fn();
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:preview'), revokeObjectURL: revoke }));
     TestBed.configureTestingModule({
       providers: [
         { provide: QuestionService, useValue: { uploadMedia, deleteMedia, readMedia } },
+        { provide: ImageLightener, useValue: { lighten } },
         { provide: ConfirmationService, useValue: { ask } },
       ],
     });
@@ -89,9 +93,9 @@ describe('QuestionMedia', () => {
       const zone = find<HTMLButtonElement>(fixture, 'media-dropzone-image')!;
       expect(zone.disabled).toBe(false);
       expect(zone.textContent).toContain('Glisser une image');
-      expect(zone.textContent).toContain('JPEG · Max 10 Mo');
+      expect(zone.textContent).toContain('JPEG, PNG, WebP · Max 10 Mo');
       const input = find<HTMLInputElement>(fixture, 'media-input-image')!;
-      expect(input.accept).toBe('image/jpeg,.jpg,.jpeg');
+      expect(input.accept).toBe('image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp');
       const open = vi.spyOn(input, 'click');
       zone.click();
       expect(open).toHaveBeenCalledOnce();
@@ -132,7 +136,7 @@ describe('QuestionMedia', () => {
 
   describe('checking the file before sending it (CA-35)', () => {
     it.each<[QuestionMediaKind, File, string]>([
-      ['image', new File(['x'], 'carte.png', { type: 'image/png' }), 'Seuls les fichiers JPEG sont acceptés'],
+      ['image', new File(['x'], 'carte.gif', { type: 'image/gif' }), 'Seuls les fichiers JPEG, PNG ou WebP sont acceptés'],
       ['audio', new File(['x'], 'son.mp3', { type: 'audio/mpeg' }), 'Seuls les fichiers WAV sont acceptés'],
     ])('refuses a wrong %s type, with a message, without any request', async (kind, file, message) => {
       const fixture = render(kind, 'question-1');
@@ -220,7 +224,7 @@ describe('QuestionMedia', () => {
     });
 
     it.each([
-      ['INVALID_MEDIA_TYPE', 'Seuls les fichiers JPEG sont acceptés'],
+      ['INVALID_MEDIA_TYPE', 'Seuls les fichiers JPEG, PNG ou WebP sont acceptés'],
       ['FILE_TOO_LARGE', 'Fichier trop volumineux (max 10 Mo)'],
       ['NOT_FOUND', 'Erreur serveur, réessayez'],
     ])('says why when the hub refuses with %s, and shows the drop zone again', async (code, message) => {
@@ -232,6 +236,78 @@ describe('QuestionMedia', () => {
 
       expect(find(fixture, 'media-error-image')!.textContent?.trim()).toBe(message);
       expect(find(fixture, 'media-dropzone-image')).not.toBeNull();
+    });
+
+    it.each([
+      ['carte.png', 'image/png'],
+      ['carte.webp', 'image/webp'],
+    ])('takes a %s and sends it lightened', async (name, type) => {
+      const fixture = render('image', 'question-1');
+      const lightened = new File(['small'], 'carte.jpg', { type: 'image/jpeg' });
+      lighten.mockResolvedValue(lightened);
+      fixture.detectChanges();
+      const original = new File(['x'], name, { type });
+
+      await pick(fixture, 'image', original);
+
+      expect(lighten).toHaveBeenCalledWith(original);
+      expect(uploadMedia).toHaveBeenCalledWith('question-1', 'image', lightened);
+    });
+
+    it('does not touch a sound', async () => {
+      const fixture = render('audio', 'question-1');
+      fixture.detectChanges();
+      const sound = wav();
+
+      await pick(fixture, 'audio', sound);
+
+      expect(lighten).not.toHaveBeenCalled();
+      expect(uploadMedia).toHaveBeenCalledWith('question-1', 'audio', sound);
+    });
+
+    it('says so, and sends nothing, when the photo stays too heavy once lightened', async () => {
+      const fixture = render('image', 'question-1');
+      lighten.mockResolvedValue(null);
+      fixture.detectChanges();
+
+      await pick(fixture, 'image', jpeg());
+
+      expect(find(fixture, 'media-error-image')!.textContent?.trim()).toBe('Photo trop lourde, même réduite');
+      expect(uploadMedia).not.toHaveBeenCalled();
+      expect(find(fixture, 'media-dropzone-image')).not.toBeNull();
+    });
+
+    it('says so, and sends nothing, when the photo cannot be read', async () => {
+      const fixture = render('image', 'question-1');
+      lighten.mockRejectedValue(new UnreadableImage());
+      fixture.detectChanges();
+
+      await pick(fixture, 'image', jpeg());
+
+      expect(find(fixture, 'media-error-image')!.textContent?.trim()).toBe('Image illisible');
+      expect(uploadMedia).not.toHaveBeenCalled();
+    });
+
+    it('says the server failed, not that the photo is unreadable, when the lightening breaks for another reason', async () => {
+      const fixture = render('image', 'question-1');
+      lighten.mockRejectedValue(new Error('canvas unavailable'));
+      fixture.detectChanges();
+
+      await pick(fixture, 'image', jpeg());
+
+      expect(find(fixture, 'media-error-image')!.textContent?.trim()).toBe('Erreur serveur, réessayez');
+      expect(uploadMedia).not.toHaveBeenCalled();
+    });
+
+    it('does not take a second file while the first photo is being lightened', async () => {
+      const fixture = render('image', 'question-1');
+      lighten.mockReturnValue(new Promise<never>(() => {}));
+      fixture.detectChanges();
+
+      await pick(fixture, 'image', jpeg());
+      await pick(fixture, 'image', jpeg());
+
+      expect(lighten).toHaveBeenCalledOnce();
     });
 
     it('does not send a second file while the first is being sent', async () => {

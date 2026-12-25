@@ -32,6 +32,13 @@ test('creates, renames and deletes a theme against the real hub', async ({ page 
     const toast = (message: string) => page.getByTestId('toast-message').filter({ hasText: message });
     const field = page.getByTestId('name-field');
     const error = page.getByTestId('name-error');
+    // Le champ reçoit le focus de la modale (cdkFocusInitial) après son ouverture : taper avant ferait coller la saisie au nom déjà présent
+    // (« Créé x » + « CRÉÉ X » envoyé au hub). On n'écrit donc qu'une fois le champ ouvert, rempli du nom de la carte et focalisé.
+    const openRenaming = async (name: string) => {
+        await card(name).getByTestId('rename-theme').click();
+        await expect(field).toHaveValue(name);
+        await expect(field).toBeFocused();
+    };
 
     await page.goto('/content/themes');
     await expect(card(taken)).toBeVisible();
@@ -115,7 +122,7 @@ test('creates, renames and deletes a theme against the real hub', async ({ page 
         await expect(card(created)).toBeVisible();
         expect(writes).toEqual([]);
         await expect(toast('Thème renommé')).toHaveCount(0);
-        await card(created).getByTestId('rename-theme').click();
+        await openRenaming(created);
     });
 
     await test.step('CA-13: the same name, whatever its case, closes the dialog without any call', async () => {
@@ -128,7 +135,7 @@ test('creates, renames and deletes a theme against the real hub', async ({ page 
     });
 
     await test.step('CA-15: the name of another theme is refused in the dialog', async () => {
-        await card(created).getByTestId('rename-theme').click();
+        await openRenaming(created);
         await field.fill(taken);
         await page.getByTestId('submit').click();
         await expect(error).toHaveText('Un thème porte déjà ce nom');

@@ -92,7 +92,9 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | **3** | **Angular** | **cette US** : `feat(buzzers)` |
 | 4 | firmware | CA-1 à CA-9 de US-FW-025 câblés |
 
-**À coordonner avec la session du hub** (pas posé deux fois) : la question « un port TLS unique, ou HTTP pour Angular et HTTPS pour les buzzers » et la fenêtre entre la fusion du hub et celle d'Angular, où le job `e2e` d'Angular lancerait un hub TLS avec des tests en `http`. Si le hub garde HTTP pour Angular, CA-9 et CA-10 se réduisent à « inchangés » et seuls CA-1 à CA-8 restent.
+**Choix d'Olivier (2026-12-25, carte du hub)** : **un seul port, tout en TLS** ; le hub ne garde pas de HTTP en clair. CA-9 et CA-10 restent donc entiers.
+
+**À coordonner avec la session du hub** : la fenêtre entre la fusion du hub et celle d'Angular, où le job `e2e` d'Angular lancerait un hub TLS avec des tests en `http` (sans HTTP de repli, la tranche 3 doit être prête quand le hub fusionne, ou le job `e2e` reste rouge entre les deux) ; le nom du point d'accès de l'empreinte.
 
 ## 🔗 Documents liés
 

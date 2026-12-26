@@ -19,7 +19,7 @@
     Windows PowerShell 5.1 les lit de travers (le script s'arrete alors tout de suite, sans rien envoyer au hub).
     Compatible Windows PowerShell 5.1 et PowerShell 7. Les appels HTTP passent par curl.exe, comme les autres scripts.
 .PARAMETER BaseUrl
-    Adresse du hub. Defaut : http://localhost:3000
+    Adresse du hub. Defaut : https://localhost:3000
 .PARAMETER Username
     Compte admin. Defaut : admin
 .PARAMETER Password
@@ -31,7 +31,7 @@
     powershell -ExecutionPolicy Bypass -File .\scripts\seed-first-quiz.ps1
 #>
 param(
-    [string]$BaseUrl = 'http://localhost:3000',
+    [string]$BaseUrl = 'https://localhost:3000',
     [string]$Username = 'admin',
     [string]$Password = 'dev-password',
     [string]$OutFile = 'smoke-test-summary.txt'
@@ -95,7 +95,8 @@ function Invoke-Api {
     $uid = [guid]::NewGuid().ToString('N')
     $bodyOut = Join-Path $tmp "seed-$uid.out"
     $bodyIn = Join-Path $tmp "seed-$uid.in"
-    $curlArgs = @('-s', '-S', '-X', $Method, ($BaseUrl + $Path), '-o', $bodyOut, '-w', '%{http_code}')
+    # -k : le certificat du hub est auto-signe (US-ANG-013).
+    $curlArgs = @('-k', '-s', '-S', '-X', $Method, ($BaseUrl + $Path), '-o', $bodyOut, '-w', '%{http_code}')
     if ($Token) { $curlArgs += @('-H', "Authorization: Bearer $Token") }
     if ($PSBoundParameters.ContainsKey('Body')) {
         [System.IO.File]::WriteAllText($bodyIn, $Body, $utf8)

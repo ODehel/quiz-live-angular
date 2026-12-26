@@ -193,6 +193,7 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
 
       expect(textOf(fixture, 'fingerprint-unreadable')).toBe(unreadable);
       expect(iconsIn(fixture, 'fingerprint-unreadable')).toEqual(['triangle-alert']);
+      expect(byTestId(fixture, 'fingerprint-unreadable')?.getAttribute('role')).toBe('alert');
       expect(byTestId<HTMLButtonElement>(fixture, 'choose-buzzer')?.disabled).toBe(true);
       expect(byTestId<HTMLInputElement>(fixture, 'wifi-ssid')?.disabled).toBe(false);
       expect(readFingerprint).toHaveBeenCalledTimes(1);

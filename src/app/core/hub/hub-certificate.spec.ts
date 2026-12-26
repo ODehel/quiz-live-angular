@@ -52,4 +52,11 @@ describe('HubCertificate (US-ANG-013)', () => {
 
     await expect(fingerprint).rejects.toMatchObject({ status });
   });
+
+  it('CA-4: fails when the hub is unreachable', async () => {
+    const fingerprint = TestBed.inject(HubCertificate).readFingerprint();
+    httpMock.expectOne(ENDPOINT).error(new ProgressEvent('error'));
+
+    await expect(fingerprint).rejects.toMatchObject({ status: 0 });
+  });
 });

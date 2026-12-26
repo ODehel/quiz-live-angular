@@ -39,6 +39,8 @@ const hubEnvironment = {
     MAX_WS_CONNECTIONS_PER_MINUTE: '1000',
     NODE_NO_WARNINGS: '1',
 };
+// Les tests ne vérifient pas le certificat du hub (e2e/hub.ts) ; le hub qu'ils relancent n'en hérite pas.
+delete hubEnvironment.NODE_TLS_REJECT_UNAUTHORIZED;
 
 const sleep = milliseconds => new Promise(done => setTimeout(done, milliseconds));
 

@@ -73,7 +73,14 @@ const evaluate = () => {
   return verdict(true, `auth_refresh recu avec le nouveau token (${lastToken}) sur la connexion existante`);
 };
 
-const pem = (file) => fs.readFileSync(path.join(tlsDir, file));
+const pem = (file) => {
+  const pemFile = path.join(tlsDir, file);
+  if (!fs.existsSync(pemFile)) {
+    log(`[FAIL] ${pemFile} introuvable : lancer une fois le vrai hub, qui l'ecrit, ou donner son dossier avec --tls`);
+    process.exit(1);
+  }
+  return fs.readFileSync(pemFile);
+};
 const server = https.createServer({ key: pem('hub-key.pem'), cert: pem('hub-cert.pem') }, (req, res) => {
   if (req.method === 'POST' && req.url === '/api/v1/token') {
     let body = '';

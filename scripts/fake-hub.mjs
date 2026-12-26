@@ -9,12 +9,15 @@
 //   node scripts/fake-hub.mjs                    # scenario nominal
 //   node scripts/fake-hub.mjs --fail-refresh     # tout POST /api/v1/token a partir du 2e echoue (503) : CA-15 attendu =
 //                                                # 3 tentatives, puis fermeture (1000) par le client et reconnexion
-//   options : --port 3000  --expiring-after 10 (s)  --verdict-timeout 20 (s)  --out smoke-test-summary.txt
+// Comme le vrai hub, il ne parle qu'en TLS (US-ANG-013), avec le certificat que celui-ci a ecrit a son premier lancement.
+//   options : --tls quiz-live-server/tls (dossier de hub-key.pem et hub-cert.pem)
+//             --port 3000  --expiring-after 10 (s)  --verdict-timeout 20 (s)  --out smoke-test-summary.txt
 //
 // Le script s'arrete tout seul avec un verdict (code 0 = PASS, 1 = FAIL) et ecrit son compte rendu dans --out.
-import http from 'node:http';
+import https from 'node:https';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
@@ -26,6 +29,7 @@ const option = (name, fallback) => {
 const port = Number(option('port', '3000'));
 const expiringAfterMs = Number(option('expiring-after', '10')) * 1000;
 const verdictTimeoutMs = Number(option('verdict-timeout', '20')) * 1000;
+const tlsDir = option('tls', 'quiz-live-server/tls');
 const outFile = option('out', 'smoke-test-summary.txt');
 const failRefresh = flag('fail-refresh');
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
@@ -69,7 +73,15 @@ const evaluate = () => {
   return verdict(true, `auth_refresh recu avec le nouveau token (${lastToken}) sur la connexion existante`);
 };
 
-const server = http.createServer((req, res) => {
+const pem = (file) => {
+  const pemFile = path.join(tlsDir, file);
+  if (!fs.existsSync(pemFile)) {
+    log(`[FAIL] ${pemFile} introuvable : lancer une fois le vrai hub, qui l'ecrit, ou donner son dossier avec --tls`);
+    process.exit(1);
+  }
+  return fs.readFileSync(pemFile);
+};
+const server = https.createServer({ key: pem('hub-key.pem'), cert: pem('hub-cert.pem') }, (req, res) => {
   if (req.method === 'POST' && req.url === '/api/v1/token') {
     let body = '';
     req.on('data', (chunk) => (body += chunk));
@@ -163,6 +175,6 @@ server.on('error', (error) => {
 });
 
 server.listen(port, () => {
-  log(`Faux hub sur http://localhost:${port} (${failRefresh ? 'refresh en echec voulu' : 'scenario nominal'}), token_expiring_soon ${expiringAfterMs / 1000} s apres auth_success`);
+  log(`Faux hub sur https://localhost:${port} (${failRefresh ? 'refresh en echec voulu' : 'scenario nominal'}), token_expiring_soon ${expiringAfterMs / 1000} s apres auth_success`);
   log('Lancer maintenant `npm start` et ouvrir http://localhost:4200 ; le verdict s\'affichera ici.');
 });

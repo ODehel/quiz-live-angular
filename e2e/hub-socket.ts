@@ -1,5 +1,5 @@
 import { Page, WebSocketRoute } from '@playwright/test';
-import { HUB_WS_URL } from './hub';
+import { APP_WS_URL } from './hub';
 
 interface Hold {
     type: string;
@@ -21,7 +21,7 @@ export class HubSocketProxy {
 
     static async install(page: Page): Promise<HubSocketProxy> {
         const proxy = new HubSocketProxy();
-        await page.routeWebSocket(HUB_WS_URL, page => proxy.open(page));
+        await page.routeWebSocket(APP_WS_URL, page => proxy.open(page));
         return proxy;
     }
 

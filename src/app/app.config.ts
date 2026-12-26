@@ -7,7 +7,6 @@ import { authInterceptor } from './core/authentication/auth.interceptor';
 import { AuthService } from './core/authentication/auth.service';
 import { ErrorService } from './core/error/error.service';
 import { SERVER_ADDRESS, WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websocket.providers';
-import { serverAddress } from './core/websocket/server-address';
 import { GameStateService } from './core/game-state/game-state.service';
 import { ErrorCause, WebSocketService } from './core/websocket/websocket.service';
 import { GameService } from './core/games/game.service';
@@ -61,7 +60,7 @@ export const appConfig: ApplicationConfig = {
         );
       }
     },
-    { provide: SERVER_ADDRESS, useValue: serverAddress(environment.wsUrl) },
+    { provide: SERVER_ADDRESS, useValue: environment.hubAddress },
     { provide: GameStateService, useFactory: () => new GameStateService(inject(WebSocketService)) },
     provideAppInitializer(async () => {
       const authService = inject(AuthService);

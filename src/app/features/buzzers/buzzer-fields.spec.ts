@@ -1,4 +1,4 @@
-import { BuzzerFieldValues, invalidFields } from './buzzer-fields';
+import { BuzzerFieldValues, configurationOf, invalidFields } from './buzzer-fields';
 
 // Des valeurs valides, que chaque test fait varier d'un champ.
 const valid: BuzzerFieldValues = { wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe', accountName: '', accountPassword: '' };
@@ -51,5 +51,13 @@ describe('invalidFields (US-ANG-012 CA-7)', () => {
       expect(invalidFields({ wifiSsid: '', wifiPassword: '', accountName: 'a'.repeat(65), accountPassword: 'court' }))
         .toEqual(['wifiSsid', 'wifiPassword', 'accountName', 'accountPassword']);
     });
+  });
+});
+
+describe('configurationOf (US-ANG-013 CA-5)', () => {
+  it('fits the longest configuration in 386 bytes, under the 512 of a write', () => {
+    const longest = { wifiSsid: 'a'.repeat(32), wifiPassword: 'a'.repeat(63), accountName: 'a'.repeat(64), accountPassword: 'a'.repeat(72) };
+
+    expect(new TextEncoder().encode(JSON.stringify(configurationOf(longest, '3f'.repeat(32))))).toHaveLength(386);
   });
 });

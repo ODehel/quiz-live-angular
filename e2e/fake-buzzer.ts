@@ -1,4 +1,5 @@
 import { buzzerAccount, HUB_WS_URL, tokenOf } from './hub';
+import { pinHubCertificate } from './hub-certificate';
 
 interface HubMessage {
     type: string;
@@ -28,9 +29,10 @@ export class FakeBuzzer {
         socket.addEventListener('error', () => this.end('socket error'));
     }
 
-    // Connecte et authentifie le buzzer NN seedé (`buzzerAccount`), résolu à `auth_success`.
+    // Contrôle le certificat du hub (`pinHubCertificate`), puis connecte et authentifie le buzzer NN seedé (`buzzerAccount`), résolu à `auth_success`.
     static async connect(number: string): Promise<FakeBuzzer> {
         const { username, password } = buzzerAccount(number);
+        await pinHubCertificate();
         const token = await tokenOf(username, password);
         const socket = new WebSocket(HUB_WS_URL);
         await new Promise((resolve, reject) => {

@@ -381,8 +381,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `docs(specs): specify where the top bar appears and which server address it shows`
 
-- **En production, l'adresse affichée serait `set-by-ci.invalid`** 🟡 : `src/environments/environment.ts` porte `wsUrl: 'wss://set-by-ci.invalid/ws'` (valeur neutre, remplacée par la CI/CD) ; avec la règle `hôte:port` (décisions #76 et #80, CA-23), la topbar y afficherait `set-by-ci.invalid` tant que la CI ne remplace pas la valeur. Constat par lecture, le 2026-11-25 ; la CI/CD n'est pas lue ici.
-- **Une `wsUrl` invalide s'affiche brute dans la topbar, sans troncature spécifiée** 🟡 : le CDC (CA-23, CA-26) ne dit rien d'une valeur longue ; choix de l'agent : elle passe à la ligne, jamais tronquée, et la topbar grandit (hauteur minimale, CA-40). Historique : décisions #79, #83, #270. Non vu dans un navigateur. Réouverture : le smoke d'une `wsUrl` invalide ; pas séparé : un CA qui fixe le rendu d'une adresse longue.
+- **En production, l'adresse affichée serait `set-by-ci.invalid`** 🟡 : `src/environments/environment.ts` porte `hubAddress: 'set-by-ci.invalid'` (valeur neutre, comme `wsUrl`), affichée telle quelle tant que la CI/CD ne la remplace pas.
 
 ## Mesurées pendant `feat(layout): show the connection state and server address in the top bar`
 
@@ -563,9 +562,9 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 ## Mesurées pendant `docs(specs): reopen the hub version criterion of the dashboard`
 
 - **La version affichée n'est pas rafraîchie sans coupure de la socket** 🟡 : l'appel part à la création du shell et à chaque retour à « Connecté » (CA-25, décision #180) ; un hub redémarré sans qu'Angular voie la coupure (improbable) garde l'ancienne version jusqu'au rechargement. Voulu. Réouverture : une version fausse vue en jeu réel.
-- **La version REST n'est pas reliée à l'adresse affichée** 🟡 : la version vient du serveur joint par `/api` (proxy en dev), l'adresse vient de `wsUrl` ; elles peuvent désigner des hôtes différents (en production, `wsUrl` vaut `wss://set-by-ci.invalid/ws` tant que la CI ne l'injecte pas). Voulu (H7, décision #180). Réouverture : un déploiement où les deux divergent.
+- **La version REST n'est pas reliée à l'adresse affichée** 🟡 : la version vient du serveur joint par `/api` (proxy en dev), l'adresse vient de `environment.hubAddress` ; elles peuvent désigner des hôtes différents (en production, `hubAddress` vaut `set-by-ci.invalid` tant que la CI ne l'injecte pas). Voulu (H7, décision #180). Réouverture : un déploiement où les deux divergent.
 - **L'appel de version n'a aucun délai maximal** 🟡 : un hub qui accepte la connexion sans répondre laisse l'appel en attente et rien d'affiché (CA-25, même logique que CA-33). Voulu. Réouverture : un besoin d'abandonner l'appel.
-- **La pastille avec une adresse longue n'est pas vue dans un navigateur** 🟡 : « Connecté · localhost:3000 · v1.0.0 » est vu à la capture de `feat(layout): align the top bar with the mockup` ; une adresse longue (valeur brute de `wsUrl`, décision #79) ne l'est pas. Réouverture : le smoke d'une `wsUrl` invalide (voir « Une `wsUrl` invalide s'affiche brute… »).
+- **La pastille avec une adresse longue n'est pas vue dans un navigateur** 🟡 : « Connecté · localhost:3000 · v1.0.0 » est vu à la capture de `feat(layout): align the top bar with the mockup` ; une longue `environment.hubAddress`, qui passe à la ligne et agrandit la topbar (hauteur minimale, CA-40), ne l'est pas. Réouverture : un déploiement au nom d'hôte long ; pas séparé : une capture avec une `hubAddress` longue.
 
 ## Mesurées pendant `feat(dashboard): show the hub version on the dashboard`
 
@@ -1143,7 +1142,7 @@ La liste des violations connues de `npm run layers` (`.dependency-cruiser-known-
 - **Rendu vu dans Chrome seulement, hub `main` et faux Bluetooth** 🟡 : captures 1440 × 900 côte à côte (six états), Edge et Firefox non vus. Réouverture : un rendu différent vu ailleurs ; pas séparé : une capture Edge au contrôle de la tranche 5.
 - **UUID du contrat recopiés dans `e2e/fake-web-bluetooth.ts`** 🟡 : le faux Bluetooth injecté par `addInitScript` répète les quatre UUID de `buzzer-bluetooth.ts` (le script du navigateur n'importe rien de l'application). Réouverture : un UUID changé dans le contrat ; pas séparé : importer les constantes dans `e2e/` et les passer en argument du script.
 - **`autocomplete` absent des champs mot de passe** 🟡 : Chrome peut proposer d'enregistrer le mot de passe du Wi-Fi ou du compte comme identifiant du site, contre l'esprit de CA-5 (jamais enregistrés). Réouverture : la proposition vue au contrôle de la tranche 5 ; pas séparé : `autocomplete="new-password"` (ou `off`) sur les deux champs, et son test.
-- **Champ refusé inconnu affiché « undefined »** 🟡 : un `invalid` du buzzer hors des quatre champs du contrat donne « Refusé : undefined » (`FIELD_LABELS[field]` sans garde, CA-14). Le contrat US-FW-024 n'en prévoit pas. Réouverture : un firmware qui renvoie un autre nom ; pas séparé : ignorer ou nommer tel quel un champ inconnu, et son test.
+- **Champ refusé inconnu affiché « undefined »** 🟡 : un `invalid` du buzzer hors des cinq champs du contrat donne « Refusé : undefined » (`FIELD_LABELS[field]` sans garde, CA-14). Le contrat US-FW-024 n'en prévoit pas. Réouverture : un firmware qui renvoie un autre nom ; pas séparé : ignorer ou nommer tel quel un champ inconnu, et son test.
 - **Minuteur de 15 s jamais annulé** 🟡 : `withinDeadline` programme le rejet sans l'annuler quand l'échange finit avant ; le rejet tombe ensuite sur une `Promise.race` déjà réglée, sans effet visible (un minuteur en vol par choix). `Timer` n'expose pas d'annulation. Réouverture : un effet observé (fuite, erreur non gérée) ; pas séparé : un `cancel` sur `Timer`, appelé dans le `finally`.
 
 ## Mesurées pendant `feat(lobby): explain the order to turn the buzzers on`
@@ -1233,3 +1232,11 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 ## Mesurées pendant `feat(pilot): resynchronize the timer on the hub tick`
 
 - **Saut d'une seconde au tick non mesuré** 🟡 : le tick arrondit au supérieur (hub #152) et le chrono local aussi, mais leurs horloges diffèrent ; l'affichage peut reculer ou avancer d'une seconde toutes les 5 s. Prouvé par des tests et un e2e, jamais vu à l'œil sur un navigateur.
+
+## Mesurées pendant `feat(buzzers): give each buzzer the hub certificate fingerprint`
+
+- **`ng serve` sur un autre port que 4200 perd la WebSocket** 🟡 : `environment.development.ts` écrit `ws://localhost:4200/ws` en dur, alors que la socket passe désormais par le proxy ; REST, en chemins relatifs, suit le port. Réouverture : un besoin de `ng serve --port` ; pas séparé : déduire l'hôte de `location.host`.
+- **L'adresse du hub est écrite deux fois en développement** 🟡 : cible de `proxy.conf.json` et `hubAddress` ; changer le port du hub demande de changer les deux. Réouverture : un hub local sur un autre port ; pas séparé : un `proxy.conf.mjs` qui lit la même valeur.
+- **L'empreinte n'est jamais relue tant que la page reste ouverte** 🟡 : un hub dont le certificat change entre-temps laisse écrire l'ancienne empreinte (US-ANG-013 CA-8, constat 3) ; le buzzer ne se connecte pas et la ligne dit « Enregistré ». Réouverture : le cas vu au contrôle avec un vrai buzzer ; pas séparé : relire l'empreinte après chaque buzzer.
+- **Scripts PowerShell passés en HTTPS sans être exécutés** 🟡 : `seed-first-quiz.ps1`, `smoke-themes-list.ps1`, `smoke-themes-empty-state.ps1` (`curl.exe -k`). Réouverture : le prochain usage de l'un d'eux.
+- **Une lecture de l'empreinte sans réponse n'est pas signalée** 🟡 : un hub qui accepte la connexion et ne répond jamais laisse « Choisir un buzzer » grisé sans bandeau (US-ANG-013 CA-3 et CA-4 muets). Réouverture : le cas vu une fois ; pas séparé : un délai maximal qui mène au bandeau de CA-4.

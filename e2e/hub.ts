@@ -1,12 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { environment } from '../src/environments/environment.development';
 
-// Le vrai hub (quiz-live-server) que l'application de développement joint : REST par le proxy de `ng serve`,
-// WebSocket en direct (`environment.development.ts`, dont les tests reprennent l'adresse et le compte administrateur).
-// Les tests y créent leurs données et y branchent leurs faux buzzers.
-const HUB_API_URL = 'http://localhost:3000/api/v1';
+// Le vrai hub (quiz-live-server), en TLS (US-ANG-013). L'application de développement le joint par le proxy de `ng serve`, REST et
+// WebSocket ; les tests lui parlent en direct : ils y créent leurs données (compte administrateur d'`environment.development.ts`) et
+// y branchent leurs faux buzzers.
+export const HUB_PORT = 3000;
+const HUB_ORIGIN = `https://localhost:${HUB_PORT}`;
+const HUB_API_URL = `${HUB_ORIGIN}/api/v1`;
 export const HUB_HEALTH_URL = `${HUB_API_URL}/health`;
-export const HUB_WS_URL = environment.wsUrl;
+export const HUB_WS_URL = `wss://localhost:${HUB_PORT}/ws`;
+// La socket de l'application, telle que la page l'ouvre : vers le proxy, jamais vers le hub.
+export const APP_WS_URL = environment.wsUrl;
+
+// Le certificat du hub est auto-signé : `fetch` et `WebSocket` de Node ne le vérifient pas, dans le seul processus des tests (`ng serve`
+// n'en hérite pas : c'est la configuration de son proxy qui est prouvée). `pinHubCertificate` contrôle l'empreinte.
+process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = '0';
 
 const LETTERS = 'ABCD';
 
@@ -120,6 +128,17 @@ export async function gameStatus(id: string): Promise<string> {
     return status;
 }
 
+// L'empreinte de son certificat que le hub publie (GET /api/v1/certificate/fingerprint, US-024 CA-9 du hub).
+export async function publishedFingerprint(): Promise<string> {
+    const token = await tokenOf(environment.username, environment.password);
+    const response = await fetch(`${HUB_API_URL}/certificate/fingerprint`, { headers: { authorization: `Bearer ${token}` } });
+    if (!response.ok) {
+        throw new Error(`GET /certificate/fingerprint answered ${response.status}: ${await response.text()}`);
+    }
+    const { fingerprint } = await response.json() as { fingerprint: string };
+    return fingerprint;
+}
+
 export interface BankQuestion {
     id: string;
     title: string;
@@ -152,7 +171,7 @@ export async function mediaPathsOf(id: string): Promise<{ image: string | null; 
 // Ce que le hub garde d'un média : son type et son poids, lus à son chemin (`/uploads` ne se sert qu'avec un jeton).
 export async function storedMediaOf(path: string): Promise<{ type: string; size: number }> {
     const token = await tokenOf(environment.username, environment.password);
-    const response = await fetch(`http://localhost:3000${path}`, { headers: { authorization: `Bearer ${token}` } });
+    const response = await fetch(`${HUB_ORIGIN}${path}`, { headers: { authorization: `Bearer ${token}` } });
     if (!response.ok) {
         throw new Error(`GET ${path} answered ${response.status}`);
     }

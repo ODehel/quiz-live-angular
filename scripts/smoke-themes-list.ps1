@@ -12,7 +12,7 @@
     Script en ASCII : les accents des noms sont construits par code de caractere, pour que
     Windows PowerShell 5.1 ne les abime pas. Compatible PowerShell 5.1 et 7.
 .PARAMETER BaseUrl
-    Adresse du hub. Defaut : http://localhost:3000
+    Adresse du hub. Defaut : https://localhost:3000
 .PARAMETER AngularUrl
     Adresse du serveur de dev Angular (npm start). Defaut : http://localhost:4200
 .PARAMETER Password
@@ -24,7 +24,7 @@
     powershell -ExecutionPolicy Bypass -File .\scripts\smoke-themes-list.ps1
 #>
 param(
-    [string]$BaseUrl = 'http://localhost:3000',
+    [string]$BaseUrl = 'https://localhost:3000',
     [string]$AngularUrl = 'http://localhost:4200',
     [string]$Username = 'admin',
     [string]$Password = 'dev-password',
@@ -65,7 +65,8 @@ function Invoke-Api {
     $uid = [guid]::NewGuid().ToString('N')
     $bodyOut = Join-Path $tmp "smoke-$uid.out"
     $bodyIn = Join-Path $tmp "smoke-$uid.in"
-    $curlArgs = @('-s', '-S', '-X', $Method, ($Root + $Path), '-o', $bodyOut, '-w', '%{http_code}')
+    # -k : le certificat du hub est auto-signe (US-ANG-013).
+    $curlArgs = @('-k', '-s', '-S', '-X', $Method, ($Root + $Path), '-o', $bodyOut, '-w', '%{http_code}')
     if ($Token) { $curlArgs += @('-H', "Authorization: Bearer $Token") }
     if ($PSBoundParameters.ContainsKey('Body')) {
         [System.IO.File]::WriteAllText($bodyIn, $Body, $utf8)

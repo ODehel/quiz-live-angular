@@ -7,7 +7,6 @@ import { ErrorService } from './core/error/error.service';
 import { environment } from '../environments/environment';
 import { GameStateService } from './core/game-state/game-state.service';
 import { TopBar } from './core/layout/top-bar';
-import { serverAddress } from './core/websocket/server-address';
 import { WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websocket.providers';
 import { ClosingFakeSocket, FakeSocket } from './core/websocket/websocket.test-helpers';
 import { fullSync as fullSyncMessage, playerAnswered, questionChoices, questionResultSummary, questionTitle } from './core/game-state/game-state.test-helpers';
@@ -649,7 +648,7 @@ describe('appConfig WebSocket wiring', () => {
       fixture.detectChanges();
 
       expect(textOf(fixture, 'connection-label')).toBe('Reconnexion…');
-      expect(textOf(fixture, 'server-address')).toBe(serverAddress(environment.wsUrl));
+      expect(textOf(fixture, 'server-address')).toBe(environment.hubAddress);
     });
 
     it('shows "Connecté" once auth_success is received', async () => {

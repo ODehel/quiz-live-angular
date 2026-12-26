@@ -12,6 +12,9 @@ ng serve
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
+The browser only talks to `ng serve`, whose proxy (`proxy.conf.json`) relays `/api`, `/uploads` and `/ws` to the hub over TLS on
+`https://localhost:3000`. The proxy accepts the self-signed certificate of the hub: there is no exception to add in the browser.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:

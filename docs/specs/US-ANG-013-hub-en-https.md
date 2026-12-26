@@ -38,8 +38,8 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-1 | `/buzzers/add` s'ouvre | Angular lit **une fois** l'empreinte SHA-256 du certificat du hub par le point d'accès que le hub publie (authentifié par le jeton d'Angular ; nom, chemin et forme de la réponse fixés par le hub, tranche 2) et la garde **en mémoire** : ni `localStorage` ni `sessionStorage` |
-| CA-2 | L'empreinte est lue | Elle est normalisée : **64 chiffres hexadécimaux en minuscules**, sans séparateur ; une valeur qui n'a pas cette forme compte comme un échec (CA-3) |
+| CA-1 | `/buzzers/add` s'ouvre | Angular lit **une fois** l'empreinte SHA-256 du certificat du hub par `GET /api/v1/certificate/fingerprint` (jeton d'Angular ; réponse `{ "fingerprint": "…" }`, US-024 CA-9 du hub) et la garde **en mémoire** : ni `localStorage` ni `sessionStorage` |
+| CA-2 | L'empreinte est lue | Elle est normalisée : **64 chiffres hexadécimaux en minuscules**, sans séparateur (majuscules et `:` acceptés en lecture) ; une valeur qui n'a pas cette forme compte comme un échec (CA-3) |
 | CA-3 | La lecture est en cours | « Choisir un buzzer » est désactivé (il le serait aussi sans Web Bluetooth, US-ANG-012 CA-17) ; la lecture est lancée **à l'ouverture** et non au clic, pour que `requestDevice` reste dans le geste de l'utilisateur |
 | CA-4 | La lecture échoue (hub injoignable, `401`, `404` d'un hub sans TLS, forme invalide) | « Choisir un buzzer » reste désactivé et un bandeau d'avertissement (icône `triangle-alert`, même gabarit que US-ANG-012 CA-17) dit : « L'empreinte du hub n'a pas pu être lue. Vérifiez que le hub est démarré, puis rechargez la page. » Les champs restent saisissables ; pas de nouvelle tentative automatique |
 
@@ -106,5 +106,5 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 ---
 
-**Dernière mise à jour** : 2026-12-25 (`docs(specs): pin the hub certificate at pairing`)
-**Statut** : À implémenter. CA-1 à CA-12 ; dépend de la tranche 2 du hub.
+**Dernière mise à jour** : 2026-12-26 (`feat(buzzers): give each buzzer the hub certificate fingerprint`)
+**Statut** : Implémentée (décision #334) : CA-1 à CA-12. CA-1 à CA-8 et CA-11 en unitaire ; CA-1, CA-5, CA-8, CA-9 et CA-10 par les e2e contre le hub en TLS, où chaque faux buzzer contrôle le certificat avant de se connecter ; CA-12 en découle (le navigateur ne joint que `ng serve`). Jamais jouée contre un vrai buzzer (tranche 4 du firmware).

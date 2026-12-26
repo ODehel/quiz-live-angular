@@ -734,7 +734,7 @@ body {
         </p>
       </section>
 
-      <!-- ═══════ Action (CA-9, CA-17) ═══════ -->
+      <!-- ═══════ Action (CA-9, CA-17, US-ANG-013 CA-4) ═══════ -->
       <div class="pair-action">
         <button class="btn-primary" data-mock="choose">
           <i data-lucide="bluetooth"></i>
@@ -743,6 +743,10 @@ body {
         <p class="notice" data-mock="unavailable" hidden>
           <i data-lucide="bluetooth-off"></i>
           <span>Le Bluetooth n'est pas disponible dans ce navigateur. Ouvrez Buzz’O’Live dans Chrome ou Edge, à l’adresse http://localhost sur le PC du hub.</span>
+        </p>
+        <p class="notice" role="alert" data-mock="no-fingerprint" hidden>
+          <i data-lucide="triangle-alert"></i>
+          <span>L'empreinte du hub n'a pas pu être lue. Vérifiez que le hub est démarré, puis rechargez la page.</span>
         </p>
       </div>
 
@@ -768,6 +772,7 @@ body {
   <button data-s="refused">Refus et échec</button>
   <button data-s="no-account">Buzzer sans compte</button>
   <button data-s="unavailable">Navigateur sans Bluetooth</button>
+  <button data-s="no-fingerprint">Empreinte du hub illisible</button>
 </div>
 
 <script>
@@ -806,7 +811,7 @@ function setOpen(open) {
 }
 
 function render(state) {
-  const filled = state !== 'empty' && state !== 'invalid' && state !== 'unavailable';
+  const filled = state !== 'empty' && state !== 'invalid' && state !== 'unavailable' && state !== 'no-fingerprint';
   $('ssid').value = filled ? 'Livebox-7A3C' : (state === 'invalid' ? '' : '');
   $('wifi-password').value = filled ? 'mot-de-passe-box' : (state === 'invalid' ? 'court' : '');
   const invalid = state === 'invalid';
@@ -817,7 +822,8 @@ function render(state) {
   setOpen(state === 'no-account');
   $('no-account').hidden = state !== 'no-account';
   $('unavailable').hidden = state !== 'unavailable';
-  $('choose').disabled = state === 'unavailable';
+  $('no-fingerprint').hidden = state !== 'no-fingerprint';
+  $('choose').disabled = state === 'unavailable' || state === 'no-fingerprint';
   const rows = ROWS[state] || [];
   $('list').hidden = rows.length === 0;
   $('rows').replaceChildren(...rows.map(row));

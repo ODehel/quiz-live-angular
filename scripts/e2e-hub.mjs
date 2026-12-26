@@ -9,10 +9,11 @@
 // - `restart` : `crash`, puis `start` sur la même base : ce que le hub a écrit avant de tomber est ce qu'il retrouve.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { get } from 'node:https';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const HEALTH_URL = 'http://localhost:3000/api/v1/health';
+const HEALTH_URL = 'https://localhost:3000/api/v1/health';
 // Ancrés sur la racine du dépôt, d'où que le script soit lancé.
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const STATE_DIR = resolve(ROOT, 'e2e-hub');
@@ -38,15 +39,19 @@ const hubEnvironment = {
     MAX_WS_CONNECTIONS_PER_MINUTE: '1000',
     NODE_NO_WARNINGS: '1',
 };
+// Les tests ne vérifient pas le certificat du hub (e2e/hub.ts) ; le hub qu'ils relancent n'en hérite pas.
+delete hubEnvironment.NODE_TLS_REJECT_UNAUTHORIZED;
 
 const sleep = milliseconds => new Promise(done => setTimeout(done, milliseconds));
 
-async function isUp() {
-    try {
-        return (await fetch(HEALTH_URL)).ok;
-    } catch {
-        return false;
-    }
+// Le certificat du hub est auto-signé (US-024 du hub) : la sonde de santé ne le vérifie pas.
+function isUp() {
+    return new Promise(done => {
+        get(HEALTH_URL, { rejectUnauthorized: false, agent: false }, response => {
+            response.resume();
+            done(response.statusCode === 200);
+        }).once('error', () => done(false));
+    });
 }
 
 async function waitUntil(condition, seconds, failure) {

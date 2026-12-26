@@ -6,5 +6,5 @@ export const WEB_SOCKET_CONSTRUCTOR = new InjectionToken<WebSocketCtor>('WEB_SOC
   factory: () => WebSocket,
 });
 
-/** Adresse du serveur telle qu'affichée (`hôte:port` de `wsUrl`, ou sa valeur brute) : fournie par `app.config.ts`. */
+/** Adresse du hub telle qu'affichée (`environment.hubAddress`), et non celle du proxy que la socket joint : fournie par `app.config.ts`. */
 export const SERVER_ADDRESS = new InjectionToken<string>('SERVER_ADDRESS');

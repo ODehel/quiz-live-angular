@@ -14,7 +14,6 @@ import { GameStateService } from './core/game-state/game-state.service';
 import { flushNoLatestGame, flushStartup } from './app.config.test-helpers';
 import { InertSocket } from './core/websocket/websocket.test-helpers';
 import { SERVER_ADDRESS, WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websocket.providers';
-import { serverAddress } from './core/websocket/server-address';
 import { environment } from '../environments/environment';
 import { Icon } from './shared/ui/icon/icon';
 import { BuzzerAdd } from './features/buzzers/buzzer-add';
@@ -238,11 +237,9 @@ describe('appConfig', () => {
     expect(TestBed.inject(Router).url).toBe('/');
   });
 
-  it('provides the server address as the host and port of the configured wsUrl', () => {
-    const address = TestBed.inject(SERVER_ADDRESS);
-
-    expect(address).toBe(serverAddress(environment.wsUrl));
-    expect(address).not.toBe(environment.wsUrl);
+  it('US-ANG-013 CA-11: provides the address of the hub, not the one of the proxy the socket goes through', () => {
+    expect(TestBed.inject(SERVER_ADDRESS)).toBe('localhost:3000');
+    expect(environment.wsUrl).toBe('ws://localhost:4200/ws');
   });
   // Les icônes de la sidebar, hors partie puis pendant une partie (cadenas, manette) : chacune est dessinée.
   const sidebarIcons = async () => {

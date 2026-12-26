@@ -223,7 +223,7 @@ Gestion du cycle de vie :
 | 20 | **Page d'erreur** | `quiz-buzzer-error-page.html` | Overlay | 4 variantes : 404, connection-lost, server-error, game-corrupted |
 | 21 | **Modale de confirmation** | `quiz-buzzer-modal-confirmation.html` | Overlay | 3 variantes : destructive, warning, info + typing |
 | 22 | **Toasts & notifications** | `quiz-buzzer-toasts.html` | Overlay | Stack bas-droite, 4 variantes, auto-dismiss 5s |
-| 23 | **Buzzers › Ajouter** *(2026-12-20, décision #318)* | `quiz-buzzer-buzzers-add.html` | Page | Wi-Fi de la box, volet « Compte » replié, « Choisir un buzzer » (Web Bluetooth), buzzers configurés pendant la visite. 6 états via le sélecteur de la maquette (US-ANG-012) |
+| 23 | **Buzzers › Ajouter** *(2026-12-20, décision #318)* | `quiz-buzzer-buzzers-add.html` | Page | Wi-Fi de la box, volet « Compte » replié, « Choisir un buzzer » (Web Bluetooth), buzzers configurés pendant la visite. 7 états via le sélecteur de la maquette (US-ANG-012, US-ANG-013) |
 
 ---
 

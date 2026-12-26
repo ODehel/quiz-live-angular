@@ -5,6 +5,8 @@
 export const environment = {
   username: 'admin',
   password: 'dev-password',
-  // Le proxy de dev (proxy.conf.json) ne couvre que /api : la socket joint le hub directement (PORT=3000 par défaut).
-  wsUrl: 'ws://localhost:3000/ws',
+  // Le navigateur ne parle qu'à `ng serve`, dont le proxy (proxy.conf.json) relaie /api, /uploads et /ws vers le hub en TLS (US-ANG-013).
+  wsUrl: 'ws://localhost:4200/ws',
+  // L'adresse du hub telle qu'affichée (PORT=3000 par défaut), et non celle du proxy.
+  hubAddress: 'localhost:3000',
 };

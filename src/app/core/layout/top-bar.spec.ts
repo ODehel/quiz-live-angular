@@ -272,7 +272,7 @@ describe('TopBar', () => {
       expect(textOf(fixture, 'server-address')).toBe('h');
     });
 
-    it('shows the address as it is, even when it is the raw value of an invalid wsUrl', async () => {
+    it('shows the address as it is, without judging it', async () => {
       const fixture = render('not a url');
       disconnected.set(true);
 

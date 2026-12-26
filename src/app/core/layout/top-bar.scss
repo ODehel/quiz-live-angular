@@ -73,6 +73,6 @@
 .server {
   min-width: 0;
   color: var(--text-muted);
-  // Une valeur brute (wsUrl invalide) peut être longue : elle passe à la ligne, jamais tronquée.
+  // Une adresse peut être longue : elle passe à la ligne, jamais tronquée.
   overflow-wrap: anywhere;
 }

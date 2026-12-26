@@ -1,14 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { Mock } from 'vitest';
 import { TIMER } from '../../core/timer/timer';
 import { WEB_BLUETOOTH, WebBluetooth } from '../../core/bluetooth/web-bluetooth';
 import { FakeBuzzer } from '../../core/bluetooth/fake-bluetooth.test-helpers';
+import { HubCertificate } from '../../core/hub/hub-certificate';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { BuzzerAdd } from './buzzer-add';
 
-describe('BuzzerAdd (US-ANG-012)', () => {
+const hubFingerprint = '3f'.repeat(32);
+
+describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
   let buzzer: FakeBuzzer;
+  let readFingerprint: Mock<() => Promise<string>>;
 
   const render = async (bluetooth: WebBluetooth | null = buzzer.bluetooth) => {
     stubIconIn(BuzzerAdd);
@@ -16,6 +21,7 @@ describe('BuzzerAdd (US-ANG-012)', () => {
       providers: [
         { provide: WEB_BLUETOOTH, useValue: bluetooth },
         { provide: TIMER, useValue: { schedule: () => {} } },
+        { provide: HubCertificate, useValue: { readFingerprint } },
       ],
     });
     const fixture = TestBed.createComponent(BuzzerAdd);
@@ -25,6 +31,7 @@ describe('BuzzerAdd (US-ANG-012)', () => {
 
   beforeEach(() => {
     buzzer = new FakeBuzzer();
+    readFingerprint = vi.fn(() => Promise.resolve(hubFingerprint));
   });
 
   const element = (fixture: ComponentFixture<BuzzerAdd>) => fixture.nativeElement as HTMLElement;
@@ -229,7 +236,7 @@ describe('BuzzerAdd (US-ANG-012)', () => {
       await fill(fixture, { ssid: 'Box de Léa', password: 'mot de passe' });
       await choose(fixture);
 
-      expect(buzzer.writes).toEqual([{ wifiSsid: 'Box de Léa', wifiPassword: 'mot de passe' }]);
+      expect(buzzer.writes).toEqual([{ wifiSsid: 'Box de Léa', wifiPassword: 'mot de passe', hubFingerprint }]);
       expect(byTestId<HTMLInputElement>(fixture, 'wifi-ssid')?.value).toBe('Box de Léa');
       expect(byTestId<HTMLInputElement>(fixture, 'wifi-password')?.value).toBe('mot de passe');
     });
@@ -242,8 +249,19 @@ describe('BuzzerAdd (US-ANG-012)', () => {
       await choose(fixture);
 
       expect(buzzer.writes).toEqual([
-        { wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe', accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password' },
+        { wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe', accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password', hubFingerprint },
       ]);
+    });
+
+    it('US-ANG-013 CA-1, CA-8: writes the fingerprint read once, as the page opened, into every buzzer', async () => {
+      const fixture = await render();
+      expect(readFingerprint).toHaveBeenCalledTimes(1);
+      await fill(fixture, {});
+      await choose(fixture);
+      await choose(fixture);
+
+      expect(buzzer.writes).toEqual(Array(2).fill({ wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe', hubFingerprint }));
+      expect(readFingerprint).toHaveBeenCalledTimes(1);
     });
 
     it('CA-9: disables the button until the chosen buzzer is handled', async () => {

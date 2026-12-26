@@ -170,6 +170,44 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
     });
   });
 
+  describe('the fingerprint of the hub (US-ANG-013)', () => {
+    const unreadable = 'L\'empreinte du hub n\'a pas pu être lue. Vérifiez que le hub est démarré, puis rechargez la page.';
+
+    it('CA-3: disables « Choisir un buzzer » until it is read, without any warning', async () => {
+      let answer: (fingerprint: string) => void = () => {};
+      readFingerprint = vi.fn(() => new Promise<string>(resolve => { answer = resolve; }));
+      const fixture = await render();
+
+      expect(byTestId<HTMLButtonElement>(fixture, 'choose-buzzer')?.disabled).toBe(true);
+      expect(byTestId(fixture, 'fingerprint-unreadable')).toBeNull();
+
+      answer(hubFingerprint);
+      await vi.waitFor(() => expect(byTestId<HTMLButtonElement>(fixture, 'choose-buzzer')?.disabled).toBe(false));
+      expect(byTestId(fixture, 'fingerprint-unreadable')).toBeNull();
+    });
+
+    it('CA-4: keeps the button disabled and warns when it cannot be read, the fields still usable, without another try', async () => {
+      readFingerprint = vi.fn(() => Promise.reject(new Error('unreadable hub fingerprint')));
+      const fixture = await render();
+      await vi.waitFor(() => expect(byTestId(fixture, 'fingerprint-unreadable')).not.toBeNull());
+
+      expect(textOf(fixture, 'fingerprint-unreadable')).toBe(unreadable);
+      expect(iconsIn(fixture, 'fingerprint-unreadable')).toEqual(['triangle-alert']);
+      expect(byTestId<HTMLButtonElement>(fixture, 'choose-buzzer')?.disabled).toBe(true);
+      expect(byTestId<HTMLInputElement>(fixture, 'wifi-ssid')?.disabled).toBe(false);
+      expect(readFingerprint).toHaveBeenCalledTimes(1);
+    });
+
+    it('CA-7: is not shown once a buzzer is saved', async () => {
+      const fixture = await render();
+      await fill(fixture, {});
+      await choose(fixture);
+
+      expect(rowsOf(fixture)).toHaveLength(1);
+      expect(element(fixture).textContent).not.toContain(hubFingerprint);
+    });
+  });
+
   describe('the fields judged before any call (CA-7, CA-8)', () => {
     it('shows nothing before the first click', async () => {
       const fixture = await render();

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { HUB_WS_URL } from './hub';
+import { APP_WS_URL } from './hub';
 import { SecondAdmin } from './second-admin';
 
 // L'éviction du premier administrateur par un second contre le vrai hub (US-ANG-001 CA-26, US-009 CA-17). Le second client
@@ -12,7 +12,7 @@ test('shows the session-replaced page when a second administrator takes over, th
     const sockets: string[] = [];
     // Seules les sockets vers le hub comptent (le serveur de développement ouvre la sienne pour son rechargement à chaud).
     page.on('websocket', socket => {
-        if (socket.url() === HUB_WS_URL) sockets.push(socket.url());
+        if (socket.url() === APP_WS_URL) sockets.push(socket.url());
     });
     // Les demandes de jeton de la page (POST /api/v1/token) : aucune ne doit suivre l'éviction.
     let tokenRequests = 0;

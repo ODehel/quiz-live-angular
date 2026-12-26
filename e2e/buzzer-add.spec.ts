@@ -1,12 +1,15 @@
 import { expect, test } from '@playwright/test';
+import { servedFingerprint } from './hub-certificate';
 import { installFakeBluetooth, offerBuzzer, removeBluetooth, seenByTheBuzzers } from './fake-web-bluetooth';
 
 // « Buzzers › Ajouter » (US-ANG-012) contre un faux `navigator.bluetooth` qui joue le contrat de US-FW-024 : aucun vrai buzzer,
-// le contrôle de bout en bout avec le firmware est celui de sa tranche 5. Le hub ne sert qu'à ouvrir la session de l'application.
+// le contrôle de bout en bout avec le firmware est celui de sa tranche 5. Le vrai hub ouvre la session de l'application et publie
+// l'empreinte que chaque buzzer reçoit (US-ANG-013).
 const SAVED = '{"saved":true}';
 
 test.describe('adding buzzers over Bluetooth', () => {
     test('gives the Wi-Fi of the box to two buzzers, the second one new, and lists them', async ({ page }) => {
+        const hubFingerprint = await servedFingerprint();
         await installFakeBluetooth(page, { name: 'BuzzOLive-6AC1', identity: '{"account":"quiz_buzzer_03"}', reply: SAVED });
 
         await test.step('US-ANG-012 CA-1, CA-3: the sidebar leads to the page, under « Buzzers »', async () => {
@@ -26,7 +29,7 @@ test.describe('adding buzzers over Bluetooth', () => {
             expect((await seenByTheBuzzers(page)).calls).toEqual([]);
         });
 
-        await test.step('US-ANG-012 CA-9, CA-11, CA-13: the first buzzer receives the Wi-Fi and restarts', async () => {
+        await test.step('US-ANG-012 CA-9, CA-11, CA-13, US-ANG-013 CA-1, CA-5: the first buzzer receives the Wi-Fi and the fingerprint of the certificate the hub serves, and restarts', async () => {
             await page.getByTestId('wifi-password').fill('mot-de-passe-box');
             await page.getByTestId('choose-buzzer').click();
             await expect(page.getByTestId('buzzer-row')).toHaveCount(1);
@@ -38,7 +41,7 @@ test.describe('adding buzzers over Bluetooth', () => {
                     'requestDevice {"filters":[{"services":["17ace2bd-4c65-40e8-a56d-1dd6de2d238e"]}]}',
                     'connect', 'read identity', 'start notifications', 'write configuration', 'disconnect',
                 ],
-                writes: [{ wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe-box' }],
+                writes: [{ wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe-box', hubFingerprint }],
             });
         });
 
@@ -50,7 +53,7 @@ test.describe('adding buzzers over Bluetooth', () => {
             expect((await seenByTheBuzzers(page)).writes).toHaveLength(1);
         });
 
-        await test.step('US-ANG-012 CA-5, CA-11, CA-13, CA-16: with its account, the new buzzer is configured, the Wi-Fi kept in the fields', async () => {
+        await test.step('US-ANG-012 CA-5, CA-11, CA-13, CA-16, US-ANG-013 CA-8: with its account, the new buzzer is configured, the Wi-Fi kept in the fields', async () => {
             await page.getByTestId('account-name').fill('quiz_buzzer_07');
             await page.getByTestId('account-password').fill('buzz-07-password');
             await page.getByTestId('choose-buzzer').click();
@@ -58,7 +61,7 @@ test.describe('adding buzzers over Bluetooth', () => {
             await expect(page.getByTestId('buzzer-account')).toHaveText(['quiz_buzzer_03', 'Sans compte']);
             await expect(page.getByTestId('missing-account')).toHaveCount(0);
             expect((await seenByTheBuzzers(page)).writes.at(-1)).toEqual({
-                wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe-box', accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password',
+                wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe-box', accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password', hubFingerprint,
             });
             await expect(page.getByTestId('wifi-ssid')).toHaveValue('Livebox-7A3C');
             expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);

@@ -34,6 +34,8 @@ export class BuzzerAdd {
 
     // L'empreinte du certificat du hub, écrite à chaque buzzer et gardée en mémoire ; `null` tant qu'elle n'est pas lue (US-ANG-013 CA-1, CA-8).
     protected readonly hubFingerprint = signal<string | null>(null);
+    // Le hub n'a pas donné son empreinte : aucun buzzer ne peut être configuré avant de recharger la page (US-ANG-013 CA-4).
+    protected readonly fingerprintUnreadable = signal(false);
 
     constructor() {
         // Lue à l'ouverture et non au clic : `requestDevice` doit rester dans le geste de l'utilisateur (US-ANG-013 CA-3).
@@ -74,6 +76,10 @@ export class BuzzerAdd {
     }
 
     private async readFingerprint(): Promise<void> {
-        this.hubFingerprint.set(await this.hubCertificate.readFingerprint());
+        try {
+            this.hubFingerprint.set(await this.hubCertificate.readFingerprint());
+        } catch {
+            this.fingerprintUnreadable.set(true);
+        }
     }
 }

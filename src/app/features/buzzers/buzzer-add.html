@@ -62,7 +62,7 @@
     }
 </section>
 <div class="pair-action">
-    <button type="button" class="btn-primary" data-testid="choose-buzzer" [disabled]="!available || busy()" (click)="onChooseClick()">
+    <button type="button" class="btn-primary" data-testid="choose-buzzer" [disabled]="!available || busy() || hubFingerprint() === null" (click)="onChooseClick()">
         <app-icon name="bluetooth" [size]="16" />
         Choisir un buzzer
     </button>
@@ -70,6 +70,12 @@
         <p class="notice" data-testid="bluetooth-unavailable">
             <app-icon name="bluetooth-off" [size]="16" />
             <span>Le Bluetooth n'est pas disponible dans ce navigateur. Ouvrez Buzz’O’Live dans Chrome ou Edge, à l’adresse http://localhost sur le PC du hub.</span>
+        </p>
+    }
+    @if (fingerprintUnreadable()) {
+        <p class="notice" role="alert" data-testid="fingerprint-unreadable">
+            <app-icon name="triangle-alert" [size]="16" />
+            <span>L'empreinte du hub n'a pas pu être lue. Vérifiez que le hub est démarré, puis rechargez la page.</span>
         </p>
     }
 </div>

@@ -9,7 +9,7 @@ export const CONFIGURATION = '7417d50b-571b-4fe2-bf14-79ebb731c87c';
 export const RESULT = '197ff8e6-fb4e-408b-b87c-1b15e1fa4266';
 
 // Les champs de `configuration`, dans l'ordre du contrat ; le compte est facultatif, ses deux champs ensemble.
-export type BuzzerField = 'wifiSsid' | 'wifiPassword' | 'accountName' | 'accountPassword';
+export type BuzzerField = 'wifiSsid' | 'wifiPassword' | 'accountName' | 'accountPassword' | 'hubFingerprint';
 
 export interface BuzzerConfiguration {
     wifiSsid: string;

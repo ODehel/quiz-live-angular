@@ -238,11 +238,9 @@ describe('appConfig', () => {
     expect(TestBed.inject(Router).url).toBe('/');
   });
 
-  it('provides the server address as the host and port of the configured wsUrl', () => {
-    const address = TestBed.inject(SERVER_ADDRESS);
-
-    expect(address).toBe(serverAddress(environment.wsUrl));
-    expect(address).not.toBe(environment.wsUrl);
+  it('US-ANG-013 CA-11: provides the address of the hub, not the one of the proxy the socket goes through', () => {
+    expect(TestBed.inject(SERVER_ADDRESS)).toBe('localhost:3000');
+    expect(environment.wsUrl).toBe('ws://localhost:4200/ws');
   });
   // Les icônes de la sidebar, hors partie puis pendant une partie (cadenas, manette) : chacune est dessinée.
   const sidebarIcons = async () => {

@@ -333,8 +333,8 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
       expect(rowsOf(fixture)[0].account).toBe('Sans compte');
     });
 
-    it('CA-14: lists the refused fields in French, in the order received', async () => {
-      buzzer.reply = '{"invalid":["wifiSsid","wifiPassword","accountName","accountPassword"]}';
+    it('CA-14, US-ANG-013 CA-6: lists the refused fields in French, in the order received', async () => {
+      buzzer.reply = '{"invalid":["wifiSsid","wifiPassword","accountName","accountPassword","hubFingerprint"]}';
       const fixture = await render();
       await fill(fixture, {});
       await choose(fixture);
@@ -342,7 +342,7 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
       expect(rowsOf(fixture)).toEqual([{
         name: 'BuzzOLive-6AC1',
         account: 'quiz_buzzer_03',
-        state: 'Refusé : nom du Wi-Fi, mot de passe du Wi-Fi, nom du compte, mot de passe du compte',
+        state: 'Refusé : nom du Wi-Fi, mot de passe du Wi-Fi, nom du compte, mot de passe du compte, empreinte du hub',
         tone: 'error',
       }]);
     });

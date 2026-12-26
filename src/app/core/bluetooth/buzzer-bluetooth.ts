@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { TIMER } from '../timer/timer';
 import { BluetoothPeripheral, GattCharacteristic, WEB_BLUETOOTH } from './web-bluetooth';
 
-// Contrat Bluetooth du buzzer : US-FW-024, recopié dans US-ANG-012.
+// Contrat Bluetooth du buzzer : US-FW-024, recopié dans US-ANG-012 ; `hubFingerprint` : US-FW-025, US-ANG-013.
 export const BUZZER_SERVICE = '17ace2bd-4c65-40e8-a56d-1dd6de2d238e';
 export const IDENTITY = '32978cd4-0cb9-4943-a2ae-befb29ef4546';
 export const CONFIGURATION = '7417d50b-571b-4fe2-bf14-79ebb731c87c';
@@ -16,6 +16,7 @@ export interface BuzzerConfiguration {
     wifiPassword: string;
     accountName?: string;
     accountPassword?: string;
+    hubFingerprint: string;
 }
 
 // `name` : le nom du périphérique, `null` si le navigateur ne le donne pas ; `account` : le compte lu dans `identity`.

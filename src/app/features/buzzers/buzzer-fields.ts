@@ -42,8 +42,8 @@ export function invalidFields(values: BuzzerFieldValues): BuzzerField[] {
     });
 }
 
-// Ce que l'écran écrit dans `configuration` : le Wi-Fi, et le compte s'il est rempli (US-ANG-012 CA-11).
-export function configurationOf(values: BuzzerFieldValues): BuzzerConfiguration {
+// Ce que l'écran écrit dans `configuration` : le Wi-Fi, le compte s'il est rempli (US-ANG-012 CA-11) et toujours l'empreinte du hub (US-ANG-013 CA-5).
+export function configurationOf(values: BuzzerFieldValues, hubFingerprint: string): BuzzerConfiguration {
     const { wifiSsid, wifiPassword, accountName, accountPassword } = values;
-    return hasAccount(values) ? { wifiSsid, wifiPassword, accountName, accountPassword } : { wifiSsid, wifiPassword };
+    return hasAccount(values) ? { wifiSsid, wifiPassword, accountName, accountPassword, hubFingerprint } : { wifiSsid, wifiPassword, hubFingerprint };
 }

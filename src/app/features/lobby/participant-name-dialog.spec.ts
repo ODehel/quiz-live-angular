@@ -130,6 +130,26 @@ describe('ParticipantNameDialog', () => {
       expect(close).not.toHaveBeenCalled();
     });
 
+    it('sends once while the hub has not answered, however often the name is submitted', async () => {
+      const { fixture, element, rename } = await mount(() => new Promise<never>(() => undefined));
+      type(element, 'Tomas');
+
+      await submit(fixture);
+      await submit(fixture);
+
+      expect(rename).toHaveBeenCalledOnce();
+    });
+
+    it('can be sent again once the hub has refused it', async () => {
+      const { fixture, element, rename } = await mount(() => Promise.reject(new HttpErrorResponse({ status: 500 })));
+      type(element, 'Tomas');
+
+      await submit(fixture);
+      await submit(fixture);
+
+      expect(rename).toHaveBeenCalledTimes(2);
+    });
+
     // Le maître ferme la modale avant la réponse : le hub a renommé, le lobby doit le montrer quand même.
     it('renames the participant and says so even when the dialog was closed before the hub answered', async () => {
       let answer: () => void = () => undefined;

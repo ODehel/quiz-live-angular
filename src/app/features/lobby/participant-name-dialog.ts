@@ -1,6 +1,8 @@
 import { DIALOG_DATA } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
+import { GameService } from '../../core/games/game.service';
+import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { cleanedName, PARTICIPANT_NAME_MESSAGES, participantNameProblems } from '../../shared/domain/participant-name/participant-names';
 import { Icon } from '../../shared/ui/icon/icon';
 import { NameDialog, NameDialogWording } from '../../shared/ui/name-dialog/name-dialog';
@@ -26,6 +28,8 @@ export class ParticipantNameDialog extends NameDialog<void> {
     private readonly participant = inject<RenamedParticipant>(DIALOG_DATA);
     readonly name = signal(this.participant.name);
     private readonly gameState = inject(GameStateService);
+    private readonly games = inject(GameService);
+    private readonly toast = inject(ToastService);
 
     protected clean(name: string): string {
         return cleanedName(name);
@@ -44,8 +48,11 @@ export class ParticipantNameDialog extends NameDialog<void> {
         return cleaned === this.participant.name;
     }
 
-    protected send(): Promise<void> {
-        return Promise.resolve();
+    // Le lobby est mis à jour ici et non à la fermeture : une modale fermée avant la réponse ne perd pas un renommage accepté.
+    protected async send(name: string): Promise<void> {
+        await this.games.renameParticipant(this.gameState.state().gameId!, this.participant.order, name);
+        this.gameState.renameParticipant(this.participant.order, name);
+        this.toast.add({ message: 'Participant renommé', type: 'success', duration: TOAST_DURATION });
     }
 
     protected failureMessage(): string {

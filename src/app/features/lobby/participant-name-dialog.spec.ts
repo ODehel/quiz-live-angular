@@ -1,4 +1,5 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { Mock } from 'vitest';
@@ -146,6 +147,26 @@ describe('ParticipantNameDialog', () => {
     });
   });
 
+  describe('a refusal of the hub (CA-39)', () => {
+    it.each([
+      ['a 400 VALIDATION_ERROR', refusal(400, 'VALIDATION_ERROR'), 'Nom invalide'],
+      ['a 409 GAME_ALREADY_STARTED', refusal(409, 'GAME_ALREADY_STARTED'), 'La partie a déjà démarré'],
+      ['a 404', refusal(404, 'NOT_FOUND'), 'Erreur lors du renommage'],
+      ['a 500', refusal(500, 'INTERNAL_ERROR'), 'Erreur lors du renommage'],
+      ['a network failure', refusal(0), 'Erreur lors du renommage'],
+    ])('says so inline, keeps the dialog open and renames nobody on %s', async (_label, failure, message) => {
+      const { fixture, element, close, gameState } = await mount(() => Promise.reject(failure));
+      type(element, 'Tomas');
+
+      await submit(fixture);
+
+      expect(textOf(element, 'name-error')).toBe(message);
+      expect(close).not.toHaveBeenCalled();
+      expect(gameState.state().participants.map(({ name }) => name)).toEqual(['Léa', 'Tom', 'Zoé']);
+      expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+    });
+  });
+
   async function mount(answer: () => Promise<void> = () => Promise.resolve(), names = ['Léa', 'Tom', 'Zoé']) {
     const rename: Mock<GameService['renameParticipant']> = vi.fn<GameService['renameParticipant']>(answer);
     const close: Mock = vi.fn();
@@ -169,6 +190,10 @@ describe('ParticipantNameDialog', () => {
   async function submit(fixture: ComponentFixture<ParticipantNameDialog>): Promise<void> {
     (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="submit"]')?.click();
     await fixture.whenStable();
+  }
+
+  function refusal(status: number, code?: string): HttpErrorResponse {
+    return new HttpErrorResponse({ status, error: code === undefined ? null : { status, error: code, message: '…' } });
   }
 
   const textOf = (element: HTMLElement, testId: string) => element.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();

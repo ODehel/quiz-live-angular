@@ -1101,3 +1101,16 @@ describe('global styles: the level colors (design system, "Couleurs des niveaux 
     expect(root?.[`--level-${level}`]).toBe(color);
   });
 });
+
+// jsdom ne distingue pas un focus venu de la souris d'un focus clavier : la règle est lue, le rendu est vu au navigateur (PR).
+describe('screen styles: the pencil of a lobby slot (US-ANG-007 CA-34)', () => {
+  it('shows under the hover of the slot and under the keyboard focus only, not under the focus a closing dialog gives back', () => {
+    const [, sheet] = screenSheets.find(([path]) => path === 'features/lobby/lobby-slot.scss')!;
+
+    const shown = Object.entries(rulesFor(sheet, '.slot-actions'))
+      .filter(([, declarations]) => declarations['opacity'] === '1')
+      .map(([selector]) => selector);
+
+    expect(shown).toEqual([':host(:hover) .slot-actions', '.slot-actions:has(:focus-visible)']);
+  });
+});

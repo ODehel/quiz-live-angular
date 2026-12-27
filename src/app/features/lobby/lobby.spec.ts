@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { Dialog } from '@angular/cdk/dialog';
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -16,6 +17,7 @@ import { GameService } from '../../core/games/game.service';
 import { QuizService } from '../../core/quizzes/quiz.service';
 import { Lobby } from './lobby';
 import { LobbySlot } from './lobby-slot';
+import { ParticipantNameDialog } from './participant-name-dialog';
 
 @Component({ template: '' })
 class AnotherPage {}
@@ -25,6 +27,7 @@ describe('Lobby', () => {
   let connected: ReturnType<typeof signal<boolean>>;
   let start: ReturnType<typeof vi.fn<GameService['start']>>;
   let remove: ReturnType<typeof vi.fn<GameService['delete']>>;
+  let rename: ReturnType<typeof vi.fn<GameService['renameParticipant']>>;
   let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
   let getQuiz: ReturnType<typeof vi.fn<QuizService['getById']>>;
 
@@ -39,13 +42,14 @@ describe('Lobby', () => {
     connected = signal(true);
     start = vi.fn<GameService['start']>(() => new Promise<never>(() => {}));
     remove = vi.fn<GameService['delete']>(() => new Promise<never>(() => {}));
+    rename = vi.fn<GameService['renameParticipant']>(() => Promise.resolve());
     ask = vi.fn<ConfirmationService['ask']>(() => Promise.resolve(true));
     getQuiz = vi.fn<QuizService['getById']>(() => quiz);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'pilot/play', component: AnotherPage }, { path: 'dashboard', component: AnotherPage }]),
         { provide: TIMER, useValue: { schedule: vi.fn() } },
-        { provide: GameService, useValue: { start, delete: remove } },
+        { provide: GameService, useValue: { start, delete: remove, renameParticipant: rename } },
         { provide: ConfirmationService, useValue: { ask } },
         { provide: QuizService, useValue: { getById: getQuiz } },
         // Coupure réelle d'un hub qui s'arrête : `isConnected` faux, mais `isDisconnected` (cause permanente seulement) reste faux.
@@ -55,6 +59,7 @@ describe('Lobby', () => {
     });
     stubIconIn(Lobby);
     stubIconIn(LobbySlot);
+    stubIconIn(ParticipantNameDialog);
     TestBed.inject(GameStateService).initFromGame({
       id: 'game-1',
       quizId: 'quiz-1',
@@ -182,6 +187,63 @@ describe('Lobby', () => {
       pencil.focus();
 
       expect(getComputedStyle(actions).opacity).toBe('1');
+      element(fixture).remove();
+    });
+  });
+
+  describe('renaming a participant (CA-35, CA-38)', () => {
+    const dialog = () => document.querySelector<HTMLElement>('.cdk-dialog-container');
+    const field = () => dialog()?.querySelector<HTMLInputElement>('[data-testid="name-field"]') as HTMLInputElement;
+
+    afterEach(() => TestBed.inject(Dialog).closeAll());
+
+    const openFor = async (fixture: ComponentFixture<Lobby>, name: string) => {
+      document.body.appendChild(element(fixture));
+      await fixture.whenStable();
+      element(fixture).querySelector<HTMLButtonElement>(`[aria-label="Renommer ${name}"]`)?.click();
+      await fixture.whenStable();
+    };
+
+    it('opens from the pencil a dialog named by its title, on the focused name of that participant', async () => {
+      const fixture = render();
+
+      await openFor(fixture, 'Tom');
+
+      const title = dialog()?.querySelector('[data-testid="title"]');
+      expect(title?.textContent?.trim()).toBe('Renommer le participant');
+      expect(dialog()?.getAttribute('aria-labelledby')).toBe(title?.id);
+      expect(field().value).toBe('Tom');
+      expect(document.activeElement).toBe(field());
+      element(fixture).remove();
+    });
+
+    it('closes the dialog on Escape without a call', async () => {
+      const fixture = render();
+      await openFor(fixture, 'Tom');
+
+      field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
+      await fixture.whenStable();
+
+      expect(dialog()).toBeNull();
+      expect(rename).not.toHaveBeenCalled();
+      element(fixture).remove();
+    });
+
+    it('shows the new name in the slot and in the order to turn the buzzers on, without reload, the buzzers staying in their slots', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01');
+      await openFor(fixture, 'Tom');
+
+      field().value = 'Tomas';
+      field().dispatchEvent(new Event('input'));
+      dialog()?.querySelector<HTMLButtonElement>('[data-testid="submit"]')?.click();
+      await fixture.whenStable();
+
+      expect(rename).toHaveBeenCalledExactlyOnceWith('game-1', 2, 'Tomas');
+      expect(dialog()).toBeNull();
+      expect(textsOf(fixture, 'participant-name')).toEqual(['Léa', 'Tomas', 'Zoé']);
+      expect(textsOf(fixture, 'participant-buzzer')).toEqual(['quiz_buzzer_01', 'En attente', 'En attente']);
+      expect(textsOf(fixture, 'buzzer-order-hint')[0]).toContain('1 Léa, 2 Tomas, 3 Zoé.');
       element(fixture).remove();
     });
   });

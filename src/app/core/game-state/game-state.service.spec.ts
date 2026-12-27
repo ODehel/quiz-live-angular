@@ -566,6 +566,21 @@ describe('GameStateService', () => {
             expect(service.buzzersKnown()).toBe(true);
         });
     });
+    describe('renameParticipant', () => {
+        it('renames the participant of that order and leaves the others and the buzzers as they are', () => {
+            service.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
+            incoming.next('{"type":"game_state_sync","connected_buzzers":["quiz_buzzer_01"]}');
+
+            service.renameParticipant(2, 'Tomas');
+
+            expect(service.state().participants).toEqual([
+                { order: 1, name: 'Léa', cumulative_score: 0 },
+                { order: 2, name: 'Tomas', cumulative_score: 0 },
+            ]);
+            expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_01']);
+        });
+    });
+
     describe('applyStart', () => {
         const createdGame = {
             id: 'game-9',

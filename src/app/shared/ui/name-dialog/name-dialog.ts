@@ -17,9 +17,9 @@ export function refusalMessage(code: unknown, messages: Record<string, string>, 
 // Une modale qui saisit un nom et l'envoie (gabarit `name-dialog.html`, feuille `name-dialog.scss`). Chaque modale dit ses textes,
 // ses règles et son envoi ; le comportement commun est ici : un seul envoi à la fois, message en ligne, fermeture sur succès.
 export abstract class NameDialog<Result> {
-    abstract readonly titleId: string;
-    abstract readonly wording: NameDialogWording;
-    abstract readonly name: WritableSignal<string>;
+    protected abstract readonly titleId: string;
+    protected abstract readonly wording: NameDialogWording;
+    protected abstract readonly name: WritableSignal<string>;
     // Fermée avec le résultat de l'envoi ; sans résultat quand le maître renonce ou ne change rien.
     private readonly dialogRef: DialogRef<Result> = inject(DialogRef);
     protected readonly error = signal<string | null>(null);

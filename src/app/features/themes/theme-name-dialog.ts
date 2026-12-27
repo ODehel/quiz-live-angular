@@ -41,12 +41,12 @@ const HUB_MESSAGES: Record<string, string> = {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ThemeNameDialog extends NameDialog<Theme> {
-    readonly titleId = THEME_NAME_DIALOG_TITLE_ID;
+    protected readonly titleId = THEME_NAME_DIALOG_TITLE_ID;
     // Le thème à renommer ; absent à la création.
     private readonly theme = inject<Theme | null | undefined>(DIALOG_DATA, { optional: true }) ?? null;
-    readonly wording = this.theme === null ? WORDING.create : WORDING.rename;
+    protected readonly wording = this.theme === null ? WORDING.create : WORDING.rename;
     private readonly themes = inject(ThemeService);
-    readonly name = signal(this.theme?.name ?? '');
+    protected readonly name = signal(this.theme?.name ?? '');
 
     // Le nom part nettoyé comme le hub le stockera (CA-7).
     protected clean(name: string): string {

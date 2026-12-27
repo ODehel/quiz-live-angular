@@ -30,10 +30,10 @@ export interface RenamedParticipant {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ParticipantNameDialog extends NameDialog<void> {
-    readonly titleId = PARTICIPANT_NAME_DIALOG_TITLE_ID;
-    readonly wording: NameDialogWording = { title: 'Renommer le participant', label: 'Nom du participant', submit: 'Enregistrer' };
+    protected readonly titleId = PARTICIPANT_NAME_DIALOG_TITLE_ID;
+    protected readonly wording: NameDialogWording = { title: 'Renommer le participant', label: 'Nom du participant', submit: 'Enregistrer' };
     private readonly participant = inject<RenamedParticipant>(DIALOG_DATA);
-    readonly name = signal(this.participant.name);
+    protected readonly name = signal(this.participant.name);
     private readonly gameState = inject(GameStateService);
     private readonly games = inject(GameService);
     private readonly toast = inject(ToastService);

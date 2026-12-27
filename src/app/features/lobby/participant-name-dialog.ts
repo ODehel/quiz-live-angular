@@ -1,5 +1,7 @@
 import { DIALOG_DATA } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { GameStateService } from '../../core/game-state/game-state.service';
+import { cleanedName, PARTICIPANT_NAME_MESSAGES, participantNameProblems } from '../../shared/domain/participant-name/participant-names';
 import { Icon } from '../../shared/ui/icon/icon';
 import { NameDialog, NameDialogWording } from '../../shared/ui/name-dialog/name-dialog';
 
@@ -23,13 +25,17 @@ export class ParticipantNameDialog extends NameDialog<void> {
     readonly wording: NameDialogWording = { title: 'Renommer le participant', label: 'Nom du participant', submit: 'Enregistrer' };
     private readonly participant = inject<RenamedParticipant>(DIALOG_DATA);
     readonly name = signal(this.participant.name);
+    private readonly gameState = inject(GameStateService);
 
     protected clean(name: string): string {
-        return name;
+        return cleanedName(name);
     }
 
-    protected refusal(): string | null {
-        return null;
+    // Les règles de la création (CA-36) : le nom saisi est jugé après les AUTRES participants, un doublon est donc toujours le sien.
+    protected refusal(cleaned: string): string | null {
+        const others = this.gameState.state().participants.filter(({ order }) => order !== this.participant.order);
+        const problem = participantNameProblems([...others.map(({ name }) => name), cleaned]).at(-1);
+        return problem ? PARTICIPANT_NAME_MESSAGES[problem] : null;
     }
 
     protected isUnchanged(): boolean {

@@ -205,6 +205,8 @@ describe('Lobby', () => {
     };
 
     it('opens from the pencil a dialog named by its title, on the focused name of that participant', async () => {
+      // jsdom sans mise en page : sans géométrie, CDK tient tout élément pour masqué et n'en focalise aucun.
+      const geometry = vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
       const fixture = render();
 
       await openFor(fixture, 'Tom');
@@ -214,6 +216,7 @@ describe('Lobby', () => {
       expect(dialog()?.getAttribute('aria-labelledby')).toBe(title?.id);
       expect(field().value).toBe('Tom');
       expect(document.activeElement).toBe(field());
+      geometry.mockRestore();
       element(fixture).remove();
     });
 

@@ -87,7 +87,7 @@ app-player-avatar {
   color: white;
 }
 
-// Le nom n'est pas un champ : renommer un participant est en dette (décision #277).
+// Le nom n'est pas un champ (décision #277) : le crayon de la place ouvre la modale de renommage (CA-34, CA-35).
 .player-name {
   padding: 3px 6px;
   overflow-wrap: anywhere;
@@ -212,6 +212,42 @@ app-player-avatar {
   border-radius: 50%;
 }
 
+// Actions de la place (`.slot-actions` de la maquette) : posées sur le coin haut droit, hors du flux, pour servir aussi les places
+// en attente, sans en-tête, et ne rien ajouter à la hauteur (CA-33). Cachées au repos, visibles au survol et au focus (CA-34).
+.slot-actions {
+  position: absolute;
+  top: 13px;
+  right: 14px;
+  display: flex;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+:host(:hover) .slot-actions,
+.slot-actions:focus-within {
+  opacity: 1;
+}
+
+.slot-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.slot-action:hover {
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+  border-color: var(--border-default);
+}
+
 // Fenêtre basse : même seuil que `lobby.scss` (CA-33). Tous les éléments restent, plus serrés.
 @media (max-height: 880px) {
   :host { gap: 5px; min-height: 160px; padding: 10px 10px 8px; }
@@ -223,4 +259,5 @@ app-player-avatar {
   .waiting-indicator,
   .free-indicator { width: 42px; height: 42px; margin-bottom: 2px; }
   .slot-waiting-meta { margin-top: 0; }
+  .slot-actions { top: 9px; right: 10px; }
 }

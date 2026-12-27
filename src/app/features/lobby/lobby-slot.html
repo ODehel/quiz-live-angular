@@ -18,3 +18,8 @@
     <span class="slot-waiting-name" data-testid="participant-name">{{slot.name}}</span>
     <span class="slot-waiting-meta" data-testid="participant-order"><span class="buzzer-dot"></span>Buzzer {{slot.order}}</span>
 }
+@if (slot !== null) {
+    <div class="slot-actions">
+        <button type="button" class="slot-action" data-testid="rename-participant" title="Renommer" [attr.aria-label]="'Renommer ' + slot.name"><app-icon name="pencil" [size]="11" /></button>
+    </div>
+}

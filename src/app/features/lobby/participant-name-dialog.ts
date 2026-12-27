@@ -2,12 +2,19 @@ import { DIALOG_DATA } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { GameService } from '../../core/games/game.service';
+import { hubCodeOf } from '../../core/hub/hub-code';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { cleanedName, PARTICIPANT_NAME_MESSAGES, participantNameProblems } from '../../shared/domain/participant-name/participant-names';
 import { Icon } from '../../shared/ui/icon/icon';
-import { NameDialog, NameDialogWording } from '../../shared/ui/name-dialog/name-dialog';
+import { NameDialog, refusalMessage, NameDialogWording } from '../../shared/ui/name-dialog/name-dialog';
 
 export const PARTICIPANT_NAME_DIALOG_TITLE_ID = 'participant-name-dialog-title';
+
+// Le message inline de chaque refus du hub (CA-39).
+const HUB_MESSAGES: Record<string, string> = {
+    VALIDATION_ERROR: 'Nom invalide',
+    GAME_ALREADY_STARTED: 'La partie a déjà démarré',
+};
 
 // Le participant à renommer, tel que sa place le montre.
 export interface RenamedParticipant {
@@ -55,7 +62,7 @@ export class ParticipantNameDialog extends NameDialog<void> {
         this.toast.add({ message: 'Participant renommé', type: 'success', duration: TOAST_DURATION });
     }
 
-    protected failureMessage(): string {
-        return '';
+    protected failureMessage(error: unknown): string {
+        return refusalMessage(hubCodeOf(error), HUB_MESSAGES, 'Erreur lors du renommage');
     }
 }

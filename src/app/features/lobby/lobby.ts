@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -13,6 +14,7 @@ import { MAX_PARTICIPANTS } from '../../shared/domain/participant-name/participa
 import { Icon } from '../../shared/ui/icon/icon';
 import { PilotFooter } from '../../shared/ui/pilot-footer/pilot-footer';
 import { LobbySlot, SlotPlayer } from './lobby-slot';
+import { PARTICIPANT_NAME_DIALOG_TITLE_ID, ParticipantNameDialog, RenamedParticipant } from './participant-name-dialog';
 
 // En français, 0 et 1 sont au singulier.
 const plural = (count: number): string => (count > 1 ? 's' : '');
@@ -33,6 +35,7 @@ export class Lobby {
     private readonly toast = inject(ToastService);
     private readonly confirmation = inject(ConfirmationService);
     private readonly quizzes = inject(QuizService);
+    private readonly dialog = inject(Dialog);
     // `quizId` est posé par `initFromGame` : `activeGameGuard` n'ouvre la route qu'en partie.
     // Le quiz est lu une fois à l'entrée (décision #217, comme l'écran de jeu) ; lecture en cours ou en échec : aucun nom, aucun toast.
     private readonly quiz = toSignal(
@@ -94,6 +97,11 @@ export class Lobby {
     // N = participants dont la place a un buzzer : jamais plus que M, le surplus est « Sans place » (CA-25, choix d'Olivier du 2026-12-14).
     protected readonly connectedCount = computed(() =>
         (this.unknown() ? '—' : String(this.rows().filter(row => row.state === 'connected').length)));
+
+    // La modale renomme elle-même (CA-38) : le lobby n'attend aucun résultat.
+    protected openRenameDialog({ order, name }: RenamedParticipant): void {
+        this.dialog.open(ParticipantNameDialog, { ariaLabelledBy: PARTICIPANT_NAME_DIALOG_TITLE_ID, data: { order, name } });
+    }
 
     protected async onStartClick(): Promise<void> {
         const gameId = this.gameState.state().gameId;

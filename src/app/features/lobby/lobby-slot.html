@@ -20,6 +20,6 @@
 }
 @if (slot !== null) {
     <div class="slot-actions">
-        <button type="button" class="slot-action" data-testid="rename-participant" title="Renommer" [attr.aria-label]="'Renommer ' + slot.name"><app-icon name="pencil" [size]="11" /></button>
+        <button type="button" class="slot-action" data-testid="rename-participant" title="Renommer" [attr.aria-label]="'Renommer ' + slot.name" (click)="rename.emit()"><app-icon name="pencil" [size]="11" /></button>
     </div>
 }

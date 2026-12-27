@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { PlayerAvatar } from '../../shared/domain/player-avatar/player-avatar';
 import { Icon } from '../../shared/ui/icon/icon';
 
@@ -10,7 +10,7 @@ export interface SlotPlayer {
     state: 'connected' | 'waiting' | 'unknown';
 }
 
-// Une place de la grille du lobby (`.slot` de la maquette) : un participant, ou une place libre sans joueur (CA-12, CA-27). Elle ne lit rien.
+// Une place de la grille du lobby (`.slot` de la maquette) : un participant, ou une place libre sans joueur (CA-12, CA-27). Elle ne lit rien : le renommage est demandé au lobby.
 @Component({
     selector: 'app-lobby-slot',
     imports: [Icon, PlayerAvatar],
@@ -29,4 +29,6 @@ export interface SlotPlayer {
 })
 export class LobbySlot {
     readonly player = input<SlotPlayer | null>(null);
+    // Le crayon de la place (CA-34) : une place libre n'en a pas.
+    readonly rename = output<void>();
 }

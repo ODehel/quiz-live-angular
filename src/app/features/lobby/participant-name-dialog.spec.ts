@@ -4,6 +4,8 @@ import { Subject } from 'rxjs';
 import { Mock } from 'vitest';
 import { GameStateService } from '../../core/game-state/game-state.service';
 import { GameService } from '../../core/games/game.service';
+import { TIMER } from '../../core/timer/timer';
+import { ToastService } from '../../core/toast/toast.service';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { ParticipantNameDialog } from './participant-name-dialog';
 
@@ -70,11 +72,38 @@ describe('ParticipantNameDialog', () => {
     });
   });
 
-  async function mount(answer: () => Promise<void> = () => Promise.resolve()) {
+  describe('a name left as it is (CA-37)', () => {
+    it.each([
+      ['the current name', 'Tom'],
+      ['the current name with blanks around', '  Tom '],
+    ])('closes without a call nor a toast when the name is %s', async (_label, typed) => {
+      const { fixture, element, close, rename } = await mount();
+      type(element, typed);
+
+      await submit(fixture);
+
+      expect(close).toHaveBeenCalledExactlyOnceWith();
+      expect(rename).not.toHaveBeenCalled();
+      expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+    });
+
+    // Un autre client peut avoir créé la partie avec « Tom » et « tom », que le hub distingue : ne rien changer ne se refuse pas.
+    it('closes even when the current name is one that a new name could not be', async () => {
+      const { fixture, element, close } = await mount(undefined, ['tom', 'Tom']);
+
+      await submit(fixture);
+
+      expect(textOf(element, 'name-error')).toBeUndefined();
+      expect(close).toHaveBeenCalledExactlyOnceWith();
+    });
+  });
+
+  async function mount(answer: () => Promise<void> = () => Promise.resolve(), names = ['Léa', 'Tom', 'Zoé']) {
     const rename: Mock<GameService['renameParticipant']> = vi.fn<GameService['renameParticipant']>(answer);
     const close: Mock = vi.fn();
     TestBed.configureTestingModule({
       providers: [
+        { provide: TIMER, useValue: { schedule: vi.fn() } },
         { provide: DialogRef, useValue: { close } },
         { provide: DIALOG_DATA, useValue: { order: 2, name: 'Tom' } },
         { provide: GameService, useValue: { renameParticipant: rename } },
@@ -83,7 +112,7 @@ describe('ParticipantNameDialog', () => {
     });
     stubIconIn(ParticipantNameDialog);
     const gameState = TestBed.inject(GameStateService);
-    gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: ['Léa', 'Tom', 'Zoé'].map((name, index) => ({ order: index + 1, name })) });
+    gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: names.map((name, index) => ({ order: index + 1, name })) });
     const fixture: ComponentFixture<ParticipantNameDialog> = TestBed.createComponent(ParticipantNameDialog);
     await fixture.whenStable();
     return { fixture, element: fixture.nativeElement as HTMLElement, close, rename, gameState };

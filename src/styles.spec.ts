@@ -380,7 +380,7 @@ describe('global styles: the field that groups a label, its input and its messag
 describe('screen styles: the field keeps only the 8px gap of the dialogs', () => {
   const dialogGap: Declarations = { gap: '8px' };
   const localLayouts: Record<string, Declarations> = {
-    'features/themes/theme-name-dialog.scss': dialogGap,
+    'shared/ui/name-dialog/name-dialog.scss': dialogGap,
     'features/sounds/sound-upload-dialog.scss': dialogGap,
   };
 

@@ -5,9 +5,11 @@
     </div>
     <div class="dialog-body">
         <div class="field">
-            <label class="field-label" for="name-field">Nom du thème</label>
-            <input class="field-input" id="name-field" data-testid="name-field" type="text" cdkFocusInitial [attr.aria-describedby]="error() !== null ? 'name-hint name-error' : 'name-hint'" [value]="name()" (input)="onNameInput($event)" />
-            <div class="field-hint" id="name-hint" data-testid="name-hint">3 à 40 caractères, commence par une majuscule.</div>
+            <label class="field-label" for="name-field">{{wording.label}}</label>
+            <input class="field-input" id="name-field" data-testid="name-field" type="text" cdkFocusInitial [attr.aria-describedby]="describedBy()" [value]="name()" (input)="onNameInput($event)" />
+            @if (wording.hint !== undefined) {
+                <div class="field-hint" id="name-hint" data-testid="name-hint">{{wording.hint}}</div>
+            }
         </div>
         @if (error(); as message) {
             <p class="field-error" id="name-error" data-testid="name-error">{{message}}</p>

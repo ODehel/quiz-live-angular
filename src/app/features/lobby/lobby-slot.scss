@@ -224,7 +224,7 @@ app-player-avatar {
 }
 
 :host(:hover) .slot-actions,
-.slot-actions:focus-within {
+.slot-actions:has(:focus-visible) {
   opacity: 1;
 }
 

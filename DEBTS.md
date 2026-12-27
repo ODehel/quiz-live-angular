@@ -997,6 +997,9 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 ## Mesurées pendant `feat(lobby): rename a participant of a pending game`
 
 - **Actions d'une carte de thème visibles après une modale fermée à la souris** 🟡 : `theme-list.scss` les montre sous `:focus-within`, et la modale rend le focus au bouton qui l'a ouverte ; même règle que le premier crayon du lobby, où le défaut a été vu (#335), non reproduit sur les thèmes. Réouverture : le vu à l'écran ; pas séparé : `:has(:focus-visible)` comme `lobby-slot.scss`.
+- **Refus du hub arrivé après la fermeture de la modale de renommage non signalé** 🟡 : le `catch` de `onSubmit` (`name-dialog.ts`) n'écrit que dans la modale, déjà fermée ; le nom affiché reste celui du hub. Réouverture : un renommage cru accepté et refusé ; pas séparé : un toast d'échec quand la modale est fermée, et son test.
+- **Crayons actifs pendant « Démarrer » et modale qui survivrait à la navigation** 🟡 : aucun CA ne les désactive ; `openRenameDialog` (`lobby.ts`) ne ferme pas la modale au changement d'écran, et `send` (`participant-name-dialog.ts`) suppose une partie (`gameId!`). Déduit du code, non reproduit. Réouverture : une modale vue hors du lobby ; pas séparé : désactiver les crayons pendant le démarrage et fermer la modale à la navigation.
+- **Longueur d'un nom comptée en UTF-16, en points de code au hub** 🟡 : `participant-names.ts` lit `.length`, règle héritée de la création ; un nom à emojis peut être refusé par l'écran et accepté par le hub. Réouverture : un tel nom refusé ; pas séparé : compter `[...cleaned].length`, testé des deux côtés de la borne.
 
 ## Mesurées pendant `fix(themes): show a message when the list cannot be loaded`
 

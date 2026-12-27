@@ -31,7 +31,8 @@ export abstract class NameDialog<Result> {
 
     // Le nom tel qu'il sera jugé et envoyé.
     protected abstract clean(name: string): string;
-    protected abstract refusal(cleaned: string): string | null;
+    // `unchanged` est la réponse de `isUnchanged` : une modale qui ne juge pas un nom inchangé s'en sert ici.
+    protected abstract refusal(cleaned: string, unchanged: boolean): string | null;
     protected abstract isUnchanged(cleaned: string): boolean;
     protected abstract send(cleaned: string): Promise<Result>;
     protected abstract failureMessage(error: unknown): string;
@@ -42,17 +43,18 @@ export abstract class NameDialog<Result> {
         this.name.set((event.target as HTMLInputElement).value);
     }
 
-    // La modale reste ouverte tant que le nom est refusé, ici ou par le hub. Un nom inchangé, une fois jugé valide : aucun envoi.
+    // La modale reste ouverte tant que le nom est refusé, ici ou par le hub. Un nom inchangé que `refusal` laisse passer : aucun envoi.
     protected async onSubmit(event: Event): Promise<void> {
         event.preventDefault();
         if (this.sending) return;
         const name = this.clean(this.name());
-        const refusal = this.refusal(name);
+        const unchanged = this.isUnchanged(name);
+        const refusal = this.refusal(name, unchanged);
         if (refusal !== null) {
             this.error.set(refusal);
             return;
         }
-        if (this.isUnchanged(name)) {
+        if (unchanged) {
             this.dialogRef.close();
             return;
         }

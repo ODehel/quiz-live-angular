@@ -43,8 +43,8 @@ export class ParticipantNameDialog extends NameDialog<void> {
     }
 
     // Les règles de la création (CA-36) : le nom saisi est jugé après les AUTRES participants, un doublon est donc toujours le sien.
-    protected refusal(cleaned: string): string | null {
-        if (this.isUnchanged(cleaned)) return null;
+    protected refusal(cleaned: string, unchanged: boolean): string | null {
+        if (unchanged) return null;
         const others = this.gameState.state().participants.filter(({ order }) => order !== this.participant.order);
         const problem = participantNameProblems([...others.map(({ name }) => name), cleaned]).at(-1);
         return problem ? PARTICIPANT_NAME_MESSAGES[problem] : null;

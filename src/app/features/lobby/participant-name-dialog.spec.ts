@@ -98,6 +98,54 @@ describe('ParticipantNameDialog', () => {
     });
   });
 
+  describe('the renaming (CA-38)', () => {
+    const namesOf = (gameState: GameStateService) => gameState.state().participants.map(({ name }) => name);
+    const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type }) => [message, type]);
+
+    it.each([
+      ['a new name, cleaned of the blanks around', '  Tomas ', 'Tomas'],
+      ['the current name in another case', 'TOM', 'TOM'],
+      ['a name of 50 characters', 'a'.repeat(50), 'a'.repeat(50)],
+    ])('sends %s for the order of that participant, then renames them, says so and closes', async (_label, typed, sent) => {
+      const { fixture, element, close, rename, gameState } = await mount();
+      type(element, typed);
+
+      await submit(fixture);
+
+      expect(rename).toHaveBeenCalledExactlyOnceWith('game-1', 2, sent);
+      expect(namesOf(gameState)).toEqual(['Léa', sent, 'Zoé']);
+      expect(toasts()).toEqual([['Participant renommé', 'success']]);
+      expect(close).toHaveBeenCalledOnce();
+    });
+
+    it('renames nobody and keeps the dialog open as long as the hub has not answered', async () => {
+      const { fixture, element, close, gameState } = await mount(() => new Promise<never>(() => undefined));
+      type(element, 'Tomas');
+
+      await submit(fixture);
+
+      expect(namesOf(gameState)).toEqual(['Léa', 'Tom', 'Zoé']);
+      expect(toasts()).toEqual([]);
+      expect(close).not.toHaveBeenCalled();
+    });
+
+    // Le maître ferme la modale avant la réponse : le hub a renommé, le lobby doit le montrer quand même.
+    it('renames the participant and says so even when the dialog was closed before the hub answered', async () => {
+      let answer: () => void = () => undefined;
+      const { fixture, element, gameState } = await mount(() => new Promise<void>(resolve => (answer = resolve)));
+      type(element, 'Tomas');
+      await submit(fixture);
+      element.querySelector<HTMLButtonElement>('[data-testid="cancel"]')?.click();
+      fixture.destroy();
+
+      answer();
+      await Promise.resolve();
+
+      expect(namesOf(gameState)).toEqual(['Léa', 'Tomas', 'Zoé']);
+      expect(toasts()).toEqual([['Participant renommé', 'success']]);
+    });
+  });
+
   async function mount(answer: () => Promise<void> = () => Promise.resolve(), names = ['Léa', 'Tom', 'Zoé']) {
     const rename: Mock<GameService['renameParticipant']> = vi.fn<GameService['renameParticipant']>(answer);
     const close: Mock = vi.fn();

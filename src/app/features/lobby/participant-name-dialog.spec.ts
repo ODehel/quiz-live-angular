@@ -1,6 +1,8 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
 import { Mock } from 'vitest';
+import { GameStateService } from '../../core/game-state/game-state.service';
 import { GameService } from '../../core/games/game.service';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { ParticipantNameDialog } from './participant-name-dialog';
@@ -40,6 +42,34 @@ describe('ParticipantNameDialog', () => {
     });
   });
 
+  describe('the rules of the game creation, applied on submit (CA-36)', () => {
+    it.each([
+      ['is emptied', '', 'Le nom est obligatoire'],
+      ['is only blanks', ' \u00a0 ', 'Le nom est obligatoire'],
+      ['has 51 characters', 'a'.repeat(51), '50 caractères maximum'],
+      ['is the name of another participant', 'Léa', 'Ce nom est déjà utilisé'],
+      ['is the name of another participant in other cases, with blanks around', '  zOÉ ', 'Ce nom est déjà utilisé'],
+    ])('says so inline, keeps the button active and sends nothing when the name %s', async (_label, typed, message) => {
+      const { fixture, element, close, rename } = await mount();
+      type(element, typed);
+
+      await submit(fixture);
+
+      expect(textOf(element, 'name-error')).toBe(message);
+      expect(element.querySelector<HTMLButtonElement>('[data-testid="submit"]')?.disabled).toBe(false);
+      expect(rename).not.toHaveBeenCalled();
+      expect(close).not.toHaveBeenCalled();
+    });
+
+    it('says nothing before the name is submitted', async () => {
+      const { fixture, element } = await mount();
+      type(element, '');
+      await fixture.whenStable();
+
+      expect(textOf(element, 'name-error')).toBeUndefined();
+    });
+  });
+
   async function mount(answer: () => Promise<void> = () => Promise.resolve()) {
     const rename: Mock<GameService['renameParticipant']> = vi.fn<GameService['renameParticipant']>(answer);
     const close: Mock = vi.fn();
@@ -48,12 +78,20 @@ describe('ParticipantNameDialog', () => {
         { provide: DialogRef, useValue: { close } },
         { provide: DIALOG_DATA, useValue: { order: 2, name: 'Tom' } },
         { provide: GameService, useValue: { renameParticipant: rename } },
+        { provide: GameStateService, useFactory: () => new GameStateService({ messages$: new Subject<string>(), send: () => {} }) },
       ],
     });
     stubIconIn(ParticipantNameDialog);
+    const gameState = TestBed.inject(GameStateService);
+    gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: ['Léa', 'Tom', 'Zoé'].map((name, index) => ({ order: index + 1, name })) });
     const fixture: ComponentFixture<ParticipantNameDialog> = TestBed.createComponent(ParticipantNameDialog);
     await fixture.whenStable();
-    return { fixture, element: fixture.nativeElement as HTMLElement, close, rename };
+    return { fixture, element: fixture.nativeElement as HTMLElement, close, rename, gameState };
+  }
+
+  async function submit(fixture: ComponentFixture<ParticipantNameDialog>): Promise<void> {
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="submit"]')?.click();
+    await fixture.whenStable();
   }
 
   const textOf = (element: HTMLElement, testId: string) => element.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();

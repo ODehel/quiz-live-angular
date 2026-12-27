@@ -1113,4 +1113,10 @@ describe('screen styles: the pencil of a lobby slot (US-ANG-007 CA-34)', () => {
 
     expect(shown).toEqual([':host(:hover) .slot-actions', '.slot-actions:has(:focus-visible)']);
   });
+
+  it('eases the hover of its button as the mockup does', () => {
+    const [, sheet] = screenSheets.find(([path]) => path === 'features/lobby/lobby-slot.scss')!;
+
+    expect(rulesFor(sheet, '.slot-action')['.slot-action']['transition']).toBe('all 0.15s ease');
+  });
 });

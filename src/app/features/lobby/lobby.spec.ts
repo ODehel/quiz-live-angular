@@ -150,6 +150,42 @@ describe('Lobby', () => {
     });
   });
 
+  describe('the pencil of the slots (CA-34)', () => {
+    const pencilsOf = (fixture: ComponentFixture<Lobby>) =>
+      Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="rename-participant"]'));
+    const named = ['Renommer Léa', 'Renommer Tom', 'Renommer Zoé'];
+
+    it.each([
+      ['connected and waiting', true, ['quiz_buzzer_01']],
+      ['of an unknown list of buzzers', false, []],
+    ])('has a button "Renommer" with a pencil, named after the participant, in the slots %s, and none in the free ones', async (_case, known, usernames) => {
+      const fixture = render(undefined, undefined, known);
+      connect(...usernames);
+
+      await fixture.whenStable();
+
+      expect(pencilsOf(fixture).map(button => [button.type, button.title, button.getAttribute('aria-label')])).toEqual(named.map(label => ['button', 'Renommer', label]));
+      expect(pencilsOf(fixture).map(button => button.closest('[data-testid="participant-slot"]') !== null)).toEqual([true, true, true]);
+      const icons = fixture.debugElement.queryAll(By.css('[data-testid="rename-participant"] app-icon'));
+      expect(icons.map(icon => (icon.componentInstance as IconStub).name())).toEqual(['pencil', 'pencil', 'pencil']);
+    });
+
+    // Le survol ne se joue pas en jsdom : il est vu au navigateur (PR).
+    it('hides the pencil at rest and shows it under the keyboard focus', async () => {
+      const fixture = render(['Léa']);
+      document.body.appendChild(element(fixture));
+      await fixture.whenStable();
+      const [pencil] = pencilsOf(fixture);
+      const actions = pencil.parentElement as HTMLElement;
+      expect(getComputedStyle(actions).opacity).toBe('0');
+
+      pencil.focus();
+
+      expect(getComputedStyle(actions).opacity).toBe('1');
+      element(fixture).remove();
+    });
+  });
+
   describe('the counter of the header (CA-5, CA-6, CA-30)', () => {
     const counterOf = (fixture: ComponentFixture<Lobby>) =>
       ['readiness-status', 'connected-count', 'participant-count'].map(testId =>

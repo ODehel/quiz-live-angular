@@ -9,15 +9,13 @@ import { WebSocketService } from '../../core/websocket/websocket.service';
 import { GameCancellation } from '../../core/games/game-cancellation';
 import { GameService } from '../../core/games/game.service';
 import { QuizService } from '../../core/quizzes/quiz.service';
+import { MAX_PARTICIPANTS } from '../../shared/domain/participant-name/participant-names';
 import { Icon } from '../../shared/ui/icon/icon';
 import { PilotFooter } from '../../shared/ui/pilot-footer/pilot-footer';
 import { LobbySlot, SlotPlayer } from './lobby-slot';
 
 // En français, 0 et 1 sont au singulier.
 const plural = (count: number): string => (count > 1 ? 's' : '');
-
-// Une partie compte au plus dix participants (US-010 CA-8 du hub) : la grille du lobby a dix places.
-const SLOTS = 10;
 
 @Component({
     selector: 'app-lobby',
@@ -68,8 +66,8 @@ export class Lobby {
             return { order: participant.order, name: participant.name, buzzer, state };
         });
     });
-    // Les places sans participant, grisées après les participants jusqu'à dix (CA-12) : seul leur nombre compte.
-    protected readonly freeSlots = computed(() => Array.from({ length: SLOTS - this.participants().length }));
+    // Les places sans participant, grisées après les participants jusqu'à dix (CA-12), le maximum d'une partie : seul leur nombre compte.
+    protected readonly freeSlots = computed(() => Array.from({ length: MAX_PARTICIPANTS - this.participants().length }));
     // Un buzzer dont le rang (ordre de connexion) dépasse le nombre de participants n'a pas de place (CA-25) : listé sous la grille, sans effet sur la disponibilité ni sur le démarrage.
     protected readonly seatlessBuzzers = computed(() => this.buzzers().slice(this.participants().length));
     // Liste inconnue : non prête, la confirmation de démarrage s'ouvre (CA-26b).

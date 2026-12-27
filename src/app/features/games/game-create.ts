@@ -7,13 +7,7 @@ import { CreatedGame, GameStateService } from '../../core/game-state/game-state.
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { GameService } from '../../core/games/game.service';
-import { cleanedName, MAX_PARTICIPANTS, MIN_PARTICIPANTS, ParticipantNameProblem, participantNameProblems } from './participant-names';
-
-const PROBLEM_MESSAGES: Record<ParticipantNameProblem, string> = {
-    EMPTY: 'Le nom est obligatoire',
-    TOO_LONG: '50 caractères maximum',
-    DUPLICATE: 'Ce nom est déjà utilisé',
-};
+import { cleanedName, MAX_PARTICIPANTS, MIN_PARTICIPANTS, PARTICIPANT_NAME_MESSAGES, participantNameProblems } from '../../shared/domain/participant-name/participant-names';
 
 interface ParticipantRow {
     name: string;
@@ -46,7 +40,7 @@ export class GameCreate {
     // Un champ n'affiche son problème qu'une fois saisi : une ligne vide neuve ou intacte reste sans message.
     protected readonly messages = computed(() =>
         this.problems()
-            .map((problem, index) => (problem !== null && this.rows()[index].touched ? PROBLEM_MESSAGES[problem] : null)));
+            .map((problem, index) => (problem !== null && this.rows()[index].touched ? PARTICIPANT_NAME_MESSAGES[problem] : null)));
     private readonly request = computed(() => {
         const quizId = this.selectedQuizId();
         const valid = this.problems().every(problem => problem === null);

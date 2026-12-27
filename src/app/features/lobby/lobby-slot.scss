@@ -240,6 +240,7 @@ app-player-avatar {
   border-radius: 5px;
   color: var(--text-muted);
   cursor: pointer;
+  transition: all 0.15s ease;
 }
 
 .slot-action:hover {

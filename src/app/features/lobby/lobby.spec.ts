@@ -191,6 +191,48 @@ describe('Lobby', () => {
     });
   });
 
+  describe('the pencils while the game is starting or being deleted (CA-40)', () => {
+    const disabledPencils = (fixture: ComponentFixture<Lobby>) =>
+      Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="rename-participant"]')).map(pencil => pencil.disabled);
+
+    it.each(['start-game', 'cancel-game'])('are disabled once "%s" is clicked, while it is not over', async button => {
+      const fixture = render();
+      connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
+      ask.mockReturnValue(new Promise<never>(() => {}));
+      await fixture.whenStable();
+      expect(disabledPencils(fixture)).toEqual([false, false, false]);
+
+      await click(fixture, button);
+
+      expect(disabledPencils(fixture)).toEqual([true, true, true]);
+    });
+
+    // Le survol ne se joue pas en jsdom : seul le grisé est prouvé ici.
+    it('are greyed out while disabled', async () => {
+      const fixture = render(['Léa']);
+      document.body.appendChild(element(fixture));
+      connect('quiz_buzzer_01');
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      const pencil = element(fixture).querySelector('[data-testid="rename-participant"]') as HTMLElement;
+      expect([getComputedStyle(pencil).opacity, getComputedStyle(pencil).cursor]).toEqual(['0.4', 'not-allowed']);
+      element(fixture).remove();
+    });
+
+    it('are enabled again when the start fails', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
+      start.mockRejectedValue(new HttpErrorResponse({ status: 503 }));
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(disabledPencils(fixture)).toEqual([false, false, false]);
+    });
+  });
+
   describe('renaming a participant (CA-35, CA-38)', () => {
     const dialog = () => document.querySelector<HTMLElement>('.cdk-dialog-container');
     const field = () => dialog()?.querySelector<HTMLInputElement>('[data-testid="name-field"]') as HTMLInputElement;

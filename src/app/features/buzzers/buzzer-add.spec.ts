@@ -348,6 +348,15 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
       }]);
     });
 
+    it('CA-14: names a refused field the contract does not know as the buzzer wrote it', async () => {
+      buzzer.reply = '{"invalid":["wifiPassword","portalPin"]}';
+      const fixture = await render();
+      await fill(fixture, {});
+      await choose(fixture);
+
+      expect(rowsOf(fixture).map(row => row.state)).toEqual(['Refusé : mot de passe du Wi-Fi, portalPin']);
+    });
+
     it('CA-15: lists a failure with the name and no account', async () => {
       buzzer.connects = false;
       const fixture = await render();

@@ -380,7 +380,7 @@ describe('global styles: the field that groups a label, its input and its messag
 describe('screen styles: the field keeps only the 8px gap of the dialogs', () => {
   const dialogGap: Declarations = { gap: '8px' };
   const localLayouts: Record<string, Declarations> = {
-    'features/themes/theme-name-dialog.scss': dialogGap,
+    'shared/ui/name-dialog/name-dialog.scss': dialogGap,
     'features/sounds/sound-upload-dialog.scss': dialogGap,
   };
 
@@ -1099,5 +1099,24 @@ describe('global styles: the level colors (design system, "Couleurs des niveaux 
     const root = Object.entries(rulesFor(globalStyles, ':root')).find(([selector]) => selector.endsWith(':root'))?.[1];
 
     expect(root?.[`--level-${level}`]).toBe(color);
+  });
+});
+
+// jsdom ne distingue pas un focus venu de la souris d'un focus clavier : la règle est lue, le rendu est vu au navigateur (PR).
+describe('screen styles: the pencil of a lobby slot (US-ANG-007 CA-34)', () => {
+  it('shows under the hover of the slot and under the keyboard focus only, not under the focus a closing dialog gives back', () => {
+    const [, sheet] = screenSheets.find(([path]) => path === 'features/lobby/lobby-slot.scss')!;
+
+    const shown = Object.entries(rulesFor(sheet, '.slot-actions'))
+      .filter(([, declarations]) => declarations['opacity'] === '1')
+      .map(([selector]) => selector);
+
+    expect(shown).toEqual([':host(:hover) .slot-actions', '.slot-actions:has(:focus-visible)']);
+  });
+
+  it('eases the hover of its button as the mockup does', () => {
+    const [, sheet] = screenSheets.find(([path]) => path === 'features/lobby/lobby-slot.scss')!;
+
+    expect(rulesFor(sheet, '.slot-action')['.slot-action']['transition']).toBe('all 0.15s ease');
   });
 });

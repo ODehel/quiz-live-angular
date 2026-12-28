@@ -477,6 +477,14 @@ export class GameStateService {
         }));
     }
 
+    // Le hub n'émet aucun message à un renommage (sa décision #224) : le lobby le reporte lui-même après le `200`.
+    renameParticipant(order: number, name: string): void {
+        this.state.update(state => ({
+            ...state,
+            participants: state.participants.map(participant => (participant.order === order ? { ...participant, name } : participant)),
+        }));
+    }
+
     beginNextQuestion(): void {
         this.state.update(state => ({ ...state, status: 'OPEN', nextQuestionRequested: true }));
     }

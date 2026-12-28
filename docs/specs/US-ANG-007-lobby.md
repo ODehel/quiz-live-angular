@@ -43,7 +43,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 #### Mise en page (maquette)
 
-Maquette : `docs/quiz-buzzer-lobby-10p.html` (zone de contenu), reprise par la décision #277 ; écarts écartés : instructions NFC, durée de partie, points max, durée de connexion des places, « Retour au setup », boutons « Renommer » et « Exclure » des places (en dette). Élément ajouté sans la maquette : la consigne d'allumage (CA-31, CA-32).
+Maquette : `docs/quiz-buzzer-lobby-10p.html` (zone de contenu), reprise par la décision #277 ; écarts écartés : instructions NFC, durée de partie, points max, durée de connexion des places, « Retour au setup », bouton « Exclure » des places (en dette). Le bouton « Renommer » est repris (CA-34), aussi sur les places en attente ou inconnues, où la maquette ne le montre pas. Éléments ajoutés sans la maquette : la consigne d'allumage (CA-31, CA-32) et la modale de renommage (CA-35).
 
 | # | Critère | Résultat attendu |
 |---|---|---|
@@ -112,6 +112,19 @@ La place d'un buzzer suit son ordre de connexion au hub (CA-9). Le hub ne retire
 | CA-20 | Un clic ouvre `ConfirmDialogComponent` avec le message "Supprimer la partie en attente ?" | La confirmation est requise |
 | CA-21 | Après confirmation, `DELETE /api/v1/games/:id` est appelé | En cas de `204` : `GameStateService.reset()` est appelé, navigation vers `/dashboard` avec toast "Partie annulée", même destination que « Abandonner la partie » du pilotage (US-ANG-008) *(réécrit le 2026-12-15, décision #288 ; confirme #146 : le texte d'origine, `/games`, est périmé)* |
 | CA-22 | En cas d'erreur réseau ou `5xx` : toast d'erreur générique | Le dialog se ferme — pas de navigation |
+
+#### Renommer un participant
+
+Le hub sait renommer un participant d'une partie `PENDING` (US-010 CA-37 à CA-41) et n'émet aucun message (sa décision #224). « Exclure » reste hors périmètre (en dette). Choix d'Olivier du 2026-12-27 : une fenêtre modale, et le crayon sur toutes les places avec un joueur.
+
+| # | Critère | Résultat attendu |
+|---|---|---|
+| CA-34 | Chaque place d'un participant (connectée, en attente, liste des buzzers inconnue) porte un bouton crayon ; une place libre n'en a pas | `title="Renommer"`, `aria-label="Renommer <nom>"`, icône crayon (style `.slot-action` de la maquette), caché au repos, visible au survol de la place et au focus clavier. La maquette ne le montre que sur les places connectées : écart tranché par Olivier (2026-12-27) |
+| CA-35 | Le crayon ouvre une modale de renommage (choix d'Olivier, 2026-12-27 ; absente de la maquette) | Titre « Renommer le participant », champ « Nom du participant » prérempli du nom actuel et focalisé, boutons « Annuler » et « Enregistrer », croix « Fermer ». Échap, « Annuler » et la croix ferment sans appel réseau |
+| CA-36 | À la soumission, le nom, espaces de bord retirés, suit les règles de la création de partie ; le bouton reste actif | « Le nom est obligatoire », « 50 caractères maximum », « Ce nom est déjà utilisé » (comparé aux AUTRES participants, casse ignorée), message en ligne, aucun appel |
+| CA-37 | Nom nettoyé strictement identique au nom actuel | Aucun appel, la modale se ferme, aucun toast. Changer seulement la casse est un renommage |
+| CA-38 | Sinon `PATCH /api/v1/games/:id` avec `{ "participants": [{ "order": N, "name": "<nom>" }] }` | `200` : la place et la consigne d'allumage (CA-31) montrent le nouveau nom sans rechargement, buzzers et places inchangés, toast « Participant renommé », modale fermée. Un seul appel par envoi (double clic compris) |
+| CA-39 | Refus du hub | La modale reste ouverte et peut être renvoyée. `400 VALIDATION_ERROR` : « Nom invalide » ; `409 GAME_ALREADY_STARTED` : « La partie a déjà démarré » ; tout autre échec (404, 500, réseau) : « Erreur lors du renommage » |
 
 ---
 
@@ -225,6 +238,7 @@ async start(id: string): Promise<Game> {
 | Nom du quiz | `GET /api/v1/quizzes/:id` | US-008 | Affichage du nom en en-tête |
 | Démarrage | `POST /api/v1/games/:id/start` | US-010 | Bouton "Démarrer" |
 | Suppression | `DELETE /api/v1/games/:id` | US-010 | Bouton "Annuler" |
+| Renommage | `PATCH /api/v1/games/:id` | US-010 | Modale « Renommer le participant » (CA-38) |
 
 ### Messages WebSocket traités (via `GameStateService`)
 
@@ -244,9 +258,10 @@ async start(id: string): Promise<Game> {
 | Affichage temps réel des buzzers connectés | Limitation du démarrage si buzzers insuffisants |
 | Compteur de disponibilité informatif | Attribution forcée buzzers ↔ participants (YAGNI) |
 | Démarrage via `POST /api/v1/games/:id/start` | Démarrage automatique si tous connectés (YAGNI) |
-| Navigation automatique sur `game_state_sync { status: 'OPEN' }` | Édition des participants depuis le lobby (YAGNI) |
+| Navigation automatique sur `game_state_sync { status: 'OPEN' }` | Exclusion d'un participant depuis le lobby (en dette) |
 | Annulation de la partie avec `DELETE` | Annulation depuis l'écran de pilotage |
 | Reconnexion WebSocket transparente | Reconnexion manuelle explicite |
+| Renommage d'un participant avec `PATCH` (CA-34 à CA-39) | |
 | Tests unitaires et d'intégration (couverture ≥ 70 %) | Déploiement / CI-CD |
 
 ---
@@ -280,6 +295,6 @@ L'association entre le N-ième participant et le N-ième buzzer est une conventi
 
 ---
 
-**Dernière mise à jour** : 2026-12-21
-**Statut** : Partiellement implémentée par `feat(lobby): see the connected buzzers and start the game`. Livrés : CA-1, CA-2 (`startedGameGuard`, décision #254), CA-3, CA-4 (nom du quiz, décision #255, en titre depuis #277), CA-5 à CA-11, CA-13 à CA-15, CA-18 à CA-20 et CA-22 ; CA-16, CA-17 et CA-21 selon le jalon (la réponse `200` de `/start` pose `OPEN` et la navigation, le retour va au dashboard) ; CA-23 par `GameStateService` et la réactivité du lobby. CA-25 (« Sans place », `feat(lobby): flag the buzzers without a seat`, décision #263). CA-26 et CA-26b (liste des buzzers inconnue ou socket non authentifiée : compteur neutre, « — », démarrage par la confirmation ; `fix(lobby): read the unknown buzzer list`, décision #264). Lobby aligné sur la maquette `quiz-buzzer-lobby-10p.html` par `feat(lobby): align the lobby with the mockup` (décision #277) : CA-27 à CA-30 ajoutés, CA-6, CA-9 à CA-11 et CA-25 réécrits, CA-26 adapté, CA-12 livré (places libres) ; vu dans Chromium à 1440 × 900. CA-31 et CA-32 (consigne d'allumage, `feat(lobby): explain the order to turn the buzzers on`, décision #320) et CA-33 (deux rangées visibles à 1366 × 768, même session). Non implémenté (décision #148) : CA-24. Le code est dans `src/app/features/lobby/`, `core/game-state/active-game.guard.ts`, `GameService.start()` et `delete()`, `GameStateService.applyStart()` et `reset()`. Les textes et comportements que ce document ne fixe pas sont dans les décisions #152 à #155. CA-21 (retour au dashboard plutôt qu'à `/games`) : décisions #146 et #288 ; l'annulation est partagée avec l'abandon du pilotage par `GameCancellation` (décisions #165 et #166).
+**Dernière mise à jour** : 2026-12-27
+**Statut** : Partiellement implémentée par `feat(lobby): see the connected buzzers and start the game`. Livrés : CA-1, CA-2 (`startedGameGuard`, décision #254), CA-3, CA-4 (nom du quiz, décision #255, en titre depuis #277), CA-5 à CA-11, CA-13 à CA-15, CA-18 à CA-20 et CA-22 ; CA-16, CA-17 et CA-21 selon le jalon (la réponse `200` de `/start` pose `OPEN` et la navigation, le retour va au dashboard) ; CA-23 par `GameStateService` et la réactivité du lobby. CA-25 (« Sans place », `feat(lobby): flag the buzzers without a seat`, décision #263). CA-26 et CA-26b (liste des buzzers inconnue ou socket non authentifiée : compteur neutre, « — », démarrage par la confirmation ; `fix(lobby): read the unknown buzzer list`, décision #264). Lobby aligné sur la maquette `quiz-buzzer-lobby-10p.html` par `feat(lobby): align the lobby with the mockup` (décision #277) : CA-27 à CA-30 ajoutés, CA-6, CA-9 à CA-11 et CA-25 réécrits, CA-26 adapté, CA-12 livré (places libres) ; vu dans Chromium à 1440 × 900. CA-31 et CA-32 (consigne d'allumage, `feat(lobby): explain the order to turn the buzzers on`, décision #320) et CA-33 (deux rangées visibles à 1366 × 768, même session). CA-34 à CA-39 (renommer un participant, `feat(lobby): rename a participant of a pending game`, décision #335). Non implémenté (décision #148) : CA-24. Le code est dans `src/app/features/lobby/`, `core/game-state/active-game.guard.ts`, `GameService.start()` et `delete()`, `GameStateService.applyStart()` et `reset()`. Les textes et comportements que ce document ne fixe pas sont dans les décisions #152 à #155. CA-21 (retour au dashboard plutôt qu'à `/games`) : décisions #146 et #288 ; l'annulation est partagée avec l'abandon du pilotage par `GameCancellation` (décisions #165 et #166).
 **Sprint** : 5

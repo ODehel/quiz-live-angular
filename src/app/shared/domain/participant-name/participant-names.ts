@@ -8,6 +8,12 @@ export function cleanedName(name: string): string {
 
 export type ParticipantNameProblem = 'EMPTY' | 'TOO_LONG' | 'DUPLICATE';
 
+export const PARTICIPANT_NAME_MESSAGES: Record<ParticipantNameProblem, string> = {
+    EMPTY: 'Le nom est obligatoire',
+    TOO_LONG: '50 caractères maximum',
+    DUPLICATE: 'Ce nom est déjà utilisé',
+};
+
 export function participantNameProblems(names: readonly string[]): (ParticipantNameProblem | null)[] {
     const seen = new Set<string>();
     return names.map(name => {

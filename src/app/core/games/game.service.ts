@@ -135,6 +135,11 @@ export class GameService {
         return firstValueFrom(this.http.post<StartedGame>(`/api/v1/games/${id}/start`, {}));
     }
 
+    // Seul le participant nommé part : le hub laisse les autres comme ils sont (US-010 CA-37).
+    renameParticipant(id: string, order: number, name: string): Promise<void> {
+        return firstValueFrom(this.http.patch<void>(`/api/v1/games/${id}`, { participants: [{ order, name }] }).pipe(map(() => undefined)));
+    }
+
     delete(id: string): Promise<void> {
         return firstValueFrom(this.http.delete<void>(`/api/v1/games/${id}`).pipe(map(() => undefined)));
     }

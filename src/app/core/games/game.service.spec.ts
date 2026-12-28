@@ -340,6 +340,19 @@ describe('GameService', () => {
     });
   });
 
+  describe('renameParticipant', () => {
+    it('PATCHes the game with the order and the new name of that participant alone, and resolves when the hub answers 200', async () => {
+      const renamed = service.renameParticipant('game-1', 2, 'Tomas');
+
+      const req = httpMock.expectOne('/api/v1/games/game-1');
+      expect(req.request.method).toBe('PATCH');
+      expect(req.request.body).toEqual({ participants: [{ order: 2, name: 'Tomas' }] });
+      req.flush({ id: 'game-1', quiz_id: 'quiz-1', status: 'PENDING', participants: [{ order: 2, name: 'Tomas' }] });
+
+      await expect(renamed).resolves.toBeUndefined();
+    });
+  });
+
   describe('delete', () => {
     it('sends a DELETE to the game, whose id is in the address, and resolves when the hub answers 204', async () => {
       const deleted = service.delete('game-1');

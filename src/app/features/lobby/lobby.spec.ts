@@ -191,6 +191,64 @@ describe('Lobby', () => {
     });
   });
 
+  describe('the pencils while the game is starting or being deleted (CA-40)', () => {
+    const disabledPencils = (fixture: ComponentFixture<Lobby>) =>
+      Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="rename-participant"]')).map(pencil => pencil.disabled);
+
+    const everyBuzzer = ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03'];
+
+    it.each([
+      ['while the hub has not answered the start', 'start-game', everyBuzzer],
+      ['while the start is being confirmed', 'start-game', []],
+      ['while the deletion is being confirmed', 'cancel-game', everyBuzzer],
+    ])('are disabled %s', async (_case, button, usernames) => {
+      const fixture = render();
+      connect(...usernames);
+      ask.mockReturnValue(new Promise<never>(() => {}));
+      await fixture.whenStable();
+      expect(disabledPencils(fixture)).toEqual([false, false, false]);
+
+      await click(fixture, button);
+
+      expect(disabledPencils(fixture)).toEqual([true, true, true]);
+    });
+
+    // Le survol ne se joue pas en jsdom : seul le grisé est prouvé ici.
+    it('are greyed out while disabled', async () => {
+      const fixture = render(['Léa']);
+      document.body.appendChild(element(fixture));
+      connect('quiz_buzzer_01');
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      const pencil = element(fixture).querySelector('[data-testid="rename-participant"]') as HTMLElement;
+      expect([getComputedStyle(pencil).opacity, getComputedStyle(pencil).cursor]).toEqual(['0.4', 'not-allowed']);
+      element(fixture).remove();
+    });
+
+    it.each(['start-game', 'cancel-game'])('are enabled again when the confirmation of "%s" is abandoned', async button => {
+      const fixture = render();
+      ask.mockResolvedValue(false);
+      await fixture.whenStable();
+
+      await click(fixture, button);
+
+      expect(disabledPencils(fixture)).toEqual([false, false, false]);
+    });
+
+    it('are enabled again when the start fails', async () => {
+      const fixture = render();
+      connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
+      start.mockRejectedValue(new HttpErrorResponse({ status: 503 }));
+      await fixture.whenStable();
+
+      await click(fixture, 'start-game');
+
+      expect(disabledPencils(fixture)).toEqual([false, false, false]);
+    });
+  });
+
   describe('renaming a participant (CA-35, CA-38)', () => {
     const dialog = () => document.querySelector<HTMLElement>('.cdk-dialog-container');
     const field = () => dialog()?.querySelector<HTMLInputElement>('[data-testid="name-field"]') as HTMLInputElement;

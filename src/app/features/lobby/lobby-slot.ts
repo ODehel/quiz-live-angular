@@ -29,6 +29,7 @@ export interface SlotPlayer {
 })
 export class LobbySlot {
     readonly player = input<SlotPlayer | null>(null);
-    // Le crayon de la place (CA-34) : une place libre n'en a pas.
+    // Le crayon de la place (CA-34) : une place libre n'en a pas. Le lobby le désactive quand la partie démarre ou se supprime (CA-40).
+    readonly renameDisabled = input(false);
     readonly rename = output<void>();
 }

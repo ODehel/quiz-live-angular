@@ -33,6 +33,8 @@ test('disables the pencils of the lobby while the game is starting', async ({ pa
         }
         // Sans effet au survol : le fond reste transparent.
         await pencils.first().hover({ force: true });
+        // La transition de la feuille finie, sinon le fond est encore transparent à la première lecture.
+        await pencils.first().evaluate(pencil => Promise.all(pencil.getAnimations().map(animation => animation.finished)));
         await expect(pencils.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 
         refuseStart();

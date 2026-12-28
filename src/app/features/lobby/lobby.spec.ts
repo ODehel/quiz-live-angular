@@ -195,9 +195,15 @@ describe('Lobby', () => {
     const disabledPencils = (fixture: ComponentFixture<Lobby>) =>
       Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="rename-participant"]')).map(pencil => pencil.disabled);
 
-    it.each(['start-game', 'cancel-game'])('are disabled once "%s" is clicked, while it is not over', async button => {
+    const everyBuzzer = ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03'];
+
+    it.each([
+      ['while the hub has not answered the start', 'start-game', everyBuzzer],
+      ['while the start is being confirmed', 'start-game', []],
+      ['while the deletion is being confirmed', 'cancel-game', everyBuzzer],
+    ])('are disabled %s', async (_case, button, usernames) => {
       const fixture = render();
-      connect('quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03');
+      connect(...usernames);
       ask.mockReturnValue(new Promise<never>(() => {}));
       await fixture.whenStable();
       expect(disabledPencils(fixture)).toEqual([false, false, false]);
@@ -219,6 +225,16 @@ describe('Lobby', () => {
       const pencil = element(fixture).querySelector('[data-testid="rename-participant"]') as HTMLElement;
       expect([getComputedStyle(pencil).opacity, getComputedStyle(pencil).cursor]).toEqual(['0.4', 'not-allowed']);
       element(fixture).remove();
+    });
+
+    it.each(['start-game', 'cancel-game'])('are enabled again when the confirmation of "%s" is abandoned', async button => {
+      const fixture = render();
+      ask.mockResolvedValue(false);
+      await fixture.whenStable();
+
+      await click(fixture, button);
+
+      expect(disabledPencils(fixture)).toEqual([false, false, false]);
     });
 
     it('are enabled again when the start fails', async () => {

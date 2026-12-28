@@ -31,6 +31,9 @@ test('disables the pencils of the lobby while the game is starting', async ({ pa
             await expect(pencil).toBeDisabled();
             await expect(pencil).toHaveCSS('cursor', 'not-allowed');
         }
+        // Sans effet au survol : le fond reste transparent.
+        await pencils.first().hover({ force: true });
+        await expect(pencils.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 
         refuseStart();
 

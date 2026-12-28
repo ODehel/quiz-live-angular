@@ -125,7 +125,7 @@ Le hub sait renommer un participant d'une partie `PENDING` (US-010 CA-37 à CA-4
 | CA-37 | Nom nettoyé strictement identique au nom actuel | Aucun appel, la modale se ferme, aucun toast. Changer seulement la casse est un renommage |
 | CA-38 | Sinon `PATCH /api/v1/games/:id` avec `{ "participants": [{ "order": N, "name": "<nom>" }] }` | `200` : la place et la consigne d'allumage (CA-31) montrent le nouveau nom sans rechargement, buzzers et places inchangés, toast « Participant renommé », modale fermée. Un seul appel par envoi (double clic compris) |
 | CA-39 | Refus du hub | La modale reste ouverte et peut être renvoyée. `400 VALIDATION_ERROR` : « Nom invalide » ; `409 GAME_ALREADY_STARTED` : « La partie a déjà démarré » ; tout autre échec (404, 500, réseau) : « Erreur lors du renommage » |
-| CA-40 | Tant que le démarrage ou la suppression de la partie est en cours (confirmation ouverte comprise), les crayons sont désactivés | Même condition que « Démarrer la partie » et « Annuler la partie » (CA-18, CA-19) : un démarrage ou une suppression refusé ou abandonné les réactive. Crayon grisé, sans effet au survol |
+| CA-40 | Tant que le démarrage ou la suppression de la partie est en cours (confirmation ouverte comprise), les crayons sont désactivés | Même condition que la désactivation de « Démarrer la partie » et « Annuler la partie » : un démarrage ou une suppression refusé ou abandonné les réactive. Crayon grisé, sans effet au survol |
 
 ---
 

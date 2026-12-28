@@ -243,7 +243,12 @@ app-player-avatar {
   transition: all 0.15s ease;
 }
 
-.slot-action:hover {
+.slot-action:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.slot-action:hover:not(:disabled) {
   background: var(--bg-surface-2);
   color: var(--text-primary);
   border-color: var(--border-default);

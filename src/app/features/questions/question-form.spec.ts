@@ -173,6 +173,17 @@ describe('QuestionForm', () => {
       expect(find(fixture, 'title-input')).not.toBeNull();
     });
 
+    it('keeps the selector described by both messages when "Le thème est obligatoire" joins the failure', async () => {
+      const fixture = render(failed());
+      await fixture.whenStable();
+
+      await click(fixture, 'submit-question');
+
+      expect(textOf(fixture, 'theme-error')).toBe('Le thème est obligatoire');
+      expect(find(fixture, 'theme-select')?.getAttribute('aria-describedby'))
+        .toBe(`${find(fixture, 'themes-load-error')?.id} ${find(fixture, 'theme-error')?.id}`);
+    });
+
     it('handles the failure itself, leaving nothing to the global error handler', () => {
       vi.useFakeTimers();
       try {

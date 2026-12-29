@@ -692,6 +692,17 @@ describe('QuestionForm', () => {
       expect(find(fixture, 'submit-question')).toBeNull();
     });
 
+    it('shows none of the theme messages of a new question, even with an empty theme list (CA-58 to CA-60)', async () => {
+      const fixture = render(of({ themes: [], total: 0 }), { id: 'question-1', content: of(mcqContent) });
+
+      await fixture.whenStable();
+
+      expect(find<HTMLSelectElement>(fixture, 'theme-select')?.disabled).toBe(false);
+      expect(promptOf(fixture)).toEqual(['— Sélectionner un thème —']);
+      expect(find(fixture, 'themes-load-error')).toBeNull();
+      expect(find(fixture, 'no-theme')).toBeNull();
+    });
+
     describe('when the question cannot be read (CA-15)', () => {
       const refusal = (status: number, code: string) =>
         new HttpErrorResponse({ status, error: { status, error: code, message: 'x' } });

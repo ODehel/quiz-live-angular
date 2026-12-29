@@ -1,0 +1,68 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Chrono } from '../../core/question-in-play/chrono';
+import { PilotHeader } from '../../core/question-in-play/pilot-header';
+import { TIMER } from '../../core/timer/timer';
+import { McqChoice } from '../../shared/ui/mcq-choice/mcq-choice';
+import { QuestionLine } from '../../shared/ui/question-line/question-line';
+import { SpeedAnswer } from '../../shared/ui/speed-answer/speed-answer';
+import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
+import { QuestionDraft, QuestionPreview } from './question-preview';
+
+describe('QuestionPreview', () => {
+  const MCQ: QuestionDraft = {
+    type: 'MCQ', theme: 'Géographie', title: 'Quelle est la capitale de l\'Australie ?', choices: ['Sydney', 'Melbourne', 'Canberra', 'Perth'],
+    correctIndex: 2, answer: '', timeLimit: 30, points: 20, hasImage: false, hasAudio: false,
+  };
+  const SPEED: QuestionDraft = { ...MCQ, type: 'SPEED', title: 'Qui a peint la Joconde ?', choices: ['', '', '', ''], correctIndex: null, answer: 'Léonard de Vinci' };
+
+  let schedule: ReturnType<typeof vi.fn>;
+
+  const render = (question: QuestionDraft) => {
+    schedule = vi.fn(() => () => undefined);
+    TestBed.configureTestingModule({ providers: [{ provide: TIMER, useValue: { schedule } }] });
+    [QuestionPreview, PilotHeader, Chrono, QuestionLine, McqChoice, SpeedAnswer].forEach(stubIconIn);
+    const fixture = TestBed.createComponent(QuestionPreview);
+    fixture.componentRef.setInput('question', question);
+    fixture.detectChanges();
+    return fixture;
+  };
+  const all = (fixture: ComponentFixture<QuestionPreview>, testId: string) =>
+    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(`[data-testid="${testId}"]`));
+  const textsOf = (fixture: ComponentFixture<QuestionPreview>, testId: string) => all(fixture, testId).map(found => found.textContent!.replace(/\s+/g, ' ').trim());
+  const showAfter = (fixture: ComponentFixture<QuestionPreview>) => {
+    all(fixture, 'preview-after')[0].click();
+    fixture.detectChanges();
+  };
+  const statesOf = (fixture: ComponentFixture<QuestionPreview>) => all(fixture, 'choice').map(card => card.getAttribute('data-state'));
+
+  describe('an MCQ as it opens (CA-53)', () => {
+    it('shows its type, theme, points, title and four choices, open to the votes', () => {
+      const fixture = render(MCQ);
+
+      expect(textsOf(fixture, 'type-tag')).toEqual(['MCQ']);
+      expect(textsOf(fixture, 'theme-tag')).toEqual(['Géographie']);
+      expect(textsOf(fixture, 'points')).toEqual(['+20']);
+      expect(textsOf(fixture, 'question-title')).toEqual(['Quelle est la capitale de l\'Australie ?']);
+      expect(textsOf(fixture, 'question-banner')).toEqual(['Vote en cours']);
+      expect(textsOf(fixture, 'choice-letter')).toEqual(['A', 'B', 'C', 'D']);
+      expect(textsOf(fixture, 'choice-text')).toEqual(['Sydney', 'Melbourne', 'Canberra', 'Perth']);
+      expect(statesOf(fixture)).toEqual([null, null, null, null]);
+    });
+
+    it('invents nothing of a game: no vote, no progress in a quiz, and a full gauge that does not run', () => {
+      const fixture = render(MCQ);
+
+      expect(textsOf(fixture, 'choice-count')).toEqual(['0 vote', '0 vote', '0 vote', '0 vote']);
+      expect(textsOf(fixture, 'question-progress')).toEqual([]);
+      expect(textsOf(fixture, 'chrono')).toEqual(['30s']);
+      expect(all(fixture, 'chrono-fill')[0].style.width).toBe('100%');
+      expect(schedule).not.toHaveBeenCalled();
+    });
+
+    it('is given neither the answer of a SPEED question nor its buttons', () => {
+      const fixture = render(MCQ);
+
+      expect(all(fixture, 'answer-card')).toEqual([]);
+    });
+  });
+});

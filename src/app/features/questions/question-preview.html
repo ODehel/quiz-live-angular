@@ -1,0 +1,11 @@
+@let draft = question();
+<!-- `QUESTION_TITLE` : la jauge pleine, à l'arrêt, avant tout décompte (US-ANG-008 CA-55). -->
+<app-pilot-header [questionType]="draft.type" [questionIndex]="null" [total]="null" [theme]="draft.theme" [points]="draft.points" status="QUESTION_TITLE">
+    <app-chrono [questionType]="draft.type" status="QUESTION_TITLE" [seconds]="draft.timeLimit" [limit]="draft.timeLimit" />
+</app-pilot-header>
+<app-question-line [title]="draft.title" [banner]="banner" />
+<ol class="choices">
+    @for (card of cards(); track card.letter) {
+        <li><app-mcq-choice [card]="card" /></li>
+    }
+</ol>

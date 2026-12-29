@@ -47,6 +47,26 @@ describe("WebSocket service", () => {
         service.send({ type: 'request_game_state' });
         expect(JSON.parse(capturedSocket!.sentMessage!)).toEqual({ type: 'request_game_state' });
     });
+    it("should report that the message left on the open connection", () => {
+        service.connect();
+        capturedSocket!.simulateOpen();
+        expect(service.send({ type: 'request_game_state' })).toBe(true);
+    });
+    it("should not write on a socket that is not open yet, and say so", () => {
+        service.connect();
+        const sentBefore = capturedSocket!.sent.length;
+        expect(service.send({ type: 'trigger_title' })).toBe(false);
+        expect(capturedSocket!.sent.length).toBe(sentBefore);
+    });
+    it("should not write on a socket the hub closed, and say so", () => {
+        service.connect();
+        capturedSocket!.simulateOpen();
+        const closed = capturedSocket!;
+        closed.simulateClose(1006);
+        const sentBefore = closed.sent.length;
+        expect(service.send({ type: 'trigger_title' })).toBe(false);
+        expect(closed.sent.length).toBe(sentBefore);
+    });
     it("should send the token", () => {
         service.connect();
         capturedSocket!.simulateOpen();
@@ -218,6 +238,7 @@ describe("WebSocket service", () => {
             first.simulateClose();
             vi.advanceTimersByTime(1000);
             const second = capturedSocket!;
+            second.simulateOpen();
 
             service.send({ type: 'request_game_state' });
 

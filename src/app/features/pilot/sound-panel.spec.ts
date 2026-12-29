@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
@@ -18,14 +19,16 @@ describe('SoundPanel', () => {
   const pageOf = (sounds: Sound[]): PagedResponse<Sound> => ({ data: sounds, page: 1, limit: 100, total: sounds.length, total_pages: 1 });
 
   let send: ReturnType<typeof vi.fn>;
+  let isConnected: ReturnType<typeof signal<boolean>>;
   let getAll: ReturnType<typeof vi.fn>;
 
   const render = (jingles: Observable<PagedResponse<Sound>> = of(pageOf([generique, ticTac]))) => {
-    send = vi.fn();
+    send = vi.fn(() => true);
+    isConnected = signal(true);
     getAll = vi.fn(() => jingles);
     TestBed.configureTestingModule({
       providers: [
-        { provide: WebSocketService, useValue: { send } },
+        { provide: WebSocketService, useValue: { send, isConnected } },
         { provide: SoundService, useValue: { getAll } },
       ],
     });
@@ -59,6 +62,28 @@ describe('SoundPanel', () => {
     await click(fixture, testId);
 
     expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_system_sound', sound_id });
+  });
+
+  describe('during a disconnection (decision #142 reopened)', () => {
+    it('disables the two system sounds and "Envoyer" while the socket is not connected, and enables them back at the return', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await choose(fixture, 'sound-1');
+
+      isConnected.set(false);
+      await fixture.whenStable();
+
+      for (const testId of ['sound-waiting', 'sound-suspense', 'send-jingle']) {
+        expect(element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!.disabled).toBe(true);
+      }
+
+      isConnected.set(true);
+      await fixture.whenStable();
+
+      for (const testId of ['sound-waiting', 'sound-suspense', 'send-jingle']) {
+        expect(element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!.disabled).toBe(false);
+      }
+    });
   });
 
   describe('the jingles (US-ANG-005 CA-15 to CA-19)', () => {

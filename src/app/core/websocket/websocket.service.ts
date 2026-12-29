@@ -60,6 +60,8 @@ export class WebSocketService {
   private readonly closedSockets = new WeakSet<SocketLike>();
   // Sockets dont une boucle de relances tourne : une annonce reçue entre-temps est ignorée.
   private readonly refreshingSockets = new WeakSet<SocketLike>();
+  // Sockets ouvertes : une écriture avant l'ouverture (ou après la fermeture) ne part pas, ou se perd sans bruit selon le navigateur.
+  private readonly openedSockets = new WeakSet<SocketLike>();
   private currentSocket?: SocketLike;
   private readonly _messages$ = new Subject<string>();
   readonly messages$: Observable<string> = this._messages$.asObservable();
@@ -128,12 +130,17 @@ export class WebSocketService {
     };
 
     websocket.onopen = () => {
+      this.openedSockets.add(websocket);
       websocket.send(this.tokenMessage('auth'));
     };
   }
 
-  send(message: OutboundMessage): void {
-    this.currentSocket?.send(JSON.stringify(message));
+  // Vrai seulement si le message est parti sur une socket ouverte : l'appelant ne doit rien changer à l'écran pour une commande qui n'est pas partie.
+  send(message: OutboundMessage): boolean {
+    const socket = this.currentSocket;
+    if (socket === undefined || !this.openedSockets.has(socket) || this.isClosed(socket)) return false;
+    socket.send(JSON.stringify(message));
+    return true;
   }
 
   private refreshAndSend(websocket: SocketLike, attempt: number = 1): void {

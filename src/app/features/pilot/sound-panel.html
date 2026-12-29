@@ -2,8 +2,8 @@
 <div class="panel-head"><span class="panel-title"><app-icon name="volume-2" [size]="13" />Son</span></div>
 <div class="sound-body">
     <div class="sound-row" role="group" aria-label="Sons système">
-        <button type="button" class="btn-secondary" data-testid="sound-waiting" (click)="play('WAITING')"><app-icon name="hourglass" [size]="14" />Attente</button>
-        <button type="button" class="btn-secondary" data-testid="sound-suspense" (click)="play('SUSPENSE')"><app-icon name="drum" [size]="14" />Suspense</button>
+        <button type="button" class="btn-secondary" data-testid="sound-waiting" [disabled]="!hub.isConnected()" (click)="play('WAITING')"><app-icon name="hourglass" [size]="14" />Attente</button>
+        <button type="button" class="btn-secondary" data-testid="sound-suspense" [disabled]="!hub.isConnected()" (click)="play('SUSPENSE')"><app-icon name="drum" [size]="14" />Suspense</button>
     </div>
     <div class="sound-row" role="group" aria-label="Jingles">
         <select #jingleSelect class="field-input jingle-select" data-testid="jingle-select" aria-label="Jingle" (change)="selectedId.set(jingleSelect.value)">
@@ -12,6 +12,6 @@
                 <option data-testid="jingle-option" [value]="jingle.id">{{jingle.name}}</option>
             }
         </select>
-        <button type="button" class="btn-secondary" data-testid="send-jingle" [disabled]="!canSend()" (click)="sendJingle()">Envoyer</button>
+        <button type="button" class="btn-secondary" data-testid="send-jingle" [disabled]="!canSend() || !hub.isConnected()" (click)="sendJingle()">Envoyer</button>
     </div>
 </div>

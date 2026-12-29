@@ -19,7 +19,7 @@ const JINGLE_LIMIT = 100;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SoundPanel {
-  private readonly hub = inject(WebSocketService);
+  protected readonly hub = inject(WebSocketService);
   private readonly toast = inject(ToastService);
   protected readonly jingles = toSignal(
     inject(SoundService).getAll({ limit: JINGLE_LIMIT }).pipe(

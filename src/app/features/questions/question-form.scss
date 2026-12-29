@@ -283,7 +283,7 @@ button.type-card {
   gap: 12px;
 }
 
-/* Message sous le champ Thème quand le hub n'a aucun thème (CA-60) : la règle `.hint` de `game-create.scss`. */
+/* Aide sous le champ Thème (CA-60). */
 .hint {
   margin: 0;
   color: var(--text-muted);

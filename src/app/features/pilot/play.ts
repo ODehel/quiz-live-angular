@@ -53,7 +53,7 @@ function mediaOf(imagePath: string | null, audioPath: string | null): AnnouncedM
 })
 export class Play {
   protected readonly gameState = inject(GameStateService);
-  private readonly hub = inject(WebSocketService);
+  protected readonly hub = inject(WebSocketService);
   private readonly toast = inject(ToastService);
   private readonly quizzes = inject(QuizService);
   private readonly cancellation = inject(GameCancellation);
@@ -167,7 +167,10 @@ export class Play {
   // La scène des maquettes pendant une question, jusqu'au retour en `OPEN` : MCQ (CA-57 à CA-61) ou SPEED (CA-66 à CA-69) ; aucune entre deux questions.
   protected readonly scene = computed(() => (this.gameState.status() === 'OPEN' ? null : this.gameState.state().questionType));
   // Un clic attend la réponse du hub, qui change toujours le statut ; le statut qui change remet l'attente à faux (CA-10).
-  protected readonly waiting = linkedSignal({ source: this.gameState.status, computation: () => false });
+  // Une coupure remet aussi l'attente à faux : la commande partie juste avant ne sera jamais suivie d'un changement de statut (la réponse est perdue).
+  protected readonly waiting = linkedSignal({ source: () => [this.gameState.status(), this.hub.isConnected()] as const, computation: () => false });
+  // Sans connexion, aucune commande ne part : les boutons sont inertes comme pendant l'attente d'une réponse.
+  protected readonly commandsLocked = computed(() => this.waiting() || !this.hub.isConnected());
 
   protected readonly abandoning = signal(false);
   private readonly backButton = viewChild<ElementRef<HTMLButtonElement>>('backButton');
@@ -228,8 +231,7 @@ export class Play {
 
   protected triggerNext(): void {
     // Le hub ne répond pas à cette commande (#135) : le changement local de statut est la réponse, il n'y a rien à attendre.
-    this.gameState.beginNextQuestion();
-    this.post({ type: 'trigger_next_question' });
+    if (this.post({ type: 'trigger_next_question' })) this.gameState.beginNextQuestion();
   }
 
   // Sans attente : le classement ne change pas le statut, rien ne remettrait l'attente à faux (CA-36).
@@ -252,13 +254,14 @@ export class Play {
   }
 
   private send(message: OutboundMessage): void {
-    this.waiting.set(true);
-    this.post(message);
+    if (this.post(message)) this.waiting.set(true);
   }
 
-  private post(message: OutboundMessage): void {
+  // Faux quand la commande n'est pas partie (socket non ouverte) : rien ne change alors à l'écran.
+  private post(message: OutboundMessage): boolean {
+    if (!this.hub.send(message)) return false;
     this.lastCommand = message.type;
-    this.hub.send(message);
+    return true;
   }
 
   private refusalText(code: string): string {

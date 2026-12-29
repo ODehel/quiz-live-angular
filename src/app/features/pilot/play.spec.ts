@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { importProvidersFrom } from '@angular/core';
@@ -35,6 +35,7 @@ const content = (media: Partial<Pick<QuestionContent, 'imagePath' | 'audioPath'>
 describe('Play', () => {
   let incoming: Subject<string>;
   let send: ReturnType<typeof vi.fn>;
+  let connected: WritableSignal<boolean>;
   let getById: ReturnType<typeof vi.fn<QuizService['getById']>>;
   let getQuestion: ReturnType<typeof vi.fn<QuestionService['getById']>>;
   let readQuestion: ReturnType<typeof vi.fn<QuestionService['read']>>;
@@ -51,7 +52,8 @@ describe('Play', () => {
     theme: ReturnType<ThemeService['getById']> = of({ name: 'Géographie' }),
   ) => {
     incoming = new Subject<string>();
-    send = vi.fn();
+    send = vi.fn(() => true);
+    connected = signal(true);
     schedule = vi.fn(() => () => undefined);
     nowMs = 0;
     getById = vi.fn<QuizService['getById']>(() => quiz);
@@ -67,7 +69,7 @@ describe('Play', () => {
         { provide: GameService, useValue: { delete: remove } },
         { provide: ConfirmationService, useValue: { ask } },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: incoming, send: () => {} }) },
-        { provide: WebSocketService, useValue: { send } },
+        { provide: WebSocketService, useValue: { send, isConnected: connected.asReadonly() } },
         { provide: QuizService, useValue: { getById } },
         { provide: QuestionService, useValue: { getById: getQuestion, read: readQuestion } },
         { provide: ThemeService, useValue: { getById: getTheme } },
@@ -239,6 +241,83 @@ describe('Play', () => {
 
       expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')?.disabled).toBe(true);
       expect(send).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('during a disconnection (decision #142 reopened)', () => {
+    const triggerTitleButton = (fixture: ComponentFixture<Play>) => element(fixture).querySelector<HTMLButtonElement>('[data-testid="trigger-title"]')!;
+    const toNextQuestion = async (fixture: ComponentFixture<Play>) => {
+      [questionTitle(), questionChoices(), questionResultSummary()].forEach(message => incoming.next(JSON.stringify(message)));
+      await fixture.whenStable();
+    };
+
+    it('disables "Déclencher la question" and the announcement while the socket is not connected, and enables them back at the return', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      connected.set(false);
+      await fixture.whenStable();
+      expect(triggerTitleButton(fixture).disabled).toBe(true);
+
+      connected.set(true);
+      await fixture.whenStable();
+      expect(triggerTitleButton(fixture).disabled).toBe(false);
+    });
+
+    it('disables "Question suivante" and "Classement aux buzzers" while the socket is not connected', async () => {
+      const fixture = render();
+      await toNextQuestion(fixture);
+
+      connected.set(false);
+      await fixture.whenStable();
+
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="next-question"]')!.disabled).toBe(true);
+      expect(element(fixture).querySelector<HTMLButtonElement>('[data-testid="show-ranking"]')!.disabled).toBe(true);
+    });
+
+    it('releases the wait of a command sent just before the cut: its answer is lost, no status change will come', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await click(fixture, 'trigger-title');
+      expect(triggerTitleButton(fixture).disabled).toBe(true);
+
+      connected.set(false);
+      await fixture.whenStable();
+      connected.set(true);
+      await fixture.whenStable();
+
+      expect(triggerTitleButton(fixture).disabled).toBe(false);
+    });
+
+    it('does not wait for an answer to a command that did not leave', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      send.mockReturnValue(false);
+
+      await click(fixture, 'trigger-title');
+
+      expect(triggerTitleButton(fixture).disabled).toBe(false);
+    });
+
+    it('keeps the screen on the finished question when "Question suivante" did not leave', async () => {
+      const fixture = render();
+      await toNextQuestion(fixture);
+      send.mockReturnValue(false);
+
+      await click(fixture, 'next-question');
+
+      expect(element(fixture).querySelector('[data-testid="trigger-title"]')).toBeNull();
+      expect(element(fixture).querySelector('[data-testid="next-question"]')).not.toBeNull();
+    });
+
+    it('shows no toast for a command that did not leave: the disabled buttons say it', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      send.mockReturnValue(false);
+
+      await click(fixture, 'trigger-title');
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([]);
     });
   });
 

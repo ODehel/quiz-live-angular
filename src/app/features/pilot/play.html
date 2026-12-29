@@ -14,19 +14,19 @@
         }
         <!-- L'image ou le son de la question à venir s'annonce avant son titre (CA-86) ; une fois la question demandée, le hub le refuserait. -->
         <div class="launch">
-            <button type="button" class="btn-primary" data-testid="trigger-title" [disabled]="waiting()" (click)="triggerTitle()">{{beforeFirstQuestion() ? 'Lancer la première question' : 'Déclencher la question'}}</button>
-            <app-media-announcement [media]="comingMedia()" [announced]="gameState.state().announcedMedia" [disabled]="waiting()" (announce)="announceMedia($event)" />
+            <button type="button" class="btn-primary" data-testid="trigger-title" [disabled]="commandsLocked()" (click)="triggerTitle()">{{beforeFirstQuestion() ? 'Lancer la première question' : 'Déclencher la question'}}</button>
+            <app-media-announcement [media]="comingMedia()" [announced]="gameState.state().announcedMedia" [disabled]="commandsLocked()" (announce)="announceMedia($event)" />
         </div>
     }
     @switch (scene()) {
         @case ('MCQ') {
-            <app-mcq-control [waiting]="waiting()" [points]="points()" [next]="nextQuestion()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()">
+            <app-mcq-control [waiting]="commandsLocked()" [points]="points()" [next]="nextQuestion()" (triggerChoices)="triggerChoices()" (triggerCorrection)="triggerCorrection()" (triggerNext)="triggerNext()">
                 <ng-container *ngTemplateOutlet="rankingAction; context: { $implicit: true }" />
                 <ng-container ngProjectAs="[footerAbandon]"><ng-container *ngTemplateOutlet="abandonAction" /></ng-container>
             </app-mcq-control>
         }
         @case ('SPEED') {
-            <app-speed-control [waiting]="waiting()" [expectedAnswer]="expectedAnswer()" (validateAnswer)="validateAnswer()" (invalidateAnswer)="invalidateAnswer()" (triggerNext)="triggerNext()">
+            <app-speed-control [waiting]="commandsLocked()" [expectedAnswer]="expectedAnswer()" (validateAnswer)="validateAnswer()" (invalidateAnswer)="invalidateAnswer()" (triggerNext)="triggerNext()">
                 <ng-container *ngTemplateOutlet="rankingAction; context: { $implicit: true }" />
                 <ng-container ngProjectAs="[footerAbandon]"><ng-container *ngTemplateOutlet="abandonAction" /></ng-container>
             </app-speed-control>
@@ -49,7 +49,7 @@
 <!-- « Classement aux buzzers » : dans les actions (à droite) du pied des scènes MCQ et SPEED (CA-61, CA-69), sinon en bas de la scène, sans icône. -->
 <ng-template #rankingAction let-inFooter>
     @if (canShowRanking()) {
-        <button type="button" class="btn-secondary" data-testid="show-ranking" (click)="showRanking()">@if (inFooter) {<app-icon name="bar-chart-3" [size]="14" />}Classement aux buzzers</button>
+        <button type="button" class="btn-secondary" data-testid="show-ranking" [disabled]="!hub.isConnected()" (click)="showRanking()">@if (inFooter) {<app-icon name="bar-chart-3" [size]="14" />}Classement aux buzzers</button>
     }
 </ng-template>
 <!-- « Abandonner la partie » : à gauche du pied, après le résumé, loin des commandes de la question ; sinon en bas de la scène. -->

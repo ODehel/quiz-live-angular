@@ -44,6 +44,7 @@ function textOr(text: string, standIn: string): PreviewText {
   templateUrl: './question-preview.html',
   styleUrl: './question-preview.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { role: 'region', 'aria-labelledby': 'question-preview-title', 'data-testid': 'question-preview', '[attr.data-type]': 'question().type' },
 })
 export class QuestionPreview {
   readonly question = input.required<QuestionDraft>();

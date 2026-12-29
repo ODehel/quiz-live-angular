@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, signal } from '@angular/core';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { ImageLightener, UnreadableImage } from '../../core/questions/image-lightener';
@@ -52,15 +52,14 @@ export class QuestionMedia {
     readonly kind = input.required<QuestionMediaKind>();
     // `null` : la question n'existe pas encore, rien ne peut partir (CA-33).
     readonly questionId = input.required<string | null>();
-    readonly path = input<string | null>(null);
+    // Le chemin que le hub garde : celui de la question lue, puis celui de chaque envoi ou retrait réussi ; le formulaire le suit (CA-57).
+    readonly path = model<string | null>(null);
 
     protected readonly wording = computed(() => WORDING[this.kind()]);
     protected readonly inputId = computed(() => `question-media-input-${this.kind()}`);
     protected readonly saved = computed(() => this.questionId() !== null);
     protected readonly notSavedTitle = NOT_SAVED;
-    // Le chemin que le hub garde : celui de la question lue, puis celui de chaque envoi ou retrait réussi.
-    protected readonly current = linkedSignal(() => this.path());
-    protected readonly name = computed(() => this.current()?.split('/').pop() ?? '');
+    protected readonly name = computed(() => this.path()?.split('/').pop() ?? '');
     protected readonly error = signal<string | null>(null);
     protected readonly busy = signal(false);
     // Un envoi qui remplace un fichier garde le même chemin : le numéro dit qu'il faut relire l'image.
@@ -70,7 +69,7 @@ export class QuestionMedia {
     constructor() {
         // L'image est relue avec le jeton (le hub ne sert `/uploads` qu'ainsi, CA-39) ; un échec laisse le nom seul.
         effect(onCleanup => {
-            const path = this.current();
+            const path = this.path();
             this.sent();
             if (this.kind() !== 'image' || path === null) return;
             let cancelled = false;
@@ -125,7 +124,7 @@ export class QuestionMedia {
         try {
             const toSend = this.kind() === 'image' ? await this.lightened(file) : file;
             if (toSend === null) return;
-            this.current.set(await this.questions.uploadMedia(questionId, this.kind(), toSend));
+            this.path.set(await this.questions.uploadMedia(questionId, this.kind(), toSend));
             this.sent.update(count => count + 1);
         } catch (error) {
             this.error.set(this.messageOf(hubCodeOf(error)));
@@ -162,7 +161,7 @@ export class QuestionMedia {
         this.error.set(null);
         try {
             await this.questions.deleteMedia(questionId, this.kind());
-            this.current.set(null);
+            this.path.set(null);
         } catch {
             this.error.set(SERVER_ERROR);
         }

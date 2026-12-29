@@ -95,3 +95,27 @@
   cursor: not-allowed;
   box-shadow: none;
 }
+
+// À l'étroit, dans l'aperçu du formulaire de question (US-ANG-003 CA-52) : sans conteneur nommé `preview` au-dessus (le pilotage), rien ne change.
+@container preview (max-width: 640px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .answer-card {
+    flex-wrap: wrap;
+    gap: 6px 16px;
+  }
+
+  .lbl,
+  .hint {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .btn-lg {
+    flex: 1;
+    min-width: 0;
+    padding: 10px;
+  }
+}

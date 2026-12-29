@@ -998,7 +998,7 @@ describe('QuestionForm', () => {
 
       await fixture.whenStable();
 
-      expect(all(fixture, 'choice-letter').map(letter => letter.textContent?.trim())).toEqual(['A', 'B', 'C', 'D']);
+      expect(all(fixture, 'choice-line').map(row => row.querySelector('[data-testid="choice-letter"]')).map(letter => letter?.textContent?.trim())).toEqual(['A', 'B', 'C', 'D']);
       expect(all(fixture, 'choice-line').map(row => row.classList.contains('choice-item'))).toEqual([true, true, true, true]);
     });
 

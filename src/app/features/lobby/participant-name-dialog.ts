@@ -27,6 +27,8 @@ export interface RenamedParticipant {
     templateUrl: '../../shared/ui/name-dialog/name-dialog.html',
     styleUrl: '../../shared/ui/name-dialog/name-dialog.scss',
     imports: [Icon],
+    // Gabarit et feuille partagés : sans cet attribut, Angular donne le même identifiant aux deux modales (NG0912).
+    host: { 'data-name-dialog': 'participant' },
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ParticipantNameDialog extends NameDialog<void> {

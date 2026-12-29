@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
@@ -46,7 +46,7 @@ const ANSWER_MESSAGES: Record<AnswerProblem | ChoiceProblem, string> = {
 @Component({
     selector: 'app-question-form',
     templateUrl: './question-form.html',
-    imports: [Icon, QuestionMedia, QuestionPreview, SectionHeader],
+    imports: [Icon, QuestionMedia, QuestionPreview, RouterLink, SectionHeader],
     styleUrl: './question-form.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -62,7 +62,11 @@ export class QuestionForm {
     protected readonly editing = this.questionId !== null;
     // Une question en édition n'affiche pas de formulaire avant d'être lue : un formulaire vide tromperait (CA-15).
     protected readonly ready = signal(this.questionId === null);
-    protected readonly themes = signal<ThemeList['themes']>([]);
+    // `null` tant que le hub n'a pas répondu (CA-58).
+    protected readonly themes = signal<ThemeList['themes'] | null>(null);
+    // En création seulement : en édition, un échec renvoie à la liste (CA-15).
+    protected readonly themesFailed = signal(false);
+    protected readonly themesLoading = computed(() => this.themes() === null && !this.themesFailed());
     protected readonly type = signal<QuestionType>('MCQ');
     protected readonly themeId = signal('');
     protected readonly title = signal('');
@@ -125,10 +129,16 @@ export class QuestionForm {
         };
     });
 
+    // Les messages affichés sous le sélecteur, dans leur ordre (CA-40, CA-59).
+    protected readonly themeDescription = computed(() => {
+        const ids = [this.themesFailed() ? 'question-themes-load-error' : null, this.messages().theme !== null ? 'question-theme-error' : null];
+        return ids.filter(id => id !== null).join(' ') || null;
+    });
+
     // La question telle qu'elle est saisie, valide ou non : ce que montre l'aperçu (CA-52).
     protected readonly draft = computed((): QuestionDraft => ({
         type: this.type(),
-        theme: this.themes().find(({ id }) => id === this.themeId())?.name ?? null,
+        theme: this.themes()?.find(({ id }) => id === this.themeId())?.name ?? null,
         title: this.title(),
         choices: this.choices(),
         correctIndex: this.noCorrectChoice() ? null : this.correctIndex(),
@@ -157,7 +167,10 @@ export class QuestionForm {
         if (this.questionId === null) {
             themes
                 .pipe(takeUntilDestroyed(this.destroyRef))
-                .subscribe(list => this.themes.set(list.themes));
+                .subscribe({
+                    next: list => this.themes.set(list.themes),
+                    error: () => this.themesFailed.set(true)
+                });
         } else {
             forkJoin({ list: themes, question: this.questions.read(this.questionId) })
                 .pipe(takeUntilDestroyed(this.destroyRef))

@@ -2,8 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
 import { By } from '@angular/platform-browser';
-import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
-import { NEVER, Observable, of, throwError } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { TIMER } from '../../core/timer/timer';
@@ -33,7 +33,7 @@ describe('QuestionForm', () => {
   let create: ReturnType<typeof vi.fn<QuestionService['create']>>;
   let read: ReturnType<typeof vi.fn<QuestionService['read']>>;
   let update: ReturnType<typeof vi.fn<QuestionService['update']>>;
-  let navigate: ReturnType<typeof vi.fn>;
+  let navigate: ReturnType<typeof vi.fn<Router['navigate']>>;
   let addToast: MockInstance<ToastService['add']>;
 
   // `id` : la question ouverte en édition (`/content/questions/:id`) ; sans lui, la création (`/content/questions/new`).
@@ -42,13 +42,13 @@ describe('QuestionForm', () => {
     read = vi.fn<QuestionService['read']>(() => content);
     update = vi.fn<QuestionService['update']>(() => new Promise<never>(() => {}));
     create = vi.fn<QuestionService['create']>(() => new Promise<never>(() => {}));
-    navigate = vi.fn(() => Promise.resolve(true));
+    navigate = vi.fn<Router['navigate']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         { provide: ThemeService, useValue: { list: listThemes } },
         { provide: QuestionService, useValue: { create, read, update, deleteMedia: vi.fn(() => Promise.resolve()), uploadMedia: vi.fn(() => Promise.resolve('/uploads/questions/question-1-audio.wav')), readMedia: vi.fn(() => new Promise<never>(() => {})) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id === undefined ? {} : { id }) } } },
-        { provide: Router, useValue: { navigate } },
         { provide: TIMER, useValue: { schedule: vi.fn() } },
       ],
     });
@@ -56,6 +56,7 @@ describe('QuestionForm', () => {
     stubIconIn(QuestionForm);
     stubIconIn(SectionHeader);
     [QuestionPreview, PilotHeader, Chrono, QuestionLine, McqChoice, SpeedAnswer].forEach(stubIconIn);
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation(navigate);
     addToast = vi.spyOn(TestBed.inject(ToastService), 'add');
     return TestBed.createComponent(QuestionForm);
   };
@@ -100,15 +101,6 @@ describe('QuestionForm', () => {
       expect(options[0].selected).toBe(true);
     });
 
-    it('leaves the selector with its prompt alone when the hub has no theme, and says nothing more', async () => {
-      const fixture = render(of({ themes: [], total: 0 }));
-
-      await fixture.whenStable();
-
-      expect(find<HTMLSelectElement>(fixture, 'theme-select')?.options.length).toBe(1);
-      expect(find(fixture, 'theme-error')).toBeNull();
-    });
-
     it('starts as an MCQ of level 3, 30 seconds and 10 points, with the bounds of the hub on the sliders (CA-13, CA-23 to CA-25)', async () => {
       const fixture = render();
 
@@ -123,6 +115,108 @@ describe('QuestionForm', () => {
       expect(slider('level-input')).toEqual({ value: '3', min: '1', max: '5', step: '1' });
       expect(slider('duration-input')).toEqual({ value: '30', min: '5', max: '60', step: '5' });
       expect(slider('points-input')).toEqual({ value: '10', min: '1', max: '50', step: '1' });
+    });
+  });
+
+  const promptOf = (fixture: ComponentFixture<QuestionForm>) =>
+    Array.from(find<HTMLSelectElement>(fixture, 'theme-select')?.options ?? []).map(option => option.textContent?.trim());
+
+  describe('while the themes are loading (CA-58)', () => {
+    it('disables the theme selector, which says "Chargement des thèmes…", and leaves the rest of the form usable', async () => {
+      const fixture = render(NEVER);
+
+      await fixture.whenStable();
+
+      expect(find<HTMLSelectElement>(fixture, 'theme-select')?.disabled).toBe(true);
+      expect(promptOf(fixture)).toEqual(['Chargement des thèmes…']);
+      expect(find<HTMLTextAreaElement>(fixture, 'title-input')?.disabled).toBe(false);
+      expect(find<HTMLButtonElement>(fixture, 'submit-question')?.disabled).toBe(false);
+    });
+
+    it('enables the selector with its usual prompt once the themes have arrived', async () => {
+      const answer = new Subject<ThemeListData>();
+      const fixture = render(answer);
+      await fixture.whenStable();
+
+      answer.next(themes);
+      await fixture.whenStable();
+
+      expect(find<HTMLSelectElement>(fixture, 'theme-select')?.disabled).toBe(false);
+      expect(promptOf(fixture)).toEqual(['— Sélectionner un thème —', 'Géographie', 'Musique']);
+    });
+  });
+
+  describe('when the themes cannot be loaded (CA-59)', () => {
+    const failed = () => throwError(() => new HttpErrorResponse({ status: 500 }));
+
+    it('says so under the selector, in an alert that describes it, and keeps the rest of the form', async () => {
+      const fixture = render(failed());
+
+      await fixture.whenStable();
+
+      const select = find<HTMLSelectElement>(fixture, 'theme-select');
+      const message = find(fixture, 'themes-load-error');
+      expect(textOf(fixture, 'themes-load-error')).toBe('Impossible de charger les thèmes. Rechargez la page pour réessayer.');
+      expect(message?.getAttribute('role')).toBe('alert');
+      expect(message?.closest('.field')).toBe(select?.closest('.field'));
+      expect(select?.getAttribute('aria-describedby')).toBe(message?.id);
+      expect(select?.disabled).toBe(false);
+      expect(promptOf(fixture)).toEqual(['— Sélectionner un thème —']);
+      expect(find(fixture, 'title-input')).not.toBeNull();
+    });
+
+    it('keeps the selector described by both messages when "Le thème est obligatoire" joins the failure', async () => {
+      const fixture = render(failed());
+      await fixture.whenStable();
+
+      await click(fixture, 'submit-question');
+
+      expect(textOf(fixture, 'theme-error')).toBe('Le thème est obligatoire');
+      expect(find(fixture, 'theme-select')?.getAttribute('aria-describedby'))
+        .toBe(`${find(fixture, 'themes-load-error')?.id} ${find(fixture, 'theme-error')?.id}`);
+    });
+
+    it('handles the failure itself, leaving nothing to the global error handler', () => {
+      vi.useFakeTimers();
+      try {
+        render(failed());
+
+        // RxJS relance une erreur sans abonné `error` dans un minuteur : c'est lui qui atteint le gestionnaire global.
+        expect(() => vi.runAllTimers()).not.toThrow();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  describe('when the hub has no theme (CA-60)', () => {
+    it('says so under the selector, with a link to /content/themes', async () => {
+      const fixture = render(of({ themes: [], total: 0 }));
+
+      await fixture.whenStable();
+
+      const select = find<HTMLSelectElement>(fixture, 'theme-select');
+      const message = find(fixture, 'no-theme');
+      const link = message?.querySelector('a');
+      expect(textOf(fixture, 'no-theme')).toBe('Aucun thème pour le moment. Créez un thème');
+      expect(link?.textContent?.trim()).toBe('Créez un thème');
+      expect(link?.getAttribute('href')).toBe('/content/themes');
+      expect(message?.closest('.field')).toBe(select?.closest('.field'));
+      expect(select?.disabled).toBe(false);
+      expect(promptOf(fixture)).toEqual(['— Sélectionner un thème —']);
+      expect(find(fixture, 'themes-load-error')).toBeNull();
+    });
+  });
+
+  describe('when the themes are there (CA-59, CA-60)', () => {
+    it('says neither that there is no theme nor that they could not be loaded', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(find(fixture, 'no-theme')).toBeNull();
+      expect(find(fixture, 'themes-load-error')).toBeNull();
+      expect(find(fixture, 'theme-select')?.getAttribute('aria-describedby')).toBeNull();
     });
   });
 
@@ -608,6 +702,17 @@ describe('QuestionForm', () => {
 
       expect(find(fixture, 'title-input')).toBeNull();
       expect(find(fixture, 'submit-question')).toBeNull();
+    });
+
+    it('shows none of the theme messages of a new question, even with an empty theme list (CA-58 to CA-60)', async () => {
+      const fixture = render(of({ themes: [], total: 0 }), { id: 'question-1', content: of(mcqContent) });
+
+      await fixture.whenStable();
+
+      expect(find<HTMLSelectElement>(fixture, 'theme-select')?.disabled).toBe(false);
+      expect(promptOf(fixture)).toEqual(['— Sélectionner un thème —']);
+      expect(find(fixture, 'themes-load-error')).toBeNull();
+      expect(find(fixture, 'no-theme')).toBeNull();
     });
 
     describe('when the question cannot be read (CA-15)', () => {

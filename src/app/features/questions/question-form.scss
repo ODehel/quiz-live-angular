@@ -48,8 +48,6 @@ app-question-preview {
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  margin: 0;
-  padding: 0;
   border: 0;
 }
 
@@ -281,4 +279,14 @@ button.type-card {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+
+/* Aide sous le champ Thème (CA-60). */
+.hint {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.hint a {
+  color: var(--accent-secondary);
 }

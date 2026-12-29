@@ -1242,3 +1242,9 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 - **L'empreinte n'est jamais relue tant que la page reste ouverte** 🟡 : un hub dont le certificat change entre-temps laisse écrire l'ancienne empreinte (US-ANG-013 CA-8, constat 3) ; le buzzer ne se connecte pas et la ligne dit « Enregistré ». Réouverture : le cas vu au contrôle avec un vrai buzzer ; pas séparé : relire l'empreinte après chaque buzzer.
 - **Scripts PowerShell passés en HTTPS sans être exécutés** 🟡 : `seed-first-quiz.ps1`, `smoke-themes-list.ps1`, `smoke-themes-empty-state.ps1` (`curl.exe -k`). Réouverture : le prochain usage de l'un d'eux.
 - **Une lecture de l'empreinte sans réponse n'est pas signalée** 🟡 : un hub qui accepte la connexion et ne répond jamais laisse « Choisir un buzzer » grisé sans bandeau (US-ANG-013 CA-3 et CA-4 muets). Réouverture : le cas vu une fois ; pas séparé : un délai maximal qui mène au bandeau de CA-4.
+
+## Mesurées pendant `fix(game-state): resync the game on reconnection` (#338)
+
+- **L'écran de la question n'est pas reconstruit au resync** 🟠 : quand le statut ou `question_index` du hub diffère de l'écran, type, titre, choix et votes restent ceux de la question précédente (en `OPEN`, les commandes d'une question terminée peuvent rester affichées). Réouverture : un retard de plus d'une question observé, ou la relecture REST du quiz au retour de la connexion.
+- **`remaining_seconds` du sync n'est pas lu** 🟡 : le chrono se recale au prochain `timer_tick` (#332), pas à la reconnexion.
+- **Le cas « écran en avance sur le hub » n'a qu'un test unitaire** 🟡 : l'e2e prouve le retard (réponse du hub perdue), pas l'envoi optimiste d'une commande que le hub n'a pas reçue.

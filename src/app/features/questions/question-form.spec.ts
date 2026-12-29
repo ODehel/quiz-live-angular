@@ -140,6 +140,18 @@ describe('QuestionForm', () => {
       expect(find<HTMLTextAreaElement>(fixture, 'title-input')?.disabled).toBe(false);
       expect(find<HTMLButtonElement>(fixture, 'submit-question')?.disabled).toBe(false);
     });
+
+    it('enables the selector with its usual prompt once the themes have arrived', async () => {
+      const answer = new Subject<ThemeListData>();
+      const fixture = render(answer);
+      await fixture.whenStable();
+
+      answer.next(themes);
+      await fixture.whenStable();
+
+      expect(find<HTMLSelectElement>(fixture, 'theme-select')?.disabled).toBe(false);
+      expect(promptOf(fixture)).toEqual(['— Sélectionner un thème —', 'Géographie', 'Musique']);
+    });
   });
 
   describe('type toggle (CA-16)', () => {

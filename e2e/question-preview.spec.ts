@@ -72,6 +72,13 @@ test.describe('the preview of a question beside its form', () => {
         await expect(preview.getByTestId('validate')).toBeDisabled();
         await expect(preview.getByTestId('invalidate')).toBeDisabled();
 
+        // Sous le formulaire, l'aperçu s'élargit sans atteindre la largeur du pilotage : la réponse tient sur une ligne, les boutons gardent leur hauteur.
+        for (const width of [990, 1100, 1101, 1440]) {
+            await page.setViewportSize({ width, height: 900 });
+            expect((await preview.getByTestId('validate').boundingBox())!.height, `the buttons at ${width} px`).toBeLessThan(50);
+            expect((await preview.getByTestId('expected-answer').boundingBox())!.height, `the answer at ${width} px`).toBeLessThan(40);
+        }
+
         await page.getByTestId('media-remove-image').click();
         await page.getByRole('dialog').getByRole('button', { name: 'Retirer' }).click();
         await expect(preview.getByTestId('preview-media')).toHaveCount(0);

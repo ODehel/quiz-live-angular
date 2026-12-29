@@ -64,6 +64,9 @@ export class QuestionForm {
     protected readonly ready = signal(this.questionId === null);
     // `null` tant que le hub n'a pas répondu (CA-58).
     protected readonly themes = signal<ThemeList['themes'] | null>(null);
+    // En création seulement : en édition, un échec renvoie à la liste (CA-15).
+    protected readonly themesFailed = signal(false);
+    protected readonly themesLoading = computed(() => this.themes() === null && !this.themesFailed());
     protected readonly type = signal<QuestionType>('MCQ');
     protected readonly themeId = signal('');
     protected readonly title = signal('');
@@ -158,7 +161,10 @@ export class QuestionForm {
         if (this.questionId === null) {
             themes
                 .pipe(takeUntilDestroyed(this.destroyRef))
-                .subscribe(list => this.themes.set(list.themes));
+                .subscribe({
+                    next: list => this.themes.set(list.themes),
+                    error: () => this.themesFailed.set(true)
+                });
         } else {
             forkJoin({ list: themes, question: this.questions.read(this.questionId) })
                 .pipe(takeUntilDestroyed(this.destroyRef))

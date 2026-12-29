@@ -36,13 +36,16 @@
                 <div class="field">
                     <label class="field-label" for="question-theme">Thème</label>
                     <select class="field-input" id="question-theme" data-testid="theme-select" [attr.aria-invalid]="messages().theme !== null"
-                        [attr.aria-describedby]="messages().theme !== null ? 'question-theme-error' : null"
-                        [disabled]="themes() === null" (change)="onThemeChange($event)">
-                        <option value="" disabled [selected]="themeId() === ''">{{themes() === null ? 'Chargement des thèmes…' : '— Sélectionner un thème —'}}</option>
+                        [attr.aria-describedby]="themesFailed() ? 'question-themes-load-error' : messages().theme !== null ? 'question-theme-error' : null"
+                        [disabled]="themesLoading()" (change)="onThemeChange($event)">
+                        <option value="" disabled [selected]="themeId() === ''">{{themesLoading() ? 'Chargement des thèmes…' : '— Sélectionner un thème —'}}</option>
                         @for (theme of themes(); track theme.id) {
                             <option [value]="theme.id" [selected]="theme.id === themeId()">{{theme.name}}</option>
                         }
                     </select>
+                    @if (themesFailed()) {
+                        <p class="field-error" role="alert" id="question-themes-load-error" data-testid="themes-load-error">Impossible de charger les thèmes. Rechargez la page pour réessayer.</p>
+                    }
                     @if (messages().theme; as message) {
                         <p class="field-error" id="question-theme-error" data-testid="theme-error">{{message}}</p>
                     }

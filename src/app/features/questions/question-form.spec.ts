@@ -46,7 +46,7 @@ describe('QuestionForm', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: ThemeService, useValue: { list: listThemes } },
-        { provide: QuestionService, useValue: { create, read, update, deleteMedia: vi.fn(() => Promise.resolve()), readMedia: vi.fn(() => new Promise<never>(() => {})) } },
+        { provide: QuestionService, useValue: { create, read, update, deleteMedia: vi.fn(() => Promise.resolve()), uploadMedia: vi.fn(() => Promise.resolve('/uploads/questions/question-1-audio.wav')), readMedia: vi.fn(() => new Promise<never>(() => {})) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id === undefined ? {} : { id }) } } },
         { provide: Router, useValue: { navigate } },
         { provide: TIMER, useValue: { schedule: vi.fn() } },
@@ -1256,20 +1256,42 @@ describe('QuestionForm', () => {
       expect(preview(fixture).question()).toMatchObject({ type: 'SPEED', theme: 'Géographie', title: 'Quel est le plus grand océan ?', answer: 'Le Pacifique' });
     });
 
-    it('shows the edited question with its media, and follows a media that is removed', async () => {
-      const content: QuestionContent = {
-        id: 'question-1', type: 'SPEED', themeId: 'theme-2', title: 'Qui a composé le Boléro ?', correctAnswer: 'Ravel', level: 2, timeLimit: 20, points: 15,
-        imagePath: '/uploads/questions/question-1-image.jpg', audioPath: '/uploads/questions/question-1-audio.wav',
-      } as QuestionContent;
+    const edited = async (paths: Pick<QuestionContent, 'imagePath' | 'audioPath'>) => {
+      const content = { id: 'question-1', type: 'SPEED', themeId: 'theme-2', title: 'Qui a composé le Boléro ?', correctAnswer: 'Ravel', level: 2, timeLimit: 20, points: 15, ...paths } as QuestionContent;
       const fixture = render(of(themes), { id: 'question-1', content: of(content) });
       await fixture.whenStable();
-      expect(preview(fixture).question()).toMatchObject({ type: 'SPEED', theme: 'Musique', answer: 'Ravel', timeLimit: 20, points: 15, hasImage: true, hasAudio: true });
+      return fixture;
+    };
+    const IMAGE = '/uploads/questions/question-1-image.jpg';
+    const AUDIO = '/uploads/questions/question-1-audio.wav';
 
+    it('shows the edited question', async () => {
+      const fixture = await edited({ imagePath: IMAGE, audioPath: null });
+
+      expect(preview(fixture).question()).toMatchObject({ type: 'SPEED', theme: 'Musique', answer: 'Ravel', timeLimit: 20, points: 15, hasImage: true, hasAudio: false });
+    });
+
+    it.each([
+      ['image' as const, { hasImage: false, hasAudio: true }],
+      ['audio' as const, { hasImage: true, hasAudio: false }],
+    ])('follows the %s once it is removed', async (kind, expected) => {
+      const fixture = await edited({ imagePath: IMAGE, audioPath: AUDIO });
       vi.spyOn(TestBed.inject(ConfirmationService), 'ask').mockResolvedValue(true);
-      await click(fixture, 'media-remove-image');
+
+      await click(fixture, `media-remove-${kind}`);
       await fixture.whenStable();
 
-      expect(preview(fixture).question()).toMatchObject({ hasImage: false, hasAudio: true });
+      expect(preview(fixture).question()).toMatchObject(expected);
+    });
+
+    it('follows a sound once it is sent', async () => {
+      const fixture = await edited({ imagePath: null, audioPath: null });
+      const input = find<HTMLInputElement>(fixture, 'media-input-audio')!;
+      Object.defineProperty(input, 'files', { value: [new File(['x'], 'son.wav', { type: 'audio/wav' })] });
+
+      input.dispatchEvent(new Event('change'));
+
+      await vi.waitFor(() => expect(preview(fixture).question()).toMatchObject({ hasImage: false, hasAudio: true }));
     });
   });
 });

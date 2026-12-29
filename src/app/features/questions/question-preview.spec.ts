@@ -1,10 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Chrono } from '../../core/question-in-play/chrono';
 import { PilotHeader } from '../../core/question-in-play/pilot-header';
 import { TIMER } from '../../core/timer/timer';
 import { McqChoice } from '../../shared/ui/mcq-choice/mcq-choice';
 import { QuestionLine } from '../../shared/ui/question-line/question-line';
 import { SpeedAnswer } from '../../shared/ui/speed-answer/speed-answer';
+import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { QuestionDraft, QuestionPreview } from './question-preview';
 
@@ -112,6 +114,8 @@ describe('QuestionPreview', () => {
       const fixture = render(SPEED);
 
       expect(textsOf(fixture, 'type-tag')).toEqual(['SPEED']);
+      // Ce que lit la feuille de style pour la bascule et le halo magenta.
+      expect((fixture.nativeElement as HTMLElement).getAttribute('data-type')).toBe('SPEED');
       expect(textsOf(fixture, 'question-banner')).toEqual(['En attente du buzz']);
       expect(textsOf(fixture, 'expected-answer')).toEqual(['Léonard de Vinci']);
       expect(textsOf(fixture, 'chrono')).toEqual(['30s']);
@@ -174,6 +178,12 @@ describe('QuestionPreview', () => {
       [true, true, ['Avec image', 'Avec son']],
     ])('says which ones it has (image %s, sound %s): the pilot shows neither beside the title', (hasImage, hasAudio, expected) => {
       expect(textsOf(render({ ...MCQ, hasImage, hasAudio }), 'preview-media')).toEqual(expected);
+    });
+
+    it('heads each media with its own icon', () => {
+      const fixture = render({ ...MCQ, hasImage: true, hasAudio: true });
+
+      expect(fixture.debugElement.queryAll(By.css('[data-testid="preview-media"] app-icon')).map(icon => (icon.componentInstance as IconStub).name())).toEqual(['image', 'music']);
     });
   });
 });

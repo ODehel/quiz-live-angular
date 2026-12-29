@@ -106,4 +106,33 @@ describe('QuestionPreview', () => {
       expect(textsOf(fixture, 'preview-no-correct')).toEqual(['Cochez la bonne réponse pour voir la correction.']);
     });
   });
+
+  describe('a SPEED question (CA-55)', () => {
+    it('shows its expected answer while a buzz is awaited, with neither choices nor buttons', () => {
+      const fixture = render(SPEED);
+
+      expect(textsOf(fixture, 'type-tag')).toEqual(['SPEED']);
+      expect(textsOf(fixture, 'question-banner')).toEqual(['En attente du buzz']);
+      expect(textsOf(fixture, 'expected-answer')).toEqual(['Léonard de Vinci']);
+      expect(textsOf(fixture, 'chrono')).toEqual(['30s']);
+      expect(all(fixture, 'choice')).toEqual([]);
+      expect(all(fixture, 'verdict')).toEqual([]);
+    });
+
+    it('shows the judging step once "Après buzz" is chosen: no invented name, and buttons that cannot be clicked', () => {
+      const fixture = render(SPEED);
+      expect(textsOf(fixture, 'preview-before')).toEqual(['Avant buzz']);
+      expect(textsOf(fixture, 'preview-after')).toEqual(['Après buzz']);
+
+      showAfter(fixture);
+
+      expect(textsOf(fixture, 'question-banner')).toEqual(['Buzz reçu']);
+      expect(textsOf(fixture, 'answer-hint')).toEqual(['Le joueur répond à voix haute']);
+      expect(textsOf(fixture, 'chrono-badge')).toEqual(['GELÉ AU BUZZ']);
+      expect(textsOf(fixture, 'chrono')).toEqual(['—']);
+      expect(['invalidate', 'validate'].map(testId => (all(fixture, testId)[0] as HTMLButtonElement).disabled)).toEqual([true, true]);
+      // Aucune case à cocher en SPEED : la note des MCQ ne la concerne pas.
+      expect(all(fixture, 'preview-no-correct')).toEqual([]);
+    });
+  });
 });

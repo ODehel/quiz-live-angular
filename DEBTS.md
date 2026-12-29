@@ -1147,7 +1147,6 @@ La liste des violations connues de `npm run layers` (`.dependency-cruiser-known-
 - **Taille du JSON non jugée par Angular** 🟡 : les bornes de CA-7 tiennent dans 512 octets sauf échappements en masse ; le buzzer refuserait alors les quatre champs (US-ANG-012 constat 7). Réouverture : un refus des quatre champs avec des saisies dans les bornes ; pas séparé : mesurer `JSON.stringify` en octets avant l'écriture.
 - **Rendu vu dans Chrome seulement, hub `main` et faux Bluetooth** 🟡 : captures 1440 × 900 côte à côte (six états), Edge et Firefox non vus. Réouverture : un rendu différent vu ailleurs ; pas séparé : une capture Edge au contrôle de la tranche 5.
 - **UUID du contrat recopiés dans `e2e/fake-web-bluetooth.ts`** 🟡 : le faux Bluetooth injecté par `addInitScript` répète les quatre UUID de `buzzer-bluetooth.ts` (le script du navigateur n'importe rien de l'application). Réouverture : un UUID changé dans le contrat ; pas séparé : importer les constantes dans `e2e/` et les passer en argument du script.
-- **Minuteur de 15 s jamais annulé** 🟡 : `withinDeadline` programme le rejet sans l'annuler quand l'échange finit avant ; le rejet tombe ensuite sur une `Promise.race` déjà réglée, sans effet visible (un minuteur en vol par choix). `Timer` n'expose pas d'annulation. Réouverture : un effet observé (fuite, erreur non gérée) ; pas séparé : un `cancel` sur `Timer`, appelé dans le `finally`.
 
 ## Mesurées pendant `feat(lobby): explain the order to turn the buzzers on`
 

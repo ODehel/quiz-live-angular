@@ -80,8 +80,16 @@ export class BuzzerBluetooth {
         throw new Error('unreadable result');
     }
 
-    private withinDeadline<T>(work: Promise<T>): Promise<T> {
-        const deadline = new Promise<never>((_, reject) => this.timer.schedule(() => reject(new Error('no answer')), RESPONSE_DEADLINE_MS));
-        return Promise.race([work, deadline]);
+    // L'échange l'emporte ou le délai tombe : dans les deux cas le délai est annulé, aucun minuteur ne survit.
+    private async withinDeadline<T>(work: Promise<T>): Promise<T> {
+        let cancel = () => {};
+        const deadline = new Promise<never>((_, reject) => {
+            cancel = this.timer.schedule(() => reject(new Error('no answer')), RESPONSE_DEADLINE_MS);
+        });
+        try {
+            return await Promise.race([work, deadline]);
+        } finally {
+            cancel();
+        }
     }
 }

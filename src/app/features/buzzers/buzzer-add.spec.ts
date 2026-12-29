@@ -20,7 +20,7 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: WEB_BLUETOOTH, useValue: bluetooth },
-        { provide: TIMER, useValue: { schedule: () => {} } },
+        { provide: TIMER, useValue: { schedule: () => () => {} } },
         { provide: HubCertificate, useValue: { readFingerprint } },
       ],
     });

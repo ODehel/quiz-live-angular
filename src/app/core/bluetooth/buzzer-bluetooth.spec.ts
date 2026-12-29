@@ -12,7 +12,7 @@ const withAccount: BuzzerConfiguration = {
 
 describe('BuzzerBluetooth (US-ANG-012, contract of US-FW-024)', () => {
   let buzzer: FakeBuzzer;
-  let deadlines: { callback: () => void; delay: number }[];
+  let deadlines: { callback: () => void; delay: number; cancelled: boolean }[];
 
   const service = () => TestBed.inject(BuzzerBluetooth);
 
@@ -22,7 +22,16 @@ describe('BuzzerBluetooth (US-ANG-012, contract of US-FW-024)', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: WEB_BLUETOOTH, useValue: buzzer.bluetooth },
-        { provide: TIMER, useValue: { schedule: (callback: () => void, delay: number) => deadlines.push({ callback, delay }) } },
+        {
+          provide: TIMER,
+          useValue: {
+            schedule: (callback: () => void, delay: number) => {
+              const deadline = { callback, delay, cancelled: false };
+              deadlines.push(deadline);
+              return () => { deadline.cancelled = true; };
+            },
+          },
+        },
       ],
     });
   });
@@ -48,6 +57,30 @@ describe('BuzzerBluetooth (US-ANG-012, contract of US-FW-024)', () => {
 
     expect(await service().configure(wifiOnly)).toEqual({ kind: 'cancelled' });
     expect(buzzer.calls).toHaveLength(1);
+  });
+
+  describe('the 15 s deadline', () => {
+    it.each([
+      ['saved', undefined],
+      ['refused', '{"invalid":["wifiSsid"]}'],
+      ['failed on an unreadable result', 'pas du JSON'],
+    ])('is cancelled once the exchange is over (%s)', async (_, reply) => {
+      if (reply !== undefined) buzzer.reply = reply;
+
+      await service().configure(wifiOnly);
+
+      expect(deadlines.map(deadline => deadline.cancelled)).toEqual([true]);
+    });
+
+    it('is not cancelled while the exchange is still waiting', async () => {
+      buzzer.reply = null;
+      const outcome = service().configure(wifiOnly);
+      await vi.waitFor(() => expect(buzzer.calls).toContain('write configuration'));
+
+      expect(deadlines.map(deadline => deadline.cancelled)).toEqual([false]);
+      deadlines[0].callback();
+      await outcome;
+    });
   });
 
   describe('a chosen buzzer that saves the configuration', () => {

@@ -135,4 +135,45 @@ describe('QuestionPreview', () => {
       expect(all(fixture, 'preview-no-correct')).toEqual([]);
     });
   });
+
+  describe('what is not written yet (CA-56)', () => {
+    it.each([
+      ['empty', ''],
+      ['blank', '   '],
+    ])('stands in for the %s title, choices and answer, marked as pending', (_, blank) => {
+      const mcq = render({ ...MCQ, theme: null, title: blank, choices: ['Sydney', blank, 'Canberra', 'Perth'] });
+      expect(textsOf(mcq, 'question-title')).toEqual(['L\'énoncé s\'affichera ici']);
+      expect(textsOf(mcq, 'choice-text')).toEqual(['Sydney', 'Choix 2', 'Canberra', 'Perth']);
+      expect(all(mcq, 'theme-tag')).toEqual([]);
+      expect(mcq.nativeElement.querySelector('app-question-line').hasAttribute('data-pending')).toBe(true);
+      expect(all(mcq, 'choice').map(card => card.hasAttribute('data-pending'))).toEqual([false, true, false, false]);
+
+      mcq.componentRef.setInput('question', { ...SPEED, answer: blank });
+      mcq.detectChanges();
+      expect(textsOf(mcq, 'expected-answer')).toEqual(['La réponse s\'affichera ici']);
+      expect(mcq.nativeElement.querySelector('app-speed-answer').hasAttribute('data-pending')).toBe(true);
+      expect(mcq.nativeElement.querySelector('app-question-line').hasAttribute('data-pending')).toBe(false);
+    });
+
+    it('cleans the title, the choices and the answer as the hub will keep them (CA-26)', () => {
+      const fixture = render({ ...MCQ, title: '  Quelle   est la capitale ? ', choices: [' Sydney ', 'Melbourne', 'Canberra', 'Perth'] });
+      expect(all(fixture, 'question-title')[0].textContent).toBe('Quelle est la capitale ?');
+      expect(all(fixture, 'choice-text')[0].textContent).toBe('Sydney');
+
+      fixture.componentRef.setInput('question', { ...SPEED, answer: ' Léonard de Vinci ' });
+      fixture.detectChanges();
+      expect(all(fixture, 'expected-answer')[0].textContent).toBe('Léonard de Vinci');
+    });
+  });
+
+  describe('the media of the question (CA-57)', () => {
+    it.each([
+      [false, false, []],
+      [true, false, ['Avec image']],
+      [false, true, ['Avec son']],
+      [true, true, ['Avec image', 'Avec son']],
+    ])('says which ones it has (image %s, sound %s): the pilot shows neither beside the title', (hasImage, hasAudio, expected) => {
+      expect(textsOf(render({ ...MCQ, hasImage, hasAudio }), 'preview-media')).toEqual(expected);
+    });
+  });
 });

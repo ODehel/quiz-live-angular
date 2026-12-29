@@ -396,6 +396,31 @@ describe('ThemeList', () => {
       expect(cards(fixture)).toHaveLength(4);
     });
 
+    it('shows the last list asked for when two creations make the readings overlap, whatever the order of the answers', async () => {
+      const afterFirst = new Subject<ThemeListData>();
+      const afterSecond = new Subject<ThemeListData>();
+      const list = vi.fn()
+        .mockReturnValueOnce(of({ themes, total: 3 }))
+        .mockReturnValueOnce(afterFirst)
+        .mockReturnValueOnce(afterSecond);
+      TestBed.configureTestingModule({
+        providers: [{ provide: ThemeService, useValue: { list, create: vi.fn(() => Promise.resolve(created)) } }],
+      });
+      stubIconIn(ThemeList);
+      stubIconIn(ThemeNameDialog);
+      const fixture = TestBed.createComponent(ThemeList);
+
+      await createFrom(fixture, 'Gastronomie');
+      await createFrom(fixture, 'Sciences');
+      afterSecond.next({ themes: [created, ...themes], total: 4 });
+      afterFirst.next({ themes, total: 3 });
+      fixture.detectChanges();
+
+      expect(list).toHaveBeenCalledTimes(3);
+      expect(textOf(fixture, 'theme-total')).toBe('4 au total');
+      expect(cards(fixture)).toHaveLength(4);
+    });
+
     it('reads nothing again and says nothing when the dialog is given up', async () => {
       const { fixture, list } = renderWith(of({ themes, total: 3 }), () => Promise.resolve(created));
       await fixture.whenStable();

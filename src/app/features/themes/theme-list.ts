@@ -2,7 +2,7 @@ import { Dialog } from '@angular/cdk/dialog';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter, Observable } from 'rxjs';
+import { catchError, filter, map, Observable, of, Subject, switchMap } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { THEME_NAME_DIALOG_TITLE_ID, ThemeNameDialog } from './theme-name-dialog';
@@ -32,20 +32,27 @@ export class ThemeList {
     // Un échec laisse la page sans rien à montrer : ni cartes, ni « Aucun thème » (la liste est inconnue, pas vide).
     protected readonly failed = signal(false);
 
+    // Chaque lecture annule la précédente encore en cours : la dernière demandée gagne, pas la dernière reçue.
+    private readonly reads = new Subject<void>();
+
     constructor() {
+        this.reads
+            .pipe(
+                switchMap(() => this.themes.list().pipe(
+                    map(page => ({ page })),
+                    catchError(() => of(null))
+                )),
+                takeUntilDestroyed(this.destroyRef)
+            )
+            .subscribe(read => {
+                this.failed.set(read === null);
+                if (read) this.page.set(read.page);
+            });
         this.load();
     }
 
     private load(): void {
-        this.themes.list()
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe({
-                next: page => {
-                    this.page.set(page);
-                    this.failed.set(false);
-                },
-                error: () => this.failed.set(true)
-            });
+        this.reads.next();
     }
 
     // La modale se ferme avec le thème créé (`201`) : la liste est relue, avec un toast (CA-7) ; sans résultat, rien.

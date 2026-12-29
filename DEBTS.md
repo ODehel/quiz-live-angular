@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-28 (`fix(lobby): disable renaming while the game is starting`) ; avant : 2026-12-25 (`test(websocket): keep the refresh retries of the service spec from leaking`) ; avant : 2026-12-25 (`fix(pilot): keep the chrono from running after the time is over`) ; avant : 2026-12-25 (`feat(pilot): resynchronize the timer on the hub tick`) ; avant : 2026-12-24 (`feat(questions): align the question form with the mockup`) ; avant : 2026-12-24 (`feat(pilot): show the admin that the game is in error`) ; avant : 2026-12-23 (`feat(themes): delete a theme`) ; avant : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-29 (`fix(questions): show a message when themes fail to load`) ; avant : 2026-12-28 (`fix(lobby): disable renaming while the game is starting`) ; avant : 2026-12-25 (`test(websocket): keep the refresh retries of the service spec from leaking`) ; avant : 2026-12-25 (`fix(pilot): keep the chrono from running after the time is over`) ; avant : 2026-12-25 (`feat(pilot): resynchronize the timer on the hub tick`) ; avant : 2026-12-24 (`feat(questions): align the question form with the mockup`) ; avant : 2026-12-24 (`feat(pilot): show the admin that the game is in error`) ; avant : 2026-12-23 (`feat(themes): delete a theme`) ; avant : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
@@ -657,7 +657,6 @@ Points laissés ouverts par le cadrage du 2026-12-05 (Q2 à Q10, #202), puis ré
 - **US-007 (`PATCH`) non utilisée** 🟡 : l'édition envoie la question entière (Q3). Réouverture : besoin de modifier un seul champ sans renvoyer toute la question.
 - **Médias absents (US-016, US-ANG-003 CA-33 à 39)** 🟡 : Q2. Réouverture : le firmware sait jouer un son.
 - **N de « Supprimer le quiz et ses N parties terminées ? » lu sur une seule page de 100 parties** 🟡 : `GET /games?page=1&limit=100` à la confirmation (#204) ; au-delà, N est sous-estimé. Réouverture : la 101e partie ; pas séparé : un compte côté hub, ou toutes les pages.
-- **Formulaire de question sans aucun thème : sélecteur vide, sans message** 🟡 : le formulaire est invalide et rien ne dit pourquoi (#206 point 10). Réouverture : un maître bloqué sur un hub sans thème ; pas séparé : un message avec un lien vers `/content/themes`.
 
 ## Mesurées pendant `feat(questions): page through the questions`
 
@@ -666,7 +665,6 @@ Points laissés ouverts par le cadrage du 2026-12-05 (Q2 à Q10, #202), puis ré
 
 ## Mesurées pendant `feat(questions): create a question`
 
-- **Le chargement des thèmes du formulaire n'a ni état de chargement ni état d'échec** 🟠 : `ThemeService.list()` en échec (hub éteint, `401`, `500`) laisse le sélecteur vide et le formulaire invalide, sans message, et l'erreur part au gestionnaire global ; même défaut que celui des listes de thèmes et de questions, soldé par #302 ; le style global `.error-state` existe désormais. Réouverture : un échec vu au smoke ou en usage ; pas séparé : un état d'échec commun aux écrans qui lisent un référentiel, avec son texte (hors CDC).
 - **Au-delà de 100 thèmes, le sélecteur n'offre que les 100 premiers** 🟡 : `ThemeService.list()` plafonne (dette « Au-delà de 100 thèmes ») ; un thème absent ne peut pas être choisi.
 - **Commit `green:` sans `red:`** 🟡 : `096f149 green: lay out the question form…` met en page le formulaire (CSS et gabarit) sans test ; il aurait dû être `chore:`. L'historique ne se réécrit pas (#209). Réouverture : sans objet, constat seul ; à ne pas reproduire.
 - **Textes du formulaire inventés** 🟡 : le CDC ne fixe que « Les choix doivent être uniques », « Ce titre existe déjà », « Question créée », « Erreur serveur, réessayez » et « Créer la question » ; sont de l'agent « Nouvelle question » (bouton et titre), « Propositions », les libellés, « Le thème est obligatoire », les trois messages de titre, « Ce champ est obligatoire » et « 40 caractères maximum » (#209). Réouverture : relecture des textes par Olivier.
@@ -1253,3 +1251,8 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 - **La mise à l'étroit des composants du pilotage n'est vue qu'en capture** 🟡 : les requêtes `@container preview` de `pilot-header.scss`, `chrono.scss`, `question-line.scss` et `speed-answer.scss` ne sont prouvées que pour la réponse et les boutons d'une SPEED (e2e, 990 à 1440 px) ; l'en-tête, le chrono et l'énoncé n'ont aucun test. Réouverture : un chevauchement vu dans l'aperçu ; pas séparé : un e2e qui compare les boîtes de l'en-tête et du chrono.
 - **Un énoncé très long dépasse l'aperçu sur un écran bas** 🟡 : à 1280 × 720, environ 750 px de contenu pour 620 visibles ; la colonne défile, sans indice visible, et son défilement au clavier n'est pas testé. Réouverture : un choix cherché en vain sur un petit écran ; pas séparé : un dégradé en bas de la zone.
 - **Le reste des maquettes du formulaire n'est pas réaligné** 🟡 : seule la colonne d'aperçu l'est ; « 2 à 6 propositions », « / 200 caractères », 200 et 300 points et les formulations équivalentes y contredisent toujours le hub. Réouverture : une session de maquette du formulaire.
+
+## Mesurées pendant `fix(questions): show a message when themes fail to load` (#340)
+
+- **La règle `.hint` est recopiée de `game-create.scss`** 🟡 : la rendre globale toucherait `speed-answer`, qui a sa propre classe `.hint`. Réouverture : un troisième écran avec une aide sous un champ ; pas séparé : une classe globale au nom propre, gardée par `styles.spec.ts`.
+- **Le sélecteur de thème désactivé ne se distingue que par son texte** 🟡 : `.field-input` n'a pas de style `:disabled` (curseur main et flèche inchangés). Réouverture : une gêne vue à l'usage ; pas séparé : une règle globale `.field-input:disabled`.

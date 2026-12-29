@@ -129,6 +129,12 @@ export class QuestionForm {
         };
     });
 
+    // Les messages affichés sous le sélecteur, dans leur ordre (CA-40, CA-59).
+    protected readonly themeDescription = computed(() => {
+        const ids = [this.themesFailed() ? 'question-themes-load-error' : null, this.messages().theme !== null ? 'question-theme-error' : null];
+        return ids.filter(id => id !== null).join(' ') || null;
+    });
+
     // La question telle qu'elle est saisie, valide ou non : ce que montre l'aperçu (CA-52).
     protected readonly draft = computed((): QuestionDraft => ({
         type: this.type(),

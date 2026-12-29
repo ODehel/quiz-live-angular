@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
-import { NEVER, Observable, of, throwError } from 'rxjs';
+import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { TIMER } from '../../core/timer/timer';
@@ -123,6 +123,22 @@ describe('QuestionForm', () => {
       expect(slider('level-input')).toEqual({ value: '3', min: '1', max: '5', step: '1' });
       expect(slider('duration-input')).toEqual({ value: '30', min: '5', max: '60', step: '5' });
       expect(slider('points-input')).toEqual({ value: '10', min: '1', max: '50', step: '1' });
+    });
+  });
+
+  const promptOf = (fixture: ComponentFixture<QuestionForm>) =>
+    Array.from(find<HTMLSelectElement>(fixture, 'theme-select')?.options ?? []).map(option => option.textContent?.trim());
+
+  describe('while the themes are loading (CA-58)', () => {
+    it('disables the theme selector, which says "Chargement des thèmes…", and leaves the rest of the form usable', async () => {
+      const fixture = render(NEVER);
+
+      await fixture.whenStable();
+
+      expect(find<HTMLSelectElement>(fixture, 'theme-select')?.disabled).toBe(true);
+      expect(promptOf(fixture)).toEqual(['Chargement des thèmes…']);
+      expect(find<HTMLTextAreaElement>(fixture, 'title-input')?.disabled).toBe(false);
+      expect(find<HTMLButtonElement>(fixture, 'submit-question')?.disabled).toBe(false);
     });
   });
 

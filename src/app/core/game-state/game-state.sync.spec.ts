@@ -87,6 +87,81 @@ describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #1
         });
     });
 
+    describe('a game that is being piloted and that the hub describes again after a reconnection (decision #338)', () => {
+        const SCORES = [{ order: 1, name: 'Alice', cumulative_score: 80, buzzer_username: 'quiz_buzzer_01' }];
+
+        it.each<[GameStatus, GameStatus]>([
+            ['QUESTION_TITLE', 'QUESTION_OPEN'],
+            ['QUESTION_OPEN', 'QUESTION_CLOSED'],
+            ['QUESTION_CLOSED', 'QUESTION_TITLE'],
+            ['QUESTION_OPEN', 'OPEN'],
+        ])('puts the status of the hub in place of a late or early %s when the hub says %s', (local, hub) => {
+            gameIsAt(local);
+
+            receive(fullSync({ status: hub, question_index: 1, participants: SCORES }));
+
+            expect(service.status()).toBe(hub);
+        });
+
+        it('takes the question index and the scores of the hub', () => {
+            gameIsAt('QUESTION_CLOSED');
+
+            receive(fullSync({ status: 'OPEN', question_index: 1, participants: SCORES }));
+
+            expect(service.state()).toMatchObject({ questionIndex: 1, participants: SCORES });
+        });
+
+        it('keeps what the question on screen is made of, the sync does not carry it', () => {
+            gameIsAt('QUESTION_OPEN');
+            const before = service.state();
+
+            receive(fullSync({ status: 'QUESTION_CLOSED', participants: SCORES }));
+
+            expect(service.state()).toMatchObject({
+                questionType: before.questionType,
+                questionTitle: before.questionTitle,
+                choices: before.choices,
+                playerAnswers: before.playerAnswers,
+                startedAt: before.startedAt,
+                timeLimit: before.timeLimit,
+            });
+        });
+
+        it('forgets that the next question was requested, the hub has answered since', () => {
+            gameIsAt('QUESTION_CLOSED');
+
+            receive(fullSync({ status: 'QUESTION_CLOSED', participants: SCORES }));
+
+            expect(service.state().nextQuestionRequested).toBe(false);
+        });
+
+        it('changes nothing when the hub says what the master already sees', () => {
+            gameIsAt('QUESTION_OPEN');
+            const before = service.state();
+
+            receive(fullSync({ status: 'QUESTION_OPEN', question_index: before.questionIndex, participants: before.participants }));
+
+            expect(service.state()).toEqual(before);
+        });
+
+        it('ignores the sync of another game', () => {
+            gameIsAt('QUESTION_OPEN');
+            const before = service.state();
+
+            receive(fullSync({ game_id: 'game-2', status: 'QUESTION_CLOSED', participants: SCORES }));
+
+            expect(service.state()).toBe(before);
+        });
+
+        it('still replaces the connected buzzers', () => {
+            gameIsAt('QUESTION_OPEN');
+
+            receive(fullSync({ status: 'QUESTION_CLOSED', connected_buzzers: ['quiz_buzzer_03'] }));
+
+            expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_03']);
+        });
+    });
+
     describe('a COMPLETED game', () => {
         it('puts the status and the final ranking of the sync in the state, with the game fields of the sync (decision #191)', () => {
             receive(completedSync());

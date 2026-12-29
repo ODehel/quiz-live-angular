@@ -267,6 +267,11 @@ export class GameStateService {
             return;
         }
         if (!isFullSync(sync)) return;
+        if (this.isPilotedGame(sync)) {
+            this.resync(sync);
+            this.replaceBuzzers(sync.connected_buzzers);
+            return;
+        }
         if (this.ignoresGameOf(sync)) {
             this.replaceBuzzers(sync.connected_buzzers);
             return;
@@ -283,6 +288,21 @@ export class GameStateService {
             ...(sync.status === 'COMPLETED' && { finalRanking: sync['ranking'] as RankingEntry[], nextQuestionRequested: false }),
         }));
         this.replaceBuzzers(sync.connected_buzzers);
+    }
+
+    // Le hub redécrit la partie que le maître pilote déjà (reconnexion, #338) : ce que le sync porte corrige l'écran, ce qu'il ne porte pas (type, titre, choix, réponses, chrono) reste tel quel.
+    private isPilotedGame(sync: FullSync): boolean {
+        return this.isActive() && isActiveStatus(sync.status) && sync.game_id === this.state().gameId;
+    }
+
+    private resync(sync: FullSync): void {
+        this.state.update(state => ({
+            ...state,
+            status: sync.status,
+            questionIndex: sync.question_index,
+            participants: sync.participants,
+            nextQuestionRequested: false,
+        }));
     }
 
     // Une partie active non PENDING n'est jamais reprise (#182, #191) ; une partie terminee d'une autre partie n'ecrase pas la partie pilotee (#195).

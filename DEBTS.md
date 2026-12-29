@@ -1256,4 +1256,3 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 
 - **La règle `.hint` est recopiée de `game-create.scss`** 🟡 : la rendre globale toucherait `speed-answer`, qui a sa propre classe `.hint`. Réouverture : un troisième écran avec une aide sous un champ ; pas séparé : une classe globale au nom propre, gardée par `styles.spec.ts`.
 - **Le sélecteur de thème désactivé ne se distingue que par son texte** 🟡 : `.field-input` n'a pas de style `:disabled` (curseur main et flèche inchangés). Réouverture : une gêne vue à l'usage ; pas séparé : une règle globale `.field-input:disabled`.
-- **`question-form.scss` dépasse son budget de 16 octets** 🟡 : 4,02 ko pour 4 ko, avertissement de `ng build` (pas une erreur), depuis les règles de l'aide « Aucun thème ». Réouverture : le prochain ajout à cette feuille ; pas séparé : sortir les curseurs en feuille globale.

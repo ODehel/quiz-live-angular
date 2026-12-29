@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
@@ -46,7 +46,7 @@ const ANSWER_MESSAGES: Record<AnswerProblem | ChoiceProblem, string> = {
 @Component({
     selector: 'app-question-form',
     templateUrl: './question-form.html',
-    imports: [Icon, QuestionMedia, QuestionPreview, SectionHeader],
+    imports: [Icon, QuestionMedia, QuestionPreview, RouterLink, SectionHeader],
     styleUrl: './question-form.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })

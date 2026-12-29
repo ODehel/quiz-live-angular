@@ -282,3 +282,10 @@ button.type-card {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
+
+/* Message sous le champ Thème quand le hub n'a aucun thème (CA-60) : la règle `.hint` de `game-create.scss`. */
+.hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}

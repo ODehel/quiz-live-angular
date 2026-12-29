@@ -18,7 +18,8 @@ type DotState = 'completed' | 'current' | 'future';
 })
 export class PilotHeader {
   readonly questionType = input.required<QuestionType>();
-  readonly questionIndex = input.required<number>();
+  // `null` : une question hors d'un quiz (l'aperçu du formulaire, US-ANG-003 CA-52), sans progression à montrer.
+  readonly questionIndex = input.required<number | null>();
   readonly total = input.required<number | null>();
   // Thème et points sont lus du hub par `Play` : `null` tant qu'ils sont inconnus (lecture en cours ou échec, CA-53), rien n'est alors affiché.
   readonly theme = input<string | null>(null);
@@ -32,11 +33,12 @@ export class PilotHeader {
   // Même règle que la bannière du dashboard (`questionProgress`) : `null`, donc `—` seul, sans pastilles, tant que le total est inconnu.
   // Une pastille par question du quiz, quel que soit leur nombre (choix d'Olivier) : jouées, en cours, à venir.
   protected readonly position = computed(() => {
-    const position = questionPosition(this.questionIndex(), this.total());
+    const questionIndex = this.questionIndex();
+    const position = questionIndex === null ? null : questionPosition(questionIndex, this.total());
     if (position === null) return null;
     const dots = Array.from({ length: position.total }, (_, index): DotState => {
-      if (index < this.questionIndex()) return 'completed';
-      return index === this.questionIndex() ? 'current' : 'future';
+      if (index < position.number - 1) return 'completed';
+      return index === position.number - 1 ? 'current' : 'future';
     });
     return { ...position, dots };
   });

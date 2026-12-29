@@ -6,18 +6,20 @@
     @if (corrected()) {
         <span class="tag-pilotage corrected" data-testid="corrected-tag"><app-icon name="check" [size]="11" />Corrigée</span>
     }
-    <span class="question-progress" data-testid="question-progress">
-        @if (position(); as position) {
-            Question <b>{{position.number}}</b> / {{position.total}}
-            <span class="question-progress-dots">
-                @for (dot of position.dots; track $index) {
-                    <span class="question-progress-dot" data-testid="progress-dot" [attr.data-state]="dot" [attr.data-pulsing]="(dot === 'current' && pulsing()) || null"></span>
-                }
-            </span>
-        } @else {
-            —
-        }
-    </span>
+    @if (questionIndex() !== null) {
+        <span class="question-progress" data-testid="question-progress">
+            @if (position(); as position) {
+                Question <b>{{position.number}}</b> / {{position.total}}
+                <span class="question-progress-dots">
+                    @for (dot of position.dots; track $index) {
+                        <span class="question-progress-dot" data-testid="progress-dot" [attr.data-state]="dot" [attr.data-pulsing]="(dot === 'current' && pulsing()) || null"></span>
+                    }
+                </span>
+            } @else {
+                —
+            }
+        </span>
+    }
 </div>
 <!-- La jauge de `Play` (CA-54 à CA-56) : sa valeur avant les points, sa barre sous la ligne. -->
 <ng-content />

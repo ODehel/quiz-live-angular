@@ -8,6 +8,7 @@ import { ThemeList, ThemeService } from '../../core/themes/theme.service';
 import { LEVEL_BOUNDS, levelDots } from '../../shared/domain/level-dots/level-dots';
 import { Icon } from '../../shared/ui/icon/icon';
 import { QuestionMedia } from './question-media';
+import { QuestionDraft, QuestionPreview } from './question-preview';
 import { SectionHeader } from './section-header';
 import { rangeFill } from './range-fill';
 import { ANSWER_MAX_LENGTH, AnswerProblem, answerProblem, ChoiceProblem, choiceProblems, cleanedTitle, TITLE_MAX_LENGTH, TITLE_MIN_LENGTH, TitleProblem, titleProblem, TIME_LIMIT_BOUNDS, POINTS_BOUNDS } from './question-fields';
@@ -45,7 +46,7 @@ const ANSWER_MESSAGES: Record<AnswerProblem | ChoiceProblem, string> = {
 @Component({
     selector: 'app-question-form',
     templateUrl: './question-form.html',
-    imports: [Icon, QuestionMedia, SectionHeader],
+    imports: [Icon, QuestionMedia, QuestionPreview, SectionHeader],
     styleUrl: './question-form.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -123,6 +124,20 @@ export class QuestionForm {
             answer: shown('answer') && answerIssue !== null ? ANSWER_MESSAGES[answerIssue] : null,
         };
     });
+
+    // La question telle qu'elle est saisie, valide ou non : ce que montre l'aperçu (CA-52).
+    protected readonly draft = computed((): QuestionDraft => ({
+        type: this.type(),
+        theme: this.themes().find(({ id }) => id === this.themeId())?.name ?? null,
+        title: this.title(),
+        choices: this.choices(),
+        correctIndex: this.noCorrectChoice() ? null : this.correctIndex(),
+        answer: this.answer(),
+        timeLimit: this.timeLimit(),
+        points: this.points(),
+        hasImage: this.imagePath() !== null,
+        hasAudio: this.audioPath() !== null,
+    }));
 
     // La question telle que le hub la reçoit, ou `null` tant qu'un champ du type choisi est en erreur : seul le type choisi compte (CA-26, CA-27).
     private readonly request = computed<CreateQuestionDto | null>(() => {

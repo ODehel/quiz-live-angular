@@ -4,11 +4,12 @@ import { Icon } from '../../shared/ui/icon/icon';
 import { armedCount } from './armed-count';
 import { injectBuzzersKnown } from './buzzers-known';
 import { PilotFooter } from '../../shared/ui/pilot-footer/pilot-footer';
-import { QuestionBanner, QuestionLine } from './question-line';
+import { QuestionBanner, QuestionLine, SPEED_BUZZED_BANNER, SPEED_WAITING_BANNER } from '../../shared/ui/question-line/question-line';
+import { SpeedAnswer, SpeedStep } from '../../shared/ui/speed-answer/speed-answer';
 
 @Component({
   selector: 'app-speed-control',
-  imports: [Icon, PilotFooter, QuestionLine],
+  imports: [Icon, PilotFooter, QuestionLine, SpeedAnswer],
   templateUrl: './speed-control.html',
   styleUrl: './speed-control.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,13 +28,24 @@ export class SpeedControl {
     const { currentBuzzer } = this.gameState.state();
     switch (this.gameState.status()) {
       case 'QUESTION_OPEN':
-        return { text: this.firstBuzz() ? 'En attente du buzz' : 'En attente d\'un buzz', tone: 'vivid' };
+        return this.firstBuzz() ? SPEED_WAITING_BANNER : { text: 'En attente d\'un buzz', tone: 'vivid' };
       case 'QUESTION_BUZZED':
-        return { text: currentBuzzer === null ? 'Buzz reçu' : `Buzz reçu · ${currentBuzzer.name}`, tone: 'vivid' };
+        return currentBuzzer === null ? SPEED_BUZZED_BANNER : { ...SPEED_BUZZED_BANNER, text: `${SPEED_BUZZED_BANNER.text} · ${currentBuzzer.name}` };
       case 'QUESTION_CLOSED':
         return { text: 'Question close', tone: 'done' };
       default:
         return null;
+    }
+  });
+  // Ce que montre la carte de la réponse attendue (CA-24, CA-76).
+  protected readonly step = computed((): SpeedStep => {
+    switch (this.gameState.status()) {
+      case 'QUESTION_OPEN':
+        return 'waiting';
+      case 'QUESTION_BUZZED':
+        return 'buzzed';
+      default:
+        return 'closed';
     }
   });
   readonly waiting = input(false);

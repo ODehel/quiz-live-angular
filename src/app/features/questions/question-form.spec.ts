@@ -5,12 +5,19 @@ import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { NEVER, Observable, of, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
+import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { TIMER } from '../../core/timer/timer';
 import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
 import { QuestionContent, QuestionService } from '../../core/questions/question.service';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
+import { Chrono } from '../../core/question-in-play/chrono';
+import { PilotHeader } from '../../core/question-in-play/pilot-header';
+import { McqChoice } from '../../shared/ui/mcq-choice/mcq-choice';
+import { QuestionLine } from '../../shared/ui/question-line/question-line';
+import { SpeedAnswer } from '../../shared/ui/speed-answer/speed-answer';
 import { QuestionForm } from './question-form';
 import { QuestionMedia } from './question-media';
+import { QuestionPreview } from './question-preview';
 import { SectionHeader } from './section-header';
 
 describe('QuestionForm', () => {
@@ -39,7 +46,7 @@ describe('QuestionForm', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: ThemeService, useValue: { list: listThemes } },
-        { provide: QuestionService, useValue: { create, read, update, readMedia: vi.fn(() => new Promise<never>(() => {})) } },
+        { provide: QuestionService, useValue: { create, read, update, deleteMedia: vi.fn(() => Promise.resolve()), uploadMedia: vi.fn(() => Promise.resolve('/uploads/questions/question-1-audio.wav')), readMedia: vi.fn(() => new Promise<never>(() => {})) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id === undefined ? {} : { id }) } } },
         { provide: Router, useValue: { navigate } },
         { provide: TIMER, useValue: { schedule: vi.fn() } },
@@ -48,6 +55,7 @@ describe('QuestionForm', () => {
     stubIconIn(QuestionMedia);
     stubIconIn(QuestionForm);
     stubIconIn(SectionHeader);
+    [QuestionPreview, PilotHeader, Chrono, QuestionLine, McqChoice, SpeedAnswer].forEach(stubIconIn);
     addToast = vi.spyOn(TestBed.inject(ToastService), 'add');
     return TestBed.createComponent(QuestionForm);
   };
@@ -990,7 +998,7 @@ describe('QuestionForm', () => {
 
       await fixture.whenStable();
 
-      expect(all(fixture, 'choice-letter').map(letter => letter.textContent?.trim())).toEqual(['A', 'B', 'C', 'D']);
+      expect(all(fixture, 'choice-line').map(row => row.querySelector('[data-testid="choice-letter"]')).map(letter => letter?.textContent?.trim())).toEqual(['A', 'B', 'C', 'D']);
       expect(all(fixture, 'choice-line').map(row => row.classList.contains('choice-item'))).toEqual([true, true, true, true]);
     });
 
@@ -1217,6 +1225,73 @@ describe('QuestionForm', () => {
       fixture.detectChanges();
 
       expect(find(fixture, 'media-dropzone-image')).toBeNull();
+    });
+  });
+
+  describe('the preview beside the form (CA-52, CA-57)', () => {
+    const preview = (fixture: ComponentFixture<QuestionForm>) => fixture.debugElement.query(By.directive(QuestionPreview))?.componentInstance as QuestionPreview;
+
+    it('follows a new question as it is typed, valid or not', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      expect(preview(fixture).question()).toEqual({
+        type: 'MCQ', theme: null, title: '', choices: ['', '', '', ''], correctIndex: null, answer: '', timeLimit: 30, points: 10, hasImage: false, hasAudio: false,
+      });
+
+      await type(fixture, find<HTMLTextAreaElement>(fixture, 'title-input')!, 'Quel');
+      await type(fixture, all<HTMLInputElement>(fixture, 'choice-input')[1], 'Rome');
+      all(fixture, 'choice-correct')[1].dispatchEvent(new Event('change'));
+      await type(fixture, find<HTMLInputElement>(fixture, 'duration-input')!, '45');
+      await type(fixture, find<HTMLInputElement>(fixture, 'points-input')!, '25');
+
+      expect(preview(fixture).question()).toMatchObject({ title: 'Quel', choices: ['', 'Rome', '', ''], correctIndex: 1, timeLimit: 45, points: 25 });
+    });
+
+    it('follows the type, the theme by its name, and the expected answer', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await pickAndFill(fixture);
+
+      expect(preview(fixture).question()).toMatchObject({ type: 'SPEED', theme: 'Géographie', title: 'Quel est le plus grand océan ?', answer: 'Le Pacifique' });
+    });
+
+    const edited = async (paths: Pick<QuestionContent, 'imagePath' | 'audioPath'>) => {
+      const content = { id: 'question-1', type: 'SPEED', themeId: 'theme-2', title: 'Qui a composé le Boléro ?', correctAnswer: 'Ravel', level: 2, timeLimit: 20, points: 15, ...paths } as QuestionContent;
+      const fixture = render(of(themes), { id: 'question-1', content: of(content) });
+      await fixture.whenStable();
+      return fixture;
+    };
+    const IMAGE = '/uploads/questions/question-1-image.jpg';
+    const AUDIO = '/uploads/questions/question-1-audio.wav';
+
+    it('shows the edited question', async () => {
+      const fixture = await edited({ imagePath: IMAGE, audioPath: null });
+
+      expect(preview(fixture).question()).toMatchObject({ type: 'SPEED', theme: 'Musique', answer: 'Ravel', timeLimit: 20, points: 15, hasImage: true, hasAudio: false });
+    });
+
+    it.each([
+      ['image' as const, { hasImage: false, hasAudio: true }],
+      ['audio' as const, { hasImage: true, hasAudio: false }],
+    ])('follows the %s once it is removed', async (kind, expected) => {
+      const fixture = await edited({ imagePath: IMAGE, audioPath: AUDIO });
+      vi.spyOn(TestBed.inject(ConfirmationService), 'ask').mockResolvedValue(true);
+
+      await click(fixture, `media-remove-${kind}`);
+      await fixture.whenStable();
+
+      expect(preview(fixture).question()).toMatchObject(expected);
+    });
+
+    it('follows a sound once it is sent', async () => {
+      const fixture = await edited({ imagePath: null, audioPath: null });
+      const input = find<HTMLInputElement>(fixture, 'media-input-audio')!;
+      Object.defineProperty(input, 'files', { value: [new File(['x'], 'son.wav', { type: 'audio/wav' })] });
+
+      input.dispatchEvent(new Event('change'));
+
+      await vi.waitFor(() => expect(preview(fixture).question()).toMatchObject({ hasImage: false, hasAudio: true }));
     });
   });
 });

@@ -1,32 +1,7 @@
 @let status = gameState.status();
 @let title = gameState.state().questionTitle;
 <app-question-line [title]="title" [banner]="banner()" />
-<!-- La réponse attendue sous la ligne de la question (CA-76, décision #138) ; au buzz, « Invalider » et « Valider » à sa droite (CA-24, CA-28, CA-29). -->
-@let buzzer = gameState.state().currentBuzzer;
-<div class="speed-answer">
-    <div class="answer-card" data-testid="answer-card">
-        <span class="lbl" data-testid="answer-label"><app-icon name="shield-check" [size]="12" />Réponse attendue</span>
-        @if (expectedAnswer(); as answer) {
-            <span class="val" data-testid="expected-answer">{{answer}}</span>
-        }
-        @switch (status) {
-            @case ('QUESTION_OPEN') {
-                <span class="hint" data-testid="answer-hint">Valider / Invalider apparaissent au premier buzz</span>
-            }
-            @case ('QUESTION_BUZZED') {
-                @if (buzzer !== null) {
-                    <span class="hint" data-testid="answer-hint"><span data-testid="current-buzzer">{{buzzer.name}}</span> répond à voix haute</span>
-                }
-            }
-        }
-    </div>
-    @if (status === 'QUESTION_BUZZED') {
-        <div class="verdict" data-testid="verdict">
-            <button type="button" class="btn-danger btn-lg" data-testid="invalidate" [disabled]="waiting()" (click)="invalidateAnswer.emit()"><app-icon name="x" [size]="14" />Invalider</button>
-            <button type="button" class="btn-success btn-lg" data-testid="validate" [disabled]="waiting()" (click)="validateAnswer.emit()"><app-icon name="check" [size]="14" />Valider</button>
-        </div>
-    }
-</div>
+<app-speed-answer [answer]="expectedAnswer()" [step]="step()" [buzzer]="gameState.state().currentBuzzer?.name ?? null" [disabled]="waiting()" (validateAnswer)="validateAnswer.emit()" (invalidateAnswer)="invalidateAnswer.emit()" />
 <!-- Le pied d'actions fixe, comme en MCQ (CA-69) : `Play` y projette « Classement aux buzzers » (à droite) et « Abandonner la partie » (à gauche, après le résumé). -->
 <app-pilot-footer>
     <div footerLeft>

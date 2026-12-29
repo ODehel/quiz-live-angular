@@ -1,7 +1,7 @@
 import { GameState } from '../../core/game-state/game-state.service';
 import { timeOf } from '../../shared/format/seconds';
 import { initialOf } from '../../shared/domain/player-avatar/initial';
-import { isQuestionStatus } from './question-status';
+import { isQuestionStatus } from '../../core/question-in-play/question-status';
 import { rankLabel } from './rank-label';
 
 // L'état d'une tuile de la table (CA-77 à CA-80).

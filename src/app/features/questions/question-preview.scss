@@ -1,0 +1,149 @@
+// L'aperçu du pilotage (`.preview-column` de `docs/quiz-buzzer-question-form.html`) : titre et bascule, cadre, encart d'information.
+// Le contenu du cadre est celui du pilotage : ses composants gardent leurs styles, seule leur disposition se fait à l'étroit.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+}
+
+.preview-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--text-muted);
+}
+
+.preview-title app-icon,
+.preview-info app-icon {
+  color: var(--accent-secondary);
+}
+
+.mode-toggle {
+  display: flex;
+  padding: 2px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+}
+
+.mode-toggle button {
+  padding: 4px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mode-toggle button[aria-pressed='true'] {
+  background: var(--accent-primary);
+  color: white;
+}
+
+.preview-frame {
+  container: preview / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--bg-base) radial-gradient(ellipse 50% 30% at 50% 0%, var(--accent-primary-soft), transparent 70%);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+}
+
+// SPEED : magenta (`docs/quiz-buzzer-question-form-speed.html`).
+:host([data-type='SPEED']) .mode-toggle button[aria-pressed='true'] {
+  background: var(--accent-vivid);
+}
+
+:host([data-type='SPEED']) .preview-frame {
+  background: var(--bg-base) radial-gradient(ellipse 50% 30% at 50% 0%, var(--accent-vivid-soft), transparent 70%);
+}
+
+// La rangée de quatre du pilotage ne tient pas dans la colonne : deux sur deux.
+.choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choices li {
+  display: flex;
+  min-width: 0;
+}
+
+.choices app-mcq-choice {
+  flex: 1;
+}
+
+// Dans une colonne plus étroite encore, une proposition par ligne : son texte garde la place de ses mots.
+@container preview (max-width: 380px) {
+  .choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Un texte pas encore écrit (CA-56) : son remplaçant est grisé, à travers la couleur que lit chaque composant du pilotage.
+[data-pending] {
+  --text-primary: var(--text-muted);
+  color: var(--text-muted);
+}
+
+.note,
+.media {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.media {
+  display: flex;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.media span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.preview-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}

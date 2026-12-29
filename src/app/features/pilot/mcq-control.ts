@@ -6,9 +6,9 @@ import { Icon } from '../../shared/ui/icon/icon';
 import { injectBuzzersKnown } from './buzzers-known';
 import { voteCount } from './vote-count';
 import { tallyOf } from './mcq-tally';
-import { ChoiceCard, McqChoice } from './mcq-choice';
+import { ChoiceCard, McqChoice } from '../../shared/ui/mcq-choice/mcq-choice';
 import { PilotFooter } from '../../shared/ui/pilot-footer/pilot-footer';
-import { QuestionBanner, QuestionLine } from './question-line';
+import { MCQ_CORRECTED_BANNER, MCQ_OPEN_BANNER, QuestionBanner, QuestionLine } from '../../shared/ui/question-line/question-line';
 
 // Avant la correction (pas de résumé) une proposition n'est ni juste ni fausse : `undefined` n'écrit pas l'attribut (CA-18).
 function stateOf(letter: string, summary: McqSummary | null): ChoiceCard['state'] {
@@ -30,9 +30,9 @@ export class McqControl {
   protected readonly banner = computed((): QuestionBanner | null => {
     switch (this.gameState.status()) {
       case 'QUESTION_OPEN':
-        return { text: 'Vote en cours', tone: 'primary' };
+        return MCQ_OPEN_BANNER;
       case 'QUESTION_CLOSED':
-        return { text: 'Correction', tone: 'done', icon: 'check-circle' };
+        return MCQ_CORRECTED_BANNER;
       default:
         return null;
     }

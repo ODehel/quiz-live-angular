@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
-import { MONOTONIC_CLOCK } from '../../core/clock/monotonic-clock';
-import { TIMER } from '../../core/timer/timer';
+import { MONOTONIC_CLOCK } from '../clock/monotonic-clock';
+import { TIMER } from '../timer/timer';
 import { Icon } from '../../shared/ui/icon/icon';
-import { QuestionType } from '../../core/questions/question.service';
+import { QuestionType } from '../questions/question.service';
 import { QuestionStatus } from './question-status';
 
 const TICK_MS = 1000;

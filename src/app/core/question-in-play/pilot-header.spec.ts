@@ -2,12 +2,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
-import { QuestionType } from '../../core/questions/question.service';
+import { QuestionType } from '../questions/question.service';
 import { PilotHeader } from './pilot-header';
 import { QuestionStatus } from './question-status';
 
 describe('PilotHeader', () => {
-  type Inputs = { questionType: QuestionType; questionIndex: number; total: number | null; theme?: string | null; points?: number | null; status: QuestionStatus };
+  type Inputs = { questionType: QuestionType; questionIndex: number | null; total: number | null; theme?: string | null; points?: number | null; status: QuestionStatus };
 
   // La troisième question d'un quiz de cinq, un MCQ ouvert, par défaut.
   const render = (inputs: Partial<Inputs> = {}) => {
@@ -26,6 +26,12 @@ describe('PilotHeader', () => {
       .map(icon => ({ name: (icon.componentInstance as IconStub).name(), size: (icon.componentInstance as IconStub).size() }));
   const dotsOf = (fixture: ComponentFixture<PilotHeader>) =>
     Array.from(element(fixture).querySelectorAll('[data-testid="progress-dot"]')).map(dot => dot.getAttribute('data-state'));
+
+  it('shows no progress for a question outside a quiz (US-ANG-003 CA-52)', () => {
+    const fixture = render({ questionIndex: null, total: null });
+
+    expect(textOf(fixture, 'question-progress')).toBeUndefined();
+  });
 
   describe('the type of the question (CA-51, CA-52)', () => {
     it.each([

@@ -1,0 +1,35 @@
+@let draft = question();
+<div class="preview-head">
+    <p class="preview-title" id="question-preview-title"><app-icon name="eye" [size]="13" />Aperçu pilotage</p>
+    <div class="mode-toggle" role="group" aria-label="État affiché par l'aperçu">
+        <button type="button" data-testid="preview-before" [attr.aria-pressed]="!after()" (click)="after.set(false)">{{modes().before}}</button>
+        <button type="button" data-testid="preview-after" [attr.aria-pressed]="after()" (click)="after.set(true)">{{modes().after}}</button>
+    </div>
+</div>
+<div class="preview-frame" data-testid="preview-frame">
+    <app-pilot-header [questionType]="draft.type" [questionIndex]="null" [total]="null" [theme]="draft.theme" [points]="draft.points" [status]="status()">
+        <app-chrono [questionType]="draft.type" [status]="status()" [seconds]="draft.timeLimit" [limit]="draft.timeLimit" />
+    </app-pilot-header>
+    <app-question-line [attr.data-pending]="title().pending || null" [title]="title().text" [banner]="banner()" />
+    @if (speed()) {
+        <!-- Les boutons se montrent sans rien juger : `disabled`, aucune sortie écoutée. -->
+        <app-speed-answer [attr.data-pending]="answer().pending || null" [answer]="answer().text" [step]="after() ? 'buzzed' : 'waiting'" buzzer="Le joueur" [disabled]="true" />
+    } @else {
+        <ol class="choices">
+            @for (choice of cards(); track choice.card.letter) {
+                <li><app-mcq-choice [attr.data-pending]="choice.pending || null" [card]="choice.card" /></li>
+            }
+        </ol>
+    }
+    @if (noCorrect()) {
+        <p class="note" data-testid="preview-no-correct">Cochez la bonne réponse pour voir la correction.</p>
+    }
+    @if (media().length > 0) {
+        <p class="media">
+            @for (item of media(); track item.icon) {
+                <span data-testid="preview-media"><app-icon [name]="item.icon" [size]="11" />{{item.text}}</span>
+            }
+        </p>
+    }
+</div>
+<p class="preview-info"><app-icon name="info" [size]="14" />La question comme au pilotage, sans la table, les joueurs ni le classement.</p>

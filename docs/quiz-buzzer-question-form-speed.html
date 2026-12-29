@@ -1167,184 +1167,6 @@ body {
   gap: 12px;
 }
 
-.preview-mock-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--text-muted);
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.preview-mock-topbar-left,
-.preview-mock-topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.preview-mock-tag {
-  background: var(--accent-vivid-soft);
-  color: var(--accent-vivid);
-  padding: 2px 6px;
-  border-radius: 3px;
-  font-weight: 600;
-  font-size: 9px;
-}
-
-.preview-q-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.preview-q-meta { display: flex; align-items: center; gap: 8px; }
-
-.preview-q-tag {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 4px;
-}
-
-.preview-q-tag.theme { background: var(--bg-surface-2); color: var(--text-secondary); }
-.preview-q-tag.type { background: var(--accent-vivid-soft); color: var(--accent-vivid); }
-
-.preview-q-points {
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--accent-vivid);
-}
-
-.preview-q-points::before { content: "+"; }
-
-/* Question text */
-.preview-question {
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--text-primary);
-  letter-spacing: -0.015em;
-  line-height: 1.25;
-  text-align: center;
-  padding: 6px 0;
-}
-
-/* SPOTLIGHT du joueur qui a buzzé */
-.preview-spotlight {
-  background: linear-gradient(135deg, rgba(157, 107, 255, 0.15), rgba(255, 77, 143, 0.15));
-  border: 1px solid var(--accent-vivid);
-  border-radius: 12px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  position: relative;
-  overflow: hidden;
-}
-
-.preview-spotlight::before {
-  content: "";
-  position: absolute;
-  top: -20%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 80%;
-  height: 60%;
-  background: radial-gradient(ellipse, var(--accent-vivid-soft), transparent 70%);
-  pointer-events: none;
-}
-
-.preview-spotlight-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  color: var(--accent-vivid);
-  font-weight: 600;
-  z-index: 1;
-}
-
-.preview-spotlight-name {
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 700;
-  background: linear-gradient(135deg, var(--accent-vivid), var(--accent-primary));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  letter-spacing: -0.02em;
-  z-index: 1;
-}
-
-.preview-spotlight-time {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-secondary);
-  z-index: 1;
-}
-
-.preview-spotlight-time b {
-  color: var(--accent-vivid);
-  font-weight: 700;
-}
-
-/* Bloc d'aide à la décision (réponse + variantes) */
-.preview-answer-helper {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.preview-answer-helper-label {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--accent-secondary);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.preview-answer-helper-label svg { width: 11px; height: 11px; }
-
-.preview-answer-helper-main {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.preview-answer-helper-variants {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.preview-variant-chip {
-  background: var(--bg-surface-2);
-  color: var(--text-secondary);
-  font-size: 10px;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-family: var(--font-mono);
-}
-
 /* Boutons valider/invalider (mock) */
 .preview-decision {
   display: grid;
@@ -1454,6 +1276,18 @@ body {
   border-color: transparent;
 }
 .btn-ghost:hover { background: var(--bg-surface-2); color: var(--text-primary); }
+
+/* Aperçu réaligné sur le pilotage actuel (`quiz-buzzer-pilotage.html`, décision #339) : ses composants, à l'étroit. */
+.pv-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px 16px 12px; }
+.pv-head { border-top: 2px solid var(--accent-vivid); display: flex; flex-direction: column; gap: 8px; }
+.pv-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-muted); }
+.pv-tags { display: flex; gap: 12px; }
+.pv-tag { font-size: 10px; font-weight: 600; padding: 4px 10px; border-radius: 5px; background: var(--bg-surface-2); border: 1px solid var(--border-default); color: var(--text-secondary); }
+.pv-tag.type { background: var(--accent-vivid); border-color: var(--accent-vivid); color: white; }
+.pv-num { font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; color: var(--accent-vivid); }
+.pv-bar { height: 6px; border-radius: 4px; background: linear-gradient(90deg, var(--accent-primary), var(--accent-vivid)); }
+.pv-title { font-family: var(--font-display); font-size: 20px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+.pv-banner { display: inline-block; margin-top: 12px; padding: 5px 12px; border: 1px solid var(--accent-vivid); border-radius: 999px; font-family: var(--font-mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent-vivid); }
 </style>
 </head>
 <body>
@@ -1572,7 +1406,7 @@ body {
             Édition d'une question SPEED
           </div>
           <h1 class="page-title-edit">Qui a peint la Joconde ?</h1>
-          <p class="page-subtitle-edit">Réponse libre, premier qui buzze a la main. L'aperçu à droite simule le moment où un joueur a buzzé.</p>
+          <p class="page-subtitle-edit">Réponse libre, premier qui buzze a la main.</p>
         </div>
         <span class="save-status">
           <span class="dot"></span>
@@ -1796,7 +1630,7 @@ body {
           <div class="preview-header">
             <div class="preview-title">
               <i data-lucide="eye"></i>
-              Aperçu pilotage SPEED
+              Aperçu pilotage
             </div>
             <div class="preview-mode-toggle">
               <button>Avant buzz</button>
@@ -1807,54 +1641,23 @@ body {
           <div class="preview-frame">
             <div class="preview-screen">
 
-              <!-- Mock topbar -->
-              <div class="preview-mock-topbar">
-                <div class="preview-mock-topbar-left">
-                  <span class="preview-mock-tag">PILOTAGE</span>
-                  <span>Question 7 / 12</span>
+              <div class="pv-card pv-head">
+                <div class="pv-row">
+                  <span class="pv-tags"><span class="pv-tag type">SPEED</span><span class="pv-tag">Culture G</span></span>
+                  <span class="pv-num">+30</span>
                 </div>
-                <div class="preview-mock-topbar-right">
-                  <span>SPEED · BUZZED</span>
-                </div>
+                <div class="pv-row"><span>Chrono · gelé au buzz</span><span><span class="pv-num">—</span> / 15s</span></div>
+                <div class="pv-bar" style="background: var(--bg-surface-2)"></div>
               </div>
-
-              <!-- Header question -->
-              <div class="preview-q-header">
-                <div class="preview-q-meta">
-                  <span class="preview-q-tag type">SPEED</span>
-                  <span class="preview-q-tag theme">Culture G</span>
-                </div>
-                <span class="preview-q-points">300</span>
+              <div class="pv-card">
+                <div class="pv-title">Qui a peint la Joconde ?</div>
+                <span class="pv-banner">Buzz reçu</span>
               </div>
-
-              <!-- Question -->
-              <div class="preview-question">
-                Qui a peint la Joconde ?
+              <div class="pv-card" style="background: var(--bg-base)">
+                <div class="pv-row" style="justify-content: flex-start; font-size: 10px; color: var(--accent-secondary)">Réponse attendue</div>
+                <div class="pv-title" style="font-size: 22px; font-weight: 700">Léonard de Vinci</div>
+                <div class="pv-row" style="text-transform: none; letter-spacing: 0">Le joueur répond à voix haute</div>
               </div>
-
-              <!-- Spotlight du joueur qui a buzzé -->
-              <div class="preview-spotlight">
-                <span class="preview-spotlight-eyebrow">A buzzé en premier</span>
-                <span class="preview-spotlight-name">Charlie</span>
-                <span class="preview-spotlight-time">Buzz à <b>1.34s</b> · 2 / 4 verrouillés</span>
-              </div>
-
-              <!-- Aide à la décision (réponse + variantes) -->
-              <div class="preview-answer-helper">
-                <span class="preview-answer-helper-label">
-                  <i data-lucide="target"></i>
-                  Formulations à accepter
-                </span>
-                <div class="preview-answer-helper-main">Léonard de Vinci</div>
-                <div class="preview-answer-helper-variants">
-                  <span class="preview-variant-chip">Leonardo da Vinci</span>
-                  <span class="preview-variant-chip">Léonardo da Vinci</span>
-                  <span class="preview-variant-chip">Da Vinci</span>
-                  <span class="preview-variant-chip">De Vinci</span>
-                  <span class="preview-variant-chip">Vinci</span>
-                </div>
-              </div>
-
               <!-- Boutons décision (mock visuel) -->
               <div class="preview-decision">
                 <div class="preview-decision-btn ko">
@@ -1872,7 +1675,8 @@ body {
 
           <div class="preview-info-banner">
             <i data-lucide="info"></i>
-            En SPEED, votre rôle est de juger oralement. Les variantes que vous saisissez vous aident à décider rapidement.
+
+            La question comme au pilotage, sans la table, les joueurs ni le classement.
           </div>
 
         </div>

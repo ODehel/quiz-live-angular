@@ -158,6 +158,13 @@
   font-size: 22px;
 }
 
+// À l'étroit, dans l'aperçu du formulaire de question (US-ANG-003 CA-52) : sans conteneur nommé `preview` au-dessus (le pilotage), rien ne change.
+@container preview (max-width: 640px) {
+  .pilotage-header-left {
+    grid-column: 1 / 3;
+  }
+}
+
 // Le `pulse-soft` des maquettes de pilotage (opacité seule), distinct de celui de `styles.scss` : Angular le limite à ce composant.
 @keyframes pulse-soft {
   0%, 100% { opacity: 0.7; }

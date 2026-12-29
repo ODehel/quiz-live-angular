@@ -138,6 +138,26 @@
   content: none;
 }
 
+// À l'étroit, dans l'aperçu du formulaire de question (US-ANG-003 CA-52) : sans conteneur nommé `preview` au-dessus (le pilotage), rien ne change.
+@container preview (max-width: 640px) {
+  .chrono-row {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+
+  .chrono-bar {
+    grid-row: 3;
+  }
+}
+
+// La jauge de l'aperçu ne mesure aucun temps : elle change d'état d'un coup, sans se vider ni se remplir (US-ANG-003 CA-53).
+@container preview (min-width: 0) {
+  .chrono-fill {
+    transition: none;
+  }
+}
+
 // Halo intérieur de la barre active (design system § 11) ; Angular limite le nom à ce composant.
 @keyframes chrono-pulse {
   0%, 100% { box-shadow: inset 0 0 0 0 transparent; }

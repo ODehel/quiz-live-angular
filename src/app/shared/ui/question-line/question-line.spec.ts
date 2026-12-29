@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
+import { stubIconIn } from '../icon/icon.test-helpers';
 import { QuestionLine } from './question-line';
 
 describe('QuestionLine', () => {

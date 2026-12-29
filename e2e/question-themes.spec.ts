@@ -67,9 +67,9 @@ test.describe('the themes of the question form', () => {
         await page.goto('/content/questions/new');
 
         await expect(page.getByTestId('no-theme')).toHaveText('Aucun thème pour le moment. Créez un thème');
-        // La couleur d'accent, comme le lien de la note d'un quiz : le bleu par défaut du navigateur se lit mal sur le fond sombre.
+        // Le cyan des liens du design system (`--accent-secondary`) : le bleu par défaut du navigateur se lit mal sur le fond sombre.
         const link = page.getByRole('link', { name: 'Créez un thème' });
-        await expect(link).not.toHaveCSS('color', 'rgb(0, 0, 238)');
+        await expect(link).toHaveCSS('color', 'rgb(77, 212, 232)');
         await link.click();
         await expect(page).toHaveURL('/content/themes');
     });

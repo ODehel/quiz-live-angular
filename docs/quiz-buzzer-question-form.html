@@ -1140,26 +1140,6 @@ body {
   gap: 14px;
 }
 
-/* Topbar de l'aperçu (mock) */
-
-
-
-/* En-tête question */
-
-
-
-
-
-/* Chrono gauge */
-
-
-
-
-
-/* Question text */
-
-/* Image preview */
-
 /* Choix MCQ aperçu */
 .preview-choices {
   display: grid;
@@ -1306,7 +1286,6 @@ body {
 }
 .btn-ghost:hover { background: var(--bg-surface-2); color: var(--text-primary); }
 
-
 /* Aperçu réaligné sur le pilotage actuel (`quiz-buzzer-pilotage.html`, décision #339) : ses composants, à l'étroit. */
 .pv-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 10px 16px 12px; }
 .pv-head { border-top: 2px solid var(--accent-primary); display: flex; flex-direction: column; gap: 8px; }
@@ -1437,7 +1416,7 @@ body {
             Édition d'une question
           </div>
           <h1 class="page-title-edit">Quelle est la capitale de l'Australie ?</h1>
-          <p class="page-subtitle-edit">Modifiez les informations de cette question. L'aperçu à droite montre la question comme au pilotage.</p>
+          <p class="page-subtitle-edit">Modifiez les informations de cette question.</p>
         </div>
         <span class="save-status">
           <span class="dot"></span>
@@ -1668,22 +1647,22 @@ body {
               </div>
               <!-- Une question qui s'ouvre : aucun vote. -->
               <div class="preview-choices">
-                <div class="preview-choice">
+                <div class="preview-choice" style="opacity: 0.55">
                   <div class="preview-choice-letter">A</div>
                   <div class="preview-choice-text">Sydney</div>
                   <span>0 vote</span>
                 </div>
-                <div class="preview-choice">
+                <div class="preview-choice" style="opacity: 0.55">
                   <div class="preview-choice-letter">B</div>
                   <div class="preview-choice-text">Melbourne</div>
                   <span>0 vote</span>
                 </div>
-                <div class="preview-choice">
+                <div class="preview-choice" style="opacity: 0.55">
                   <div class="preview-choice-letter">C</div>
                   <div class="preview-choice-text">Canberra</div>
                   <span>0 vote</span>
                 </div>
-                <div class="preview-choice">
+                <div class="preview-choice" style="opacity: 0.55">
                   <div class="preview-choice-letter">D</div>
                   <div class="preview-choice-text">Perth</div>
                   <span>0 vote</span>

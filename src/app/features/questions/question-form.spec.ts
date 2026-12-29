@@ -156,7 +156,7 @@ describe('QuestionForm', () => {
 
       const select = find<HTMLSelectElement>(fixture, 'theme-select');
       const message = find(fixture, 'themes-load-error');
-      expect(message?.textContent?.trim()).toBe('Impossible de charger les thèmes. Rechargez la page pour réessayer.');
+      expect(textOf(fixture, 'themes-load-error')).toBe('Impossible de charger les thèmes. Rechargez la page pour réessayer.');
       expect(message?.getAttribute('role')).toBe('alert');
       expect(message?.closest('.field')).toBe(select?.closest('.field'));
       expect(select?.getAttribute('aria-describedby')).toBe(message?.id);

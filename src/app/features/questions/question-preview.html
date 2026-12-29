@@ -6,17 +6,24 @@
 <app-pilot-header [questionType]="draft.type" [questionIndex]="null" [total]="null" [theme]="draft.theme" [points]="draft.points" [status]="status()">
     <app-chrono [questionType]="draft.type" [status]="status()" [seconds]="draft.timeLimit" [limit]="draft.timeLimit" />
 </app-pilot-header>
-<app-question-line [title]="draft.title" [banner]="banner()" />
+<app-question-line [attr.data-pending]="title().pending || null" [title]="title().text" [banner]="banner()" />
 @if (speed()) {
     <!-- Les boutons se montrent sans rien juger : `disabled`, aucune sortie écoutée. -->
-    <app-speed-answer [answer]="draft.answer" [step]="after() ? 'buzzed' : 'waiting'" buzzer="Le joueur" [disabled]="true" />
+    <app-speed-answer [attr.data-pending]="answer().pending || null" [answer]="answer().text" [step]="after() ? 'buzzed' : 'waiting'" buzzer="Le joueur" [disabled]="true" />
 } @else {
     <ol class="choices">
-        @for (card of cards(); track card.letter) {
-            <li><app-mcq-choice [card]="card" /></li>
+        @for (choice of cards(); track choice.card.letter) {
+            <li><app-mcq-choice [attr.data-pending]="choice.pending || null" [card]="choice.card" /></li>
         }
     </ol>
 }
 @if (noCorrect()) {
     <p class="note" data-testid="preview-no-correct">Cochez la bonne réponse pour voir la correction.</p>
+}
+@if (media().length > 0) {
+    <p class="media">
+        @for (item of media(); track item.icon) {
+            <span data-testid="preview-media"><app-icon [name]="item.icon" [size]="11" />{{item.text}}</span>
+        }
+    </p>
 }

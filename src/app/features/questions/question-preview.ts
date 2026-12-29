@@ -7,7 +7,9 @@ import { CHOICE_LETTERS } from '../../shared/domain/choice-letters/choice-letter
 import { unitOf } from '../../shared/format/plural';
 import { ChoiceCard, McqChoice } from '../../shared/ui/mcq-choice/mcq-choice';
 import { MCQ_CORRECTED_BANNER, MCQ_OPEN_BANNER, QuestionLine, SPEED_BUZZED_BANNER, SPEED_WAITING_BANNER } from '../../shared/ui/question-line/question-line';
+import { Icon } from '../../shared/ui/icon/icon';
 import { SpeedAnswer } from '../../shared/ui/speed-answer/speed-answer';
+import { cleanedTitle } from './question-fields';
 
 // La question telle que le formulaire la tient, valide ou non.
 export interface QuestionDraft {
@@ -24,11 +26,21 @@ export interface QuestionDraft {
   hasAudio: boolean;
 }
 
+// Un texte de la question, ou ce qui en tient lieu tant qu'il n'est pas écrit (CA-56).
+interface PreviewText {
+  text: string;
+  pending: boolean;
+}
+
+function textOr(text: string, standIn: string): PreviewText {
+  return text === '' ? { text: standIn, pending: true } : { text, pending: false };
+}
+
 // L'aperçu d'une question telle que le pilotage la montrera (US-ANG-003 CA-52 à CA-57), avec les composants du pilotage :
 // il ne peut pas s'en écarter. Rien d'une partie n'y est inventé : ni vote, ni temps écoulé, ni joueur.
 @Component({
   selector: 'app-question-preview',
-  imports: [Chrono, McqChoice, PilotHeader, QuestionLine, SpeedAnswer],
+  imports: [Chrono, Icon, McqChoice, PilotHeader, QuestionLine, SpeedAnswer],
   templateUrl: './question-preview.html',
   styleUrl: './question-preview.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,8 +62,18 @@ export class QuestionPreview {
   });
   // Aucune bonne réponse cochée : la correction n'a rien à montrer, et ne condamne aucun choix.
   protected readonly noCorrect = computed(() => !this.speed() && this.after() && this.question().correctIndex === null);
-  protected readonly cards = computed((): ChoiceCard[] =>
-    this.question().choices.map((text, index) => ({ letter: CHOICE_LETTERS[index], text, count: 0, unit: unitOf(0, 'vote'), fill: 0, state: this.stateOf(index) })));
+  // Les textes tels que le hub les gardera (CA-26), pas tels qu'ils sont frappés.
+  protected readonly title = computed(() => textOr(cleanedTitle(this.question().title), 'L\'énoncé s\'affichera ici'));
+  protected readonly answer = computed(() => textOr(this.question().answer.trim(), 'La réponse s\'affichera ici'));
+  protected readonly cards = computed((): { card: ChoiceCard; pending: boolean }[] =>
+    this.question().choices.map((choice, index) => {
+      const { text, pending } = textOr(choice.trim(), `Choix ${index + 1}`);
+      return { card: { letter: CHOICE_LETTERS[index], text, count: 0, unit: unitOf(0, 'vote'), fill: 0, state: this.stateOf(index) }, pending };
+    }));
+  protected readonly media = computed(() => {
+    const { hasImage, hasAudio } = this.question();
+    return [...(hasImage ? [{ icon: 'image', text: 'Avec image' }] : []), ...(hasAudio ? [{ icon: 'music', text: 'Avec son' }] : [])];
+  });
 
   private stateOf(index: number): ChoiceCard['state'] {
     const { correctIndex } = this.question();

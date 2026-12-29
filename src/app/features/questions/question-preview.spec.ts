@@ -20,7 +20,7 @@ describe('QuestionPreview', () => {
   const render = (question: QuestionDraft) => {
     schedule = vi.fn(() => () => undefined);
     TestBed.configureTestingModule({ providers: [{ provide: TIMER, useValue: { schedule } }] });
-    [PilotHeader, Chrono, QuestionLine, McqChoice, SpeedAnswer].forEach(stubIconIn);
+    [QuestionPreview, PilotHeader, Chrono, QuestionLine, McqChoice, SpeedAnswer].forEach(stubIconIn);
     const fixture = TestBed.createComponent(QuestionPreview);
     fixture.componentRef.setInput('question', question);
     fixture.detectChanges();

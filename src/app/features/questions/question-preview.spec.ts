@@ -65,4 +65,45 @@ describe('QuestionPreview', () => {
       expect(all(fixture, 'answer-card')).toEqual([]);
     });
   });
+
+  describe('the correction of an MCQ (CA-54)', () => {
+    it('shows the right choice in green and the others wrong, once "Correction" is chosen', () => {
+      const fixture = render(MCQ);
+      expect(textsOf(fixture, 'preview-before')).toEqual(['Question']);
+      expect(textsOf(fixture, 'preview-after')).toEqual(['Correction']);
+
+      showAfter(fixture);
+
+      expect(statesOf(fixture)).toEqual(['wrong', 'wrong', 'correct', 'wrong']);
+      expect(textsOf(fixture, 'question-banner')).toEqual(['Correction']);
+      expect(textsOf(fixture, 'corrected-tag')).toEqual(['Corrigée']);
+      // Le temps auquel le vote se serait clos est inconnu : la jauge n'en invente pas.
+      expect(textsOf(fixture, 'chrono')).toEqual(['—']);
+      expect(all(fixture, 'preview-no-correct')).toEqual([]);
+    });
+
+    it('says which button is chosen, and comes back to the question', () => {
+      const fixture = render(MCQ);
+      const pressed = () => ['preview-before', 'preview-after'].map(testId => all(fixture, testId)[0].getAttribute('aria-pressed'));
+      expect(pressed()).toEqual(['true', 'false']);
+
+      showAfter(fixture);
+      expect(pressed()).toEqual(['false', 'true']);
+
+      all(fixture, 'preview-before')[0].click();
+      fixture.detectChanges();
+      expect(pressed()).toEqual(['true', 'false']);
+      expect(statesOf(fixture)).toEqual([null, null, null, null]);
+    });
+
+    it('condemns no choice while no right one is checked, and says so', () => {
+      const fixture = render({ ...MCQ, correctIndex: null });
+      expect(all(fixture, 'preview-no-correct')).toEqual([]);
+
+      showAfter(fixture);
+
+      expect(statesOf(fixture)).toEqual([null, null, null, null]);
+      expect(textsOf(fixture, 'preview-no-correct')).toEqual(['Cochez la bonne réponse pour voir la correction.']);
+    });
+  });
 });

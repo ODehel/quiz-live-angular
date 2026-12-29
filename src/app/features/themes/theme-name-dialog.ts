@@ -38,6 +38,8 @@ const HUB_MESSAGES: Record<string, string> = {
     templateUrl: '../../shared/ui/name-dialog/name-dialog.html',
     styleUrl: '../../shared/ui/name-dialog/name-dialog.scss',
     imports: [Icon],
+    // Gabarit et feuille partagés : sans cet attribut, Angular donne le même identifiant aux deux modales (NG0912).
+    host: { 'data-name-dialog': 'theme' },
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ThemeNameDialog extends NameDialog<Theme> {

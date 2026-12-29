@@ -208,6 +208,18 @@ describe('QuestionForm', () => {
     });
   });
 
+  describe('when the themes are there (CA-59, CA-60)', () => {
+    it('says neither that there is no theme nor that they could not be loaded', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(find(fixture, 'no-theme')).toBeNull();
+      expect(find(fixture, 'themes-load-error')).toBeNull();
+      expect(find(fixture, 'theme-select')?.getAttribute('aria-describedby')).toBeNull();
+    });
+  });
+
   describe('type toggle (CA-16)', () => {
     it('shows four choices to fill in for an MCQ, and no expected answer', async () => {
       const fixture = render();

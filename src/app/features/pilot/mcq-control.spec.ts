@@ -7,9 +7,9 @@ import { playerAnswered, questionChoices, questionResultSummary, questionTitle }
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
-import { McqChoice } from './mcq-choice';
+import { McqChoice } from '../../shared/ui/mcq-choice/mcq-choice';
 import { McqControl } from './mcq-control';
-import { QuestionLine } from './question-line';
+import { QuestionLine } from '../../shared/ui/question-line/question-line';
 
 describe('McqControl', () => {
   let incoming: Subject<string>;

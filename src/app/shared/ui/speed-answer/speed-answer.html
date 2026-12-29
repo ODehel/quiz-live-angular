@@ -1,0 +1,22 @@
+<div class="answer-card" data-testid="answer-card">
+    <span class="lbl" data-testid="answer-label"><app-icon name="shield-check" [size]="12" />Réponse attendue</span>
+    @if (answer(); as answer) {
+        <span class="val" data-testid="expected-answer">{{answer}}</span>
+    }
+    @switch (step()) {
+        @case ('waiting') {
+            <span class="hint" data-testid="answer-hint">Valider / Invalider apparaissent au premier buzz</span>
+        }
+        @case ('buzzed') {
+            @if (buzzer(); as buzzer) {
+                <span class="hint" data-testid="answer-hint"><span data-testid="current-buzzer">{{buzzer}}</span> répond à voix haute</span>
+            }
+        }
+    }
+</div>
+@if (step() === 'buzzed') {
+    <div class="verdict" data-testid="verdict">
+        <button type="button" class="btn-danger btn-lg" data-testid="invalidate" [disabled]="disabled()" (click)="invalidateAnswer.emit()"><app-icon name="x" [size]="14" />Invalider</button>
+        <button type="button" class="btn-success btn-lg" data-testid="validate" [disabled]="disabled()" (click)="validateAnswer.emit()"><app-icon name="check" [size]="14" />Valider</button>
+    </div>
+}

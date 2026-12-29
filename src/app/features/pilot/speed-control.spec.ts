@@ -7,7 +7,8 @@ import { WebSocketService } from '../../core/websocket/websocket.service';
 import { buzzLocked, buzzUnlocked, questionOpen, speedResultSummary } from '../../core/game-state/game-state.test-helpers';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
-import { QuestionLine } from './question-line';
+import { QuestionLine } from '../../shared/ui/question-line/question-line';
+import { SpeedAnswer } from '../../shared/ui/speed-answer/speed-answer';
 import { SpeedControl } from './speed-control';
 
 describe('SpeedControl', () => {
@@ -26,6 +27,7 @@ describe('SpeedControl', () => {
     });
     stubIconIn(SpeedControl);
     stubIconIn(QuestionLine);
+    stubIconIn(SpeedAnswer);
     const fixture = TestBed.createComponent(SpeedControl);
     Object.entries(inputs).forEach(([name, value]) => fixture.componentRef.setInput(name, value));
     return fixture;

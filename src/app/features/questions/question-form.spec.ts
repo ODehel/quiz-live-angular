@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
 import { By } from '@angular/platform-browser';
-import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
@@ -33,7 +33,7 @@ describe('QuestionForm', () => {
   let create: ReturnType<typeof vi.fn<QuestionService['create']>>;
   let read: ReturnType<typeof vi.fn<QuestionService['read']>>;
   let update: ReturnType<typeof vi.fn<QuestionService['update']>>;
-  let navigate: ReturnType<typeof vi.fn>;
+  let navigate: ReturnType<typeof vi.fn<Router['navigate']>>;
   let addToast: MockInstance<ToastService['add']>;
 
   // `id` : la question ouverte en édition (`/content/questions/:id`) ; sans lui, la création (`/content/questions/new`).
@@ -42,13 +42,13 @@ describe('QuestionForm', () => {
     read = vi.fn<QuestionService['read']>(() => content);
     update = vi.fn<QuestionService['update']>(() => new Promise<never>(() => {}));
     create = vi.fn<QuestionService['create']>(() => new Promise<never>(() => {}));
-    navigate = vi.fn(() => Promise.resolve(true));
+    navigate = vi.fn<Router['navigate']>(() => Promise.resolve(true));
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         { provide: ThemeService, useValue: { list: listThemes } },
         { provide: QuestionService, useValue: { create, read, update, deleteMedia: vi.fn(() => Promise.resolve()), uploadMedia: vi.fn(() => Promise.resolve('/uploads/questions/question-1-audio.wav')), readMedia: vi.fn(() => new Promise<never>(() => {})) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id === undefined ? {} : { id }) } } },
-        { provide: Router, useValue: { navigate } },
         { provide: TIMER, useValue: { schedule: vi.fn() } },
       ],
     });
@@ -56,6 +56,7 @@ describe('QuestionForm', () => {
     stubIconIn(QuestionForm);
     stubIconIn(SectionHeader);
     [QuestionPreview, PilotHeader, Chrono, QuestionLine, McqChoice, SpeedAnswer].forEach(stubIconIn);
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation(navigate);
     addToast = vi.spyOn(TestBed.inject(ToastService), 'add');
     return TestBed.createComponent(QuestionForm);
   };
@@ -98,15 +99,6 @@ describe('QuestionForm', () => {
       expect(options.map(option => option.value)).toEqual(['', 'theme-1', 'theme-2']);
       expect(options[0].disabled).toBe(true);
       expect(options[0].selected).toBe(true);
-    });
-
-    it('leaves the selector with its prompt alone when the hub has no theme, and says nothing more', async () => {
-      const fixture = render(of({ themes: [], total: 0 }));
-
-      await fixture.whenStable();
-
-      expect(find<HTMLSelectElement>(fixture, 'theme-select')?.options.length).toBe(1);
-      expect(find(fixture, 'theme-error')).toBeNull();
     });
 
     it('starts as an MCQ of level 3, 30 seconds and 10 points, with the bounds of the hub on the sliders (CA-13, CA-23 to CA-25)', async () => {
@@ -194,6 +186,25 @@ describe('QuestionForm', () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+  });
+
+  describe('when the hub has no theme (CA-60)', () => {
+    it('says so under the selector, with a link to /content/themes', async () => {
+      const fixture = render(of({ themes: [], total: 0 }));
+
+      await fixture.whenStable();
+
+      const select = find<HTMLSelectElement>(fixture, 'theme-select');
+      const message = find(fixture, 'no-theme');
+      const link = message?.querySelector('a');
+      expect(textOf(fixture, 'no-theme')).toBe('Aucun thème pour le moment. Créez un thème');
+      expect(link?.textContent?.trim()).toBe('Créez un thème');
+      expect(link?.getAttribute('href')).toBe('/content/themes');
+      expect(message?.closest('.field')).toBe(select?.closest('.field'));
+      expect(select?.disabled).toBe(false);
+      expect(promptOf(fixture)).toEqual(['— Sélectionner un thème —']);
+      expect(find(fixture, 'themes-load-error')).toBeNull();
     });
   });
 

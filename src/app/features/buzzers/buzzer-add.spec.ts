@@ -100,6 +100,7 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
       expect(labelOf(fixture, 'wifi-password')).toBe('Mot de passe du Wi-Fi');
       expect(byTestId<HTMLInputElement>(fixture, 'wifi-ssid')?.type).toBe('text');
       expect(byTestId<HTMLInputElement>(fixture, 'wifi-password')?.type).toBe('password');
+      expect(byTestId(fixture, 'wifi-password')?.getAttribute('autocomplete')).toBe('new-password');
       expect(byTestId<HTMLInputElement>(fixture, 'wifi-ssid')?.value).toBe('');
       expect(textOf(fixture, 'wifi-hint'))
         .toBe('Tapés une fois pour tous les buzzers de cette visite. Gardés tant que la page reste ouverte, jamais enregistrés.');
@@ -124,6 +125,7 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
       expect(labelOf(fixture, 'account-name')).toBe('Nom du compte');
       expect(labelOf(fixture, 'account-password')).toBe('Mot de passe du compte');
       expect(byTestId<HTMLInputElement>(fixture, 'account-password')?.type).toBe('password');
+      expect(byTestId(fixture, 'account-password')?.getAttribute('autocomplete')).toBe('new-password');
       expect(textOf(fixture, 'account-hint')).toBe('Facultatif : les deux champs ensemble, ou aucun.');
 
       byTestId(fixture, 'account-toggle')?.click();

@@ -62,7 +62,8 @@ export class QuestionForm {
     protected readonly editing = this.questionId !== null;
     // Une question en édition n'affiche pas de formulaire avant d'être lue : un formulaire vide tromperait (CA-15).
     protected readonly ready = signal(this.questionId === null);
-    protected readonly themes = signal<ThemeList['themes']>([]);
+    // `null` tant que le hub n'a pas répondu (CA-58).
+    protected readonly themes = signal<ThemeList['themes'] | null>(null);
     protected readonly type = signal<QuestionType>('MCQ');
     protected readonly themeId = signal('');
     protected readonly title = signal('');
@@ -128,7 +129,7 @@ export class QuestionForm {
     // La question telle qu'elle est saisie, valide ou non : ce que montre l'aperçu (CA-52).
     protected readonly draft = computed((): QuestionDraft => ({
         type: this.type(),
-        theme: this.themes().find(({ id }) => id === this.themeId())?.name ?? null,
+        theme: this.themes()?.find(({ id }) => id === this.themeId())?.name ?? null,
         title: this.title(),
         choices: this.choices(),
         correctIndex: this.noCorrectChoice() ? null : this.correctIndex(),

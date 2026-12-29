@@ -97,7 +97,8 @@
 }
 
 // À l'étroit, dans l'aperçu du formulaire de question (US-ANG-003 CA-52) : sans conteneur nommé `preview` au-dessus (le pilotage), rien ne change.
-@container preview (max-width: 640px) {
+// 800 px : la réponse, son étiquette et deux boutons de 150 px tiennent mal sur une ligne plus courte.
+@container preview (max-width: 800px) {
   :host {
     grid-template-columns: minmax(0, 1fr);
   }

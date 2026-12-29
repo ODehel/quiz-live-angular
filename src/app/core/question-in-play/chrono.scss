@@ -151,6 +151,13 @@
   }
 }
 
+// La jauge de l'aperçu ne mesure aucun temps : elle change d'état d'un coup, sans se vider ni se remplir (US-ANG-003 CA-53).
+@container preview (min-width: 0) {
+  .chrono-fill {
+    transition: none;
+  }
+}
+
 // Halo intérieur de la barre active (design system § 11) ; Angular limite le nom à ce composant.
 @keyframes chrono-pulse {
   0%, 100% { box-shadow: inset 0 0 0 0 transparent; }

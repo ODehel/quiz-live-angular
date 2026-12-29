@@ -1,6 +1,6 @@
 @let draft = question();
 <div class="preview-head">
-    <h2 class="preview-title" id="question-preview-title"><app-icon name="eye" [size]="13" />Aperçu pilotage</h2>
+    <p class="preview-title" id="question-preview-title"><app-icon name="eye" [size]="13" />Aperçu pilotage</p>
     <div class="mode-toggle" role="group" aria-label="État affiché par l'aperçu">
         <button type="button" data-testid="preview-before" [attr.aria-pressed]="!after()" (click)="after.set(false)">{{modes().before}}</button>
         <button type="button" data-testid="preview-after" [attr.aria-pressed]="after()" (click)="after.set(true)">{{modes().after}}</button>

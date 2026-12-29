@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Icon } from '../icon/icon';
 
-// Ce que montre la carte compacte d'un choix (CA-74) ; `McqControl` le calcule.
+// Ce que montre la carte compacte d'un choix (CA-74) ; `McqControl` et l'aperçu d'une question le calculent.
 export interface ChoiceCard {
   letter: string;
   text: string;

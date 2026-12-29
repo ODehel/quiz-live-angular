@@ -154,6 +154,38 @@ describe('QuestionForm', () => {
     });
   });
 
+  describe('when the themes cannot be loaded (CA-59)', () => {
+    const failed = () => throwError(() => new HttpErrorResponse({ status: 500 }));
+
+    it('says so under the selector, in an alert that describes it, and keeps the rest of the form', async () => {
+      const fixture = render(failed());
+
+      await fixture.whenStable();
+
+      const select = find<HTMLSelectElement>(fixture, 'theme-select');
+      const message = find(fixture, 'themes-load-error');
+      expect(message?.textContent?.trim()).toBe('Impossible de charger les thèmes. Rechargez la page pour réessayer.');
+      expect(message?.getAttribute('role')).toBe('alert');
+      expect(message?.closest('.field')).toBe(select?.closest('.field'));
+      expect(select?.getAttribute('aria-describedby')).toBe(message?.id);
+      expect(select?.disabled).toBe(false);
+      expect(promptOf(fixture)).toEqual(['— Sélectionner un thème —']);
+      expect(find(fixture, 'title-input')).not.toBeNull();
+    });
+
+    it('handles the failure itself, leaving nothing to the global error handler', () => {
+      vi.useFakeTimers();
+      try {
+        render(failed());
+
+        // RxJS relance une erreur sans abonné `error` dans un minuteur : c'est lui qui atteint le gestionnaire global.
+        expect(() => vi.runAllTimers()).not.toThrow();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
   describe('type toggle (CA-16)', () => {
     it('shows four choices to fill in for an MCQ, and no expected answer', async () => {
       const fixture = render();

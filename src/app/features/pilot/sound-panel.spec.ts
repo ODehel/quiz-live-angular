@@ -23,17 +23,19 @@ describe('SoundPanel', () => {
   let isConnected: ReturnType<typeof signal<boolean>>;
   let getAll: ReturnType<typeof vi.fn>;
   let connectedBuzzers: ReturnType<typeof signal<string[]>>;
+  let buzzersKnown: ReturnType<typeof signal<boolean>>;
 
   const render = (jingles: Observable<PagedResponse<Sound>> = of(pageOf([generique, ticTac]))) => {
     send = vi.fn(() => true);
     isConnected = signal(true);
     getAll = vi.fn(() => jingles);
     connectedBuzzers = signal(['quiz_buzzer_01', 'quiz_buzzer_02']);
+    buzzersKnown = signal(true);
     TestBed.configureTestingModule({
       providers: [
         { provide: WebSocketService, useValue: { send, isConnected } },
         { provide: SoundService, useValue: { getAll } },
-        { provide: GameStateService, useValue: { connectedBuzzers } },
+        { provide: GameStateService, useValue: { connectedBuzzers, buzzersKnown } },
       ],
     });
     stubIconIn(SoundPanel);
@@ -227,6 +229,23 @@ describe('SoundPanel', () => {
       expect(sendButton(fixture).disabled).toBe(false);
       await toggle(fixture, allBox(fixture));
       expect(sendButton(fixture).disabled).toBe(true);
+    });
+
+    it.each([
+      { cause: 'no game_state_sync accepted yet', unknown: () => buzzersKnown.set(false) },
+      { cause: 'the socket is not authenticated', unknown: () => isConnected.set(false) },
+    ])('offers no buzzer box while the list is unknown ($cause), then one per buzzer once known (CA-16, CA-13b)', async ({ unknown }) => {
+      const fixture = render();
+      unknown();
+      await fixture.whenStable();
+
+      expect(allBox(fixture).checked).toBe(true);
+      expect(buzzerBoxes(fixture)).toHaveLength(0);
+
+      buzzersKnown.set(true);
+      isConnected.set(true);
+      await fixture.whenStable();
+      expect(buzzerBoxes(fixture)).toHaveLength(2);
     });
 
     it('drops a buzzer that disconnects from the list and from the selection, and does not check it again when it comes back (CA-16)', async () => {

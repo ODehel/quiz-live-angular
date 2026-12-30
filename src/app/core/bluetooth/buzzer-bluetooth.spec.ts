@@ -84,9 +84,13 @@ describe('BuzzerBluetooth (US-ANG-012, contract of US-FW-024)', () => {
   });
 
   describe('a chosen buzzer that saves the configuration', () => {
-    it('CA-11, CA-13: reads the identity, subscribes to result before writing, then answers saved with the name and the account read', async () => {
+    it('CA-11, CA-13: reads the identity, subscribes to result before writing, then answers saved with the name and the account kept', async () => {
       expect(await service().configure(wifiOnly)).toEqual({ kind: 'saved', name: 'BuzzOLive-6AC1', account: 'quiz_buzzer_03' });
       expect(buzzer.calls.slice(1)).toEqual(['connect', 'read identity', 'start notifications', 'write configuration', 'disconnect']);
+    });
+
+    it('CA-13: answers saved with the account given when it replaces the one read', async () => {
+      expect(await service().configure(withAccount)).toEqual({ kind: 'saved', name: 'BuzzOLive-6AC1', account: 'quiz_buzzer_07' });
     });
 
     it('CA-13: answers a null name when the browser gives none', async () => {

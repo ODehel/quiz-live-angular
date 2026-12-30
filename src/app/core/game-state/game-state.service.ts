@@ -188,8 +188,8 @@ export class GameStateService {
     private readonly hubErrors = new Subject<string>();
     // Le code de chaque `error` du hub : l'écran en tire un toast et réactive son bouton (décision #139).
     readonly hubErrors$ = this.hubErrors.asObservable();
-    private readonly abandoned = new Subject<string>();
-    // L'id de la partie pilotée que le hub annonce abandonnée (`game_abandoned`, US-ANG-008 CA-91) : l'écran en tire un toast et la sortie.
+    private readonly abandoned = new Subject<void>();
+    // Émis quand le hub annonce abandonnée la partie pilotée (`game_abandoned`, US-ANG-008 CA-91) : l'écran en tire un toast et la sortie.
     readonly abandoned$ = this.abandoned.asObservable();
     private readonly buzzers = signal<string[]>([]);
     readonly connectedBuzzers = this.buzzers.asReadonly();
@@ -422,7 +422,7 @@ export class GameStateService {
     private onAbandoned({ game_id }: { game_id: string }): void {
         if (!this.isActive() || game_id !== this.state().gameId) return;
         this.reset();
-        this.abandoned.next(game_id);
+        this.abandoned.next();
     }
 
     private onHubError(message: { code: string }): void {

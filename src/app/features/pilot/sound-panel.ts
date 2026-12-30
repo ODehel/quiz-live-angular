@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
+import { GameStateService } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { SystemSoundId, WebSocketService } from '../../core/websocket/websocket.service';
 import { SoundService } from '../../core/sounds/sound.service';
@@ -21,6 +22,7 @@ const JINGLE_LIMIT = 100;
 export class SoundPanel {
   protected readonly hub = inject(WebSocketService);
   private readonly toast = inject(ToastService);
+  protected readonly buzzers = inject(GameStateService).connectedBuzzers;
   protected readonly jingles = toSignal(
     inject(SoundService).getAll({ limit: JINGLE_LIMIT }).pipe(
       map(({ data }) => data),

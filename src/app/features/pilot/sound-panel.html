@@ -14,4 +14,16 @@
         </select>
         <button type="button" class="btn-secondary" data-testid="send-jingle" [disabled]="!canSend() || !hub.isConnected()" (click)="sendJingle()">Envoyer</button>
     </div>
+    <div class="sound-targets" role="group" aria-label="Buzzers visés">
+        <label class="sound-target">
+            <input class="choice-checkbox is-primary" type="checkbox" data-testid="target-all" checked />
+            Tous
+        </label>
+        @for (buzzer of buzzers(); track buzzer) {
+            <label class="sound-target">
+                <input class="choice-checkbox is-primary" type="checkbox" data-testid="target-buzzer" />
+                {{buzzer}}
+            </label>
+        }
+    </div>
 </div>

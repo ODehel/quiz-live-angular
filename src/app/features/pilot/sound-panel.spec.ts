@@ -211,5 +211,22 @@ describe('SoundPanel', () => {
       expect(buzzerBoxes(fixture).map(box => box.checked)).toEqual([false, false]);
       expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'play_sound', sound_id: 'sound-2' });
     });
+
+    it('disables "Envoyer" while nothing is targeted, "Tous" and every buzzer unchecked, even with a jingle chosen (CA-16)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await choose(fixture, 'sound-1');
+
+      await toggle(fixture, buzzerBox(fixture, 'quiz_buzzer_01'));
+      expect(sendButton(fixture).disabled).toBe(false);
+      await toggle(fixture, buzzerBox(fixture, 'quiz_buzzer_01'));
+      expect(allBox(fixture).checked).toBe(false);
+      expect(sendButton(fixture).disabled).toBe(true);
+
+      await toggle(fixture, allBox(fixture));
+      expect(sendButton(fixture).disabled).toBe(false);
+      await toggle(fixture, allBox(fixture));
+      expect(sendButton(fixture).disabled).toBe(true);
+    });
   });
 });

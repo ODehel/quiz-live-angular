@@ -39,6 +39,7 @@ export class SoundPanel {
     { initialValue: [] },
   );
   protected readonly selectedId = signal<string | null>(null);
+  protected readonly open = signal(false);
   protected readonly allTargeted = signal(true);
   // Les buzzers cochés ; un buzzer qui se déconnecte en sort (et n'y revient pas à sa reconnexion).
   protected readonly checked = linkedSignal<string[], string[]>({

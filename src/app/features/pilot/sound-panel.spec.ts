@@ -197,5 +197,19 @@ describe('SoundPanel', () => {
       expect(allBox(fixture).checked).toBe(false);
       expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'play_sound', sound_id: 'sound-2', targets: ['quiz_buzzer_01', 'quiz_buzzer_03'] });
     });
+
+    it('unchecks the buzzers when "Tous" is checked back, and sends to every buzzer again without targets (CA-16, CA-17)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await choose(fixture, 'sound-2');
+      await toggle(fixture, buzzerBox(fixture, 'quiz_buzzer_02'));
+
+      await toggle(fixture, allBox(fixture));
+      await click(fixture, 'send-jingle');
+
+      expect(allBox(fixture).checked).toBe(true);
+      expect(buzzerBoxes(fixture).map(box => box.checked)).toEqual([false, false]);
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'play_sound', sound_id: 'sound-2' });
+    });
   });
 });

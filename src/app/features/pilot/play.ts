@@ -191,7 +191,7 @@ export class Play {
     });
     // Le reste de la page devient inerte : le clavier perdrait son focus, la seule issue le reçoit (CA-26).
     effect(() => this.backButton()?.nativeElement.focus());
-    // Le hub annonce qu'une partie démarrée est supprimée ailleurs (CA-88) : sauf si c'est l'appel de ce maître de jeu, il le dit et rentre au dashboard.
+    // Le hub annonce qu'une partie démarrée est supprimée ailleurs (CA-91) : sauf si c'est l'appel de ce maître de jeu, il le dit et rentre au dashboard.
     this.gameState.abandoned$.pipe(takeUntilDestroyed()).subscribe(() => {
       if (this.cancellation.deleting()) return;
       this.toast.add({ message: 'La partie a été abandonnée', type: 'info', duration: TOAST_DURATION });

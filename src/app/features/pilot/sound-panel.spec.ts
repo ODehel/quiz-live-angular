@@ -180,6 +180,17 @@ describe('SoundPanel', () => {
     });
   });
   describe('the targeting of the buzzers (US-ANG-005 CA-16, CA-17)', () => {
+    it('puts the targets button in the row of the jingle, with the select and « Envoyer », and adds no row of its own (CA-16)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      const row = element(fixture).querySelector('[role="group"][aria-label="Jingles"]')!;
+      expect(row.contains(targetsButton(fixture))).toBe(true);
+      expect(row.contains(jingleSelect(fixture))).toBe(true);
+      expect(row.contains(sendButton(fixture))).toBe(true);
+      expect(element(fixture).querySelectorAll('.sound-body > *').length).toBe(2);
+    });
+
     it('shows the boxes only in a popover that the targets button opens and closes, with aria-haspopup and aria-expanded (CA-16)', async () => {
       const fixture = render();
       await fixture.whenStable();

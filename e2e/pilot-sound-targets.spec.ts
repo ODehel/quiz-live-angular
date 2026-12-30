@@ -84,4 +84,26 @@ test.describe('the buzzers targeted by a jingle, against the real hub', () => {
             await deleteGame(game.id);
         }
     });
+
+    // CA-16 : le bouton « Cibles » est dans la ligne du jingle, à 1440 × 900 : même ligne que le select et « Envoyer » (leurs milieux à 1 px près),
+    // et le panneau ne grandit pas (deux rangées sous la tête, aucune troisième). Le classement de dix lignes est prouvé par `pilot-ranking.spec.ts`.
+    test('keeps the targets button on the row of the jingle select, without adding height to the sound panel', async ({ page }) => {
+        const game = await createShortGame(20, ['Alice', 'Bob']);
+        const buzzers: FakeBuzzer[] = [];
+
+        try {
+            buzzers.push(...await startGameWithBuzzers(page, game, ['01', '02']));
+            const middle = async (testId: string) => {
+                const box = (await page.getByTestId(testId).boundingBox())!;
+                return box.y + box.height / 2;
+            };
+            const select = await middle('jingle-select');
+            expect(Math.abs((await middle('targets-toggle')) - select)).toBeLessThanOrEqual(1);
+            expect(Math.abs((await middle('send-jingle')) - select)).toBeLessThanOrEqual(1);
+            await expect(page.locator('app-sound-panel .sound-body > *')).toHaveCount(2);
+        } finally {
+            buzzers.forEach(buzzer => buzzer.close());
+            await deleteGame(game.id);
+        }
+    });
 });

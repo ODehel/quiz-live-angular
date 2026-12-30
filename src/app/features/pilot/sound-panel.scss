@@ -38,3 +38,21 @@
 .sound-row > button[data-testid='send-jingle'] {
   flex: none;
 }
+
+// Les cases « Tous » puis une par buzzer connecté, sous la rangée du jingle (US-ANG-005 CA-16) : la case partagée `choice-checkbox`
+// et la police du reste du panneau ; la liste passe à la ligne si les buzzers sont nombreux. Le panneau n'a pas cet élément dans la maquette (DEBTS.md).
+.sound-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.sound-target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+}

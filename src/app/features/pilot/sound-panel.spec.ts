@@ -228,5 +228,27 @@ describe('SoundPanel', () => {
       await toggle(fixture, allBox(fixture));
       expect(sendButton(fixture).disabled).toBe(true);
     });
+
+    it('drops a buzzer that disconnects from the list and from the selection, and does not check it again when it comes back (CA-16)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await choose(fixture, 'sound-2');
+      await toggle(fixture, buzzerBox(fixture, 'quiz_buzzer_01'));
+      await toggle(fixture, buzzerBox(fixture, 'quiz_buzzer_02'));
+
+      connectedBuzzers.set(['quiz_buzzer_02']);
+      await fixture.whenStable();
+      expect(buzzerBoxes(fixture).map(box => box.closest('label')?.textContent?.trim())).toEqual(['quiz_buzzer_02']);
+      await click(fixture, 'send-jingle');
+      connectedBuzzers.set(['quiz_buzzer_01', 'quiz_buzzer_02']);
+      await fixture.whenStable();
+      await click(fixture, 'send-jingle');
+
+      expect(buzzerBoxes(fixture).map(box => box.checked)).toEqual([false, true]);
+      expect(send.mock.calls).toEqual([
+        [{ type: 'play_sound', sound_id: 'sound-2', targets: ['quiz_buzzer_02'] }],
+        [{ type: 'play_sound', sound_id: 'sound-2', targets: ['quiz_buzzer_02'] }],
+      ]);
+    });
   });
 });

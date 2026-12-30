@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
@@ -34,13 +34,29 @@ export class SoundPanel {
     { initialValue: [] },
   );
   protected readonly selectedId = signal<string | null>(null);
+  protected readonly allTargeted = signal(true);
+  // Les buzzers cochés ; un buzzer qui se déconnecte en sort (et n'y revient pas à sa reconnexion).
+  protected readonly checked = linkedSignal<string[], string[]>({
+    source: this.buzzers,
+    computation: (connected, previous) => (previous?.value ?? []).filter(buzzer => connected.includes(buzzer)),
+  });
   protected readonly canSend = computed(() => this.selectedId() !== null);
+
+  protected toggleBuzzer(buzzer: string): void {
+    this.allTargeted.set(false);
+    this.checked.update(list => (list.includes(buzzer) ? list.filter(other => other !== buzzer) : [...list, buzzer]));
+  }
 
   protected play(sound_id: SystemSoundId): void {
     this.hub.send({ type: 'trigger_system_sound', sound_id });
   }
 
   protected sendJingle(): void {
-    this.hub.send({ type: 'play_sound', sound_id: this.selectedId()! });
+    const sound_id = this.selectedId()!;
+    if (this.allTargeted()) {
+      this.hub.send({ type: 'play_sound', sound_id });
+    } else {
+      this.hub.send({ type: 'play_sound', sound_id, targets: this.buzzers().filter(buzzer => this.checked().includes(buzzer)) });
+    }
   }
 }

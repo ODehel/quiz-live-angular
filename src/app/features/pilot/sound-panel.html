@@ -16,12 +16,12 @@
     </div>
     <div class="sound-targets" role="group" aria-label="Buzzers visés">
         <label class="sound-target">
-            <input class="choice-checkbox is-primary" type="checkbox" data-testid="target-all" checked />
+            <input class="choice-checkbox is-primary" type="checkbox" data-testid="target-all" [checked]="allTargeted()" />
             Tous
         </label>
         @for (buzzer of buzzers(); track buzzer) {
             <label class="sound-target">
-                <input class="choice-checkbox is-primary" type="checkbox" data-testid="target-buzzer" />
+                <input class="choice-checkbox is-primary" type="checkbox" data-testid="target-buzzer" [checked]="checked().includes(buzzer)" (change)="toggleBuzzer(buzzer)" />
                 {{buzzer}}
             </label>
         }

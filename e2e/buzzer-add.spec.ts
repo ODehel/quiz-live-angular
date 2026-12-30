@@ -3,7 +3,7 @@ import { servedFingerprint } from './hub-certificate';
 import { installFakeBluetooth, offerBuzzer, removeBluetooth, seenByTheBuzzers } from './fake-web-bluetooth';
 
 // « Buzzers › Ajouter » (US-ANG-012) contre un faux `navigator.bluetooth` qui joue le contrat de US-FW-024 : aucun vrai buzzer,
-// le contrôle de bout en bout avec le firmware est celui de sa tranche 5. Le vrai hub ouvre la session de l'application et publie
+// le contrôle avec quatre vraies cartes a été joué à la main (décision #342). Le vrai hub ouvre la session de l'application et publie
 // l'empreinte que chaque buzzer reçoit (US-ANG-013).
 const SAVED = '{"saved":true}';
 

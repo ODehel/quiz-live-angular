@@ -1172,3 +1172,11 @@ Livre US-ANG-003 CA-58 à CA-60 et complète CA-13 ; solde les dettes « Formula
 - **Écartée** : copier telle quelle la grille du hub (lignes sans objet côté Angular, aucune ligne sur la maquette ni sur OnPush).
 
 **Conséquences.** Une PR qui modifie `review.yml`, dont celle-ci, a un job `review` rouge : l'action refuse de la relire. **À faire par Olivier** : créer le secret `CLAUDE_CODE_OAUTH_TOKEN` du dépôt et installer l'application GitHub Claude ; sans eux le job rougit sur chaque PR.
+
+## #342 — fix(buzzers): show the account given to a buzzer
+
+Réécrit US-ANG-012 CA-13 et rouvre le point (a) de #318. **Constat** : au smoke du 2026-12-30 (quatre CrowPanel Advance, Chrome sous Windows), chaque buzzer neuf à qui l'on venait de donner un compte restait listé « Sans compte », le compte d'avant l'écriture. **Choix d'Olivier (2026-12-30, carte)** : la ligne montre le compte donné.
+
+**Décision.** Un buzzer enregistré montre le compte qu'il a désormais : celui envoyé, sinon celui lu dans `identity` (US-FW-024 CA-4, CA-6). La maquette `quiz-buzzer-buzzers-add.html` le montrait déjà (`BuzzOLive-3F08`, `quiz_buzzer_07`). **Choix de l'agent, à challenger** : un refus (CA-14) garde le compte lu, « Sans compte » compris, puisque le buzzer n'a rien enregistré.
+
+**Smoke.** Appairage des quatre cartes en une visite, connexion au hub en HTTPS, compte gardé quand le volet est vide, coupure pendant l'appairage, lobby à 4 sur 4 : conformes. Ce qui n'a pas été vu reste en dette (Edge, durée du délai de CA-15).

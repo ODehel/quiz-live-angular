@@ -200,6 +200,22 @@ describe('SoundPanel', () => {
       expect(popover(fixture)).toBeNull();
     });
 
+    it.each([
+      { clicks: [] as string[], label: 'Cibles : Tous' },
+      { clicks: ['quiz_buzzer_02'], label: 'Cibles : 1 buzzer' },
+      { clicks: ['quiz_buzzer_01', 'quiz_buzzer_02'], label: 'Cibles : 2 buzzers' },
+      { clicks: ['Tous'], label: 'Cibles : 0 buzzer' },
+    ])('sums up the target in the label of the button: $label (CA-16)', async ({ clicks, label }) => {
+      const fixture = render();
+      await fixture.whenStable();
+      await openTargets(fixture);
+      for (const name of clicks) {
+        await toggle(fixture, name === 'Tous' ? allBox(fixture) : buzzerBox(fixture, name));
+      }
+
+      expect(targetsButton(fixture).textContent?.trim()).toBe(label);
+    });
+
     it('offers "Tous", checked, then one unchecked box per connected buzzer named by its username, in the popover of the targets button (CA-16)', async () => {
       const fixture = render();
       await fixture.whenStable();

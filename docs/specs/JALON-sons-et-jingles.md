@@ -39,7 +39,7 @@ Les tranches Angular 2 à 6 attendent les tranches hub correspondantes (cadrées
 |---|---|
 | 005 CA-5 (#225) | **wav seulement**, ≤ 10 Mo : le hub a retenu jpeg et wav (hub #194), le buzzer ne lit que le wav (lecteur maison, firmware #197). Remplace « mp3, wav, ogg » de #222. Le contrôle local porte sur le MIME wav (`audio/wav`, `audio/x-wav`, `audio/wave`) ou l'extension `.wav`, et le fichier est envoyé avec le type `audio/wav`, le seul que le hub accepte. Message inline « Seuls les fichiers wav sont acceptés » (même message pour `400 INVALID_MEDIA_TYPE`). |
 | 005 CA-8 (#225) | Inchangé : 10 Mo, la limite du hub tant que le budget mémoire du buzzer n'est pas fixé (hub, § 4). Si le hub la change, CA-5 et CA-8 suivent. |
-| 005 CA-16 (#223, rouvert par #343) | Livré le 2026-12-30 hors jalon : cases « Tous » et une par buzzer connecté (US-ANG-005 CA-16). |
+| 005 CA-16 (#223, rouvert par #343) | Livré le 2026-12-30 hors jalon : un bouton « Cibles : … » dans la ligne du jingle, qui ouvre un popover avec « Tous » et une case par buzzer connecté (US-ANG-005 CA-16). |
 | 005 CA-17 (#223, réécrit par #343) | `play_sound` sans `targets` avec « Tous », sinon `targets` = les buzzers cochés. |
 | 008 CA-4 (#223) | `SoundPanel` monté dans `Play`, livré par les tranches 5 et 6. |
 

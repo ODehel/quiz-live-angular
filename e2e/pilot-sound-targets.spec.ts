@@ -66,9 +66,11 @@ test.describe('the buzzers targeted by a jingle, against the real hub', () => {
             const popover = page.getByTestId('targets-popover');
             await expect(popover).toBeInViewport({ ratio: 1 });
             expect(await heights()).toEqual(closed);
+            // Les points sont pris à 14 px des coins, hors de leur arrondi (12 px).
             const hidden = await popover.evaluate(element => {
                 const { left, right, top, bottom } = element.getBoundingClientRect();
-                return [[left + 1, top + 1], [right - 1, top + 1], [left + 1, bottom - 1], [right - 1, bottom - 1]]
+                const inset = 14;
+                return [[left + inset, top + inset], [right - inset, top + inset], [left + inset, bottom - inset], [right - inset, bottom - inset]]
                     .filter(([x, y]) => !element.contains(document.elementFromPoint(x, y)));
             });
             expect(hidden).toEqual([]);

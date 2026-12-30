@@ -40,14 +40,16 @@
   flex: none;
 }
 
-// Le bouton de ciblage sous la rangée du jingle et son popover (US-ANG-005 CA-16) : le popover se superpose au classement, au-dessus du panneau (en bas de la colonne),
-// sans toucher ni la hauteur du panneau ni celle de la colonne ; il laisse le select et « Envoyer » accessibles, et n'est coupé par aucun `overflow`. Le panneau n'a ni le bouton ni le popover dans la maquette (DEBTS.md).
+// Le bouton de ciblage, dans la rangée du jingle entre le select et « Envoyer » (aucune hauteur ajoutée : le classement de dix lignes tient), et son popover (US-ANG-005 CA-16) :
+// le popover se superpose au classement, au-dessus du panneau (en bas de la colonne), sans toucher ni la hauteur du panneau ni celle de la colonne ; il laisse le select et
+// « Envoyer » accessibles, et n'est coupé par aucun `overflow`. Le panneau n'a ni le bouton ni le popover dans la maquette (DEBTS.md).
 .sound-targets {
   display: flex;
+  flex: none;
 }
 
 .sound-targets > button {
-  flex: 1;
+  white-space: nowrap;
 }
 
 .targets-popover {

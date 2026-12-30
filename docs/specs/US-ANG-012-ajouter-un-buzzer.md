@@ -42,7 +42,7 @@ Source de vérité : US-FW-024, section « Contrat Bluetooth » (dépôt `quiz-l
 
 ## ✅ Critères d'acceptance
 
-> 🧪 **Exigence de couverture** — Voir [CONVENTIONS-TECHNIQUES-ANGULAR.md](CONVENTIONS-TECHNIQUES-ANGULAR.md). Le contrat Bluetooth (`BuzzerBluetooth`) et l'écran (`BuzzerAdd`) sont prouvés en unitaire contre un faux Bluetooth ; le parcours complet par un e2e Playwright (`e2e/buzzer-add.spec.ts`) contre un faux `navigator.bluetooth` injecté dans la page. Le contrôle avec un vrai buzzer a lieu à la tranche 5 du firmware.
+> 🧪 **Exigence de couverture** — Voir [CONVENTIONS-TECHNIQUES-ANGULAR.md](CONVENTIONS-TECHNIQUES-ANGULAR.md). Le contrat Bluetooth (`BuzzerBluetooth`) et l'écran (`BuzzerAdd`) sont prouvés en unitaire contre un faux Bluetooth ; le parcours complet par un e2e Playwright (`e2e/buzzer-add.spec.ts`) contre un faux `navigator.bluetooth` injecté dans la page. Joué contre quatre vrais buzzers le 2026-12-30 (décision #342).
 
 ---
 
@@ -77,8 +77,8 @@ Source de vérité : US-FW-024, section « Contrat Bluetooth » (dépôt `quiz-l
 | CA-10 | On ferme la liste du navigateur sans choisir (`NotFoundError`) | Rien ne se passe : aucun message, aucune ligne, le bouton redevient actif (constat reporté d'office) |
 | CA-11 | Un buzzer est choisi | Angular se connecte (GATT), lit `identity`, s'abonne aux notifications de `result` **avant** d'écrire, puis écrit `configuration` avec réponse : `JSON.stringify` de `{ wifiSsid, wifiPassword }`, plus `accountName` et `accountPassword` si le compte est rempli, puis toujours `hubFingerprint` (US-ANG-013 CA-5), dans cet ordre de clés |
 | CA-12 | Le buzzer choisi n'a pas de compte (`{"account":null}`) et le compte est vide | **Rien n'est écrit** (le buzzer refuserait, US-FW-024 CA-5) : la connexion est fermée, le volet « Compte » s'ouvre et affiche (`role="alert"`, icône `triangle-alert`, bandeau d'avertissement) « Ce buzzer n'a pas de compte : renseignez le nom et le mot de passe du compte, puis choisissez-le à nouveau. » ; aucune ligne n'est ajoutée. Le message disparaît au clic suivant sur « Choisir un buzzer » |
-| CA-13 | `result` notifie `{"saved":true}` | Une section « Buzzers configurés » (icône `list`) liste le buzzer : icône `bluetooth`, le nom du périphérique (`BuzzOLive-XXXX` ; « — » si le navigateur ne le donne pas), le compte **lu** dans `identity` (« Sans compte » s'il était `null`) et l'état « Enregistré, il redémarre » (succès, vert). La connexion est fermée |
-| CA-14 | `result` notifie `{"invalid":[…]}` | La ligne porte l'état « Refusé : » suivi des champs refusés, dans l'ordre reçu, en français et séparés par des virgules : « nom du Wi-Fi », « mot de passe du Wi-Fi », « nom du compte », « mot de passe du compte », « empreinte du hub » (US-ANG-013 CA-6) (erreur, rouge). La connexion est fermée |
+| CA-13 | `result` notifie `{"saved":true}` | Une section « Buzzers configurés » (icône `list`) liste le buzzer : icône `bluetooth`, le nom du périphérique (`BuzzOLive-XXXX` ; « — » si le navigateur ne le donne pas), le compte que le buzzer **a désormais** (celui envoyé, sinon celui lu dans `identity` ; `saved` en est la seule preuve, le buzzer n'est pas relu) et l'état « Enregistré, il redémarre » (succès, vert). La connexion est fermée |
+| CA-14 | `result` notifie `{"invalid":[…]}` | La ligne porte l'état « Refusé : » suivi des champs refusés, dans l'ordre reçu, en français et séparés par des virgules : « nom du Wi-Fi », « mot de passe du Wi-Fi », « nom du compte », « mot de passe du compte », « empreinte du hub » (US-ANG-013 CA-6) (erreur, rouge). Rien n'étant enregistré, le compte montré est celui **lu** dans `identity` (« Sans compte » s'il était `null`). La connexion est fermée |
 | CA-15 | La connexion échoue, se perd, `identity` ou `result` n'est pas lisible, ou aucune réponse n'arrive **15 s** après le choix du buzzer | La ligne porte le nom (« — » si aucun buzzer n'a été choisi ou que le navigateur ne donne pas de nom), **sans compte**, et l'état « Échec : connexion perdue ou pas de réponse » (erreur, rouge) ; la connexion est fermée ; le bouton redevient actif. Une erreur de la liste du navigateur autre que sa fermeture (`NotFoundError`, CA-10) compte comme un échec. Délai de 15 s : choix de l'agent (constat reporté d'office) |
 | CA-16 | Plusieurs buzzers sont configurés | Les lignes s'ajoutent dans l'ordre des choix ; la section « Buzzers configurés » n'est affichée qu'à partir de la première ligne. La liste est perdue en quittant la page (comme le Wi-Fi, CA-5) |
 
@@ -99,7 +99,7 @@ Source de vérité : US-FW-024, section « Contrat Bluetooth » (dépôt `quiz-l
 3. **Navigateur sans Web Bluetooth ou contexte non sécurisé** (CA-17) : message et bouton désactivé.
 4. **Lien non verrouillé pendant une partie** (CA-2) : un buzzer visible en Bluetooth n'a pas de hub, donc ne joue pas ; rien à protéger.
 5. **Tout autre échec** (CA-15) : une ligne en erreur, délai de **15 s** du choix du buzzer à la réponse de `result` (connexion GATT, lecture, écriture et notification comprises).
-6. **Compte affiché = compte lu** (CA-13) : même quand le volet envoie un autre compte, la ligne montre le compte que le buzzer avait avant l'écriture.
+6. **Compte affiché = compte du buzzer après l'échange** (CA-13, CA-14) : celui envoyé quand il est enregistré, celui lu sinon. Réécrit par la décision #342 : la ligne montrait le compte d'avant l'écriture, donc « Sans compte » pour un buzzer qui venait d'en recevoir un.
 7. **Taille du JSON non jugée par Angular** : avec les bornes de CA-7, le JSON tient en 512 octets sauf caractères échappés en masse (caractères de contrôle) ; le buzzer le refuserait alors (les quatre champs, CA-14).
 
 ---
@@ -116,5 +116,5 @@ Source de vérité : US-FW-024, section « Contrat Bluetooth » (dépôt `quiz-l
 
 ---
 
-**Dernière mise à jour** : 2026-12-20 (`feat(buzzers): add a buzzer over Bluetooth`)
-**Statut** : Implémentée (2026-12-20, décision #318) : CA-1 à CA-17. Prouvée en unitaire et par un e2e contre un faux `navigator.bluetooth` ; jamais jouée contre un vrai buzzer (tranche 5 du firmware).
+**Dernière mise à jour** : 2026-12-30 (`fix(buzzers): show the account given to a buzzer`)
+**Statut** : Implémentée (2026-12-20, décision #318) : CA-1 à CA-17. Prouvée en unitaire et par un e2e contre un faux `navigator.bluetooth`. Jouée le 2026-12-30 contre quatre CrowPanel Advance, Chrome sous Windows, jusqu'au lobby (décision #342) ; non vus : Edge, CA-10 et CA-14 (en dette).

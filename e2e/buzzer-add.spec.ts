@@ -3,7 +3,7 @@ import { servedFingerprint } from './hub-certificate';
 import { installFakeBluetooth, offerBuzzer, removeBluetooth, seenByTheBuzzers } from './fake-web-bluetooth';
 
 // « Buzzers › Ajouter » (US-ANG-012) contre un faux `navigator.bluetooth` qui joue le contrat de US-FW-024 : aucun vrai buzzer,
-// le contrôle de bout en bout avec le firmware est celui de sa tranche 5. Le vrai hub ouvre la session de l'application et publie
+// le contrôle avec quatre vraies cartes a été joué à la main (décision #342). Le vrai hub ouvre la session de l'application et publie
 // l'empreinte que chaque buzzer reçoit (US-ANG-013).
 const SAVED = '{"saved":true}';
 
@@ -58,7 +58,7 @@ test.describe('adding buzzers over Bluetooth', () => {
             await page.getByTestId('account-password').fill('buzz-07-password');
             await page.getByTestId('choose-buzzer').click();
             await expect(page.getByTestId('buzzer-name')).toHaveText(['BuzzOLive-6AC1', 'BuzzOLive-3F08']);
-            await expect(page.getByTestId('buzzer-account')).toHaveText(['quiz_buzzer_03', 'Sans compte']);
+            await expect(page.getByTestId('buzzer-account')).toHaveText(['quiz_buzzer_03', 'quiz_buzzer_07']);
             await expect(page.getByTestId('missing-account')).toHaveCount(0);
             expect((await seenByTheBuzzers(page)).writes.at(-1)).toEqual({
                 wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe-box', accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password', hubFingerprint,

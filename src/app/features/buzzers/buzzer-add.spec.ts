@@ -316,7 +316,7 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
       expect(byTestId<HTMLButtonElement>(fixture, 'choose-buzzer')?.disabled).toBe(true);
     });
 
-    it('CA-13: lists the saved buzzer with its name, the account read and « Enregistré, il redémarre »', async () => {
+    it('CA-13: lists the saved buzzer with its name, the account kept and « Enregistré, il redémarre »', async () => {
       const fixture = await render();
       await fill(fixture, {});
       await choose(fixture);
@@ -327,13 +327,13 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
       expect(iconsIn(fixture, 'buzzer-row')).toEqual(['bluetooth']);
     });
 
-    it('CA-13: shows « Sans compte » when the buzzer had none, though the account sent gives it one', async () => {
+    it('CA-13: shows the account given to a buzzer that had none', async () => {
       buzzer.identity = '{"account":null}';
       const fixture = await render();
       await fill(fixture, { accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password' });
       await choose(fixture);
 
-      expect(rowsOf(fixture)[0].account).toBe('Sans compte');
+      expect(rowsOf(fixture)[0].account).toBe('quiz_buzzer_07');
     });
 
     it('CA-14, US-ANG-013 CA-6: lists the refused fields in French, in the order received', async () => {
@@ -348,6 +348,16 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
         state: 'Refusé : nom du Wi-Fi, mot de passe du Wi-Fi, nom du compte, mot de passe du compte, empreinte du hub',
         tone: 'error',
       }]);
+    });
+
+    it('CA-14: shows « Sans compte » when a buzzer without an account refuses the one given', async () => {
+      buzzer.identity = '{"account":null}';
+      buzzer.reply = '{"invalid":["accountPassword"]}';
+      const fixture = await render();
+      await fill(fixture, { accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password' });
+      await choose(fixture);
+
+      expect(rowsOf(fixture)[0].account).toBe('Sans compte');
     });
 
     it('CA-14: names a refused field the contract does not know as the buzzer wrote it', async () => {

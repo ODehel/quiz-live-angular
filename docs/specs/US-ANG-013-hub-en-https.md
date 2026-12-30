@@ -107,4 +107,4 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 ---
 
 **Dernière mise à jour** : 2026-12-26 (`feat(buzzers): give each buzzer the hub certificate fingerprint`)
-**Statut** : Implémentée (décision #334) : CA-1 à CA-12. CA-1 à CA-8 et CA-11 en unitaire ; CA-1, CA-5, CA-8, CA-9 et CA-10 par les e2e contre le hub en TLS, où chaque faux buzzer contrôle le certificat avant de se connecter ; CA-12 en découle (le navigateur ne joint que `ng serve`). Jamais jouée contre un vrai buzzer (tranche 4 du firmware).
+**Statut** : Implémentée (décision #334) : CA-1 à CA-12. CA-1 à CA-8 et CA-11 en unitaire ; CA-1, CA-5, CA-8, CA-9 et CA-10 par les e2e contre le hub en TLS, où chaque faux buzzer contrôle le certificat avant de se connecter ; CA-12 en découle (le navigateur ne joint que `ng serve`). CA-1, CA-2, CA-5, CA-8, CA-9 et CA-10 jouées le 2026-12-30 contre quatre vrais buzzers, connectés en HTTPS (décision #342).

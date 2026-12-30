@@ -52,6 +52,8 @@ export class GameResults {
     private readonly gameId = inject(ActivatedRoute).snapshot.paramMap.get('id');
     private readonly history = signal<ReturnType<typeof historyOf> | null>(null);
     private readonly failed = signal(false);
+    // Une partie interrompue par une erreur : le hub n'en compte que les questions jouées (US-013 CA-17, décision #297).
+    protected readonly partial = computed(() => this.history()?.partial === true);
     protected readonly loading = computed(() => this.gameId !== null && this.history() === null && !this.failed());
     protected readonly unavailable = this.failed.asReadonly();
 

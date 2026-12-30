@@ -105,6 +105,25 @@ describe('GameView, a completed game', () => {
     });
 });
 
+// « Voir » d'une partie en erreur (US-ANG-006 CA-4, rouvert par la décision #297 du hub) : les résultats partiels se relisent du hub, comme ceux d'une partie terminée.
+describe('GameView, a game in error', () => {
+    beforeEach(() => {
+        TestBed.configureTestingModule({
+            providers: [
+                { provide: GameService, useValue: {} },
+                { provide: GameStateService, useValue: {} },
+                provideRouter([{ path: 'games/:id/results', component: BlankPage }]),
+            ],
+        });
+    });
+
+    it('opens the partial results of the game, whose id is in the address, without touching the state of the pilot', async () => {
+        await TestBed.inject(GameView).open('game-1', 'IN_ERROR');
+
+        expect(TestBed.inject(Router).url).toBe('/games/game-1/results');
+    });
+});
+
 describe('isViewable', () => {
     it.each([
         ['PENDING', true],
@@ -112,8 +131,8 @@ describe('isViewable', () => {
         ['COMPLETED', true],
         ['QUESTION_OPEN', false],
         ['QUESTION_CLOSED', false],
-        ['IN_ERROR', false],
-    ] as const)('%s is viewable: %s, since the hub refuses the results of a game in error, and a game in a question has only « Supprimer »', (status, viewable) => {
+        ['IN_ERROR', true],
+    ] as const)('%s is viewable: %s, a game in a question having only « Supprimer »', (status, viewable) => {
         expect(isViewable(status)).toBe(viewable);
     });
 });

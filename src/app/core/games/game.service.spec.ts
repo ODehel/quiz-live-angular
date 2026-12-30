@@ -233,6 +233,7 @@ describe('GameService', () => {
       httpMock.expectOne('/api/v1/games/game-1/results').flush(hubResults);
 
       await expect(results).resolves.toEqual({
+        status: 'COMPLETED',
         ranking: [
           { rank: 1, order: 2, name: 'Tom', score: 30, totalTimeMs: 6000 },
           { rank: 2, order: 1, name: 'Léa', score: 10, totalTimeMs: 11000 },
@@ -248,6 +249,14 @@ describe('GameService', () => {
           { questionId: 'question-2', answers: [] },
         ],
       });
+    });
+
+    it('resolves with the status IN_ERROR of a game interrupted, which says that its results are partial (hub US-013 CA-17)', async () => {
+      const results = service.getResults('game-1');
+
+      httpMock.expectOne('/api/v1/games/game-1/results').flush({ ...hubResults, status: 'IN_ERROR' });
+
+      await expect(results).resolves.toMatchObject({ status: 'IN_ERROR' });
     });
 
     it('rejects with the refusal of the hub, status and code included, so that a game still running is not taken for a game without results', async () => {

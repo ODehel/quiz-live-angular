@@ -156,12 +156,12 @@ describe('GameList', () => {
       expect(headers).toEqual(['Quiz', 'Statut', 'Créée le', 'Participants', 'Actions']);
     });
 
-    it('lets a game in error be deleted but not viewed: its row offers "Supprimer" alone (006 CA-7)', async () => {
+    it('lets a game in error be viewed and deleted: its row offers "Voir" then "Supprimer" (006 CA-4 and CA-7)', async () => {
       const fixture = render(of(pageOf([game({ status: 'IN_ERROR' })])), of(quizzes));
 
       await fixture.whenStable();
 
-      expect(Array.from(element(fixture).querySelectorAll('tbody button')).map(button => button.textContent?.trim())).toEqual(['Supprimer']);
+      expect(Array.from(element(fixture).querySelectorAll('tbody button')).map(button => button.textContent?.trim())).toEqual(['Voir', 'Supprimer']);
       expect(element(fixture).querySelectorAll('tbody a')).toHaveLength(0);
     });
 
@@ -618,14 +618,26 @@ describe('GameList', () => {
       expect(viewButtons(fixture)[0]?.classList).toContain('btn-secondary');
     });
 
-    it.each<GameStatus>(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'IN_ERROR'])(
-      'is not offered on a %s game: a game in a question only has "Supprimer" (decisions #184, #185 and #306), and the hub refuses the results of a game in error (006 CA-4)', async status => {
+    it.each<GameStatus>(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
+      'is not offered on a %s game: a game in a question only has "Supprimer" (decisions #184, #185 and #306)', async status => {
         const fixture = render(of(pageOf([game({ status })])), of(quizzes));
 
         await fixture.whenStable();
 
         expect(viewButtons(fixture)).toEqual([null]);
       });
+
+    it('is offered on a game in error, and opens its partial results from its address on a click, reading nothing by REST (006 CA-4, hub decision #297)', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-9', status: 'IN_ERROR' })])), of(quizzes));
+      await fixture.whenStable();
+
+      expect(viewButtons(fixture)[0]?.textContent?.trim()).toBe('Voir');
+      element(fixture).querySelector<HTMLButtonElement>('[data-testid="game-view"]')?.click();
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/games/game-9/results');
+      expect(getById).not.toHaveBeenCalled();
+    });
 
     it('opens the results of a completed game from its address on a click, reading nothing by REST (006 CA-4)', async () => {
       const fixture = render(of(pageOf([game({ id: 'game-9', status: 'COMPLETED' })])), of(quizzes));

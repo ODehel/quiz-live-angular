@@ -33,6 +33,7 @@ const SPEED_WIN = 'SPEED_WIN';
 export function historyOf(results: GameResultsData, facts: QuestionFacts[]) {
     const nameOf = (order: number): string => results.ranking.find(entry => entry.order === order)?.name ?? '';
     return {
+        partial: results.status === 'IN_ERROR',
         ranking: results.ranking.map(({ rank, name, score, totalTimeMs }) => ({ rank, participant_name: name, cumulative_score: score, total_time_ms: totalTimeMs })),
         details: results.questions.map((question, questionIndex): HistoryDetail => {
             const { title, type, choices, correctAnswer } = facts[questionIndex];

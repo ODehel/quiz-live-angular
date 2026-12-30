@@ -1167,7 +1167,9 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 
 ## Mesurées pendant `feat(games): show the results of a completed game`
 
-- **Une partie en erreur n'a ni « Voir » ni résultats partiels** 🟡 : le hub refuse les résultats d'une partie `IN_ERROR` (`409 GAME_NOT_COMPLETED`, US-013 CA-7), donc US-006 CA-4 réécrit et US-ANG-010 CA-25 (« Voir les résultats partiels ») ne sont pas livrables. Réouverture : le hub sert les résultats partiels d'une partie en erreur.
+- **Résultats partiels jamais vus au navigateur ni contre un hub réel en erreur** 🟠 : le hub n'a aucun moyen de provoquer `IN_ERROR` de l'extérieur (trois écritures échouées de suite), donc pas d'e2e ; l'écran est prouvé par ses tests unitaires seulement, sans capture ni smoke. Réouverture : une porte d'essai du hub pour forcer l'erreur, ou un smoke par une partie mise en `IN_ERROR` dans la base.
+- **Titre et note de l'écran partiel sans maquette** 🟡 : « Résultats partiels » et la note réutilisent `.detail-note` ; aucune maquette ne couvre l'état partiel (`quiz-buzzer-pilotage-results.html` est celle de la partie terminée). Réouverture : une maquette de l'état partiel.
+- **Le banner `IN_ERROR` n'offre pas « Voir les résultats partiels »** 🟡 : le CA-25 d'origine le prévoyait ; choix d'Olivier (2026-12-30), « Voir » seulement depuis la liste et le dashboard. Réouverture : un bouton dans le banner (le `game_id` y est connu), vers `/games/:id/results`.
 - **Une lecture de question par ligne du détail** 🟡 : `/games/:id/results` lit chaque question du hub (titre, type, réponse attendue) sans cache ni limite de parallélisme. Réouverture : un quiz assez long pour que l'écran tarde ; pas séparé : un champ titre et type dans `questions[]` du hub.
 - **`/games/:id/results` jamais vu dans un navigateur** 🟠 : le parcours est rejoué contre le vrai hub (`e2e/game-results.spec.ts`, « Voir » puis F5), mais le rendu n'a ni capture ni smoke ; l'état « Chargement des résultats… » et l'alerte d'échec n'ont pas de maquette. Réouverture : le smoke d'Olivier.
 

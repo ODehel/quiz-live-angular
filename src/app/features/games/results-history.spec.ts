@@ -5,6 +5,7 @@ import { historyOf } from './results-history';
 const CITIES: [string, string, string, string] = ['Paris', 'Lyon', 'Nice', 'Lille'];
 
 const results = (overrides: Partial<GameResultsData> = {}): GameResultsData => ({
+  status: 'COMPLETED',
   ranking: [
     { rank: 1, order: 2, name: 'Tom', score: 30, totalTimeMs: 6000 },
     { rank: 2, order: 1, name: 'Léa', score: 10, totalTimeMs: 11000 },

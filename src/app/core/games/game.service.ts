@@ -55,12 +55,14 @@ interface GameListResponse {
 }
 
 interface ResultsResponse {
+    status: 'COMPLETED' | 'IN_ERROR';
     ranking: { rank: number; order: number; name: string; score: number; total_time_ms: number }[];
     questions: { question_id: string; answers: { participant_order: number; answer: string; points_earned: number }[] }[];
 }
 
 // Les résultats d'une partie terminée, tels que l'écran des résultats les lit (US-ANG-008 CA-43) : seul ce que l'écran affiche est gardé.
 export interface GameResultsData {
+    status: 'COMPLETED' | 'IN_ERROR';
     ranking: { rank: number; order: number; name: string; score: number; totalTimeMs: number }[];
     questions: { questionId: string; answers: { participantOrder: number; answer: string; pointsEarned: number }[] }[];
 }
@@ -103,6 +105,7 @@ export class GameService {
             this.http
                 .get<ResultsResponse>(`/api/v1/games/${id}/results`)
                 .pipe(map(({ ranking, questions }) => ({
+                    status: 'COMPLETED' as const,
                     ranking: ranking.map(({ rank, order, name, score, total_time_ms }) => ({ rank, order, name, score, totalTimeMs: total_time_ms })),
                     questions: questions.map(({ question_id, answers }) => ({
                         questionId: question_id,

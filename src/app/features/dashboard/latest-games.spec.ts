@@ -208,8 +208,19 @@ describe('LatestGames', () => {
       expect(TestBed.inject(Router).url).toBe('/games/game-9/results');
     });
 
-    it.each<GameStatus>(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'IN_ERROR'])(
-      'is not offered on a %s game: only a pending, an open or a completed game is opened from the dashboard (002 CA-14, decision #306)',
+    it('is offered on a game in error, and opens its partial results from its address on a click (002 CA-14, hub decision #297)', async () => {
+      const fixture = render(of(pageOf([game({ id: 'game-9', status: 'IN_ERROR' })])), of(quizzes));
+      await fixture.whenStable();
+
+      expect(viewOf(rows(fixture)[0])?.textContent?.trim()).toBe('Voir');
+      viewOf(rows(fixture)[0])?.click();
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/games/game-9/results');
+    });
+
+    it.each<GameStatus>(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
+      'is not offered on a %s game: only a pending, an open, a completed or an interrupted game is opened from the dashboard (002 CA-14, decision #306)',
       async status => {
         const fixture = render(of(pageOf([game({ status })])), of(quizzes));
 

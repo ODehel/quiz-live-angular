@@ -406,6 +406,7 @@ describe('GameResults', () => {
   // `/games/:id/results` : la partie est relue du hub, jamais de la mémoire (US-ANG-008 CA-41, CA-43).
   describe('the results of a game read from the hub (CA-43)', () => {
     const hubResults: GameResultsData = {
+      status: 'COMPLETED',
       ranking: [
         { rank: 1, order: 2, name: 'Tom', score: 30, totalTimeMs: 6000 },
         { rank: 2, order: 1, name: 'Léa', score: 10, totalTimeMs: 11000 },
@@ -540,6 +541,47 @@ describe('GameResults', () => {
 
       expect(element(fixture).querySelector('[data-testid="results-error"]')).not.toBeNull();
       expect(element(fixture).querySelector('[data-testid="detail-section"]')).toBeNull();
+    });
+
+    it('titles the screen "Résultats finaux" and adds no note when the game is completed', async () => {
+      const fixture = await renderHistory();
+      fixture.detectChanges();
+
+      expect(textsOf(fixture, 'page-title')).toEqual(['Résultats finaux']);
+      expect(element(fixture).querySelector('[data-testid="results-partial"]')).toBeNull();
+    });
+
+    describe('a game interrupted by an error (hub decision #297)', () => {
+      beforeEach(() => {
+        getResults.mockResolvedValue({ ...hubResults, status: 'IN_ERROR' });
+      });
+
+      it('titles the screen "Résultats partiels" and says that only the questions played are counted', async () => {
+        const fixture = await renderHistory();
+        fixture.detectChanges();
+
+        expect(textsOf(fixture, 'page-title')).toEqual(['Résultats partiels']);
+        expect(textsOf(fixture, 'results-partial')).toEqual(['Partie interrompue par une erreur serveur : seules les questions jouées sont comptées.']);
+      });
+
+      it('shows the podium, the ranking and the detail of the questions played like those of a completed game', async () => {
+        const fixture = await renderHistory();
+        fixture.detectChanges();
+
+        expect(textsOf(fixture, 'podium-name')).toEqual(['Tom', 'Léa', 'Max']);
+        expect(textsOf(fixture, 'detail-row-number')).toEqual(['Q1', 'Q2']);
+      });
+
+      it('shows the ranking at zero and no detail when no question was recorded before the error', async () => {
+        getResults.mockResolvedValue({ status: 'IN_ERROR', ranking: hubResults.ranking.map(entry => ({ ...entry, score: 0, totalTimeMs: 0 })), questions: [] });
+
+        const fixture = await renderHistory();
+        fixture.detectChanges();
+
+        expect(textsOf(fixture, 'ranking-score')).toEqual(['0 pts', '0 pts', '0 pts']);
+        expect(element(fixture).querySelector('[data-testid="detail-section"]')).toBeNull();
+        expect(textsOf(fixture, 'results-partial')).toHaveLength(1);
+      });
     });
 
     it('never asks the hub for the results of a game played live', async () => {

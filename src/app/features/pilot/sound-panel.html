@@ -15,7 +15,7 @@
         <button type="button" class="btn-secondary" data-testid="send-jingle" [disabled]="!canSend() || !hub.isConnected()" (click)="sendJingle()">Envoyer</button>
     </div>
     <div class="sound-targets">
-        <button type="button" class="btn-secondary" data-testid="targets-toggle" aria-haspopup="dialog" [attr.aria-expanded]="open()" (click)="open.set(!open())">Cibles : Tous</button>
+        <button type="button" class="btn-secondary" data-testid="targets-toggle" aria-haspopup="dialog" [attr.aria-expanded]="open()" (click)="open.set(!open())">{{targetsLabel()}}</button>
         @if (open()) {
             <div class="targets-popover" role="dialog" aria-label="Buzzers visés" data-testid="targets-popover">
                 <label class="sound-target">

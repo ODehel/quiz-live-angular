@@ -48,6 +48,12 @@ export class SoundPanel {
   });
   // Les buzzers cochés dans l'ordre de la liste, connectés à cet instant.
   private readonly targets = computed(() => this.buzzers().filter(buzzer => this.checked().includes(buzzer)));
+  // Le libellé du bouton de ciblage : « Tous », ou le nombre de buzzers cochés (0 et 1 au singulier).
+  protected readonly targetsLabel = computed(() => {
+    if (this.allTargeted()) return 'Cibles : Tous';
+    const count = this.targets().length;
+    return `Cibles : ${count} buzzer${count > 1 ? 's' : ''}`;
+  });
   protected readonly canSend = computed(() => this.selectedId() !== null && (this.allTargeted() || this.targets().length > 0));
 
   protected toggleAll(checked: boolean): void {

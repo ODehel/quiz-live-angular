@@ -1266,3 +1266,7 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 - **Select du jingle tronqué (87 px), sans `title`** 🟠 : le bouton « Cibles » dans la ligne (décision d'Olivier) lui laisse peu de place ; le jingle choisi peut être illisible. Réouverture : un nom illisible à l'usage ; pas séparé : un `title` (nom choisi) et un libellé « Cibles : 2 ».
 - **Style des cases du popover sans test** 🟡 : `.targets-popover` et `.sound-target` (SCSS) ne sont prouvés que par l'e2e de position (jsdom ne calcule pas le style). Réouverture : une régression vue à l'écran ; pas séparé : un test lisant la feuille, comme `styles.spec.ts`.
 - **Hauteur des boutons du panneau « Son »** 🟡 : Attente, Suspense et Envoyer sont plus hauts que dans la maquette (`.btn-secondary` contre `.btn`), antérieur à #343, reporté par Olivier (2026-12-30). Réouverture : une passe sur le pilotage ; pas séparé : aligner `.sound-row > button` sur la maquette.
+
+## Mesurées pendant `chore(protocol): copy the hub's game_abandoned message`
+
+- **`game_abandoned` reçu par l'admin, non lu** 🟡 : le hub l'envoie aux buzzers et à l'admin depuis hub #458 ; l'application l'ignore (déclaré dans `NOT_READ` de `hub-protocol.spec.ts`), son traitement n'est pas spécifié. Réouverture : une session `docs(specs)` sur la réaction du pilotage à une partie abandonnée ; pas séparé : l'application n'est pas encore concernée côté admin.

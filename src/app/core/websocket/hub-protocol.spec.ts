@@ -72,6 +72,7 @@ const EXPECTATIONS: Record<string, Expectation> = {
 // Ce que l'application ne lit pas du tout, avec la raison : un type du hub absent des deux listes fait échouer la spec.
 const NOT_READ: Record<string, string> = {
   token_expired: 'le hub ferme ensuite la socket en 4002, l’application se reconnecte sur ce code',
+  game_abandoned: 'le hub l’annonce à l’admin depuis hub #458 ; son traitement par l’application n’est pas encore spécifié (DEBTS.md)',
 };
 
 // Lus, mais pas par un service neuf qui reçoit le message seul : rejoués à part, plus bas.

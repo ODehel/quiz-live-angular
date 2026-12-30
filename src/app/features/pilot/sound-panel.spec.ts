@@ -183,5 +183,19 @@ describe('SoundPanel', () => {
         { name: 'quiz_buzzer_02', checked: false },
       ]);
     });
+
+    it('unchecks "Tous" when a buzzer is checked, and sends the jingle to the checked buzzers only, in their list order (CA-16, CA-17)', async () => {
+      const fixture = render();
+      connectedBuzzers.set(['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03']);
+      await fixture.whenStable();
+      await choose(fixture, 'sound-2');
+
+      await toggle(fixture, buzzerBox(fixture, 'quiz_buzzer_03'));
+      await toggle(fixture, buzzerBox(fixture, 'quiz_buzzer_01'));
+      await click(fixture, 'send-jingle');
+
+      expect(allBox(fixture).checked).toBe(false);
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'play_sound', sound_id: 'sound-2', targets: ['quiz_buzzer_01', 'quiz_buzzer_03'] });
+    });
   });
 });

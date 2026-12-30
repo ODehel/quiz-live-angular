@@ -72,13 +72,13 @@ const EXPECTATIONS: Record<string, Expectation> = {
 // Ce que l'application ne lit pas du tout, avec la raison : un type du hub absent des deux listes fait échouer la spec.
 const NOT_READ: Record<string, string> = {
   token_expired: 'le hub ferme ensuite la socket en 4002, l’application se reconnecte sur ce code',
-  game_abandoned: 'le hub l’annonce à l’admin depuis hub #458 ; son traitement par l’application n’est pas encore spécifié (DEBTS.md)',
 };
 
 // Lus, mais pas par un service neuf qui reçoit le message seul : rejoués à part, plus bas.
 const REPLAYED_APART: Record<string, string> = {
   buzzer_disconnected: 'il retire un buzzer, il faut d’abord l’avoir connecté',
   token_expiring_soon: 'lu par WebSocketService, pas par GameStateService',
+  game_abandoned: 'il ne concerne que la partie pilotée, il faut d’abord en démarrer une',
   timer_tick: 'il ne recale que le chrono d’une question ouverte, il faut d’abord en ouvrir une',
 };
 
@@ -134,6 +134,16 @@ describe('the reference messages of the hub (hub docs/protocol/messages.json), r
     session.receive(example);
 
     expect(session.service.connectedBuzzers()).toEqual([]);
+  });
+
+  it.each(ofType('game_abandoned'))('forgets the piloted game on %s', (_, { example }) => {
+    const session = openSession();
+    session.service.initFromGame({ id: String(example['game_id']), quizId: 'quiz-1', participants: [{ order: 1, name: 'Alice' }] });
+    session.service.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }] });
+
+    session.receive(example);
+
+    expect(state(session)).toMatchObject({ gameId: null, status: null });
   });
 
   it.each(ofType('timer_tick'))('resynchronizes the timer of the open question on %s', (_, { example }) => {

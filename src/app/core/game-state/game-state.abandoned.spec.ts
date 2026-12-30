@@ -2,7 +2,7 @@ import { Subject } from 'rxjs';
 import { GameStateService, GameStatus } from './game-state.service';
 import { gameAt } from './game-state.test-helpers';
 
-const abandoned = (gameId: unknown = 'game-1') => ({ type: 'game_abandoned', game_id: gameId });
+const abandoned = (gameId?: unknown) => ({ type: 'game_abandoned', game_id: gameId });
 
 describe('GameStateService, a game the hub reports as abandoned (US-ANG-008 CA-88, hub US-010 CA-70)', () => {
     let incoming: Subject<string>;
@@ -23,7 +23,7 @@ describe('GameStateService, a game the hub reports as abandoned (US-ANG-008 CA-8
         status => {
             gameAt(service, receive, status);
 
-            receive(abandoned());
+            receive(abandoned('game-1'));
 
             expect(service.state()).toMatchObject({ gameId: null, status: null, participants: [] });
         },
@@ -32,7 +32,7 @@ describe('GameStateService, a game the hub reports as abandoned (US-ANG-008 CA-8
     it('tells once that the game is abandoned', () => {
         gameAt(service, receive, 'QUESTION_OPEN');
 
-        receive(abandoned());
+        receive(abandoned('game-1'));
 
         expect(announced).toBe(1);
     });
@@ -56,13 +56,13 @@ describe('GameStateService, a game the hub reports as abandoned (US-ANG-008 CA-8
     it.each(['PENDING', 'COMPLETED', 'IN_ERROR'] satisfies GameStatus[])('leaves a game that is %s as it is: the hub announces none', status => {
         gameAt(service, receive, status);
 
-        receive(abandoned());
+        receive(abandoned('game-1'));
 
         expect([service.status(), announced]).toEqual([status, 0]);
     });
 
     it('says nothing when no game is piloted', () => {
-        receive(abandoned());
+        receive(abandoned('game-1'));
 
         expect(announced).toBe(0);
     });
@@ -70,8 +70,8 @@ describe('GameStateService, a game the hub reports as abandoned (US-ANG-008 CA-8
     it('says nothing a second time when the hub repeats the message', () => {
         gameAt(service, receive, 'QUESTION_OPEN');
 
-        receive(abandoned());
-        receive(abandoned());
+        receive(abandoned('game-1'));
+        receive(abandoned('game-1'));
 
         expect(announced).toBe(1);
     });

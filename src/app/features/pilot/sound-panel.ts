@@ -40,7 +40,7 @@ export class SoundPanel {
     source: this.buzzers,
     computation: (connected, previous) => (previous?.value ?? []).filter(buzzer => connected.includes(buzzer)),
   });
-  protected readonly canSend = computed(() => this.selectedId() !== null);
+  protected readonly canSend = computed(() => this.selectedId() !== null && (this.allTargeted() || this.checked().length > 0));
 
   protected toggleAll(checked: boolean): void {
     this.allTargeted.set(checked);

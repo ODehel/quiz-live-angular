@@ -117,6 +117,44 @@ export async function deleteGame(id: string): Promise<void> {
     }
 }
 
+// Un jingle de plus au hub (POST /api/v1/sounds) : un wav de 0,1 s de silence, le nom propre au passage. Rend de quoi le supprimer.
+export async function createJingle(): Promise<{ id: string; name: string }> {
+    const token = await tokenOf(environment.username, environment.password);
+    const name = `Jingle ${randomUUID().slice(0, 8)}`;
+    const samples = 800;
+    const wav = Buffer.alloc(44 + samples);
+    wav.write('RIFF', 0);
+    wav.writeUInt32LE(36 + samples, 4);
+    wav.write('WAVEfmt ', 8);
+    wav.writeUInt32LE(16, 16);
+    wav.writeUInt16LE(1, 20); // PCM
+    wav.writeUInt16LE(1, 22); // mono
+    wav.writeUInt32LE(8000, 24);
+    wav.writeUInt32LE(8000, 28);
+    wav.writeUInt16LE(1, 32);
+    wav.writeUInt16LE(8, 34);
+    wav.write('data', 36);
+    wav.writeUInt32LE(samples, 40);
+    wav.fill(128, 44);
+    const body = new FormData();
+    body.append('name', name);
+    body.append('file', new Blob([new Uint8Array(wav)], { type: 'audio/wav' }), 'silence.wav');
+    const response = await fetch(`${HUB_API_URL}/sounds`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body });
+    if (!response.ok) {
+        throw new Error(`POST /sounds answered ${response.status}: ${await response.text()}`);
+    }
+    return { id: (await response.json() as { id: string }).id, name };
+}
+
+// Supprime le jingle (DELETE /api/v1/sounds/:id) ; `404` (déjà supprimé) est attendu.
+export async function deleteJingle(id: string): Promise<void> {
+    const token = await tokenOf(environment.username, environment.password);
+    const response = await fetch(`${HUB_API_URL}/sounds/${id}`, { method: 'DELETE', headers: { authorization: `Bearer ${token}` } });
+    if (response.status !== 204 && response.status !== 404) {
+        throw new Error(`DELETE /sounds/${id} answered ${response.status}: ${await response.text()}`);
+    }
+}
+
 // Le statut de la partie lu par le hub (GET /api/v1/games/:id) : ce que la liste montrera au prochain chargement.
 export async function gameStatus(id: string): Promise<string> {
     const token = await tokenOf(environment.username, environment.password);

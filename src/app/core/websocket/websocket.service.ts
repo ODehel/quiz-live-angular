@@ -41,8 +41,8 @@ export type OutboundMessage =
   | { readonly type: 'trigger_system_sound'; readonly sound_id: SystemSoundId }
   // L'image ou le son de la question à venir, aux buzzers et à l'admin (hub US-016 CA-41, CA-42).
   | { readonly type: 'trigger_media'; readonly media: AnnouncedMedia }
-  // Sans `targets` : broadcast à tous les buzzers (US-ANG-005 CA-17, CA-16 repoussé).
-  | { readonly type: 'play_sound'; readonly sound_id: string };
+  // Sans `targets` : broadcast à tous les buzzers ; sinon les noms des buzzers visés (US-ANG-005 CA-16, CA-17).
+  | { readonly type: 'play_sound'; readonly sound_id: string; readonly targets?: readonly string[] };
 
 export type WebSocketCtor =new (url: string) => SocketLike;
 

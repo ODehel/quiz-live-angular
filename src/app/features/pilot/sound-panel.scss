@@ -2,6 +2,7 @@
 // les sons système sur une rangée (deux boutons de même largeur), le jingle et « Envoyer » sur la suivante (le select prend la place que le
 // bouton laisse ; à parts égales, il coupait son texte, « — Choisir un jingl »). La liste garde l'habillage des autres listes (`field-input`, US-ANG-005 CA-23).
 :host {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
@@ -37,4 +38,42 @@
 
 .sound-row > button[data-testid='send-jingle'] {
   flex: none;
+}
+
+// Le bouton de ciblage, dans la rangée du jingle entre le select et « Envoyer » (aucune hauteur ajoutée : le classement de dix lignes tient), et son popover (US-ANG-005 CA-16) :
+// le popover se superpose au classement, au-dessus du panneau (en bas de la colonne), sans toucher ni la hauteur du panneau ni celle de la colonne ; il laisse le select et
+// « Envoyer » accessibles, et n'est coupé par aucun `overflow`. Le panneau n'a ni le bouton ni le popover dans la maquette (DEBTS.md).
+.sound-targets {
+  display: flex;
+  flex: none;
+}
+
+.sound-targets > button {
+  white-space: nowrap;
+}
+
+.targets-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  padding: 12px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.5);
+}
+
+.sound-target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
 }

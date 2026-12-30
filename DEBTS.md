@@ -773,7 +773,6 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `docs(specs): frame the images and sounds milestone on the Angular side`
 
-- **Ciblage des buzzers d'un jingle (US-ANG-005 CA-16)** 🟡 : broadcast seulement (#223). Réouverture : un deuxième CrowPanel.
 - **Écoute d'un jingle avant envoi** 🟡 : absente (US-ANG-005 CA-2, YAGNI). Réouverture : un maître qui le demande.
 - **Hub sans US-016, 017, 018** 🟠 : les tranches Angular 2 à 6 du jalon attendent les tranches hub.
 
@@ -1258,3 +1257,12 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 
 - **La règle `.hint` est recopiée de `game-create.scss`** 🟡 : la rendre globale toucherait `speed-answer`, qui a sa propre classe `.hint`. Réouverture : un troisième écran avec une aide sous un champ ; pas séparé : une classe globale au nom propre, gardée par `styles.spec.ts`.
 - **Le sélecteur de thème désactivé ne se distingue que par son texte** 🟡 : `.field-input` n'a pas de style `:disabled` (curseur main et flèche inchangés). Réouverture : une gêne vue à l'usage ; pas séparé : une règle globale `.field-input:disabled`.
+
+## Mesurées pendant `feat(sounds): target the buzzers a jingle is sent to` (#343)
+
+- **Maquette du panneau « Son » à réaligner** 🟡 : `quiz-buzzer-pilotage.html` n'a ni le bouton « Cibles » ni son popover (écart tranché par Olivier). Réouverture : la prochaine passe sur les maquettes du pilotage ; pas séparé : les ajouter à `.panel.sound`.
+- **Rendu du ciblage non vu avec une vraie carte** 🟠 : vu dans Chromium avec le vrai hub et deux faux buzzers, jamais avec un CrowPanel Advance ; aucun smoke joué. Réouverture : le smoke de la session.
+- **Un jingle ciblé sur un buzzer disparu est ignoré sans signe** 🟡 : le hub ignore un `targets` inconnu (US-017 CA-24, `WARN` seul) ; une coupure entre le clic et l'envoi reste muette. Réouverture : un maître surpris au smoke.
+- **Select du jingle tronqué (87 px), sans `title`** 🟠 : le bouton « Cibles » dans la ligne (décision d'Olivier) lui laisse peu de place ; le jingle choisi peut être illisible. Réouverture : un nom illisible à l'usage ; pas séparé : un `title` (nom choisi) et un libellé « Cibles : 2 ».
+- **Style des cases du popover sans test** 🟡 : `.targets-popover` et `.sound-target` (SCSS) ne sont prouvés que par l'e2e de position (jsdom ne calcule pas le style). Réouverture : une régression vue à l'écran ; pas séparé : un test lisant la feuille, comme `styles.spec.ts`.
+- **Hauteur des boutons du panneau « Son »** 🟡 : Attente, Suspense et Envoyer sont plus hauts que dans la maquette (`.btn-secondary` contre `.btn`), antérieur à #343, reporté par Olivier (2026-12-30). Réouverture : une passe sur le pilotage ; pas séparé : aligner `.sound-row > button` sur la maquette.

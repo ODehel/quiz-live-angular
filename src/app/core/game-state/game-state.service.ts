@@ -673,7 +673,7 @@ function isQuestionChoices(message: unknown): message is { choices: string[] } {
 }
 
 function isGameAbandoned(message: unknown): message is { game_id: string } {
-    return typeof message === 'object' && message !== null && typeof (message as { game_id?: unknown }).game_id === 'string';
+    return hasFieldsOf(message, { game_id: 'string' });
 }
 
 function isPlayerAnswer(message: unknown): message is PlayerAnswer {

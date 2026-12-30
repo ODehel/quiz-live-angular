@@ -63,6 +63,12 @@ describe('SoundPanel', () => {
     Array.from(element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="target-buzzer"]'));
   const buzzerBox = (fixture: ComponentFixture<SoundPanel>, username: string) =>
     buzzerBoxes(fixture).find(box => box.closest('label')?.textContent?.trim() === username)!;
+  const targetsButton = (fixture: ComponentFixture<SoundPanel>) => element(fixture).querySelector<HTMLButtonElement>('[data-testid="targets-toggle"]')!;
+  const popover = (fixture: ComponentFixture<SoundPanel>) => element(fixture).querySelector<HTMLElement>('[data-testid="targets-popover"]');
+  const openTargets = async (fixture: ComponentFixture<SoundPanel>) => {
+    targetsButton(fixture).click();
+    await fixture.whenStable();
+  };
   const toggle = async (fixture: ComponentFixture<SoundPanel>, box: HTMLInputElement) => {
     box.click();
     await fixture.whenStable();
@@ -174,9 +180,30 @@ describe('SoundPanel', () => {
     });
   });
   describe('the targeting of the buzzers (US-ANG-005 CA-16, CA-17)', () => {
-    it('offers "Tous", checked, then one unchecked box per connected buzzer named by its username (CA-16)', async () => {
+    it('shows the boxes only in a popover that the targets button opens and closes, with aria-haspopup and aria-expanded (CA-16)', async () => {
       const fixture = render();
       await fixture.whenStable();
+
+      expect(targetsButton(fixture).classList).toContain('btn-secondary');
+      expect(targetsButton(fixture).getAttribute('aria-haspopup')).toBe('dialog');
+      expect(targetsButton(fixture).getAttribute('aria-expanded')).toBe('false');
+      expect(popover(fixture)).toBeNull();
+      expect(allBox(fixture)).toBeNull();
+
+      await openTargets(fixture);
+      expect(targetsButton(fixture).getAttribute('aria-expanded')).toBe('true');
+      expect(popover(fixture)).not.toBeNull();
+      expect(allBox(fixture)).not.toBeNull();
+
+      await openTargets(fixture);
+      expect(targetsButton(fixture).getAttribute('aria-expanded')).toBe('false');
+      expect(popover(fixture)).toBeNull();
+    });
+
+    it('offers "Tous", checked, then one unchecked box per connected buzzer named by its username, in the popover of the targets button (CA-16)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await openTargets(fixture);
 
       expect(allBox(fixture).closest('label')?.textContent?.trim()).toBe('Tous');
       expect(allBox(fixture).checked).toBe(true);
@@ -191,6 +218,7 @@ describe('SoundPanel', () => {
       connectedBuzzers.set(['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03']);
       await fixture.whenStable();
       await choose(fixture, 'sound-2');
+      await openTargets(fixture);
 
       await toggle(fixture, buzzerBox(fixture, 'quiz_buzzer_03'));
       await toggle(fixture, buzzerBox(fixture, 'quiz_buzzer_01'));
@@ -204,6 +232,7 @@ describe('SoundPanel', () => {
       const fixture = render();
       await fixture.whenStable();
       await choose(fixture, 'sound-2');
+      await openTargets(fixture);
       await toggle(fixture, buzzerBox(fixture, 'quiz_buzzer_02'));
 
       await toggle(fixture, allBox(fixture));
@@ -218,6 +247,7 @@ describe('SoundPanel', () => {
       const fixture = render();
       await fixture.whenStable();
       await choose(fixture, 'sound-1');
+      await openTargets(fixture);
 
       await toggle(fixture, buzzerBox(fixture, 'quiz_buzzer_01'));
       expect(sendButton(fixture).disabled).toBe(false);
@@ -238,6 +268,7 @@ describe('SoundPanel', () => {
       const fixture = render();
       unknown();
       await fixture.whenStable();
+      await openTargets(fixture);
 
       expect(allBox(fixture).checked).toBe(true);
       expect(buzzerBoxes(fixture)).toHaveLength(0);
@@ -252,6 +283,7 @@ describe('SoundPanel', () => {
       const fixture = render();
       await fixture.whenStable();
       await choose(fixture, 'sound-2');
+      await openTargets(fixture);
       await toggle(fixture, buzzerBox(fixture, 'quiz_buzzer_01'));
       await toggle(fixture, buzzerBox(fixture, 'quiz_buzzer_02'));
 

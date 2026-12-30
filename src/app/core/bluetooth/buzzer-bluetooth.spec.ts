@@ -128,8 +128,8 @@ describe('BuzzerBluetooth (US-ANG-012, contract of US-FW-024)', () => {
       expect(buzzer.calls.at(-1)).toBe('disconnect');
     });
 
-    it('CA-13: writes the account given and answers saved, without any account read', async () => {
-      expect(await service().configure(withAccount)).toEqual({ kind: 'saved', name: 'BuzzOLive-6AC1', account: null });
+    it('CA-13: writes the account given and answers saved with it', async () => {
+      expect(await service().configure(withAccount)).toEqual({ kind: 'saved', name: 'BuzzOLive-6AC1', account: 'quiz_buzzer_07' });
       expect(buzzer.writes).toHaveLength(1);
     });
   });

@@ -327,13 +327,13 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
       expect(iconsIn(fixture, 'buzzer-row')).toEqual(['bluetooth']);
     });
 
-    it('CA-13: shows « Sans compte » when the buzzer had none, though the account sent gives it one', async () => {
+    it('CA-13: shows the account given to a buzzer that had none', async () => {
       buzzer.identity = '{"account":null}';
       const fixture = await render();
       await fill(fixture, { accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password' });
       await choose(fixture);
 
-      expect(rowsOf(fixture)[0].account).toBe('Sans compte');
+      expect(rowsOf(fixture)[0].account).toBe('quiz_buzzer_07');
     });
 
     it('CA-14, US-ANG-013 CA-6: lists the refused fields in French, in the order received', async () => {

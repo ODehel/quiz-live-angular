@@ -58,7 +58,7 @@ test.describe('adding buzzers over Bluetooth', () => {
             await page.getByTestId('account-password').fill('buzz-07-password');
             await page.getByTestId('choose-buzzer').click();
             await expect(page.getByTestId('buzzer-name')).toHaveText(['BuzzOLive-6AC1', 'BuzzOLive-3F08']);
-            await expect(page.getByTestId('buzzer-account')).toHaveText(['quiz_buzzer_03', 'Sans compte']);
+            await expect(page.getByTestId('buzzer-account')).toHaveText(['quiz_buzzer_03', 'quiz_buzzer_07']);
             await expect(page.getByTestId('missing-account')).toHaveCount(0);
             expect((await seenByTheBuzzers(page)).writes.at(-1)).toEqual({
                 wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe-box', accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password', hubFingerprint,

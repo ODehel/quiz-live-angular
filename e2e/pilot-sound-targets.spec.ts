@@ -16,9 +16,12 @@ test.describe('the buzzers targeted by a jingle, against the real hub', () => {
             buzzers.push(...await startGameWithBuzzers(page, game, ['01', '02']));
             const [first, second] = buzzers;
             await page.getByTestId('jingle-select').selectOption({ label: jingle.name });
+            await expect(page.getByTestId('targets-toggle')).toHaveText('Cibles : Tous');
+            await page.getByTestId('targets-toggle').click();
             await expect(page.getByTestId('target-buzzer')).toHaveCount(2);
 
             await page.getByTestId('target-buzzer').nth(1).check();
+            await expect(page.getByTestId('targets-toggle')).toHaveText('Cibles : 1 buzzer');
             await expect(page.getByTestId('target-all')).not.toBeChecked();
             await page.getByTestId('send-jingle').click();
 
@@ -27,16 +30,56 @@ test.describe('the buzzers targeted by a jingle, against the real hub', () => {
             await first.roundTrip();
             expect(first.receivedTypes()).not.toContain('play_sound_url');
 
+            await page.getByTestId('targets-toggle').click();
             await page.getByTestId('target-all').check();
             await expect(page.getByTestId('target-buzzer').nth(1)).not.toBeChecked();
             await page.getByTestId('send-jingle').click();
 
+            await expect(page.getByTestId('targets-toggle')).toHaveText('Cibles : Tous');
             expect((await first.waitFor('play_sound_url'))['sound_id']).toBe(jingle.id);
             expect((await second.waitFor('play_sound_url'))['sound_id']).toBe(jingle.id);
         } finally {
             buzzers.forEach(buzzer => buzzer.close());
             await deleteGame(game.id);
             await deleteJingle(jingle.id);
+        }
+    });
+
+    // CA-16 : à 1440 × 900 avec dix buzzers, le popover se superpose au reste : il ne change ni la hauteur du panneau « Son » ni celle de la colonne,
+    // il n'est coupé par aucun `overflow` (le point de chacun de ses coins est un point du popover) et se ferme à Échap, le focus revenu au bouton.
+    // Le classement de dix lignes qui tient sans défilement est prouvé par `pilot-ranking.spec.ts`.
+    test('overlays the page with ten buzzers, without changing the height of the sound panel nor of the column', async ({ page }) => {
+        const game = await createShortGame(20, ['Alice', 'Bob', 'Chloé', 'David', 'Emma', 'Farid', 'Gaëlle', 'Hugo', 'Inès', 'Jules']);
+        const buzzers: FakeBuzzer[] = [];
+
+        try {
+            buzzers.push(...await startGameWithBuzzers(page, game, ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10']));
+            const heights = () => page.evaluate(() => ({
+                panel: document.querySelector('app-sound-panel')!.getBoundingClientRect().height,
+                column: document.querySelector('.right-col')!.getBoundingClientRect().height,
+                page: document.documentElement.scrollHeight,
+            }));
+            const closed = await heights();
+
+            await page.getByTestId('targets-toggle').click();
+            await expect(page.getByTestId('target-buzzer')).toHaveCount(10);
+            const popover = page.getByTestId('targets-popover');
+            await expect(popover).toBeInViewport({ ratio: 1 });
+            expect(await heights()).toEqual(closed);
+            const hidden = await popover.evaluate(element => {
+                const { left, right, top, bottom } = element.getBoundingClientRect();
+                return [[left + 1, top + 1], [right - 1, top + 1], [left + 1, bottom - 1], [right - 1, bottom - 1]]
+                    .filter(([x, y]) => !element.contains(document.elementFromPoint(x, y)));
+            });
+            expect(hidden).toEqual([]);
+
+            await page.keyboard.press('Escape');
+            await expect(popover).toHaveCount(0);
+            await expect(page.getByTestId('targets-toggle')).toBeFocused();
+            expect(await heights()).toEqual(closed);
+        } finally {
+            buzzers.forEach(buzzer => buzzer.close());
+            await deleteGame(game.id);
         }
     });
 });

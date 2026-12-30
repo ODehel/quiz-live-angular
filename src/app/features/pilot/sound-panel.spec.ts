@@ -237,6 +237,19 @@ describe('SoundPanel', () => {
       element(fixture).remove();
     });
 
+    it('does nothing at Escape while the popover is closed, and keeps the focus where it is (CA-16)', async () => {
+      const fixture = render();
+      document.body.appendChild(element(fixture));
+      await fixture.whenStable();
+      jingleSelect(fixture).focus();
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(jingleSelect(fixture));
+      element(fixture).remove();
+    });
+
     it.each([
       { clicks: [] as string[], label: 'Cibles : Tous' },
       { clicks: ['quiz_buzzer_02'], label: 'Cibles : 1 buzzer' },

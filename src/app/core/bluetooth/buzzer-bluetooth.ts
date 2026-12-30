@@ -19,11 +19,12 @@ export interface BuzzerConfiguration {
     hubFingerprint: string;
 }
 
-// `name` : le nom du périphérique, `null` si le navigateur ne le donne pas ; `account` : le compte lu dans `identity`.
+// `name` : le nom du périphérique, `null` si le navigateur ne le donne pas ; `account` : le compte du buzzer après l'échange,
+// celui envoyé s'il est enregistré, sinon celui lu dans `identity` (`null` : aucun, un refus seulement).
 export type BuzzerOutcome =
     | { kind: 'cancelled' }
     | { kind: 'missing-account' }
-    | { kind: 'saved'; name: string | null; account: string | null }
+    | { kind: 'saved'; name: string | null; account: string }
     | { kind: 'refused'; name: string | null; account: string | null; fields: BuzzerField[] }
     | { kind: 'failed'; name: string | null };
 
@@ -67,15 +68,17 @@ export class BuzzerBluetooth {
         const server = await device.gatt.connect();
         const service = await server.getPrimaryService(BUZZER_SERVICE);
         const { account } = JSON.parse(textOf(await (await service.getCharacteristic(IDENTITY)).readValue())) as { account: string | null };
+        // Le compte envoyé remplace celui du buzzer ; sans lui, le buzzer garde le sien (US-FW-024 CA-4, CA-6).
+        const savedAccount = configuration.accountName ?? account;
         // Sans compte enregistré ni envoyé, le buzzer refuserait (US-FW-024 CA-5) : rien n'est écrit.
-        if (account === null && configuration.accountName === undefined) return { kind: 'missing-account' };
+        if (savedAccount === null) return { kind: 'missing-account' };
         const result = await service.getCharacteristic(RESULT);
         // Abonné avant d'écrire : le buzzer notifie dès l'écriture reçue.
         const reply = nextNotification(result);
         await result.startNotifications();
         await (await service.getCharacteristic(CONFIGURATION)).writeValueWithResponse(new TextEncoder().encode(JSON.stringify(configuration)));
         const answer = JSON.parse(await reply) as { saved?: unknown; invalid?: BuzzerField[] };
-        if (answer.saved === true) return { kind: 'saved', name, account: configuration.accountName ?? account };
+        if (answer.saved === true) return { kind: 'saved', name, account: savedAccount };
         if (Array.isArray(answer.invalid)) return { kind: 'refused', name, account, fields: answer.invalid };
         throw new Error('unreadable result');
     }

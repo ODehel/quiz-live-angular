@@ -70,7 +70,7 @@ export class SoundPanel {
   }
 
   protected onDocumentClick(target: EventTarget | null): void {
-    if (this.open() && !this.targetsZone().nativeElement.contains(target as Node | null)) this.open.set(false);
+    if (this.open() && !(target instanceof Node && this.targetsZone().nativeElement.contains(target))) this.open.set(false);
   }
 
   protected toggleAll(checked: boolean): void {

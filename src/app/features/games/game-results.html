@@ -1,9 +1,12 @@
-<h1 class="page-title" data-testid="page-title">Résultats finaux</h1>
+<h1 class="page-title" data-testid="page-title">{{partial() ? 'Résultats partiels' : 'Résultats finaux'}}</h1>
 @if (loading()) {
     <div class="results-status" role="status" data-testid="results-loading">Chargement des résultats…</div>
 } @else if (unavailable()) {
     <p class="error-state" role="alert" data-testid="results-error">Impossible de charger les résultats de la partie.</p>
 } @else {
+    @if (partial()) {
+        <p class="detail-note" data-testid="results-partial">Partie interrompue par une erreur serveur : seules les questions jouées sont comptées.</p>
+    }
     <section class="podium-section" aria-label="Podium">
         <ol class="podium" data-testid="podium">
             @for (entry of podium(); track $index) {

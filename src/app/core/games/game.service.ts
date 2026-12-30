@@ -104,8 +104,8 @@ export class GameService {
         return firstValueFrom(
             this.http
                 .get<ResultsResponse>(`/api/v1/games/${id}/results`)
-                .pipe(map(({ ranking, questions }) => ({
-                    status: 'COMPLETED' as const,
+                .pipe(map(({ status, ranking, questions }) => ({
+                    status,
                     ranking: ranking.map(({ rank, order, name, score, total_time_ms }) => ({ rank, order, name, score, totalTimeMs: total_time_ms })),
                     questions: questions.map(({ question_id, answers }) => ({
                         questionId: question_id,

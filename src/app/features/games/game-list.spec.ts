@@ -156,12 +156,12 @@ describe('GameList', () => {
       expect(headers).toEqual(['Quiz', 'Statut', 'Créée le', 'Participants', 'Actions']);
     });
 
-    it('lets a game in error be deleted but not viewed: its row offers "Supprimer" alone (006 CA-7)', async () => {
+    it('lets a game in error be viewed and deleted: its row offers "Voir" then "Supprimer" (006 CA-4 and CA-7)', async () => {
       const fixture = render(of(pageOf([game({ status: 'IN_ERROR' })])), of(quizzes));
 
       await fixture.whenStable();
 
-      expect(Array.from(element(fixture).querySelectorAll('tbody button')).map(button => button.textContent?.trim())).toEqual(['Supprimer']);
+      expect(Array.from(element(fixture).querySelectorAll('tbody button')).map(button => button.textContent?.trim())).toEqual(['Voir', 'Supprimer']);
       expect(element(fixture).querySelectorAll('tbody a')).toHaveLength(0);
     });
 

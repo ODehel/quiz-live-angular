@@ -11,7 +11,8 @@
     "knip": "knip",
     "e2e": "playwright test",
     "layers": "depcruise --config .dependency-cruiser.cjs --ignore-known .dependency-cruiser-known-violations.json src",
-    "test:layers": "node --test scripts/dependency-layers.test.mjs"
+    "test:layers": "node --test scripts/dependency-layers.test.mjs",
+    "test:review": "node --test scripts/review-guard.test.mjs"
   },
   "prettier": {
     "printWidth": 100,

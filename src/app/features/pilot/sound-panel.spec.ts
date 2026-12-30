@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
+import { GameStateService } from '../../core/game-state/game-state.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { PagedResponse } from '../../core/quizzes/quiz.service';
 import { Sound, SoundService } from '../../core/sounds/sound.service';
@@ -21,15 +22,18 @@ describe('SoundPanel', () => {
   let send: ReturnType<typeof vi.fn>;
   let isConnected: ReturnType<typeof signal<boolean>>;
   let getAll: ReturnType<typeof vi.fn>;
+  let connectedBuzzers: ReturnType<typeof signal<string[]>>;
 
   const render = (jingles: Observable<PagedResponse<Sound>> = of(pageOf([generique, ticTac]))) => {
     send = vi.fn(() => true);
     isConnected = signal(true);
     getAll = vi.fn(() => jingles);
+    connectedBuzzers = signal(['quiz_buzzer_01', 'quiz_buzzer_02']);
     TestBed.configureTestingModule({
       providers: [
         { provide: WebSocketService, useValue: { send, isConnected } },
         { provide: SoundService, useValue: { getAll } },
+        { provide: GameStateService, useValue: { connectedBuzzers } },
       ],
     });
     stubIconIn(SoundPanel);
@@ -49,6 +53,16 @@ describe('SoundPanel', () => {
     const select = jingleSelect(fixture);
     select.value = soundId;
     select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  };
+
+  const allBox = (fixture: ComponentFixture<SoundPanel>) => element(fixture).querySelector<HTMLInputElement>('[data-testid="target-all"]')!;
+  const buzzerBoxes = (fixture: ComponentFixture<SoundPanel>) =>
+    Array.from(element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="target-buzzer"]'));
+  const buzzerBox = (fixture: ComponentFixture<SoundPanel>, username: string) =>
+    buzzerBoxes(fixture).find(box => box.closest('label')?.textContent?.trim() === username)!;
+  const toggle = async (fixture: ComponentFixture<SoundPanel>, box: HTMLInputElement) => {
+    box.click();
     await fixture.whenStable();
   };
 
@@ -155,6 +169,19 @@ describe('SoundPanel', () => {
       ]);
       expect(jingleOptions(fixture)).toEqual([]);
       expect(sendButton(fixture).disabled).toBe(true);
+    });
+  });
+  describe('the targeting of the buzzers (US-ANG-005 CA-16, CA-17)', () => {
+    it('offers "Tous", checked, then one unchecked box per connected buzzer named by its username (CA-16)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      expect(allBox(fixture).closest('label')?.textContent?.trim()).toBe('Tous');
+      expect(allBox(fixture).checked).toBe(true);
+      expect(buzzerBoxes(fixture).map(box => ({ name: box.closest('label')?.textContent?.trim(), checked: box.checked }))).toEqual([
+        { name: 'quiz_buzzer_01', checked: false },
+        { name: 'quiz_buzzer_02', checked: false },
+      ]);
     });
   });
 });

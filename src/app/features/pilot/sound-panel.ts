@@ -42,6 +42,13 @@ export class SoundPanel {
   });
   protected readonly canSend = computed(() => this.selectedId() !== null);
 
+  protected toggleAll(checked: boolean): void {
+    this.allTargeted.set(checked);
+    if (checked) {
+      this.checked.set([]);
+    }
+  }
+
   protected toggleBuzzer(buzzer: string): void {
     this.allTargeted.set(false);
     this.checked.update(list => (list.includes(buzzer) ? list.filter(other => other !== buzzer) : [...list, buzzer]));

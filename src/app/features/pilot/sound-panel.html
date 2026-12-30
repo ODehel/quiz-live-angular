@@ -16,7 +16,7 @@
     </div>
     <div class="sound-targets" role="group" aria-label="Buzzers visés">
         <label class="sound-target">
-            <input class="choice-checkbox is-primary" type="checkbox" data-testid="target-all" [checked]="allTargeted()" />
+            <input class="choice-checkbox is-primary" type="checkbox" data-testid="target-all" [checked]="allTargeted()" (change)="toggleAll(allBox.checked)" #allBox />
             Tous
         </label>
         @for (buzzer of buzzers(); track buzzer) {

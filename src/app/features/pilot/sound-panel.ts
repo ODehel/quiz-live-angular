@@ -6,6 +6,7 @@ import { ToastService } from '../../core/toast/toast.service';
 import { SystemSoundId, WebSocketService } from '../../core/websocket/websocket.service';
 import { SoundService } from '../../core/sounds/sound.service';
 import { Icon } from '../../shared/ui/icon/icon';
+import { injectBuzzersKnown } from './buzzers-known';
 
 // Une seule page, lue au montage : au-delà de 100 jingles, les suivants ne sont pas proposés (US-ANG-005 CA-15, voir DEBTS).
 const JINGLE_LIMIT = 100;
@@ -23,7 +24,10 @@ const JINGLE_LIMIT = 100;
 export class SoundPanel {
   protected readonly hub = inject(WebSocketService);
   private readonly toast = inject(ToastService);
-  protected readonly buzzers = inject(GameStateService).connectedBuzzers;
+  // La liste des buzzers n'est offerte qu'une fois connue (CA-13b, comme le lobby et le pilotage) : avant le premier sync elle vaut `[]`, ensuite elle peut être périmée.
+  private readonly connectedBuzzers = inject(GameStateService).connectedBuzzers;
+  private readonly buzzersKnown = injectBuzzersKnown();
+  protected readonly buzzers = computed(() => (this.buzzersKnown() ? this.connectedBuzzers() : []));
   protected readonly jingles = toSignal(
     inject(SoundService).getAll({ limit: JINGLE_LIMIT }).pipe(
       map(({ data }) => data),

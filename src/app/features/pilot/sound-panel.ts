@@ -10,7 +10,8 @@ import { Icon } from '../../shared/ui/icon/icon';
 // Une seule page, lue au montage : au-delà de 100 jingles, les suivants ne sont pas proposés (US-ANG-005 CA-15, voir DEBTS).
 const JINGLE_LIMIT = 100;
 
-// Les sons système et les jingles, déclenchables à tout moment pendant le pilotage : un broadcast, sans `targets` (US-ANG-005 CA-11 à CA-19, CA-16 repoussé).
+// Les sons système et les jingles, déclenchables à tout moment pendant le pilotage (US-ANG-005 CA-11 à CA-19) : les sons système sont un broadcast, sans `targets` ;
+// le jingle va à tous (« Tous », sans `targets`) ou aux seuls buzzers cochés (CA-16, CA-17).
 // Après un envoi, le jingle choisi reste et rien n'est affiché, comme pour les sons système ; un refus du hub est dit par `Play` (`hubErrors$`).
 @Component({
   selector: 'app-sound-panel',
@@ -40,7 +41,9 @@ export class SoundPanel {
     source: this.buzzers,
     computation: (connected, previous) => (previous?.value ?? []).filter(buzzer => connected.includes(buzzer)),
   });
-  protected readonly canSend = computed(() => this.selectedId() !== null && (this.allTargeted() || this.checked().length > 0));
+  // Les buzzers cochés dans l'ordre de la liste, connectés à cet instant.
+  private readonly targets = computed(() => this.buzzers().filter(buzzer => this.checked().includes(buzzer)));
+  protected readonly canSend = computed(() => this.selectedId() !== null && (this.allTargeted() || this.targets().length > 0));
 
   protected toggleAll(checked: boolean): void {
     this.allTargeted.set(checked);
@@ -63,7 +66,7 @@ export class SoundPanel {
     if (this.allTargeted()) {
       this.hub.send({ type: 'play_sound', sound_id });
     } else {
-      this.hub.send({ type: 'play_sound', sound_id, targets: this.buzzers().filter(buzzer => this.checked().includes(buzzer)) });
+      this.hub.send({ type: 'play_sound', sound_id, targets: this.targets() });
     }
   }
 }

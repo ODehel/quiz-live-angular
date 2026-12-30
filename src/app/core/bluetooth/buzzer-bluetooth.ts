@@ -75,7 +75,7 @@ export class BuzzerBluetooth {
         await result.startNotifications();
         await (await service.getCharacteristic(CONFIGURATION)).writeValueWithResponse(new TextEncoder().encode(JSON.stringify(configuration)));
         const answer = JSON.parse(await reply) as { saved?: unknown; invalid?: BuzzerField[] };
-        if (answer.saved === true) return { kind: 'saved', name, account };
+        if (answer.saved === true) return { kind: 'saved', name, account: configuration.accountName ?? account };
         if (Array.isArray(answer.invalid)) return { kind: 'refused', name, account, fields: answer.invalid };
         throw new Error('unreadable result');
     }

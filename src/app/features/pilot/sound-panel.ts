@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
@@ -20,6 +20,10 @@ const JINGLE_LIMIT = 100;
   templateUrl: './sound-panel.html',
   styleUrl: './sound-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:click)': 'onDocumentClick($event.target)',
+    '(document:keydown.escape)': 'onEscape()',
+  },
 })
 export class SoundPanel {
   protected readonly hub = inject(WebSocketService);
@@ -39,6 +43,7 @@ export class SoundPanel {
     { initialValue: [] },
   );
   protected readonly selectedId = signal<string | null>(null);
+  private readonly targetsToggle = viewChild.required<ElementRef<HTMLButtonElement>>('targetsToggle');
   protected readonly open = signal(false);
   protected readonly allTargeted = signal(true);
   // Les buzzers cochés ; un buzzer qui se déconnecte en sort (et n'y revient pas à sa reconnexion).
@@ -55,6 +60,17 @@ export class SoundPanel {
     return `Cibles : ${count} buzzer${count > 1 ? 's' : ''}`;
   });
   protected readonly canSend = computed(() => this.selectedId() !== null && (this.allTargeted() || this.targets().length > 0));
+
+  // Échap : le focus revient au bouton, la case qui l'avait n'existe plus. Un clic hors du bouton et de son popover ferme sans prendre le focus.
+  protected onEscape(): void {
+    if (!this.open()) return;
+    this.open.set(false);
+    this.targetsToggle().nativeElement.focus();
+  }
+
+  protected onDocumentClick(target: EventTarget | null): void {
+    if (this.open() && !this.targetsToggle().nativeElement.parentElement!.contains(target as Node)) this.open.set(false);
+  }
 
   protected toggleAll(checked: boolean): void {
     this.allTargeted.set(checked);

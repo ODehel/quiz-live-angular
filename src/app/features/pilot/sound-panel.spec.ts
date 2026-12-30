@@ -216,7 +216,7 @@ describe('SoundPanel', () => {
       element(fixture).remove();
     });
 
-    it('closes the popover at a click outside of it, not at a click inside it nor on its button (CA-16)', async () => {
+    it('closes the popover at a click outside of the button and of it, not at a click inside it (CA-16)', async () => {
       const fixture = render();
       document.body.appendChild(element(fixture));
       await fixture.whenStable();
@@ -226,6 +226,11 @@ describe('SoundPanel', () => {
       await fixture.whenStable();
       expect(popover(fixture)).not.toBeNull();
 
+      jingleSelect(fixture).click();
+      await fixture.whenStable();
+      expect(popover(fixture)).toBeNull();
+
+      await openTargets(fixture);
       document.body.click();
       await fixture.whenStable();
       expect(popover(fixture)).toBeNull();
@@ -271,6 +276,7 @@ describe('SoundPanel', () => {
       await toggle(fixture, buzzerBox(fixture, 'quiz_buzzer_03'));
       await toggle(fixture, buzzerBox(fixture, 'quiz_buzzer_01'));
       await click(fixture, 'send-jingle');
+      await openTargets(fixture);
 
       expect(allBox(fixture).checked).toBe(false);
       expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'play_sound', sound_id: 'sound-2', targets: ['quiz_buzzer_01', 'quiz_buzzer_03'] });
@@ -285,6 +291,7 @@ describe('SoundPanel', () => {
 
       await toggle(fixture, allBox(fixture));
       await click(fixture, 'send-jingle');
+      await openTargets(fixture);
 
       expect(allBox(fixture).checked).toBe(true);
       expect(buzzerBoxes(fixture).map(box => box.checked)).toEqual([false, false]);
@@ -342,6 +349,7 @@ describe('SoundPanel', () => {
       connectedBuzzers.set(['quiz_buzzer_01', 'quiz_buzzer_02']);
       await fixture.whenStable();
       await click(fixture, 'send-jingle');
+      await openTargets(fixture);
 
       expect(buzzerBoxes(fixture).map(box => box.checked)).toEqual([false, true]);
       expect(send.mock.calls).toEqual([

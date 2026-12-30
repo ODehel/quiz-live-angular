@@ -4,7 +4,7 @@ import { createShortGame, deleteGame } from './hub';
 import { startGameWithBuzzers } from './lobby';
 
 // Une partie démarrée supprimée par un autre client que l'application (hub US-010 CA-70) : le hub l'annonce à l'admin et aux
-// buzzers (`game_abandoned`), le pilotage le dit et rentre au dashboard (US-ANG-008 CA-88).
+// buzzers (`game_abandoned`), le pilotage le dit et rentre au dashboard (US-ANG-008 CA-91).
 test('tells the maître de jeu that the game he pilots was abandoned elsewhere', async ({ page }) => {
     const game = await createShortGame();
     const buzzers: FakeBuzzer[] = [];
@@ -17,7 +17,7 @@ test('tells the maître de jeu that the game he pilots was abandoned elsewhere',
             await Promise.all(buzzers.map(buzzer => buzzer.waitFor('question_choices')));
         });
 
-        await test.step('US-ANG-008 CA-88: another client deletes the game, the buzzers and the page hear of it', async () => {
+        await test.step('US-ANG-008 CA-91: another client deletes the game, the buzzers and the page hear of it', async () => {
             await deleteGame(game.id);
 
             await Promise.all(buzzers.map(buzzer => buzzer.waitFor('game_abandoned')));

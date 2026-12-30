@@ -4,7 +4,7 @@ import { gameAt } from './game-state.test-helpers';
 
 const abandoned = (gameId?: unknown) => ({ type: 'game_abandoned', game_id: gameId });
 
-describe('GameStateService, a game the hub reports as abandoned (US-ANG-008 CA-88, hub US-010 CA-70)', () => {
+describe('GameStateService, a game the hub reports as abandoned (US-ANG-008 CA-91, hub US-010 CA-70)', () => {
     let incoming: Subject<string>;
     let service: GameStateService;
     let announced: number;

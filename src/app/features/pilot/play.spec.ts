@@ -1487,7 +1487,7 @@ describe('Play', () => {
     });
   });
 
-  describe('a game the hub reports as abandoned (CA-88)', () => {
+  describe('a game the hub reports as abandoned (CA-91)', () => {
     const abandoned = (gameId = 'game-1') => incoming.next(JSON.stringify({ type: 'game_abandoned', game_id: gameId }));
     const notifications = () => TestBed.inject(ToastService).notifications();
 

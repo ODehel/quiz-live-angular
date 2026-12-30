@@ -16,7 +16,7 @@ export class GameCancellation {
     private readonly router = inject(Router);
 
     private readonly pending = signal(false);
-    // Vrai tant que le `DELETE` de cette annulation est en cours : le `game_abandoned` que le hub envoie alors est la réponse à cet appel, pas une nouvelle (CA-88).
+    // Vrai tant que le `DELETE` de cette annulation est en cours : le `game_abandoned` que le hub envoie alors est la réponse à cet appel, pas une nouvelle (CA-91).
     readonly deleting = this.pending.asReadonly();
 
     // Vrai quand la partie est supprimée et le maître de jeu renvoyé au dashboard ; faux quand rien n'a changé (refus ou échec du hub, toast d'erreur alors).

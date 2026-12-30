@@ -1536,6 +1536,20 @@ describe('Play', () => {
     });
   });
 
+  describe('the announcement that follows the end of the own abandon (CA-91)', () => {
+    it('says nothing more when the hub announces the game after the call is done: the game is already forgotten', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+      await click(fixture, 'abandon-game');
+
+      incoming.next(JSON.stringify({ type: 'game_abandoned', game_id: 'game-1' }));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([{ message: 'Partie annulée', type: 'success', duration: 4000 }]);
+    });
+  });
+
   describe('the abandon button (decision #137)', () => {
     const abandonButton = (fixture: ComponentFixture<Play>) =>
       element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]');

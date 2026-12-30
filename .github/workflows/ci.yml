@@ -48,6 +48,9 @@ jobs:
       - name: Prove that every layer rule fires
         run: npm run test:layers
 
+      - name: Prove that the review guard fires
+        run: npm run test:review
+
       - name: Build the application for production
         run: npx ng build
 

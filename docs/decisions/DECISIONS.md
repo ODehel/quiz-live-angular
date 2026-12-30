@@ -1157,3 +1157,18 @@ Livre US-ANG-003 CA-52 à CA-57 et solde la dette « Colonne “Aperçu pilotage
 
 Livre US-ANG-003 CA-58 à CA-60 et complète CA-13 ; solde les dettes « Formulaire de question sans aucun thème » et « Le chargement des thèmes du formulaire n'a ni état de chargement ni état d'échec ». **Choix d'Olivier (cartes)** : chargement dit dans le sélecteur ; échec dit sous le champ Thème, sur le motif des quiz de `game-create` ; hub sans thème traité dans la même PR, message avec lien ; preuve par tests et e2e, sans smoke. Création seulement : l'édition garde CA-15. La maquette `quiz-buzzer-question-form.html` ne montre aucun de ces états : ajout. **Choix de l'agent, à challenger** : (a) `themes` vaut `null` tant que le hub n'a pas répondu, comme `quizzes` dans `game-create` ; (b) après un échec le sélecteur redevient actif, vide, comme celui des quiz ; (c) « Le thème est obligatoire » reste affiché au clic, sous le message d'échec ou sous l'aide, et `aria-describedby` porte les deux identifiants quand l'échec s'y joint ; l'aide « Aucun thème » n'est pas liée au sélecteur, comme celle des quiz ; (d) soldé, **choix d'Olivier** : le lien est en cyan (`--accent-secondary`), la couleur des liens du design system, et non en violet d'accent comme `.note a` de `quiz-form`, non touché.
 
+
+## #341 — chore(ci): review every pull request against the Buzz'O'Live grid
+
+*Hors US. Reprend sur Angular l'essai du hub (#261, puis #274).*
+
+**Contexte.** Olivier (2026-12-30) veut que la revue de PR fasse partie de la CI des trois dépôts, comme sur le hub : la revue indépendante lancée par la session de code était sautée sur les petites PR.
+
+**Décision.**
+1. Même mécanique que le hub : `.github/workflows/review.yml` (`anthropics/claude-code-action@v1`, Sonnet 5.5, PR non brouillon vers `main`, Dependabot exclu), authentification par le secret `CLAUDE_CODE_OAUTH_TOKEN` du dépôt, outils en liste stricte, synthèse écrite dans `revue-synthese.md` puis publiée par le workflow, job rouge sans synthèse du commit relu (`scripts/review-guard.mjs`). Informative : elle n'approuve ni ne bloque.
+2. Grille propre à Angular (`.claude/REVIEW.md`) : la ligne 0 « Maquette » (décision #267) ouvre la grille pour un écran ; D nomme le navigateur (`window`, `localStorage`, `fetch`, `WebSocket`, `Date.now()`) ; la ligne « Angular » (OnPush, signaux, couches, protocole) remplace « UUIDv7 et validation des entrées » du hub ; les gardes contournées visent `eslint-disable`, `knip.json`, `.dependency-cruiser-known-violations.json`, `sonar.exclusions`.
+3. Le garde est prouvé en CI (`npm run test:review`, `node:test` comme `test:layers`) : script, câblage du workflow et liste d'outils permis.
+
+- **Écartée** : copier telle quelle la grille du hub (lignes sans objet côté Angular, aucune ligne sur la maquette ni sur OnPush).
+
+**Conséquences.** Une PR qui modifie `review.yml`, dont celle-ci, a un job `review` rouge : l'action refuse de la relire. **À faire par Olivier** : créer le secret `CLAUDE_CODE_OAUTH_TOKEN` du dépôt et installer l'application GitHub Claude ; sans eux le job rougit sur chaque PR.

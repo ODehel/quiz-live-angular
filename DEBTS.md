@@ -773,7 +773,6 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `docs(specs): frame the images and sounds milestone on the Angular side`
 
-- **Ciblage des buzzers d'un jingle (US-ANG-005 CA-16)** 🟡 : broadcast seulement (#223). Réouverture : un deuxième CrowPanel.
 - **Écoute d'un jingle avant envoi** 🟡 : absente (US-ANG-005 CA-2, YAGNI). Réouverture : un maître qui le demande.
 - **Hub sans US-016, 017, 018** 🟠 : les tranches Angular 2 à 6 du jalon attendent les tranches hub.
 
@@ -1258,3 +1257,11 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 
 - **La règle `.hint` est recopiée de `game-create.scss`** 🟡 : la rendre globale toucherait `speed-answer`, qui a sa propre classe `.hint`. Réouverture : un troisième écran avec une aide sous un champ ; pas séparé : une classe globale au nom propre, gardée par `styles.spec.ts`.
 - **Le sélecteur de thème désactivé ne se distingue que par son texte** 🟡 : `.field-input` n'a pas de style `:disabled` (curseur main et flèche inchangés). Réouverture : une gêne vue à l'usage ; pas séparé : une règle globale `.field-input:disabled`.
+
+## Mesurées pendant `feat(sounds): target the buzzers a jingle is sent to` (#343)
+
+- **Maquette du panneau « Son » à réaligner (ciblage absent)** 🟡 : `docs/quiz-buzzer-pilotage.html` n'a ni « Tous » ni cases par buzzer (écart tranché par Olivier : cases du design system dans l'application). Réouverture : la prochaine passe sur les maquettes du pilotage ; pas séparé : ajouter la liste de cases à `.panel.sound`.
+- **Rendu du ciblage non vu avec une vraie carte** 🟠 : vu dans Chromium contre le vrai hub avec deux faux buzzers (e2e), jamais avec un CrowPanel Advance ; aucun smoke PowerShell joué. Réouverture : le smoke de la session.
+- **Un jingle ciblé sur un buzzer disparu est ignoré sans signe** 🟡 : le hub n'envoie aucune réponse pour un `targets` inconnu ou déconnecté (hub US-017 CA-24, simple `WARN`) ; le panneau retire le buzzer déconnecté de la sélection, mais une coupure entre le clic et l'envoi reste muette. Réouverture : un maître surpris au smoke.
+- **Liste des buzzers lue sans `buzzersKnown()`** 🟡 : `SoundPanel` lit `connectedBuzzers()` tel quel ; avant le premier sync ou pendant une reconnexion, la liste est vide ou périmée (le lobby et le tableau de bord l'écartent). « Envoyer » est de toute façon désactivé hub déconnecté. Réouverture : un buzzer fantôme vu au pilotage ; pas séparé : lire `buzzersKnown()` comme `lobby.ts`.
+- **Style des cases du panneau sans test** 🟡 : `.sound-targets` et `.sound-target` (retour à la ligne, alignement) vus en capture seulement, jsdom ne calcule pas les styles ; commit `green:` sans rouge. Réouverture : un défaut vu au smoke.

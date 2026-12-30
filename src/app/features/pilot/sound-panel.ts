@@ -44,6 +44,7 @@ export class SoundPanel {
   );
   protected readonly selectedId = signal<string | null>(null);
   private readonly targetsToggle = viewChild.required<ElementRef<HTMLButtonElement>>('targetsToggle');
+  private readonly targetsZone = viewChild.required<ElementRef<HTMLElement>>('targetsZone');
   protected readonly open = signal(false);
   protected readonly allTargeted = signal(true);
   // Les buzzers cochés ; un buzzer qui se déconnecte en sort (et n'y revient pas à sa reconnexion).
@@ -69,7 +70,7 @@ export class SoundPanel {
   }
 
   protected onDocumentClick(target: EventTarget | null): void {
-    if (this.open() && !this.targetsToggle().nativeElement.parentElement!.contains(target as Node)) this.open.set(false);
+    if (this.open() && !this.targetsZone().nativeElement.contains(target as Node | null)) this.open.set(false);
   }
 
   protected toggleAll(checked: boolean): void {

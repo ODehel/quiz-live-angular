@@ -2,6 +2,7 @@
 // les sons système sur une rangée (deux boutons de même largeur), le jingle et « Envoyer » sur la suivante (le select prend la place que le
 // bouton laisse ; à parts égales, il coupait son texte, « — Choisir un jingl »). La liste garde l'habillage des autres listes (`field-input`, US-ANG-005 CA-23).
 :host {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
@@ -39,12 +40,30 @@
   flex: none;
 }
 
-// Les cases « Tous » puis une par buzzer connecté, sous la rangée du jingle (US-ANG-005 CA-16) : la case partagée `choice-checkbox`
-// et la police du reste du panneau ; la liste passe à la ligne si les buzzers sont nombreux. Le panneau n'a pas cet élément dans la maquette (DEBTS.md).
+// Le bouton de ciblage sous la rangée du jingle et son popover (US-ANG-005 CA-16) : le popover se superpose au classement, au-dessus du panneau (en bas de la colonne),
+// sans toucher ni la hauteur du panneau ni celle de la colonne ; il laisse le select et « Envoyer » accessibles, et n'est coupé par aucun `overflow`. Le panneau n'a ni le bouton ni le popover dans la maquette (DEBTS.md).
 .sound-targets {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
+}
+
+.sound-targets > button {
+  flex: 1;
+}
+
+.targets-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  padding: 12px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.5);
 }
 
 .sound-target {

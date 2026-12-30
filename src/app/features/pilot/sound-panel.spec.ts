@@ -200,6 +200,38 @@ describe('SoundPanel', () => {
       expect(popover(fixture)).toBeNull();
     });
 
+    it('closes the popover at Escape and gives the focus back to the button (CA-16)', async () => {
+      const fixture = render();
+      document.body.appendChild(element(fixture));
+      await fixture.whenStable();
+      await openTargets(fixture);
+      buzzerBoxes(fixture)[0].focus();
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await fixture.whenStable();
+
+      expect(popover(fixture)).toBeNull();
+      expect(targetsButton(fixture).getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(targetsButton(fixture));
+      element(fixture).remove();
+    });
+
+    it('closes the popover at a click outside of it, not at a click inside it nor on its button (CA-16)', async () => {
+      const fixture = render();
+      document.body.appendChild(element(fixture));
+      await fixture.whenStable();
+      await openTargets(fixture);
+
+      allBox(fixture).click();
+      await fixture.whenStable();
+      expect(popover(fixture)).not.toBeNull();
+
+      document.body.click();
+      await fixture.whenStable();
+      expect(popover(fixture)).toBeNull();
+      element(fixture).remove();
+    });
+
     it.each([
       { clicks: [] as string[], label: 'Cibles : Tous' },
       { clicks: ['quiz_buzzer_02'], label: 'Cibles : 1 buzzer' },

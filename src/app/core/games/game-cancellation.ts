@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ConfirmationService } from '../confirmation/confirmation.service';
 import { ConfirmOptions } from '../confirmation/confirm-dialog';
@@ -15,14 +15,21 @@ export class GameCancellation {
     private readonly toast = inject(ToastService);
     private readonly router = inject(Router);
 
+    private readonly pending = signal(false);
+    // Vrai tant que le `DELETE` de cette annulation est en cours : le `game_abandoned` que le hub envoie alors est la réponse à cet appel, pas une nouvelle (CA-91).
+    readonly deleting = this.pending.asReadonly();
+
     // Vrai quand la partie est supprimée et le maître de jeu renvoyé au dashboard ; faux quand rien n'a changé (refus ou échec du hub, toast d'erreur alors).
     async run(gameId: string, dialog: ConfirmOptions): Promise<boolean> {
         if (!await this.confirmation.ask(dialog)) return false;
+        this.pending.set(true);
         try {
             await this.games.delete(gameId);
         } catch {
             this.toast.error('La partie n\'a pas pu être annulée');
             return false;
+        } finally {
+            this.pending.set(false);
         }
         this.gameState.reset();
         this.toast.add({ message: 'Partie annulée', type: 'success', duration: TOAST_DURATION });

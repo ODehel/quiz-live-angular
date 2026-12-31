@@ -188,6 +188,9 @@ export class GameStateService {
     private readonly hubErrors = new Subject<string>();
     // Le code de chaque `error` du hub : l'écran en tire un toast et réactive son bouton (décision #139).
     readonly hubErrors$ = this.hubErrors.asObservable();
+    private readonly abandoned = new Subject<void>();
+    // Émis quand le hub annonce abandonnée la partie pilotée (`game_abandoned`, US-ANG-008 CA-91) : l'écran en tire un toast et la sortie.
+    readonly abandoned$ = this.abandoned.asObservable();
     private readonly buzzers = signal<string[]>([]);
     readonly connectedBuzzers = this.buzzers.asReadonly();
     // Les joueurs que le hub attend : un buzzer assigné au démarrage et connecté maintenant (décision #140).
@@ -221,6 +224,7 @@ export class GameStateService {
         ['game_completed', this.inGame(data => this.when(data, hasRanking, message => this.complete(message)))],
         ['intermediate_ranking', this.inGame(data => this.when(data, hasIntermediateRanking, message => this.broadcastRanking(message)))],
         ['question_media', this.inGame(data => this.when(data, isQuestionMedia, message => this.recordMedia(message)))],
+        ['game_abandoned', this.inGame(data => this.when(data, isGameAbandoned, message => this.onAbandoned(message)))],
         ['error', data => this.when(data, isHubError, message => this.onHubError(message))],
     ]);
 
@@ -412,6 +416,13 @@ export class GameStateService {
     // Un média renvoyé reste noté une seule fois.
     private recordMedia({ media }: { media: AnnouncedMedia }): void {
         this.state.update(state => (state.announcedMedia.includes(media) ? state : { ...state, announcedMedia: [...state.announcedMedia, media] }));
+    }
+
+    // Le hub annonce la suppression d'une partie démarrée (hub US-010 CA-70) : seule la partie pilotée compte, une autre ou aucune est ignorée.
+    private onAbandoned({ game_id }: { game_id: string }): void {
+        if (!this.isActive() || game_id !== this.state().gameId) return;
+        this.reset();
+        this.abandoned.next();
     }
 
     private onHubError(message: { code: string }): void {
@@ -659,6 +670,10 @@ function hasTimeLeft(message: unknown): message is { remaining_seconds: number }
 
 function isQuestionChoices(message: unknown): message is { choices: string[] } {
     return isRecord(message) && isStringList(message['choices']);
+}
+
+function isGameAbandoned(message: unknown): message is { game_id: string } {
+    return hasFieldsOf(message, { game_id: 'string' });
 }
 
 function isPlayerAnswer(message: unknown): message is PlayerAnswer {

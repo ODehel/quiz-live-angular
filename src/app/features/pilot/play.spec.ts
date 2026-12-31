@@ -1487,6 +1487,69 @@ describe('Play', () => {
     });
   });
 
+  describe('a game the hub reports as abandoned (CA-91)', () => {
+    const abandoned = (gameId = 'game-1') => incoming.next(JSON.stringify({ type: 'game_abandoned', game_id: gameId }));
+    const notifications = () => TestBed.inject(ToastService).notifications();
+
+    it('tells the maître de jeu that the game was abandoned', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      abandoned();
+      await fixture.whenStable();
+
+      expect(notifications()).toEqual([{ message: 'La partie a été abandonnée', type: 'info', duration: 4000 }]);
+    });
+
+    it('goes back to the dashboard', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      abandoned();
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    it('does nothing when the abandoned game is another one', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      abandoned('game-2');
+      await fixture.whenStable();
+
+      expect([notifications(), TestBed.inject(Router).url]).toEqual([[], '/']);
+    });
+
+    it('leaves the toast of the abandon to the call while the maître de jeu deletes the game himself', async () => {
+      const fixture = render();
+      let deleted!: () => void;
+      remove.mockReturnValue(new Promise<void>(resolve => (deleted = resolve)));
+      await fixture.whenStable();
+      await click(fixture, 'abandon-game');
+
+      abandoned();
+      deleted();
+      await fixture.whenStable();
+
+      expect(notifications()).toEqual([{ message: 'Partie annulée', type: 'success', duration: 4000 }]);
+    });
+  });
+
+  describe('the announcement that follows the end of the own abandon (CA-91)', () => {
+    it('says nothing more when the hub announces the game after the call is done: the game is already forgotten', async () => {
+      const fixture = render();
+      remove.mockResolvedValue(undefined);
+      await fixture.whenStable();
+      await click(fixture, 'abandon-game');
+
+      incoming.next(JSON.stringify({ type: 'game_abandoned', game_id: 'game-1' }));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([{ message: 'Partie annulée', type: 'success', duration: 4000 }]);
+    });
+  });
+
   describe('the abandon button (decision #137)', () => {
     const abandonButton = (fixture: ComponentFixture<Play>) =>
       element(fixture).querySelector<HTMLButtonElement>('[data-testid="abandon-game"]');

@@ -4,7 +4,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { Router } from '@angular/router';
 import { catchError, filter, map, of, startWith, switchMap } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { ToastService } from '../../core/toast/toast.service';
+import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { AnnouncedMedia, OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { GameCancellation } from '../../core/games/game-cancellation';
@@ -191,6 +191,12 @@ export class Play {
     });
     // Le reste de la page devient inerte : le clavier perdrait son focus, la seule issue le reçoit (CA-26).
     effect(() => this.backButton()?.nativeElement.focus());
+    // Le hub annonce qu'une partie démarrée est supprimée ailleurs (CA-91) : sauf si c'est l'appel de ce maître de jeu, il le dit et rentre au dashboard.
+    this.gameState.abandoned$.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.cancellation.deleting()) return;
+      this.toast.add({ message: 'La partie a été abandonnée', type: 'info', duration: TOAST_DURATION });
+      void this.router.navigate(['/dashboard']);
+    });
     this.gameState.hubErrors$.pipe(takeUntilDestroyed()).subscribe(code => {
       // Le refus d'un son ou d'un média répond à lui seul : une commande de partie en attente le reste.
       if (!BROADCAST_REFUSALS.has(code)) this.waiting.set(false);

@@ -3,7 +3,7 @@ import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, provideRouter } fr
 import { Subject } from 'rxjs';
 import { activeGameGuard } from './active-game.guard';
 import { GameStateService, GameStatus } from './game-state.service';
-import { gameAt } from './game-state.test-helpers';
+import { fullSync, gameAt } from './game-state.test-helpers';
 
 describe('activeGameGuard', () => {
   let incoming: Subject<string>;
@@ -34,12 +34,47 @@ describe('activeGameGuard', () => {
     expect(result).toBe(true);
   });
 
-  it('redirects to the dashboard when no game is known', () => {
-    TestBed.inject(GameStateService);
+  // Un rechargement de la page repart d'un état vide : le hub répond à l'authentification par un `game_state_sync`, partiel au moins, que le guard attend (décision #346).
+  const hubHasAnswered = (changes: Record<string, unknown> = {}) => incoming.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: [], ...changes }));
 
-    const result = runGuard();
+  it('redirects to the dashboard when the hub says that no game is in progress, as after a reload', async () => {
+    TestBed.inject(GameStateService);
+    hubHasAnswered();
+
+    const result = await runGuard();
 
     expect(result).toEqual(TestBed.inject(Router).parseUrl('/dashboard'));
+  });
+
+  it.each<GameStatus>(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
+    'waits for the first sync and lets the navigation through when it brings a game that is %s, as after a reload', async status => {
+      TestBed.inject(GameStateService);
+      const result = runGuard();
+
+      incoming.next(JSON.stringify(fullSync({ status })));
+
+      await expect(result).resolves.toBe(true);
+    });
+
+  it('does not decide before the hub has answered', async () => {
+    TestBed.inject(GameStateService);
+    let decided = false;
+    void Promise.resolve(runGuard()).then(() => (decided = true));
+
+    await Promise.resolve();
+
+    expect(decided).toBe(false);
+  });
+
+  it('redirects to the dashboard when the hub does not answer within 10 seconds', async () => {
+    vi.useFakeTimers();
+    TestBed.inject(GameStateService);
+    const result = runGuard();
+
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    await expect(result).resolves.toEqual(TestBed.inject(Router).parseUrl('/dashboard'));
+    vi.useRealTimers();
   });
 
   it.each<GameStatus>(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(

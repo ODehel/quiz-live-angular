@@ -44,7 +44,7 @@
 
 .sound-card-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
@@ -78,9 +78,9 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  // Le nom entier, à la ligne s'il le faut (jusqu'à 50 caractères au hub), comme `.theme-card-title`.
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sound-card-date {

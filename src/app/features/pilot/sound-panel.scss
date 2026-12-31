@@ -36,6 +36,14 @@
   min-width: 0;
 }
 
+// Le nom du jingle choisi en entier, qui passe à la ligne au lieu d'être coupé (le select, lui, le coupe).
+.jingle-chosen {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
 .sound-row > button[data-testid='send-jingle'] {
   flex: none;
 }

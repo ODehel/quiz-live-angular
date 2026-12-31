@@ -1281,5 +1281,5 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 ## Mesurées pendant `feat(dashboard): warn that the latest game ended in error`
 
 - **Bannière de la partie en erreur du dashboard jamais vue dans un navigateur** 🟠 : jsdom ne montre ni la couleur ni la mise en page ; pas d'e2e, le hub ne peut pas forcer `IN_ERROR` de l'extérieur. Réouverture : un smoke par une partie mise en `IN_ERROR` dans la base, ou une porte d'essai du hub.
-- **Bannière sans maquette** 🟡 : libellés et couleurs de mon choix (jetons `--semantic-danger*`, comme le banner du pilotage), aucune capture côte à côte possible.
+- **Bannière sans maquette** 🟡 : choix de l'agent, voir la décision #345. Réouverture : une maquette de cet état.
 - **Constat « aucun sync `IN_ERROR` » peut-être périmé** 🟡 : le hub répond à l'admin avec la dernière partie même en erreur (`adminGameState`) ; les dettes sur le F5 du pilotage et US-ANG-010 CA-20 disent le contraire. Réouverture : un essai contre un hub réel avant de les retirer.

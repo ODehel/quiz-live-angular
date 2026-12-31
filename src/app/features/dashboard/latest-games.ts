@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { GameStatus } from '../../core/game-state/game-state.service';
@@ -10,7 +10,7 @@ import { QuizService } from '../../core/quizzes/quiz.service';
 
 const LATEST_GAMES_COUNT = 4;
 
-interface LatestGame {
+export interface LatestGame {
     id: string;
     quizName: string;
     status: GameStatus;
@@ -31,6 +31,8 @@ export class LatestGames {
     protected readonly loading = signal(true);
     // `null` = les parties n'ont pas pu être lues : le gabarit affiche `—`.
     protected readonly rows = signal<LatestGame[] | null>([]);
+    // La partie la plus récente, ou `null` tant que les parties ne sont pas lues, en échec ou sans partie : le dashboard en tire sa bannière d'erreur (CA-41).
+    readonly latest = output<LatestGame | null>();
 
     constructor() {
         // Chaque appel gère son erreur seul (CA-5) : sans les quiz on affiche l'identifiant, sans les parties un `—`.
@@ -45,6 +47,7 @@ export class LatestGames {
             .subscribe(rows => {
                 this.rows.set(rows);
                 this.loading.set(false);
+                this.latest.emit(rows?.[0] ?? null);
             });
     }
 

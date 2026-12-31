@@ -14,6 +14,14 @@
         </app-button>
     </section>
 }
+@if (gameInError(); as game) {
+    <section class="game-in-error-banner" role="alert" data-testid="game-in-error-banner">
+        <div class="game-in-error-label">Erreur serveur</div>
+        <div class="game-in-error-name" data-testid="game-in-error-name">{{game.quizName}}</div>
+        <div class="game-in-error-message" data-testid="game-in-error-message">La dernière partie s'est terminée en erreur.</div>
+        <app-button data-testid="game-in-error-view" (click)="onViewPartialResultsClick(game)">Voir les résultats partiels</app-button>
+    </section>
+}
 <div class="metrics">
     <section class="metric-card" data-testid="buzzers-metric">
         <div class="metric-label">Buzzers connectés</div>
@@ -37,7 +45,7 @@
         <div class="metric-value" data-testid="games-metric-value">—</div>
     </section>
 </div>
-<app-latest-games />
+<app-latest-games (latest)="onLatestGame($event)" />
 <section class="dash-card" data-testid="buzzers-card">
     <h2 class="dash-card-title">Buzzers</h2>
     <ul class="buzzer-list">

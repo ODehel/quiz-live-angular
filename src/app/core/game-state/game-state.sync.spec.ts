@@ -42,15 +42,6 @@ describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #1
             expect(service.state()).toBe(before);
         });
 
-        it.each(ACTIVE.filter(status => status !== 'OPEN'))('does not know any game after a reload when the sync says %s', status => {
-            const before = service.state();
-
-            receive(fullSync({ status }));
-
-            expect(service.state()).toBe(before);
-            expect(service.isPiloting()).toBe(false);
-        });
-
         it.each(ACTIVE)('still replaces the connected buzzers and knows them after a reload when the sync says %s (CA-31, CA-33, decision #140)', status => {
             receive({ type: 'buzzer_connected', username: 'quiz_buzzer_09' });
 

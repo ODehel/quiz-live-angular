@@ -235,7 +235,7 @@ export class GameStateService {
         };
     }
 
-    constructor(private readonly hub: HubChannel) {
+    constructor(private readonly hub: HubChannel, private readonly now: () => number = Date.now) {
         hub.messages$.subscribe(data => this.handlers.get(messageType(data))?.(data));
     }
 
@@ -306,7 +306,7 @@ export class GameStateService {
 
     // Rien en mémoire : un rechargement de la page, la partie en cours est reprise du sync de l'authentification (décision #346, qui rouvre #182 et #191).
     private findsAgain(sync: FullSync): boolean {
-        return this.status() === null && sync.status === 'OPEN';
+        return this.status() === null && isActiveStatus(sync.status);
     }
 
     private resync(sync: FullSync): void {
@@ -478,18 +478,31 @@ export class GameStateService {
         return true;
     }
 
-    // Rien de la partie d'avant ne survit : la partie reprise n'a que ce que porte le sync.
+    // Rien de la partie d'avant ne survit : la partie reprise n'a que ce que porte le sync. Il ne dit ni le type, ni le titre, ni les propositions de la question en cours : `describeQuestion` les pose.
     private resume(sync: FullSync): void {
+        const remaining = this.remainingSecondsOf(sync);
         this.state.set({
             ...INITIAL_STATE,
             gameId: sync.game_id,
             status: sync.status,
-            // En `OPEN`, le hub tient la prochaine question à déclencher ; l'état tient la dernière jouée, `null` avant la première (décision #306 (a)).
-            questionIndex: sync.question_index === 0 ? null : sync.question_index - 1,
+            // En `OPEN`, le hub tient la prochaine question à déclencher ; l'état tient la dernière jouée, `null` avant la première (décision #306 (a)). En question, c'est la question en cours.
+            questionIndex: sync.status === 'OPEN' ? (sync.question_index === 0 ? null : sync.question_index - 1) : sync.question_index,
             quizId: sync.quiz_id,
             participants: sync.participants,
+            startedAt: sync.started_at ?? null,
+            timeLimit: sync.time_limit ?? null,
+            remainingSeconds: remaining,
+            timerEnded: sync.status === 'QUESTION_OPEN' && remaining === 0,
             resumedAt: sync.question_index,
         });
+    }
+
+    // Les secondes que le hub donne d'une SPEED (son chrono s'arrête au buzz), sinon celles qui restent depuis l'ouverture de la question, arrondies au supérieur comme le hub.
+    private remainingSecondsOf(sync: FullSync): number | null {
+        if (typeof sync.remaining_seconds === 'number') return sync.remaining_seconds;
+        if (sync.started_at === undefined || sync.time_limit === undefined) return null;
+        const elapsed = (this.now() - Date.parse(sync.started_at)) / 1000;
+        return Number.isNaN(elapsed) ? null : Math.max(0, Math.ceil(sync.time_limit - elapsed));
     }
 
     initFromGame(game: CreatedGame): void {
@@ -587,6 +600,8 @@ interface FullSync {
     connected_buzzers: string[];
     started_at?: string;
     time_limit?: number;
+    // Les secondes restantes d'une SPEED : lues seulement quand c'est un nombre, un autre type n'invalide pas le sync (décision #191 point 3).
+    remaining_seconds?: unknown;
 }
 
 function isFullSync(sync: Record<string, unknown>): sync is Record<string, unknown> & FullSync {

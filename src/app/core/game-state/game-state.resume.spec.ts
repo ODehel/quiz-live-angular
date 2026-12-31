@@ -140,18 +140,6 @@ describe('GameStateService, resuming an open game (US-ANG-006 CA-6, decision #30
                 await expect(resumed).resolves.toBe(false);
             });
 
-        it.each<GameStatus>(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
-            'hydrates nothing when the sync says %s: a game in a question is not resumed (decision #306 point 1)', async status => {
-                const before = service.state();
-                const resumed = service.resumeOpenGame('game-1');
-
-                receive(openSync({ status }));
-                await resumed;
-
-                expect(service.state()).toBe(before);
-                expect(service.isPiloting()).toBe(false);
-            });
-
         // Rien en mémoire : le sync d'une autre partie active est celui d'un rechargement, la partie du hub est reprise (décision #346), mais pas celle de la ligne.
         it('resolves that it is not resumed when the open sync is of another game, which the reload rule takes as the game in progress (decision #346)', async () => {
             const resumed = service.resumeOpenGame('game-1');

@@ -93,7 +93,17 @@ describe('Play, a game in a question found again after a reload (decision #346)'
     const fixture = await render();
 
     expect(textOf(fixture, 'question-title')).toBe('Quel océan est le plus grand ?');
+  });
+
+  it('counts down from the seconds that the hub says are left on an open SPEED question', async () => {
+    configure(() => of(speed));
+    TestBed.inject(GameStateService);
+    reloadedAt('QUESTION_OPEN', { remaining_seconds: 14, started_at: '2026-12-31T10:00:00.000Z', time_limit: 30 });
+
+    const fixture = await render();
+
     expect(textOf(fixture, 'chrono')).toBe('14s');
+    expect(textOf(fixture, 'chrono-limit')).toBe('/ 30s');
   });
 
   it('tells the master when the question cannot be read, and leaves the game in memory playable', async () => {

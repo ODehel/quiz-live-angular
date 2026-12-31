@@ -2,8 +2,8 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { catchError, filter, map, of, startWith, switchMap } from 'rxjs';
-import { GameStateService } from '../../core/game-state/game-state.service';
+import { catchError, EMPTY, filter, map, of, startWith, switchMap } from 'rxjs';
+import { GameStateService, ReadQuestion } from '../../core/game-state/game-state.service';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { AnnouncedMedia, OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
 import { Icon } from '../../shared/ui/icon/icon';
@@ -134,6 +134,16 @@ export class Play {
     ),
     { initialValue: [] },
   );
+  // Une partie rechargée en pleine question : le sync du hub n'en dit ni le type, ni le titre, ni les propositions. Sa place dans le quiz la donne, `read` la relit (décision #346).
+  // La clé porte l'index et l'id : tant qu'elle ne change pas, rien n'est relu, quoi que l'état fasse d'autre.
+  private readonly unknownQuestion = computed(
+    () => {
+      const { status, questionType, questionIndex } = this.gameState.state();
+      const id = isQuestionStatus(status) && questionType === null && questionIndex !== null ? this.questionIds()?.[questionIndex] : undefined;
+      return id === undefined || questionIndex === null ? null : { id, questionIndex };
+    },
+    { equal: (left, right) => left?.id === right?.id && left?.questionIndex === right?.questionIndex },
+  );
   // Seule `SpeedControl` la montre (décision #138).
   protected readonly expectedAnswer = computed(() => this.currentQuestion()?.question.correct_answer ?? null);
   protected readonly theme = computed(() => this.currentQuestion()?.theme ?? null);
@@ -189,6 +199,23 @@ export class Play {
     effect(() => {
       if (this.gameState.status() === 'COMPLETED') void this.router.navigate(['/pilot/results']);
     });
+    // Un échec de lecture ne montre rien de plus : la question reste jouable, le maître le sait (décision #346).
+    toObservable(this.unknownQuestion)
+      .pipe(
+        switchMap(unknown =>
+          unknown === null
+            ? EMPTY
+            : this.questions.read(unknown.id).pipe(
+                map(({ type, title, choices, timeLimit }): ReadQuestion => ({ questionIndex: unknown.questionIndex, type, title, choices: choices ?? [], timeLimit })),
+                catchError(() => {
+                  this.toast.error('La question n\'a pas pu être relue');
+                  return EMPTY;
+                }),
+              ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(question => this.gameState.describeQuestion(question));
     // Le reste de la page devient inerte : le clavier perdrait son focus, la seule issue le reçoit (CA-26).
     effect(() => this.backButton()?.nativeElement.focus());
     // Le hub annonce qu'une partie démarrée est supprimée ailleurs (CA-91) : sauf si c'est l'appel de ce maître de jeu, il le dit et rentre au dashboard.

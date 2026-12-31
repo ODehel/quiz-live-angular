@@ -68,6 +68,26 @@ describe('LatestGames', () => {
     expect(quizzes.observed).toBe(true);
   });
 
+  it('hands the most recent game to the dashboard once read, and nothing when there is none or when the games cannot be read (002 CA-41)', async () => {
+    // Les appels répondent après l'abonnement : le constructeur émet sinon avant que le test n'écoute.
+    const handed = async (answer: (games: Subject<GameListPage>) => void): Promise<unknown[]> => {
+      TestBed.resetTestingModule();
+      const games = new Subject<GameListPage>();
+      const fixture = render(games, of(quizzes));
+      const emitted: unknown[] = [];
+      fixture.componentInstance.latest.subscribe(value => emitted.push(value));
+      answer(games);
+      games.complete();
+      await fixture.whenStable();
+      return emitted;
+    };
+
+    expect(await handed(games => games.next(pageOf([game({ id: 'game-2', status: 'IN_ERROR' }), game({ id: 'game-1' })]))))
+      .toEqual([expect.objectContaining({ id: 'game-2', status: 'IN_ERROR', quizName: 'Cinéma des années 80' })]);
+    expect(await handed(games => games.next(pageOf([])))).toEqual([null]);
+    expect(await handed(games => games.error(new HttpErrorResponse({ status: 500 })))).toEqual([null]);
+  });
+
   it('is titled "Dernières parties", whatever the calls answer', async () => {
     const fixture = render(new Subject<GameListPage>(), new Subject<QuizSummary[]>());
 

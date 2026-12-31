@@ -322,7 +322,7 @@ export class GameStateService {
         this.state.update(state => ({
             ...state,
             status: sync.status,
-            questionIndex: sync.question_index,
+            questionIndex: questionIndexOf(sync),
             participants: sync.participants,
             nextQuestionRequested: false,
         }));
@@ -510,8 +510,7 @@ export class GameStateService {
             ...INITIAL_STATE,
             gameId: sync.game_id,
             status: sync.status,
-            // En `OPEN`, le hub tient la prochaine question à déclencher ; l'état tient la dernière jouée, `null` avant la première (décision #306 (a)). En question, c'est la question en cours.
-            questionIndex: sync.status === 'OPEN' ? (sync.question_index === 0 ? null : sync.question_index - 1) : sync.question_index,
+            questionIndex: questionIndexOf(sync),
             quizId: sync.quiz_id,
             participants: sync.participants,
             startedAt: sync.started_at ?? null,
@@ -595,6 +594,12 @@ const GAME_FIELDS = [
 ];
 
 const ACTIVE_STATUSES: readonly GameStatus[] = ['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'];
+
+// En `OPEN`, le hub tient la prochaine question à déclencher ; l'état tient la dernière jouée, `null` avant la première (décision #306 (a)). En question, c'est la question en cours.
+function questionIndexOf(sync: FullSync): number | null {
+    if (sync.status !== 'OPEN') return sync.question_index;
+    return sync.question_index === 0 ? null : sync.question_index - 1;
+}
 
 function isQuestionInPlay(status: GameStatus | null): boolean {
     return status !== null && status !== 'OPEN' && isActiveStatus(status);

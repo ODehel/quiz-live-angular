@@ -191,15 +191,6 @@ describe('SoundPanel', () => {
       expect(jingleSelect(fixture).title).toBe('Générique');
     });
 
-    it('wraps a long name of the chosen jingle instead of cutting it', async () => {
-      const style = String(import.meta.glob('./sound-panel.scss', { query: '?raw', import: 'default', eager: true })['./sound-panel.scss']);
-      const rule = /\.jingle-chosen\s*\{([^}]*)\}/.exec(style)?.[1] ?? '';
-
-      expect(rule).toContain('overflow-wrap: anywhere');
-      expect(rule).not.toContain('text-overflow');
-      expect(rule).not.toContain('white-space: nowrap');
-    });
-
     it('tells the master with an error toast when the jingles cannot be read, and offers none to send (decision #233)', async () => {
       const fixture = render(throwError(() => new HttpErrorResponse({ status: 500 })));
 

@@ -1121,6 +1121,23 @@ describe('screen styles: the pencil of a lobby slot (US-ANG-007 CA-34)', () => {
   });
 });
 
+// Le nom du jingle choisi, lu en entier sous la rangée du panneau « Son » du pilotage : il passe à la ligne au lieu d'être coupé (le select, lui, le coupe).
+// jsdom ne calcule pas les styles : on lit la feuille.
+describe('screen styles: the sound panel shows the whole name of the chosen jingle', () => {
+  const sheet = screenSheets.find(([path]) => path === 'features/pilot/sound-panel.scss')?.[1] ?? '';
+  const chosen = rulesFor(sheet, '.jingle-chosen')['.jingle-chosen'] ?? {};
+
+  it('wraps a long name on several lines, even without a space', () => {
+    expect(chosen).toMatchObject({ 'overflow-wrap': 'anywhere' });
+  });
+
+  it('does not cut the name with an ellipsis', () => {
+    expect(chosen).not.toHaveProperty('text-overflow');
+    expect(chosen).not.toHaveProperty('overflow');
+    expect(chosen['white-space']).not.toBe('nowrap');
+  });
+});
+
 // Le nom d'un jingle va jusqu'à 50 caractères au hub : la carte le montre en entier, à la ligne s'il le faut, au lieu de le couper par « … »
 // (US-ANG-005 CA-1). jsdom ne calcule pas les styles : on lit la feuille.
 describe('screen styles: the card of a jingle shows its whole name (US-ANG-005)', () => {

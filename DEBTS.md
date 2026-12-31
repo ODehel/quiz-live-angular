@@ -1282,5 +1282,4 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 
 - **Bannière de la partie en erreur du dashboard jamais vue dans un navigateur** 🟠 : jsdom ne montre ni la couleur ni la mise en page ; pas d'e2e, le hub ne peut pas forcer `IN_ERROR` de l'extérieur. Réouverture : un smoke par une partie mise en `IN_ERROR` dans la base, ou une porte d'essai du hub.
 - **Bannière sans maquette** 🟡 : libellés et couleurs de mon choix (jetons `--semantic-danger*`, comme le banner du pilotage), aucune capture côte à côte possible.
-- **Constat périmé possible sur le sync `IN_ERROR`** 🟡 : le hub répond à l'admin avec la dernière partie même en `IN_ERROR` (`DefaultGamePilot.adminGameState`, `getLast()`), alors que les dettes « Après un F5 sur la page de pilotage… » et US-ANG-010 CA-20 disent qu'il n'envoie aucun sync pour `IN_ERROR`. Non relu ni corrigé ici : à vérifier contre un hub réel avant de les retirer ou de les réécrire.
-
+- **Constat « aucun sync `IN_ERROR` » peut-être périmé** 🟡 : le hub répond à l'admin avec la dernière partie même en erreur (`adminGameState`) ; les dettes sur le F5 du pilotage et US-ANG-010 CA-20 disent le contraire. Réouverture : un essai contre un hub réel avant de les retirer.

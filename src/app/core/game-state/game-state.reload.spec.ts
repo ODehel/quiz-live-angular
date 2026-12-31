@@ -41,6 +41,28 @@ describe('GameStateService, a game in progress found again after a reload (decis
         });
     });
 
+    // L'authentification donne un premier sync, `auth_success` en demande un second : le second ne défait pas la reprise du premier.
+    describe('a second sync of the same game, as the hub sends two after an authentication', () => {
+        it('keeps an OPEN game at the question it was resumed at', () => {
+            receive(fullSync({ status: 'OPEN', question_index: 2, participants }));
+            const before = service.state();
+
+            receive(fullSync({ status: 'OPEN', question_index: 2, participants }));
+
+            expect(service.state()).toEqual(before);
+        });
+
+        it('keeps the question of a game in a question, once it is described', () => {
+            receive(fullSync({ status: 'QUESTION_OPEN', question_index: 2, participants }));
+            service.describeQuestion({ questionIndex: 2, type: 'MCQ', title: 'Une question', choices: ['A', 'B', 'C', 'D'], timeLimit: 20 });
+            const before = service.state();
+
+            receive(fullSync({ status: 'QUESTION_OPEN', question_index: 2, participants }));
+
+            expect(service.state()).toEqual(before);
+        });
+    });
+
     describe('a game in the middle of a question', () => {
         const QUESTION_STATUSES: GameStatus[] = ['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'];
 

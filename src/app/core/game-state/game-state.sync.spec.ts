@@ -94,12 +94,24 @@ describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #1
             expect(service.status()).toBe(hub);
         });
 
-        it('takes the question index and the scores of the hub', () => {
+        it('takes the question index and the scores of the hub in a question', () => {
+            gameIsAt('QUESTION_OPEN');
+
+            receive(fullSync({ status: 'QUESTION_CLOSED', question_index: 0, participants: SCORES }));
+
+            expect(service.state()).toMatchObject({ questionIndex: 0, participants: SCORES });
+        });
+
+        // Entre deux questions, le hub tient l'indice de la question à venir ; l'état tient la dernière jouée (décision #306 (a)), comme à une reprise.
+        it.each([
+            { k: 1, questionIndex: 0 },
+            { k: 3, questionIndex: 2 },
+        ])('keeps the last question played, $questionIndex, when the hub is OPEN at the next question $k', ({ k, questionIndex }) => {
             gameIsAt('QUESTION_CLOSED');
 
-            receive(fullSync({ status: 'OPEN', question_index: 1, participants: SCORES }));
+            receive(fullSync({ status: 'OPEN', question_index: k, participants: SCORES }));
 
-            expect(service.state()).toMatchObject({ questionIndex: 1, participants: SCORES });
+            expect(service.state().questionIndex).toBe(questionIndex);
         });
 
         it('keeps what the question on screen is made of, the sync does not carry it', () => {

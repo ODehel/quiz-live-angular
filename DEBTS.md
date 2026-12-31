@@ -1,7 +1,7 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-31 (`fix(game-state): resume a started game after a reload`) ; avant : 2026-12-30 (`feat(pilot): leave the game the hub reports as abandoned`)
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2026-12-31 (`fix(game-state): resume a started game after a reload`) ; avant : 2026-12-30 (`feat(pilot): leave the game the hub reports as abandoned`) ; avant : 2026-12-29 (`fix(questions): show a message when themes fail to load`) ; avant : 2026-12-28 (`fix(lobby): disable renaming while the game is starting`) ; avant : 2026-12-25 (`test(websocket): keep the refresh retries of the service spec from leaking`) ; avant : 2026-12-25 (`fix(pilot): keep the chrono from running after the time is over`) ; avant : 2026-12-25 (`feat(pilot): resynchronize the timer on the hub tick`) ; avant : 2026-12-24 (`feat(questions): align the question form with the mockup`) ; avant : 2026-12-24 (`feat(pilot): show the admin that the game is in error`) ; avant : 2026-12-23 (`feat(themes): delete a theme`) ; avant : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 

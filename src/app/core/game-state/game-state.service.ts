@@ -127,6 +127,15 @@ export interface IntermediateRankingEntry extends RankingEntry {
     participant_order?: number;
 }
 
+// Une question lue du quiz, de quoi remplacer ce que le sync d'une partie rechargée ne porte pas.
+export interface ReadQuestion {
+    questionIndex: number;
+    type: 'MCQ' | 'SPEED';
+    title: string;
+    choices: string[];
+    timeLimit: number;
+}
+
 export interface CreatedGame {
     id: string;
     quizId: string;
@@ -478,6 +487,22 @@ export class GameStateService {
         return true;
     }
 
+    // Le sync d'une partie rechargée ne dit pas la question en cours : l'écran la relit du quiz et la pose ici (décision #346). Ce que le hub a annoncé depuis le rechargement,
+    // une autre question ou le temps du hub l'emportent sur la lecture.
+    describeQuestion(question: ReadQuestion): void {
+        this.state.update(state => {
+            if (!isQuestionInPlay(state.status) || state.questionType !== null || state.questionIndex !== question.questionIndex) return state;
+            const choicesShown = question.type === 'MCQ' && (state.status === 'QUESTION_OPEN' || state.status === 'QUESTION_CLOSED');
+            return {
+                ...state,
+                questionType: question.type,
+                questionTitle: question.title,
+                timeLimit: state.timeLimit ?? question.timeLimit,
+                choices: choicesShown ? question.choices : [],
+            };
+        });
+    }
+
     // Rien de la partie d'avant ne survit : la partie reprise n'a que ce que porte le sync. Il ne dit ni le type, ni le titre, ni les propositions de la question en cours : `describeQuestion` les pose.
     private resume(sync: FullSync): void {
         const remaining = this.remainingSecondsOf(sync);
@@ -570,6 +595,10 @@ const GAME_FIELDS = [
 ];
 
 const ACTIVE_STATUSES: readonly GameStatus[] = ['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'];
+
+function isQuestionInPlay(status: GameStatus | null): boolean {
+    return status !== null && status !== 'OPEN' && isActiveStatus(status);
+}
 
 function isActiveStatus(status: GameStatus): boolean {
     return ACTIVE_STATUSES.includes(status);

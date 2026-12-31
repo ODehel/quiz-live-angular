@@ -1120,3 +1120,24 @@ describe('screen styles: the pencil of a lobby slot (US-ANG-007 CA-34)', () => {
     expect(rulesFor(sheet, '.slot-action')['.slot-action']['transition']).toBe('all 0.15s ease');
   });
 });
+
+// Le nom d'un jingle va jusqu'à 50 caractères au hub : la carte le montre en entier, à la ligne s'il le faut, au lieu de le couper par « … »
+// (US-ANG-005 CA-1). jsdom ne calcule pas les styles : on lit la feuille.
+describe('screen styles: the card of a jingle shows its whole name (US-ANG-005)', () => {
+  const sheet = screenSheets.find(([path]) => path === 'features/sounds/sound-list.scss')?.[1] ?? '';
+  const title = rulesFor(sheet, '.sound-card-title')['.sound-card-title'] ?? {};
+
+  it('wraps a long name on several lines, even without a space', () => {
+    expect(title).toMatchObject({ 'overflow-wrap': 'anywhere', 'min-width': '0' });
+  });
+
+  it('does not cut the name with an ellipsis', () => {
+    expect(title).not.toHaveProperty('text-overflow');
+    expect(title).not.toHaveProperty('overflow');
+    expect(title['white-space']).not.toBe('nowrap');
+  });
+
+  it('keeps the trash can on the first line of a name that wraps', () => {
+    expect(rulesFor(sheet, '.sound-card-header')['.sound-card-header']).toMatchObject({ 'align-items': 'flex-start' });
+  });
+});

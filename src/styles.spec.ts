@@ -1136,4 +1136,8 @@ describe('screen styles: the card of a jingle shows its whole name (US-ANG-005)'
     expect(title).not.toHaveProperty('overflow');
     expect(title['white-space']).not.toBe('nowrap');
   });
+
+  it('keeps the trash can on the first line of a name that wraps', () => {
+    expect(rulesFor(sheet, '.sound-card-header')['.sound-card-header']).toMatchObject({ 'align-items': 'flex-start' });
+  });
 });

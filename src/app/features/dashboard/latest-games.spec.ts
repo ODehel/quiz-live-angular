@@ -68,10 +68,9 @@ describe('LatestGames', () => {
     expect(quizzes.observed).toBe(true);
   });
 
-  it('hands the most recent game to the dashboard once read, and nothing when there is none or when the games cannot be read (002 CA-41)', async () => {
+  describe('the game handed to the dashboard (002 CA-41)', () => {
     // Les appels répondent après l'abonnement : le constructeur émet sinon avant que le test n'écoute.
-    const handed = async (answer: (games: Subject<GameListPage>) => void): Promise<unknown[]> => {
-      TestBed.resetTestingModule();
+    const handedWhen = async (answer: (games: Subject<GameListPage>) => void): Promise<unknown[]> => {
       const games = new Subject<GameListPage>();
       const fixture = render(games, of(quizzes));
       const emitted: unknown[] = [];
@@ -82,10 +81,19 @@ describe('LatestGames', () => {
       return emitted;
     };
 
-    expect(await handed(games => games.next(pageOf([game({ id: 'game-2', status: 'IN_ERROR' }), game({ id: 'game-1' })]))))
-      .toEqual([expect.objectContaining({ id: 'game-2', status: 'IN_ERROR', quizName: 'Cinéma des années 80' })]);
-    expect(await handed(games => games.next(pageOf([])))).toEqual([null]);
-    expect(await handed(games => games.error(new HttpErrorResponse({ status: 500 })))).toEqual([null]);
+    it('is the most recent game, with the name of its quiz', async () => {
+      const emitted = await handedWhen(games => games.next(pageOf([game({ id: 'game-2', status: 'IN_ERROR' }), game({ id: 'game-1' })])));
+
+      expect(emitted).toEqual([expect.objectContaining({ id: 'game-2', status: 'IN_ERROR', quizName: 'Cinéma des années 80' })]);
+    });
+
+    it('is nothing when there is no game', async () => {
+      expect(await handedWhen(games => games.next(pageOf([])))).toEqual([null]);
+    });
+
+    it('is nothing when the games cannot be read', async () => {
+      expect(await handedWhen(games => games.error(new HttpErrorResponse({ status: 500 })))).toEqual([null]);
+    });
   });
 
   it('is titled "Dernières parties", whatever the calls answer', async () => {

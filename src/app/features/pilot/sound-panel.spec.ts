@@ -167,6 +167,30 @@ describe('SoundPanel', () => {
       expect(sendButton(fixture).disabled).toBe(false);
     });
 
+    it('shows the name of the chosen jingle in full under the jingle row, and nothing before one is chosen', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      const chosen = () => element(fixture).querySelector<HTMLElement>('[data-testid="jingle-chosen"]');
+
+      expect(chosen()).toBeNull();
+
+      await choose(fixture, 'sound-2');
+
+      expect(chosen()?.textContent?.trim()).toBe('Tic-tac final');
+      expect(chosen()?.closest('.sound-row')).toBeNull();
+    });
+
+    it('names the chosen jingle on the select with a title, so the hover reads it whole too', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      expect(jingleSelect(fixture).title).toBe('');
+
+      await choose(fixture, 'sound-1');
+
+      expect(jingleSelect(fixture).title).toBe('Générique');
+    });
+
     it('tells the master with an error toast when the jingles cannot be read, and offers none to send (decision #233)', async () => {
       const fixture = render(throwError(() => new HttpErrorResponse({ status: 500 })));
 

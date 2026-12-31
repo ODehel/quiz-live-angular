@@ -43,6 +43,8 @@ export class SoundPanel {
     { initialValue: [] },
   );
   protected readonly selectedId = signal<string | null>(null);
+  // Le nom du jingle choisi, lu en entier sous la rangée (le select le coupe) ; vide tant qu'aucun n'est choisi.
+  protected readonly chosenName = computed(() => this.jingles().find(jingle => jingle.id === this.selectedId())?.name ?? '');
   private readonly targetsToggle = viewChild.required<ElementRef<HTMLButtonElement>>('targetsToggle');
   private readonly targetsZone = viewChild.required<ElementRef<HTMLElement>>('targetsZone');
   protected readonly open = signal(false);

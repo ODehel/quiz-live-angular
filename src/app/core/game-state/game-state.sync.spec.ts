@@ -42,7 +42,7 @@ describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #1
             expect(service.state()).toBe(before);
         });
 
-        it.each(ACTIVE)('does not know any game after a reload when the sync says %s', status => {
+        it.each(ACTIVE.filter(status => status !== 'OPEN'))('does not know any game after a reload when the sync says %s', status => {
             const before = service.state();
 
             receive(fullSync({ status }));

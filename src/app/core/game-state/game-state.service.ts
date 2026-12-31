@@ -276,6 +276,11 @@ export class GameStateService {
             this.replaceBuzzers(sync.connected_buzzers);
             return;
         }
+        if (this.findsAgain(sync)) {
+            this.resume(sync);
+            this.replaceBuzzers(sync.connected_buzzers);
+            return;
+        }
         if (this.ignoresGameOf(sync)) {
             this.replaceBuzzers(sync.connected_buzzers);
             return;
@@ -297,6 +302,11 @@ export class GameStateService {
     // Le hub redécrit la partie que le maître pilote déjà (reconnexion, #338) : ce que le sync porte corrige l'écran, ce qu'il ne porte pas (type, titre, choix, réponses, chrono) reste tel quel.
     private isPilotedGame(sync: FullSync): boolean {
         return this.isActive() && isActiveStatus(sync.status) && sync.game_id === this.state().gameId;
+    }
+
+    // Rien en mémoire : un rechargement de la page, la partie en cours est reprise du sync de l'authentification (décision #346, qui rouvre #182 et #191).
+    private findsAgain(sync: FullSync): boolean {
+        return this.status() === null && sync.status === 'OPEN';
     }
 
     private resync(sync: FullSync): void {
@@ -463,7 +473,13 @@ export class GameStateService {
         this.requestSync();
         const sync = await answer;
         if (sync === null || !isFullSync(sync) || sync.game_id !== gameId || sync.status !== 'OPEN') return false;
-        // Rien de la partie d'avant ne survit : la partie reprise n'a que ce que porte le sync.
+        this.resume(sync);
+        this.replaceBuzzers(sync.connected_buzzers);
+        return true;
+    }
+
+    // Rien de la partie d'avant ne survit : la partie reprise n'a que ce que porte le sync.
+    private resume(sync: FullSync): void {
         this.state.set({
             ...INITIAL_STATE,
             gameId: sync.game_id,
@@ -474,8 +490,6 @@ export class GameStateService {
             participants: sync.participants,
             resumedAt: sync.question_index,
         });
-        this.replaceBuzzers(sync.connected_buzzers);
-        return true;
     }
 
     initFromGame(game: CreatedGame): void {

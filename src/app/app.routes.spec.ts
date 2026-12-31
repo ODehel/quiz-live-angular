@@ -16,7 +16,7 @@ import { WebSocketService } from './core/websocket/websocket.service';
 import { SERVER_ADDRESS } from './core/websocket/websocket.providers';
 import { importProvidersFrom, signal } from '@angular/core';
 import { Subject, of } from 'rxjs';
-import { completedSync, gameAt, gameCompleted, questionChoices, questionResultSummary, questionTitle } from './core/game-state/game-state.test-helpers';
+import { completedSync, fullSync, gameAt, gameCompleted, questionChoices, questionResultSummary, questionTitle } from './core/game-state/game-state.test-helpers';
 
 describe('routes', () => {
   let sessionReady: boolean;
@@ -350,7 +350,10 @@ describe('routes', () => {
       expect(TestBed.inject(Router).url).toBe('/dashboard');
     });
 
-    it('sends /pilot/lobby to the dashboard when no game is known (CA-1)', async () => {
+    it('sends /pilot/lobby to the dashboard when the hub says that no game is known (CA-1)', async () => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: [] }));
+
       await RouterTestingHarness.create('/pilot/lobby');
 
       expect(TestBed.inject(Router).url).toBe('/dashboard');
@@ -402,10 +405,24 @@ describe('routes', () => {
       expect(TestBed.inject(Router).url).toBe('/dashboard');
     });
 
-    it('sends /pilot/play to the dashboard when no game is known', async () => {
+    it('sends /pilot/play to the dashboard when the hub says that no game is in progress, as after a reload', async () => {
+      TestBed.inject(GameStateService);
+      hubMessages.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: [] }));
+
       await RouterTestingHarness.create('/pilot/play');
 
       expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
+    // Un rechargement de la page sur le pilotage : rien n'est en mémoire, le premier sync du hub porte la partie démarrée (décision #346).
+    it.each<GameStatus>(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])('keeps /pilot/play when the first sync of the hub brings a game that is %s, as after a reload', async status => {
+      TestBed.inject(GameStateService);
+      const opening = RouterTestingHarness.create('/pilot/play');
+      hubMessages.next(JSON.stringify(fullSync({ status, question_index: 0 })));
+
+      await opening;
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
     });
 
     it('takes the master from the lobby to the pilot screen once the hub has started the game, with the title button ready', async () => {

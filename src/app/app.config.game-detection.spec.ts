@@ -101,11 +101,12 @@ describe('appConfig game detection at startup', () => {
     expect(TestBed.inject(Router).url).toBe('/pilot/lobby');
   });
 
-  it('sends the first navigation to the lobby back to the dashboard when the latest game is not pending', async () => {
+  it('sends the first navigation to the lobby back to the dashboard when the latest game is not pending, the hub saying that no game is in progress', async () => {
     start();
     answerToken();
-    (await latestGameRequest()).flush(page(game('OPEN')));
+    (await latestGameRequest()).flush(page(game('COMPLETED')));
     await initStatus.donePromise;
+    FakeSocket.instances[0].simulateMessage(JSON.stringify({ type: 'game_state_sync', connected_buzzers: [] }));
 
     await TestBed.inject(Router).navigateByUrl('/pilot/lobby');
 
@@ -113,7 +114,7 @@ describe('appConfig game detection at startup', () => {
   });
 
   it.each(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED', 'COMPLETED', 'IN_ERROR'])(
-    'leaves the game state initial when the latest game is %s',
+    'leaves the game state initial when the latest game is %s: the sync of the hub, not the list, finds a game in progress (decision #346)',
     async status => {
       start();
       answerToken();

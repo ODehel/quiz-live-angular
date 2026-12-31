@@ -5,11 +5,11 @@ import { startGameWithBuzzers } from './lobby';
 import { playMcqToCorrection } from './pilot';
 import { expectRows, sendRanking } from './ranking';
 
-// La reprise d'une partie ouverte par « Voir » contre le vrai hub (US-ANG-006 CA-6, US-ANG-008 CA-45, décision #306) : la partie
-// est démarrée depuis le lobby, la MCQ est jouée (Alice juste, Bob faux), le maître passe à la question suivante, puis recharge la
-// page. Le rechargement ne reprend rien (#191) ; « Voir » de la liste reprend la partie au bon endroit, la suite se joue jusqu'aux
-// résultats, qui disent où la partie a été reprise. Chaque étape cite les critères d'acceptation qu'elle prouve.
-test('resumes an open game from the list after a reload and plays it to the final results', async ({ page }) => {
+// La reprise d'une partie ouverte contre le vrai hub (US-ANG-006 CA-6, US-ANG-008 CA-45, décisions #306 et #346) : la partie est démarrée
+// depuis le lobby, la MCQ est jouée (Alice juste, Bob faux), le maître passe à la question suivante, puis recharge la page. Le
+// rechargement reprend la partie au bon endroit (#346) ; « Voir » de la liste rouvre ensuite le pilotage de la partie en mémoire, la suite
+// se joue jusqu'aux résultats, qui disent où la partie a été reprise. Chaque étape cite les critères d'acceptation qu'elle prouve.
+test('resumes an open game after a reload and plays it to the final results', async ({ page }) => {
     const game = await createShortGame();
     const [alice, bob] = game.participants;
     const questionCount = 2 + game.fillerTitles.length;
@@ -25,13 +25,13 @@ test('resumes an open game from the list after a reload and plays it to the fina
             await expect.poll(() => gameStatus(game.id)).toBe('OPEN');
         });
 
-        await test.step('decision #306: a reload resumes nothing by itself, the pilot screen leads to the dashboard', async () => {
+        await test.step('decision #346: a reload resumes the game by itself, the pilot screen stays', async () => {
             await page.reload();
-            await expect(page).toHaveURL(/\/dashboard$/);
+            await expect(page).toHaveURL(/\/pilot\/play$/);
             await expect(page.getByTestId('connection-label')).toHaveText('Connecté');
         });
 
-        await test.step('US-ANG-006 CA-6: the open game offers "Voir" in the list, which opens the pilot screen', async () => {
+        await test.step('US-ANG-006 CA-6: the open game offers "Voir" in the list, which opens the pilot screen of the game in memory', async () => {
             await page.getByTestId('nav-games').click();
             const row = page.getByTestId('game-row').filter({ hasText: game.quizName });
             await expect(row.getByTestId('game-status')).toHaveText('En cours');

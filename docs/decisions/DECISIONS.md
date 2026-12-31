@@ -1199,3 +1199,12 @@ Rouvre US-ANG-005 CA-16 (repoussé par #223, les cartes Advance sont là) et ré
 
 **Choix de l'agent, à challenger.** Toast de type `info`, texte « La partie a été abandonnée » ; réaction portée par `Play` et non par un service racine (trois dettes nommées) ; `hub-protocol.spec.ts` rejoue le message de référence sur une partie pilotée (`REPLAYED_APART`), `NOT_READ` n'en a plus.
 
+## #345 — feat(dashboard): warn that the latest game ended in error
+
+Écrit US-ANG-002 CA-41. **Constat** : une partie `IN_ERROR` n'apparaissait au dashboard que comme badge « Erreur » dans « Dernières parties » ; la bannière du dashboard ne couvre que les parties en cours (CA-6).
+
+**Choix d'Olivier (cartes, 2026-12-31).** (1) Source : la liste REST des parties, pas `GameStateService` (écarté : état local périmé après suppression, dépend du sync du hub). (2) Forme : bannière rouge avec le bouton « Voir les résultats partiels » (écartés : bannière sans bouton, simple ligne surlignée). (3) Durée : sans fermeture, elle suit la liste.
+
+**Décision.** `LatestGames` émet sa partie la plus récente (`latest`, `null` si absente ou illisible) ; `Dashboard` en tire la bannière quand elle est `IN_ERROR` et réutilise `GameView.open` pour « Voir ». Aucune seconde lecture, aucun état propre.
+
+**Choix de l'agent, à challenger.** Libellés « Erreur serveur » et « La dernière partie s'est terminée en erreur. » (aucune maquette ni CDC) ; `role="alert"` ; bouton en style primaire ; la bannière du pilotage (CA-25) garde son bouton unique, « Voir » y reste en dette.

@@ -1277,3 +1277,10 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 - **Écart à la maquette : le nom du jingle passe à la ligne** 🟡 : `quiz-buzzer-jingles-list.html` (`.jingle-card-title`) coupe le nom par « … » sur une ligne ; l'application l'écrit en entier (demande d'Olivier du 2026-12-31). Réouverture : la prochaine passe sur la maquette des jingles ; pas séparé : aligner la maquette sur l'application.
 - **Rendu de la carte avec un nom de 50 caractères non mesuré** 🟠 : prouvé seulement par la lecture de la feuille (`styles.spec.ts`), ni navigateur ni capture ; aucun smoke joué. Réouverture : un nom qui déborde ou une carte déformée vue à l'écran ; pas séparé : un e2e qui mesure la hauteur de la carte.
 - **Retour à la ligne du nom recopié de `.theme-card-title`** 🟡 : `.sound-card-title` répète `min-width: 0` et `overflow-wrap: anywhere` au lieu de les partager (2 déclarations). Réouverture : une troisième carte à nom long ; pas séparé : une règle commune des titres de carte.
+
+## Mesurées pendant `feat(dashboard): warn that the latest game ended in error`
+
+- **Bannière de la partie en erreur du dashboard jamais vue dans un navigateur** 🟠 : jsdom ne montre ni la couleur ni la mise en page ; pas d'e2e, le hub ne peut pas forcer `IN_ERROR` de l'extérieur. Réouverture : un smoke par une partie mise en `IN_ERROR` dans la base, ou une porte d'essai du hub.
+- **Bannière sans maquette** 🟡 : choix de l'agent, voir la décision #345. Réouverture : une maquette de cet état.
+- **Constat « aucun sync `IN_ERROR` » peut-être périmé** 🟡 : le hub répond à l'admin avec la dernière partie même en erreur (`adminGameState`) ; les dettes sur le F5 du pilotage et US-ANG-010 CA-20 disent le contraire. Réouverture : un essai contre un hub réel avant de les retirer.
+- **Styles de la bannière d'erreur copiés de la bannière active** 🟡 : `.game-in-error-*` répète les valeurs de `.active-game-*` (marges, tailles, police), seule la couleur change. Réouverture : une troisième bannière, ou un changement de style à faire deux fois ; pas séparé : une classe partagée avec une variable de couleur.

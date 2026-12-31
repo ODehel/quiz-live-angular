@@ -11,7 +11,8 @@ import { Icon } from "../../shared/ui/icon/icon";
 import { NewGameOpener } from "../../core/games/new-game-opener";
 import { QuestionService } from "../../core/questions/question.service";
 import { QuizService } from "../../core/quizzes/quiz.service";
-import { LatestGames } from "./latest-games";
+import { GameView } from "../../core/games/game-view";
+import { LatestGame, LatestGames } from "./latest-games";
 
 const SUBTITLE_NAMES = 3;
 
@@ -45,6 +46,7 @@ export class Dashboard {
     private readonly webSocket = inject(WebSocketService);
     private readonly newGame = inject(NewGameOpener);
     private readonly router = inject(Router);
+    private readonly view = inject(GameView);
     private readonly quizzes = inject(QuizService);
     // Métrique REST « Questions » (CA-2 à CA-5) : indépendante de la socket, elle ne lit ni `isDisconnected()` ni `buzzersKnown()`.
     // `null` = pas de total (échec de l'appel) : le gabarit affiche `—`. « Quiz » et « Parties jouées » n'ont pas d'appel (décision #67).
@@ -87,6 +89,22 @@ export class Dashboard {
         if (this.gameState.status() === 'PENDING') return '—';
         return questionProgress(this.gameState.state().questionIndex ?? 0, this.bannerQuiz()?.total ?? null);
     });
+
+    // Bannière de la dernière partie en erreur (CA-41) : lue de la liste REST, jamais de la socket, donc aussi en « Déconnecté ».
+    // Elle n'a pas d'état propre : une partie plus récente, ou la suppression de celle-ci, la fait disparaître au prochain chargement.
+    private readonly latestGame = signal<LatestGame | null>(null);
+    protected readonly gameInError = computed(() => {
+        const game = this.latestGame();
+        return game?.status === 'IN_ERROR' ? game : null;
+    });
+
+    protected onLatestGame(game: LatestGame | null): void {
+        this.latestGame.set(game);
+    }
+
+    protected onViewPartialResultsClick(game: LatestGame): void {
+        void this.view.open(game.id, game.status);
+    }
 
     protected onNewGameClick(): void {
         this.newGame.open();

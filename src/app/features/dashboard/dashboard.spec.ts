@@ -49,6 +49,7 @@ describe('Dashboard', () => {
       providers: [
         provideRouter([
           { path: 'games/new', component: NewGamePage },
+          { path: 'games/:id/results', component: PilotPage },
           { path: 'pilot/lobby', component: PilotPage },
           { path: 'pilot/play', component: PilotPage },
         ]),
@@ -551,6 +552,91 @@ describe('Dashboard', () => {
       expect(textOf(fixture, 'buzzers-metric-value')).toBe('1');
       expect(rowsOf(fixture)).toEqual(['quiz_buzzer_01']);
       expect(element(fixture).querySelector('[data-testid="active-game-banner"]')).not.toBeNull();
+    });
+  });
+
+  describe('the banner of the latest game that ended in error (002 CA-41)', () => {
+    const gameOf = (id: string, status: GameStatus, quizId = 'quiz-1') =>
+      ({ id, quizId, status, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3 });
+    const answer = (fixture: ComponentFixture<Dashboard>, games: GameListPage['games'], quizzes: QuizSummary[] = [{ id: 'quiz-1', name: 'Cinéma des années 80' }]) => {
+      latestGames.next({ games, page: 1, total: games.length, totalPages: 1 });
+      latestGames.complete();
+      quizList.next(quizzes);
+      quizList.complete();
+      return fixture.whenStable();
+    };
+    const banner = (fixture: ComponentFixture<Dashboard>) => element(fixture).querySelector('[data-testid="game-in-error-banner"]');
+
+    it('tells that the latest game ended in error, with the name of its quiz', async () => {
+      const fixture = render();
+
+      await answer(fixture, [gameOf('game-1', 'IN_ERROR'), gameOf('game-0', 'COMPLETED')]);
+
+      expect(banner(fixture)).not.toBeNull();
+      expect(textOf(fixture, 'game-in-error-name')).toBe('Cinéma des années 80');
+      expect(textOf(fixture, 'game-in-error-message')).toBe('La dernière partie s\'est terminée en erreur.');
+    });
+
+    it('names the quiz by its identifier when the quizzes cannot be read', async () => {
+      const fixture = render();
+
+      latestGames.next({ games: [gameOf('game-1', 'IN_ERROR', 'quiz-9')], page: 1, total: 1, totalPages: 1 });
+      latestGames.complete();
+      quizList.error(new HttpErrorResponse({ status: 500 }));
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'game-in-error-name')).toBe('quiz-9');
+    });
+
+    it('is absent when a more recent game did not end in error, whatever the older ones did', async () => {
+      const fixture = render();
+
+      await answer(fixture, [gameOf('game-2', 'COMPLETED'), gameOf('game-1', 'IN_ERROR')]);
+
+      expect(banner(fixture)).toBeNull();
+    });
+
+    it('is absent while the games are not answered and when they cannot be read', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      expect(banner(fixture)).toBeNull();
+
+      latestGames.error(new HttpErrorResponse({ status: 500 }));
+      quizList.next([]);
+      quizList.complete();
+      await fixture.whenStable();
+
+      expect(banner(fixture)).toBeNull();
+    });
+
+    it('is absent when there is no game', async () => {
+      const fixture = render();
+
+      await answer(fixture, []);
+
+      expect(banner(fixture)).toBeNull();
+    });
+
+    it('is shown while the application is disconnected, as it reads the games by REST and not by the socket', async () => {
+      const fixture = render();
+      disconnected.set(true);
+
+      await answer(fixture, [gameOf('game-1', 'IN_ERROR')]);
+
+      expect(banner(fixture)).not.toBeNull();
+    });
+
+    it('opens the partial results of that game from its button', async () => {
+      const fixture = render();
+      await answer(fixture, [gameOf('game-1', 'IN_ERROR')]);
+      const router = TestBed.inject(Router);
+      const navigate = vi.spyOn(router, 'navigate');
+
+      (element(fixture).querySelector('[data-testid="game-in-error-view"]') as HTMLButtonElement).click();
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'game-in-error-view')).toBe('Voir les résultats partiels');
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(['/games', 'game-1', 'results']);
     });
   });
 

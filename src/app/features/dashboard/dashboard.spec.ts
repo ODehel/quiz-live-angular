@@ -15,7 +15,7 @@ import { gameAt } from '../../core/game-state/game-state.test-helpers';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { GameListPage, GameService } from '../../core/games/game.service';
 import { QuestionService } from '../../core/questions/question.service';
-import { QuizDetail, QuizService, QuizSummary } from '../../core/quizzes/quiz.service';
+import { QuizDetail, QuizService } from '../../core/quizzes/quiz.service';
 import { Dashboard } from './dashboard';
 
 @Component({ template: '' })
@@ -31,7 +31,6 @@ describe('Dashboard', () => {
   let questionCount: Subject<number>;
   let questionCountCalls: number;
   let latestGames: Subject<GameListPage>;
-  let quizList: Subject<QuizSummary[]>;
   // Une entrée par lecture `getById` du dashboard : l'identifiant demandé et le flux que le test résout à la main.
   let quizReads: { id: string; response: Subject<QuizDetail> }[];
 
@@ -42,7 +41,6 @@ describe('Dashboard', () => {
     questionCount = new Subject<number>();
     questionCountCalls = 0;
     latestGames = new Subject<GameListPage>();
-    quizList = new Subject<QuizSummary[]>();
     quizReads = [];
     timer = { schedule: vi.fn() };
     TestBed.configureTestingModule({
@@ -62,7 +60,6 @@ describe('Dashboard', () => {
         {
           provide: QuizService,
           useValue: {
-            list: () => quizList,
             getById: (id: string) => {
               const response = new Subject<QuizDetail>();
               quizReads.push({ id, response });
@@ -529,8 +526,6 @@ describe('Dashboard', () => {
         page: 1, total: 1, totalPages: 1,
       });
       latestGames.complete();
-      quizList.next([{ id: 'quiz-1', name: 'Cinéma des années 80' }]);
-      quizList.complete();
       await fixture.whenStable();
 
       expect(textOf(fixture, 'latest-games-title')).toBe('Dernières parties');
@@ -542,8 +537,6 @@ describe('Dashboard', () => {
       gameIsAt('OPEN');
 
       latestGames.error(new HttpErrorResponse({ status: 500 }));
-      quizList.next([]);
-      quizList.complete();
       questionCount.next(7);
       await fixture.whenStable();
 
@@ -556,13 +549,11 @@ describe('Dashboard', () => {
   });
 
   describe('the banner of the latest game that ended in error (002 CA-41)', () => {
-    const gameOf = (id: string, status: GameStatus, quizId = 'quiz-1') =>
-      ({ id, quizId, quizName: 'Cinéma des années 80', status, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3 });
-    const answer = (fixture: ComponentFixture<Dashboard>, games: GameListPage['games'], quizzes: QuizSummary[] = [{ id: 'quiz-1', name: 'Cinéma des années 80' }]) => {
+    const gameOf = (id: string, status: GameStatus) =>
+      ({ id, quizId: 'quiz-1', quizName: 'Cinéma des années 80', status, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3 });
+    const answer = (fixture: ComponentFixture<Dashboard>, games: GameListPage['games']) => {
       latestGames.next({ games, page: 1, total: games.length, totalPages: 1 });
       latestGames.complete();
-      quizList.next(quizzes);
-      quizList.complete();
       return fixture.whenStable();
     };
     const banner = (fixture: ComponentFixture<Dashboard>) => element(fixture).querySelector('[data-testid="game-in-error-banner"]');
@@ -591,8 +582,6 @@ describe('Dashboard', () => {
       expect(banner(fixture)).toBeNull();
 
       latestGames.error(new HttpErrorResponse({ status: 500 }));
-      quizList.next([]);
-      quizList.complete();
       await fixture.whenStable();
 
       expect(banner(fixture)).toBeNull();
@@ -630,7 +619,7 @@ describe('Dashboard', () => {
   });
 
   describe('the requests of the dashboard', () => {
-    it('are one GET of the questions (limit 1, no page), one GET of the latest 4 games, one GET of the quizzes and one GET of the quiz of the banner, nothing else', async () => {
+    it('are one GET of the questions (limit 1, no page), one GET of the latest 4 games and one GET of the quiz of the banner, nothing else', async () => {
       TestBed.configureTestingModule({
         providers: [
           importProvidersFrom(LucideAngularModule.pick({ Play })),
@@ -650,7 +639,6 @@ describe('Dashboard', () => {
       await fixture.whenStable();
       httpMock.expectOne('/api/v1/questions?limit=1').flush({ data: [], page: 1, limit: 1, total: 3, total_pages: 3 });
       httpMock.expectOne('/api/v1/games?page=1&limit=4').flush({ data: [], page: 1, limit: 4, total: 0, total_pages: 0 });
-      httpMock.expectOne('/api/v1/quizzes?limit=100').flush({ data: [], page: 1, limit: 100, total: 0, total_pages: 0 });
       httpMock.expectOne('/api/v1/quizzes/quiz-1').flush({ name: 'Cinéma des années 80', question_ids: [] });
       await fixture.whenStable();
 

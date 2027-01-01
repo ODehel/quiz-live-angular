@@ -127,6 +127,15 @@ export interface IntermediateRankingEntry extends RankingEntry {
     participant_order?: number;
 }
 
+// Une question lue du quiz, de quoi remplacer ce que le sync d'une partie rechargée ne porte pas.
+export interface ReadQuestion {
+    questionIndex: number;
+    type: 'MCQ' | 'SPEED';
+    title: string;
+    choices: string[];
+    timeLimit: number;
+}
+
 export interface CreatedGame {
     id: string;
     quizId: string;
@@ -235,7 +244,7 @@ export class GameStateService {
         };
     }
 
-    constructor(private readonly hub: HubChannel) {
+    constructor(private readonly hub: HubChannel, private readonly now: () => number = Date.now) {
         hub.messages$.subscribe(data => this.handlers.get(messageType(data))?.(data));
     }
 
@@ -276,6 +285,11 @@ export class GameStateService {
             this.replaceBuzzers(sync.connected_buzzers);
             return;
         }
+        if (this.findsAgain(sync)) {
+            this.resume(sync);
+            this.replaceBuzzers(sync.connected_buzzers);
+            return;
+        }
         if (this.ignoresGameOf(sync)) {
             this.replaceBuzzers(sync.connected_buzzers);
             return;
@@ -299,11 +313,16 @@ export class GameStateService {
         return this.isActive() && isActiveStatus(sync.status) && sync.game_id === this.state().gameId;
     }
 
+    // Rien en mémoire : un rechargement de la page, la partie en cours est reprise du sync de l'authentification (décision #346, qui rouvre #182 et #191).
+    private findsAgain(sync: FullSync): boolean {
+        return this.status() === null && isActiveStatus(sync.status);
+    }
+
     private resync(sync: FullSync): void {
         this.state.update(state => ({
             ...state,
             status: sync.status,
-            questionIndex: sync.question_index,
+            questionIndex: questionIndexOf(sync),
             participants: sync.participants,
             nextQuestionRequested: false,
         }));
@@ -463,19 +482,51 @@ export class GameStateService {
         this.requestSync();
         const sync = await answer;
         if (sync === null || !isFullSync(sync) || sync.game_id !== gameId || sync.status !== 'OPEN') return false;
-        // Rien de la partie d'avant ne survit : la partie reprise n'a que ce que porte le sync.
+        this.resume(sync);
+        this.replaceBuzzers(sync.connected_buzzers);
+        return true;
+    }
+
+    // Le sync d'une partie rechargée ne dit pas la question en cours : l'écran la relit du quiz et la pose ici (décision #346). Ce que le hub a annoncé depuis le rechargement,
+    // une autre question ou le temps du hub l'emportent sur la lecture.
+    describeQuestion(question: ReadQuestion): void {
+        this.state.update(state => {
+            if (!isQuestionInPlay(state.status) || state.questionType !== null || state.questionIndex !== question.questionIndex) return state;
+            const choicesShown = question.type === 'MCQ' && (state.status === 'QUESTION_OPEN' || state.status === 'QUESTION_CLOSED');
+            return {
+                ...state,
+                questionType: question.type,
+                questionTitle: question.title,
+                timeLimit: state.timeLimit ?? question.timeLimit,
+                choices: choicesShown ? question.choices : [],
+            };
+        });
+    }
+
+    // Rien de la partie d'avant ne survit : la partie reprise n'a que ce que porte le sync. Il ne dit ni le type, ni le titre, ni les propositions de la question en cours : `describeQuestion` les pose.
+    private resume(sync: FullSync): void {
+        const remaining = this.remainingSecondsOf(sync);
         this.state.set({
             ...INITIAL_STATE,
             gameId: sync.game_id,
             status: sync.status,
-            // En `OPEN`, le hub tient la prochaine question à déclencher ; l'état tient la dernière jouée, `null` avant la première (décision #306 (a)).
-            questionIndex: sync.question_index === 0 ? null : sync.question_index - 1,
+            questionIndex: questionIndexOf(sync),
             quizId: sync.quiz_id,
             participants: sync.participants,
+            startedAt: sync.started_at ?? null,
+            timeLimit: sync.time_limit ?? null,
+            remainingSeconds: remaining,
+            timerEnded: sync.status === 'QUESTION_OPEN' && remaining === 0,
             resumedAt: sync.question_index,
         });
-        this.replaceBuzzers(sync.connected_buzzers);
-        return true;
+    }
+
+    // Les secondes que le hub donne d'une SPEED (son chrono s'arrête au buzz), sinon celles qui restent depuis l'ouverture de la question, arrondies au supérieur comme le hub.
+    private remainingSecondsOf(sync: FullSync): number | null {
+        if (typeof sync.remaining_seconds === 'number') return sync.remaining_seconds;
+        if (sync.started_at === undefined || sync.time_limit === undefined) return null;
+        const elapsed = (this.now() - Date.parse(sync.started_at)) / 1000;
+        return Number.isNaN(elapsed) ? null : Math.max(0, Math.ceil(sync.time_limit - elapsed));
     }
 
     initFromGame(game: CreatedGame): void {
@@ -544,6 +595,16 @@ const GAME_FIELDS = [
 
 const ACTIVE_STATUSES: readonly GameStatus[] = ['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'];
 
+// En `OPEN`, le hub tient la prochaine question à déclencher ; l'état tient la dernière jouée, `null` avant la première (décision #306 (a)). En question, c'est la question en cours.
+function questionIndexOf(sync: FullSync): number | null {
+    if (sync.status !== 'OPEN') return sync.question_index;
+    return sync.question_index === 0 ? null : sync.question_index - 1;
+}
+
+function isQuestionInPlay(status: GameStatus | null): boolean {
+    return status !== null && status !== 'OPEN' && isActiveStatus(status);
+}
+
 function isActiveStatus(status: GameStatus): boolean {
     return ACTIVE_STATUSES.includes(status);
 }
@@ -573,6 +634,8 @@ interface FullSync {
     connected_buzzers: string[];
     started_at?: string;
     time_limit?: number;
+    // Les secondes restantes d'une SPEED : lues seulement quand c'est un nombre, un autre type n'invalide pas le sync (décision #191 point 3).
+    remaining_seconds?: unknown;
 }
 
 function isFullSync(sync: Record<string, unknown>): sync is Record<string, unknown> & FullSync {

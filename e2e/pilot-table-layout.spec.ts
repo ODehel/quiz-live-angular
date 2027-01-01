@@ -5,7 +5,7 @@ import { startGameWithBuzzers } from './lobby';
 
 // Le glisser des buzzers sur la table contre le vrai hub (US-ANG-008 CA-81, CA-82, décision #311) : trois joueurs, la partie démarrée et
 // laissée entre deux questions. Le plan verrouillé ne bouge pas ; déverrouillé, Bob se glisse aimanté sur 10 px, Chloé et Alice restent
-// dans le plan ; « Terminer » le reverrouille ; après un rechargement et la reprise de la partie par « Voir », chaque tuile est à sa place.
+// dans le plan ; « Terminer » le reverrouille ; après un rechargement, qui reprend la partie (décision #346), chaque tuile est à sa place.
 // La partie est abandonnée à la fin, ce qui libère le hub. Chaque étape cite les critères d'acceptation qu'elle prouve.
 test('moves the buzzers on the table and finds them at their place after a reload', async ({ page }) => {
     const game = await createShortGame(20, ['Alice', 'Bob', 'Chloé']);
@@ -65,11 +65,8 @@ test('moves the buzzers on the table and finds them at their place after a reloa
             expect(await placeOf(page, bob)).toEqual(places[bob]);
         });
 
-        await test.step('US-ANG-008 CA-82: after a reload, the game resumed by « Voir » shows each tile at its place, the plan locked', async () => {
+        await test.step('US-ANG-008 CA-82: after a reload, the game resumed shows each tile at its place, the plan locked', async () => {
             await page.reload();
-            await expect(page).toHaveURL(/\/dashboard$/);
-            await page.getByTestId('nav-games').click();
-            await page.getByTestId('game-row').filter({ hasText: game.quizName }).getByTestId('game-view').click();
             await expect(page).toHaveURL(/\/pilot\/play$/);
             await expect(page.getByTestId('seat-name')).toHaveText([alice, bob, chloe]);
             await expect(lock(page)).toHaveText('Déplacer');

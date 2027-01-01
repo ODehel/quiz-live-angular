@@ -10,7 +10,7 @@ import { expectRows, sendRanking } from './ranking';
 // Le hub tombe en pleine question puis revient sur la même base, contre le vrai hub (US-019 CA-2, CA-3 ; US-ANG-006 CA-6, US-ANG-008
 // CA-45, CA-84, décision #306) : la partie est jouée jusqu'à une MCQ ouverte, avec un vote ; le hub est tué sans prévenir (SIGKILL) puis
 // relancé (`scripts/e2e-hub.mjs`). Le hub rouvre la partie avant d'écouter, à la première question qui n'est pas terminée ; le maître
-// la reprend par « Voir » avec les points déjà gagnés, rejoue la question interrompue et le classement l'ajoute à ces points.
+// la reprend au rechargement (#346) avec les points déjà gagnés, rejoue la question interrompue et le classement l'ajoute à ces points.
 // La MCQ interrompue n'est pas la SPEED : la reprise d'une SPEED sans gagnant est en cours de changement côté hub.
 // Chaque étape cite les critères d'acceptation qu'elle prouve.
 test('resumes the game at the question the hub was playing when it fell', async ({ page }) => {
@@ -49,9 +49,9 @@ test('resumes the game at the question the hub was playing when it fell', async 
             await expect.poll(() => gameStatus(game.id)).toBe('OPEN');
         });
 
-        await test.step('the application finds the hub again, then a reload resumes nothing by itself (decision #306)', async () => {
+        await test.step('the application finds the hub again, a reload resumes the game by itself (decision #346)', async () => {
             await page.reload();
-            await expect(page).toHaveURL(/\/dashboard$/);
+            await expect(page).toHaveURL(/\/pilot\/play$/);
             await expect(page.getByTestId('connection-label')).toHaveText('Connecté');
         });
 
@@ -62,7 +62,7 @@ test('resumes the game at the question the hub was playing when it fell', async 
             buzzers.forEach(buzzer => expect(buzzer.receivedTypes().slice(0, 2)).toEqual(['auth_success', 'game_resumed']));
         });
 
-        await test.step('US-ANG-006 CA-6: the game is "En cours" in the list, "Voir" opens the pilot screen', async () => {
+        await test.step('US-ANG-006 CA-6: the game is "En cours" in the list, "Voir" opens the pilot screen of the game in memory', async () => {
             await page.getByTestId('nav-games').click();
             const row = page.getByTestId('game-row').filter({ hasText: game.quizName });
             await expect(row.getByTestId('game-status')).toHaveText('En cours');

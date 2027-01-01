@@ -140,26 +140,14 @@ describe('GameStateService, resuming an open game (US-ANG-006 CA-6, decision #30
                 await expect(resumed).resolves.toBe(false);
             });
 
-        it.each<GameStatus>(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
-            'hydrates nothing when the sync says %s: a game in a question is not resumed (decision #306 point 1)', async status => {
-                const before = service.state();
-                const resumed = service.resumeOpenGame('game-1');
-
-                receive(openSync({ status }));
-                await resumed;
-
-                expect(service.state()).toBe(before);
-                expect(service.isPiloting()).toBe(false);
-            });
-
-        it('resolves that it is not resumed and hydrates nothing when the open sync is of another game', async () => {
-            const before = service.state();
+        // Rien en mémoire : le sync d'une autre partie active est celui d'un rechargement, la partie du hub est reprise (décision #346), mais pas celle de la ligne.
+        it('resolves that it is not resumed when the open sync is of another game, which the reload rule takes as the game in progress (decision #346)', async () => {
             const resumed = service.resumeOpenGame('game-1');
 
             receive(openSync({ game_id: 'game-2' }));
 
             await expect(resumed).resolves.toBe(false);
-            expect(service.state()).toBe(before);
+            expect(service.state().gameId).toBe('game-2');
         });
 
         // Sans partie active, le hub répond par un sync sans champ de partie (`sendGameState(undefined)`) : la partie a disparu, rien n'est attendu de plus.
@@ -170,7 +158,6 @@ describe('GameStateService, resuming an open game (US-ANG-006 CA-6, decision #30
             receive(openSync());
 
             await expect(resumed).resolves.toBe(false);
-            expect(service.isPiloting()).toBe(false);
         });
 
         it('resolves that it is not resumed and hydrates nothing when the open sync is mistyped (US-ANG-001 CA-20)', async () => {
@@ -221,7 +208,7 @@ describe('GameStateService, resuming an open game (US-ANG-006 CA-6, decision #30
             expect(service.state()).toBe(before);
         });
 
-        it('ignores an open sync that comes after the 10 seconds', async () => {
+        it('does not resume with an open sync that comes after the 10 seconds, though the reload rule hydrates it (decision #346)', async () => {
             const result = settled(service.resumeOpenGame('game-1'));
             await vi.advanceTimersByTimeAsync(10_000);
 
@@ -229,7 +216,6 @@ describe('GameStateService, resuming an open game (US-ANG-006 CA-6, decision #30
             await vi.advanceTimersByTimeAsync(0);
 
             expect(result()).toBe(false);
-            expect(service.isPiloting()).toBe(false);
         });
     });
 });

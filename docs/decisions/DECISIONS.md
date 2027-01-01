@@ -1225,7 +1225,6 @@ Rouvre #182 et #191 (qui n'ont jamais repris une partie `OPEN` ou `QUESTION_*` a
 
 **Contreparties.** Ce que le sync ne porte pas est perdu au rechargement : votes déjà reçus d'une MCQ (compteur à zéro tant que de nouveaux votes n'arrivent pas), nom du buzzeur d'une SPEED en `QUESTION_BUZZED` (aucun nom affiché), correction d'une question déjà corrigée (cartes sans résultat, pas de ligne de statistiques, pas de détail pour cette question) ; une MCQ rouverte dont tous les votes ont été reçus avant le F5 ne dit pas `all_answered` : le maître attend `timer_end`. Le premier affichage d'un `/pilot/*` rechargé attend la réponse du hub (10 s au plus). (`fix(game-state): resume a started game after a reload`)
 
-
 ## #347 — fix(sounds): stop suggesting system sounds can be targeted
 
 **Constat.** Smoke du 2026-12-31 : le bouton « Cibles » (rangée du jingle, #343) laisse croire que Attente et Suspense sont ciblables ; ils partent toujours à tous (CA-12, CA-13).

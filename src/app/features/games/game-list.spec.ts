@@ -55,7 +55,7 @@ describe('GameList', () => {
   };
 
   const game = (overrides: Partial<GameListPage['games'][number]> = {}) => ({
-    id: 'game-1', quizId: 'quiz-1', quizName: 'Cinéma des années 80', status: 'COMPLETED' as const, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3,
+    id: 'game-1', quizName: 'Cinéma des années 80', status: 'COMPLETED' as const, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3,
     ...overrides,
   });
   // L'heure est celle du navigateur : on attend les composantes locales de la date, pas un fuseau figé.
@@ -126,7 +126,7 @@ describe('GameList', () => {
     });
 
     it('shows the name of a quiz deleted since, which only the game still carries (006 CA-2, hub decision #304)', async () => {
-      const fixture = render(of(pageOf([game({ quizId: 'quiz-gone', quizName: 'Quiz supprimé' })])));
+      const fixture = render(of(pageOf([game({ quizName: 'Quiz supprimé' })])));
 
       await fixture.whenStable();
 
@@ -162,7 +162,7 @@ describe('GameList', () => {
     });
 
     it('lists the games in the order of the hub', async () => {
-      const fixture = render(of(pageOf([game({ id: 'game-b', quizId: 'quiz-2', quizName: 'Capitales' }), game({ id: 'game-a' })])));
+      const fixture = render(of(pageOf([game({ id: 'game-b', quizName: 'Capitales' }), game({ id: 'game-a' })])));
 
       await fixture.whenStable();
 
@@ -217,7 +217,7 @@ describe('GameList', () => {
   describe('paging', () => {
     const pages = (page: number) => of(page === 1
       ? pageOf([game({ id: 'game-1' })], { page: 1, total: 22, totalPages: 2 })
-      : pageOf([game({ id: 'game-21', quizId: 'quiz-2', quizName: 'Capitales' })], { page, total: 22, totalPages: 2 }));
+      : pageOf([game({ id: 'game-21', quizName: 'Capitales' })], { page, total: 22, totalPages: 2 }));
     const part = (fixture: ComponentFixture<GameList>, testId: string) =>
       element(fixture).querySelector(`[data-testid="${testId}"]`) as HTMLElement;
 
@@ -266,7 +266,7 @@ describe('GameList', () => {
       const third = new Subject<GameListPage>();
       const threePages = (page: number) => (page === 3
         ? third
-        : of(pageOf([game({ id: `game-${page}`, quizId: page === 1 ? 'quiz-1' : 'quiz-2', quizName: page === 1 ? 'Cinéma des années 80' : 'Capitales' })], { page, total: 50, totalPages: 3 })));
+        : of(pageOf([game({ id: `game-${page}`, quizName: page === 1 ? 'Cinéma des années 80' : 'Capitales' })], { page, total: 50, totalPages: 3 })));
       const fixture = render(threePages);
       await fixture.whenStable();
       part(fixture, 'paginator-next').click();
@@ -277,7 +277,7 @@ describe('GameList', () => {
 
       part(fixture, 'paginator-previous').click();
       await fixture.whenStable();
-      third.next(pageOf([game({ id: 'game-3', quizId: 'quiz-2', quizName: 'Capitales' })], { page: 3, total: 50, totalPages: 3 }));
+      third.next(pageOf([game({ id: 'game-3', quizName: 'Capitales' })], { page: 3, total: 50, totalPages: 3 }));
       third.complete();
       await fixture.whenStable();
 

@@ -26,7 +26,6 @@ interface Game {
 
 interface GameSummary {
     id: string;
-    quizId: string;
     quizName: string;
     status: GameStatus;
     createdAt: string;
@@ -85,9 +84,8 @@ export class GameService {
         return this.http
             .get<GameListResponse>('/api/v1/games', { params: { page, limit } })
             .pipe(map(response => ({
-                games: response.data.map(({ id, quiz_id, quiz_name, status, created_at, participants }) => ({
+                games: response.data.map(({ id, quiz_name, status, created_at, participants }) => ({
                     id,
-                    quizId: quiz_id,
                     quizName: quiz_name,
                     status,
                     createdAt: created_at,

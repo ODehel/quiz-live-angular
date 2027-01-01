@@ -147,8 +147,8 @@ describe('GameService', () => {
 
       await expect(result).resolves.toEqual({
         games: [
-          { id: 'game-2', quizId: 'quiz-1', quizName: 'Cinéma des années 80', status: 'COMPLETED', createdAt: '2026-12-02T10:00:00.000Z', participantCount: 2 },
-          { id: 'game-1', quizId: 'quiz-2', quizName: 'Capitales', status: 'PENDING', createdAt: '2026-12-01T10:00:00.000Z', participantCount: 1 },
+          { id: 'game-2', quizName: 'Cinéma des années 80', status: 'COMPLETED', createdAt: '2026-12-02T10:00:00.000Z', participantCount: 2 },
+          { id: 'game-1', quizName: 'Capitales', status: 'PENDING', createdAt: '2026-12-01T10:00:00.000Z', participantCount: 1 },
         ],
         page: 2,
         total: 22,

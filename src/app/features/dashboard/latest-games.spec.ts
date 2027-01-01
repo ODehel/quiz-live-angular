@@ -35,7 +35,7 @@ describe('LatestGames', () => {
   };
 
   const game = (overrides: Partial<GameListPage['games'][number]> = {}) => ({
-    id: 'game-1', quizId: 'quiz-1', quizName: 'Cinéma des années 80', status: 'COMPLETED' as const, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3,
+    id: 'game-1', quizName: 'Cinéma des années 80', status: 'COMPLETED' as const, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3,
     ...overrides,
   });
   // L'heure est celle du navigateur : on attend les composantes locales de la date, pas un fuseau figé.
@@ -114,7 +114,7 @@ describe('LatestGames', () => {
   describe('a row', () => {
     it('shows the name of the quiz, the status of the game and its creation date, in the order of the hub (002 CA-13)', async () => {
       const fixture = render(
-        of(pageOf([game(), game({ id: 'game-2', quizId: 'quiz-2', quizName: 'Capitales', status: 'PENDING', createdAt: '2026-12-01T18:45:00.000Z' })])),
+        of(pageOf([game(), game({ id: 'game-2', quizName: 'Capitales', status: 'PENDING', createdAt: '2026-12-01T18:45:00.000Z' })])),
       );
 
       await fixture.whenStable();
@@ -130,7 +130,7 @@ describe('LatestGames', () => {
     });
 
     it('shows the name of a quiz deleted since, which only the game still carries (002 CA-13, hub decision #304)', async () => {
-      const fixture = render(of(pageOf([game({ quizId: 'quiz-gone', quizName: 'Quiz supprimé' })])));
+      const fixture = render(of(pageOf([game({ quizName: 'Quiz supprimé' })])));
 
       await fixture.whenStable();
 

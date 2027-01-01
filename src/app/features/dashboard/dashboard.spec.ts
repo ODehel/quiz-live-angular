@@ -522,7 +522,7 @@ describe('Dashboard', () => {
       const fixture = render();
 
       latestGames.next({
-        games: [{ id: 'game-1', quizId: 'quiz-1', quizName: 'Cinéma des années 80', status: 'COMPLETED', createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3 }],
+        games: [{ id: 'game-1', quizName: 'Cinéma des années 80', status: 'COMPLETED', createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3 }],
         page: 1, total: 1, totalPages: 1,
       });
       latestGames.complete();
@@ -550,7 +550,7 @@ describe('Dashboard', () => {
 
   describe('the banner of the latest game that ended in error (002 CA-41)', () => {
     const gameOf = (id: string, status: GameStatus) =>
-      ({ id, quizId: 'quiz-1', quizName: 'Cinéma des années 80', status, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3 });
+      ({ id, quizName: 'Cinéma des années 80', status, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3 });
     const answer = (fixture: ComponentFixture<Dashboard>, games: GameListPage['games']) => {
       latestGames.next({ games, page: 1, total: games.length, totalPages: 1 });
       latestGames.complete();

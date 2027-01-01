@@ -1294,3 +1294,9 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 ## Mesurées pendant `fix(sounds): stop suggesting system sounds can be targeted` (#347)
 
 - **Mention « À tous » : rendu non vu** 🟠 : `.sound-scope` (~40 px) réduit la largeur d'Attente et de Suspense ; jamais vu dans un navigateur, e2e du classement à dix lignes non lancé pour #347. Réouverture : le prochain smoke du pilotage ; pas séparé : une mesure au banc.
+
+## Mesurées pendant `fix(auth): stop the refresh loop on close 4002` (#348)
+
+- **La règle « 3 essais à 5 s » est écrite deux fois** 🟡 : `refreshAfterExpiryClose` (boucle `await`, après `4002`) et `refreshAndSend` (relance par `setTimeout`, après `token_expiring_soon`) portent les mêmes constantes par deux mécanismes ; le second agit sur une socket encore ouverte (`auth_refresh`), le premier précède une reconnexion, d'où des suites différentes. Fusion non faite ici.
+- **Un `4002` répété alors que le refresh réussit n'a d'autre borne que le backoff** 🟡 : si le hub refusait encore le token renouvelé, la boucle fermeture / refresh / reconnexion tournerait au rythme du backoff (plafonné à 30 s). Jamais vu, le hub n'émet `4002` qu'à l'authentification.
+- **`/error` après 3 échecs dit « connexion perdue »** 🟡 : réutilise `connection-lost`, sans message propre au token expiré.

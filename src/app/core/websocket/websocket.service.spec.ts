@@ -406,12 +406,33 @@ describe("WebSocket service", () => {
             expect(JSON.parse(capturedSocket!.sentMessage!).token).toBe('retried-jwt');
             expect(fakeErrorNavigator.goToError).not.toHaveBeenCalled();
         });
+        it("should reconnect with the new token when the third attempt of the refresh succeeds after a 4002 close", async () => {
+            fakeTokenProvider.refresh
+                .mockRejectedValueOnce(new Error('network down'))
+                .mockRejectedValueOnce(new Error('network down'))
+                .mockImplementationOnce(async () => { fakeTokenProvider.getToken.mockReturnValue('third-jwt'); });
+            service.connect();
+
+            capturedSocket!.simulateClose(4002);
+            await vi.advanceTimersByTimeAsync(10000);
+            await vi.advanceTimersByTimeAsync(1000);
+
+            expect(fakeTokenProvider.refresh).toHaveBeenCalledTimes(3);
+            expect(callCount).toBe(2);
+            capturedSocket!.simulateOpen();
+            expect(JSON.parse(capturedSocket!.sentMessage!).token).toBe('third-jwt');
+            expect(fakeErrorNavigator.goToError).not.toHaveBeenCalled();
+        });
         it("should stop and go to the connection-lost error page when the refresh failed three times after a 4002 close", async () => {
             fakeTokenProvider.refresh.mockRejectedValue(new Error('network down'));
             service.connect();
 
             capturedSocket!.simulateClose(4002);
-            await vi.advanceTimersByTimeAsync(60000);
+            // Le 3e échec est à 10 s : l'arrêt n'attend pas une 3e pause de 5 s.
+            await vi.advanceTimersByTimeAsync(10000);
+            expect(fakeErrorNavigator.goToError).toHaveBeenCalledTimes(1);
+
+            await vi.advanceTimersByTimeAsync(50000);
 
             expect(fakeTokenProvider.refresh).toHaveBeenCalledTimes(3);
             expect(callCount).toBe(1);

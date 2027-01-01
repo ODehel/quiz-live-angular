@@ -137,12 +137,12 @@ describe('GameList', () => {
       expect(textIn(row, 'game-participants')).toBe('3');
     });
 
-    it('shows the id of the quiz when its name is not in the quizzes that the hub listed', async () => {
-      const fixture = render(of(pageOf([game({ quizId: 'quiz-gone' })])), of(quizzes));
+    it('shows the name of a quiz deleted since, which only the game still carries (006 CA-2, hub decision #304)', async () => {
+      const fixture = render(of(pageOf([game({ quizId: 'quiz-gone', quizName: 'Quiz supprimé' })])), of(quizzes));
 
       await fixture.whenStable();
 
-      expect(textIn(rows(fixture)[0], 'game-quiz')).toBe('quiz-gone');
+      expect(textIn(rows(fixture)[0], 'game-quiz')).toBe('Quiz supprimé');
     });
   });
 

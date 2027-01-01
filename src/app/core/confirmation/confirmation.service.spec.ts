@@ -131,3 +131,25 @@ describe('ConfirmationService with a real dialog', () => {
         expect(dialog?.hasAttribute('aria-describedby')).toBe(false);
     });
 });
+
+describe('ConfirmationService, dismissing the open confirmation', () => {
+    afterEach(() => TestBed.inject(Dialog).closeAll());
+
+    const options: ConfirmOptions = { title: 'Abandonner ?', confirmLabel: 'Oui', cancelLabel: 'Non', variant: 'destructive' };
+
+    it('closes the open dialog and resolves to false, as a refusal would', async () => {
+        stubIconIn(ConfirmDialogComponent);
+        const confirmation = TestBed.inject(ConfirmationService);
+        const answer = confirmation.ask(options);
+        TestBed.tick();
+
+        confirmation.dismiss();
+        TestBed.tick();
+
+        expect([await answer, document.querySelector('[role="dialog"]')]).toEqual([false, null]);
+    });
+
+    it('does nothing when no confirmation is open', () => {
+        expect(() => TestBed.inject(ConfirmationService).dismiss()).not.toThrow();
+    });
+});

@@ -379,14 +379,44 @@ describe("WebSocket service", () => {
             capturedSocket!.simulateOpen();
             expect(JSON.parse(capturedSocket!.sentMessage!).token).toBe('refreshed-jwt');
         });
-        it("should keep reconnecting when the token refresh fails after a 4002 close", async () => {
+        it("should retry the token refresh every 5 seconds, without reconnecting, when it fails after a 4002 close", async () => {
             fakeTokenProvider.refresh.mockRejectedValue(new Error('network down'));
             service.connect();
 
             capturedSocket!.simulateClose(4002);
+            await vi.advanceTimersByTimeAsync(4999);
+            expect(fakeTokenProvider.refresh).toHaveBeenCalledTimes(1);
+
+            await vi.advanceTimersByTimeAsync(1);
+            expect(fakeTokenProvider.refresh).toHaveBeenCalledTimes(2);
+            expect(callCount).toBe(1);
+        });
+        it("should reconnect with the new token when a retry of the refresh succeeds after a 4002 close", async () => {
+            fakeTokenProvider.refresh
+                .mockRejectedValueOnce(new Error('network down'))
+                .mockImplementationOnce(async () => { fakeTokenProvider.getToken.mockReturnValue('retried-jwt'); });
+            service.connect();
+
+            capturedSocket!.simulateClose(4002);
+            await vi.advanceTimersByTimeAsync(5000);
             await vi.advanceTimersByTimeAsync(1000);
 
             expect(callCount).toBe(2);
+            capturedSocket!.simulateOpen();
+            expect(JSON.parse(capturedSocket!.sentMessage!).token).toBe('retried-jwt');
+            expect(fakeErrorNavigator.goToError).not.toHaveBeenCalled();
+        });
+        it("should stop and go to the connection-lost error page when the refresh failed three times after a 4002 close", async () => {
+            fakeTokenProvider.refresh.mockRejectedValue(new Error('network down'));
+            service.connect();
+
+            capturedSocket!.simulateClose(4002);
+            await vi.advanceTimersByTimeAsync(60000);
+
+            expect(fakeTokenProvider.refresh).toHaveBeenCalledTimes(3);
+            expect(callCount).toBe(1);
+            expect(fakeErrorNavigator.goToError.mock.calls).toEqual([['connection-lost']]);
+            expect(service.isReconnecting()).toBe(false);
         });
         it("should refresh the token once and reconnect once when the hub announces the expiry then closes with 4002", async () => {
             service.connect();

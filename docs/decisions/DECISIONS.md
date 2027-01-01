@@ -71,6 +71,7 @@ CA-7 : un vrai `WebSocket` lève `InvalidStateError` si `send()` est appelé ava
 CA-9 : « 1 s, 2 s, 4 s… ». Un `onopen` prouve que le transport est joint, pas que le hub a accepté la session ; seul `auth_success` (CA-8) signale une connexion aboutie. Le service remet donc son compteur de tentatives à zéro à ce message, et à aucun autre, y compris un message non JSON, qui reste émis sur `messages$` sans effet sur le délai. Contrepartie : le service lit le JSON de chaque message (voir `DEBTS.md`).
 
 ## #21 — Un `refresh()` rejeté sur un code `4002` n'empêche pas la reconnexion
+_Remplacée par la décision #348 (après trois échecs, la connexion s'arrête)._
 CA-11 : le refresh précède la reconnexion, mais la spec ne dit pas quoi faire s'il échoue (CA-15 ne vise que le refresh proactif). Le service attend le refresh, avale son rejet et reconnecte quand même, avec le token courant et le backoff habituel. Variantes écartées : laisser le rejet remonter (la promesse du gestionnaire est rejetée sans capture et aucune reconnexion n'est armée, état actuel avant ce commit) ; fermer la connexion définitivement (rien dans la spec ne le demande pour CA-11). Contreparties : un token expiré repart vers le hub, qui refuse encore ; l'échec est silencieux (voir `DEBTS.md`). (fix(websocket): keep the connection attempts going when the token refresh fails)
 
 ## #22 — Un `token_expiring_soon` déclenche un `refresh()` en arrière-plan, sans relance, sans dédoublonnage, et son échec reste silencieux
@@ -1234,3 +1235,6 @@ Rouvre #182 et #191 (qui n'ont jamais repris une partie `OPEN` ou `QUESTION_*` a
 **Décision.** `<span class="sound-scope">À tous</span>` dans la rangée « Sons système » ; le bouton de ciblage reste dans la rangée du jingle.
 
 **Contreparties.** Rendu non vu dans un navigateur, mention absente de la maquette (`DEBTS.md`).
+
+## #348 — Après un `4002`, un refresh en échec est retenté deux fois à 5 s, puis la connexion s'arrête sur `/error`
+US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s entre deux essais ; la reconnexion n'est armée qu'après un succès (backoff habituel). Au 3e échec, plus aucune reconnexion, `isDisconnected` passe à vrai et le service mène à `/error` en cause `connection-lost`. Remplace la décision #21 (reconnecter avec le token expiré), qui faisait tourner la boucle refus `4002` / reconnexion au rythme du backoff. Choix d'Olivier (carte du 2027-01-01) : suivre CA-8, calqué sur CA-15. Variantes écartées : un seul essai puis `/error` ; garder #21 en bornant à 3 échecs consécutifs. Contreparties : un `4002` répété alors que le refresh réussit reste borné par le seul backoff ; le refresh d'un `4002` n'est pas prouvé contre un vrai hub (US-021). (fix(auth): stop the refresh loop on close 4002)

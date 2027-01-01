@@ -118,12 +118,12 @@ export class WebSocketService {
         return;
       }
       this._isReconnecting.set(true);
-      if (event.code === 4002) {
-        try {
-          await this.tokenProvider.refresh();
-        } catch {
-          // Refresh échoué : on reconnecte quand même, avec le token courant.
-        }
+      if (event.code === 4002 && !(await this.refreshAfterExpiryClose())) {
+        // Un token expiré qu'on ne sait pas renouveler serait refusé de nouveau : on s'arrête (US-ANG-010 CA-8).
+        this._isReconnecting.set(false);
+        this._isDisconnected.set(true);
+        this.errorNavigator.goToError('connection-lost');
+        return;
       }
       setTimeout(() => this.connect(), this.backOffDelay(this.attempt));
       this.attempt++;
@@ -141,6 +141,21 @@ export class WebSocketService {
     if (socket === undefined || !this.openedSockets.has(socket) || this.isClosed(socket)) return false;
     socket.send(JSON.stringify(message));
     return true;
+  }
+
+  // Vrai dès qu'un refresh aboutit ; faux après REFRESH_MAX_ATTEMPTS échecs espacés de REFRESH_RETRY_DELAY_MS.
+  private async refreshAfterExpiryClose(): Promise<boolean> {
+    for (let attempt = 1; attempt <= REFRESH_MAX_ATTEMPTS; attempt++) {
+      try {
+        await this.tokenProvider.refresh();
+        return true;
+      } catch {
+        if (attempt < REFRESH_MAX_ATTEMPTS) {
+          await new Promise<void>((resolve) => setTimeout(resolve, REFRESH_RETRY_DELAY_MS));
+        }
+      }
+    }
+    return false;
   }
 
   private refreshAndSend(websocket: SocketLike, attempt: number = 1): void {

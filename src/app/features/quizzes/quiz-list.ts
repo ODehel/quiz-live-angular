@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, EMPTY, firstValueFrom, map, Observable, of, Subject, switchMap, tap, timer } from 'rxjs';
+import { catchError, EMPTY, map, Observable, of, Subject, switchMap, tap, timer } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
@@ -9,14 +9,11 @@ import { dayLabel } from '../../shared/format/day-label';
 import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Paginator } from '../../shared/ui/paginator/paginator';
-import { GameService } from '../../core/games/game.service';
 import { LevelCounts, PagedResponse, Quiz, QuizService } from '../../core/quizzes/quiz.service';
 
 const PAGE_SIZE = 20;
 // Une recherche part quand la saisie s'arrête, non à chaque lettre (US-ANG-004 CA-5).
 const SEARCH_DEBOUNCE_MS = 300;
-// Une seule page de parties est lue pour compter celles du quiz (US-ANG-004 CA-11) : au-delà, N est sous-estimé.
-const GAMES_PAGE_LIMIT = 100;
 const DELETE_FAILED = 'Le quiz n\'a pas pu être supprimé';
 
 // Un refus du hub qui dit pourquoi (`error` du corps) ; tout autre échec garde le message générique.
@@ -30,11 +27,6 @@ function levelLabel(level: string, { MCQ, SPEED }: LevelCounts): string {
     return ['N' + level, MCQ > 0 ? `${MCQ} MCQ` : '', SPEED > 0 ? `${SPEED} SPEED` : ''].filter(part => part !== '').join(' · ');
 }
 
-function confirmationTitle(gameCount: number): string {
-    if (gameCount === 0) return 'Supprimer le quiz ?';
-    return gameCount === 1 ? 'Supprimer le quiz et sa partie terminée ?' : `Supprimer le quiz et ses ${gameCount} parties terminées ?`;
-}
-
 @Component({
     selector: 'app-quiz-list',
     templateUrl: './quiz-list.html',
@@ -46,7 +38,6 @@ export class QuizList {
     private readonly quizzes = inject(QuizService);
     private readonly router = inject(Router);
     private readonly toast = inject(ToastService);
-    private readonly games = inject(GameService);
     private readonly confirmation = inject(ConfirmationService);
     protected readonly loaded = signal<PagedResponse<Quiz> | null>(null);
     // Un premier échec laisse la page sans rien à montrer : ni « Chargement... » ni « Aucun quiz ».
@@ -123,17 +114,10 @@ export class QuizList {
     }
 
     protected async onDeleteClick({ id, name }: Quiz): Promise<void> {
-        let gameCount: number;
-        try {
-            const { games } = await firstValueFrom(this.games.getAll(1, GAMES_PAGE_LIMIT));
-            gameCount = games.filter(game => game.quizId === id).length;
-        } catch {
-            this.toast.error(DELETE_FAILED);
-            return;
-        }
         const confirmed = await this.confirmation.ask({
-            title: confirmationTitle(gameCount),
-            message: `Le quiz « ${name} » sera supprimé.`,
+            title: 'Supprimer le quiz ?',
+            // Le hub garde les résultats d'un quiz joué (US-ANG-004 CA-11, décision #304 du hub).
+            message: `Le quiz « ${name} » sera supprimé. Les parties déjà terminées gardent leurs résultats.`,
             confirmLabel: 'Supprimer',
             cancelLabel: 'Annuler',
             variant: 'destructive'

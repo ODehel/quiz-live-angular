@@ -174,7 +174,7 @@ describe('GameList', () => {
     });
 
     it('lists the games in the order of the hub', async () => {
-      const fixture = render(of(pageOf([game({ id: 'game-b', quizId: 'quiz-2' }), game({ id: 'game-a' })])), of(quizzes));
+      const fixture = render(of(pageOf([game({ id: 'game-b', quizId: 'quiz-2', quizName: 'Capitales' }), game({ id: 'game-a' })])), of(quizzes));
 
       await fixture.whenStable();
 
@@ -235,7 +235,7 @@ describe('GameList', () => {
   describe('paging', () => {
     const pages = (page: number) => of(page === 1
       ? pageOf([game({ id: 'game-1' })], { page: 1, total: 22, totalPages: 2 })
-      : pageOf([game({ id: 'game-21', quizId: 'quiz-2' })], { page, total: 22, totalPages: 2 }));
+      : pageOf([game({ id: 'game-21', quizId: 'quiz-2', quizName: 'Capitales' })], { page, total: 22, totalPages: 2 }));
     const part = (fixture: ComponentFixture<GameList>, testId: string) =>
       element(fixture).querySelector(`[data-testid="${testId}"]`) as HTMLElement;
 
@@ -284,7 +284,7 @@ describe('GameList', () => {
       const third = new Subject<GameListPage>();
       const threePages = (page: number) => (page === 3
         ? third
-        : of(pageOf([game({ id: `game-${page}`, quizId: page === 1 ? 'quiz-1' : 'quiz-2' })], { page, total: 50, totalPages: 3 })));
+        : of(pageOf([game({ id: `game-${page}`, quizId: page === 1 ? 'quiz-1' : 'quiz-2', quizName: page === 1 ? 'Cinéma des années 80' : 'Capitales' })], { page, total: 50, totalPages: 3 })));
       const fixture = render(threePages, of(quizzes));
       await fixture.whenStable();
       part(fixture, 'paginator-next').click();
@@ -295,7 +295,7 @@ describe('GameList', () => {
 
       part(fixture, 'paginator-previous').click();
       await fixture.whenStable();
-      third.next(pageOf([game({ id: 'game-3', quizId: 'quiz-2' })], { page: 3, total: 50, totalPages: 3 }));
+      third.next(pageOf([game({ id: 'game-3', quizId: 'quiz-2', quizName: 'Capitales' })], { page: 3, total: 50, totalPages: 3 }));
       third.complete();
       await fixture.whenStable();
 

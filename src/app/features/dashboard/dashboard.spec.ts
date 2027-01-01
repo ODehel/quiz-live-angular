@@ -577,17 +577,6 @@ describe('Dashboard', () => {
       expect(textOf(fixture, 'game-in-error-message')).toBe('La dernière partie s\'est terminée en erreur.');
     });
 
-    it('names the quiz by its identifier when the quizzes cannot be read', async () => {
-      const fixture = render();
-
-      latestGames.next({ games: [gameOf('game-1', 'IN_ERROR', 'quiz-9')], page: 1, total: 1, totalPages: 1 });
-      latestGames.complete();
-      quizList.error(new HttpErrorResponse({ status: 500 }));
-      await fixture.whenStable();
-
-      expect(textOf(fixture, 'game-in-error-name')).toBe('quiz-9');
-    });
-
     it('is absent when a more recent game did not end in error, whatever the older ones did', async () => {
       const fixture = render();
 

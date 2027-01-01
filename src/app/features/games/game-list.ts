@@ -50,7 +50,6 @@ export class GameList {
         const loaded = this.loaded();
         return (loaded?.page.games ?? []).map(game => ({
             ...game,
-            quizName: loaded?.quizNames.get(game.quizId) ?? game.quizId,
             // Toute partie en cours se supprime, `PENDING` compris, et une partie en erreur, seule issue (décisions #184 et #330) ; jamais une partie terminée.
             deletable: isInProgressStatus(game.status) || game.status === 'IN_ERROR'
         }));

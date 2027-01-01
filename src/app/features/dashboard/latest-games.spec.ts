@@ -126,7 +126,7 @@ describe('LatestGames', () => {
   describe('a row', () => {
     it('shows the name of the quiz, the status of the game and its creation date, in the order of the hub (002 CA-13)', async () => {
       const fixture = render(
-        of(pageOf([game(), game({ id: 'game-2', quizId: 'quiz-2', status: 'PENDING', createdAt: '2026-12-01T18:45:00.000Z' })])),
+        of(pageOf([game(), game({ id: 'game-2', quizId: 'quiz-2', quizName: 'Capitales', status: 'PENDING', createdAt: '2026-12-01T18:45:00.000Z' })])),
         of(quizzes),
       );
 
@@ -194,15 +194,6 @@ describe('LatestGames', () => {
       expect(unavailableOf(fixture)?.textContent?.trim()).toBe('—');
       expect(rows(fixture).length).toBe(0);
       expect(element(fixture).querySelector('[data-testid="latest-games-loading"]')).toBeNull();
-    });
-
-    it('still shows the games, with the id of their quiz, when only the quizzes cannot be read', async () => {
-      const fixture = render(of(pageOf([game()])), refused());
-
-      await fixture.whenStable();
-
-      expect(textIn(rows(fixture)[0], 'latest-game-quiz')).toBe('quiz-1');
-      expect(unavailableOf(fixture)).toBeNull();
     });
   });
 

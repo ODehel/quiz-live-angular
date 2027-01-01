@@ -40,10 +40,7 @@ export class LatestGames {
             page: this.games.getAll(1, LATEST_GAMES_COUNT).pipe(catchError(() => of(null))),
             quizzes: inject(QuizService).list().pipe(catchError(() => of([])))
         })
-            .pipe(map(({ page, quizzes }) => page && page.games.map(game => ({
-                ...game,
-                quizName: quizzes.find(quiz => quiz.id === game.quizId)?.name ?? game.quizId
-            }))), takeUntilDestroyed())
+            .pipe(map(({ page }) => page && page.games), takeUntilDestroyed())
             .subscribe(rows => {
                 this.rows.set(rows);
                 this.loading.set(false);

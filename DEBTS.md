@@ -1258,7 +1258,7 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 
 ## Mesurées pendant `feat(sounds): target the buzzers a jingle is sent to` (#343)
 
-- **Maquette du panneau « Son » à réaligner** 🟡 : `quiz-buzzer-pilotage.html` n'a ni le bouton « Cibles » ni son popover (écart tranché par Olivier). Réouverture : la prochaine passe sur les maquettes du pilotage ; pas séparé : les ajouter à `.panel.sound`.
+- **Maquette du panneau « Son » à réaligner** 🟡 : `quiz-buzzer-pilotage.html` n'a ni le bouton « Cibles » ni son popover, ni la mention « À tous » de la rangée des sons système (écarts tranchés par Olivier, #343 et #347). Réouverture : la prochaine passe sur les maquettes du pilotage ; pas séparé : les ajouter à `.panel.sound`.
 - **Rendu du ciblage non vu avec une vraie carte** 🟠 : vu dans Chromium avec le vrai hub et deux faux buzzers, jamais avec un CrowPanel Advance ; aucun smoke joué. Réouverture : le smoke de la session.
 - **Un jingle ciblé sur un buzzer disparu est ignoré sans signe** 🟡 : le hub ignore un `targets` inconnu (US-017 CA-24, `WARN` seul) ; une coupure entre le clic et l'envoi reste muette. Réouverture : un maître surpris au smoke.
 - **Nom du jingle choisi sous la rangée : hauteur non mesurée** 🟠 : `.jingle-chosen` (absente de la maquette) ajoute environ 18 px au panneau « Son » une fois un jingle choisi ; jamais vue dans un navigateur, et l'e2e du classement à dix lignes ne choisit aucun jingle. Réouverture : le smoke du pilotage avec un nom long et dix lignes de classement ; pas séparé : un e2e qui choisit un jingle à nom long.
@@ -1295,3 +1295,6 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 - **Libellé du toast « La question n'a pas pu être relue » hors CDC** 🟡 : choix de l'agent (décision #346) ; un quiz qui ne se relit pas (`getById` en échec) ne montre aucun toast ni aucune question, comme avant (CA-53).
 - **Horloge de `GameStateService` : `Date.now` en défaut de constructeur** 🟡 : la composition (`app.config.ts`) ne la fournit pas, ni `InjectionToken` ; la grille (principe D) la lit strictement. Réouverture : un second consommateur de l'horloge, ou la décision d'Olivier.
 
+## Mesurées pendant `fix(sounds): stop suggesting system sounds can be targeted` (#347)
+
+- **Mention « À tous » : rendu non vu** 🟠 : `.sound-scope` (~40 px) réduit la largeur d'Attente et de Suspense ; jamais vu dans un navigateur, e2e du classement à dix lignes non lancé pour #347. Réouverture : le prochain smoke du pilotage ; pas séparé : une mesure au banc.

@@ -86,6 +86,15 @@ describe('SoundPanel', () => {
     expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'trigger_system_sound', sound_id });
   });
 
+  it('says in the system sounds row that they go to every buzzer (US-ANG-005 CA-12, CA-13)', async () => {
+    const fixture = render();
+    await fixture.whenStable();
+
+    const row = element(fixture).querySelector<HTMLElement>('[role="group"][aria-label="Sons système"]')!;
+
+    expect(row.querySelector('[data-testid="system-sounds-scope"]')?.textContent?.trim()).toBe('À tous');
+  });
+
   describe('during a disconnection (decision #142 reopened)', () => {
     it('disables the two system sounds and "Envoyer" while the socket is not connected, and enables them back at the return', async () => {
       const fixture = render();

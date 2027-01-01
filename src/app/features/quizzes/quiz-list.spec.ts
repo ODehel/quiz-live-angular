@@ -29,7 +29,7 @@ describe('QuizList', () => {
 
   const gamesOf = (quizIds: string[]): GameListPage => ({
     games: quizIds.map((quizId, index) => ({
-      id: `game-${index}`, quizId, status: 'COMPLETED', createdAt: '2026-11-03T10:00:00.000Z', participantCount: 2,
+      id: `game-${index}`, quizId, quizName: 'Cinéma', status: 'COMPLETED', createdAt: '2026-11-03T10:00:00.000Z', participantCount: 2,
     })),
     page: 1, total: quizIds.length, totalPages: 1,
   });

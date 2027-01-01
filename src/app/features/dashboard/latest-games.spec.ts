@@ -40,7 +40,7 @@ describe('LatestGames', () => {
   };
 
   const game = (overrides: Partial<GameListPage['games'][number]> = {}) => ({
-    id: 'game-1', quizId: 'quiz-1', status: 'COMPLETED' as const, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3,
+    id: 'game-1', quizId: 'quiz-1', quizName: 'Cinéma des années 80', status: 'COMPLETED' as const, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3,
     ...overrides,
   });
   const quizzes: QuizSummary[] = [{ id: 'quiz-1', name: 'Cinéma des années 80' }, { id: 'quiz-2', name: 'Capitales' }];

@@ -21,7 +21,13 @@ export class GameCancellation {
 
     // Vrai quand la partie est supprimée et le maître de jeu renvoyé au dashboard ; faux quand rien n'a changé (refus ou échec du hub, toast d'erreur alors).
     async run(gameId: string, dialog: ConfirmOptions): Promise<boolean> {
-        if (!await this.confirmation.ask(dialog)) return false;
+        // Le hub annonce l'abandon pendant que la question est posée : la partie n'existe plus, la confirmation n'a plus d'objet.
+        const announced = this.gameState.abandoned$.subscribe(() => this.confirmation.dismiss());
+        try {
+            if (!await this.confirmation.ask(dialog)) return false;
+        } finally {
+            announced.unsubscribe();
+        }
         this.pending.set(true);
         try {
             await this.games.delete(gameId);

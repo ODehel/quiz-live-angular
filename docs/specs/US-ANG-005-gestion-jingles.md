@@ -66,8 +66,8 @@ Ce composant est intégré dans la colonne droite de `PlayComponent`. Il est vis
 | # | Critère | Résultat attendu |
 |---|---|---|
 | CA-11 | Deux boutons sont affichés en permanence : "Attente" et "Suspense" | Ces sons sont déclenchables à tout moment pendant la partie |
-| CA-12 | Un clic sur "Attente" envoie `{ "type": "trigger_system_sound", "sound_id": "WAITING" }` via `WebSocketService.send()` | Broadcast à tous les buzzers — pas de `targets` dans le message. La rangée porte la mention « À tous » avant les deux boutons (ajoutée le 2026-01-01 : le bouton de ciblage, dans la rangée du jingle, ne les concerne pas) |
-| CA-13 | Un clic sur "Suspense" envoie `{ "type": "trigger_system_sound", "sound_id": "SUSPENSE" }` via `WebSocketService.send()` | Broadcast à tous les buzzers — pas de `targets` dans le message |
+| CA-12 | Un clic sur "Attente" envoie `{ "type": "trigger_system_sound", "sound_id": "WAITING" }` via `WebSocketService.send()` | Broadcast à tous les buzzers — pas de `targets` dans le message. La rangée porte la mention « À tous » avant les deux boutons (ajoutée le 2027-01-01, décision #347 : le bouton de ciblage, dans la rangée du jingle, ne les concerne pas) |
+| CA-13 | Un clic sur "Suspense" envoie `{ "type": "trigger_system_sound", "sound_id": "SUSPENSE" }` via `WebSocketService.send()` | Broadcast à tous les buzzers — pas de `targets` dans le message. Même mention « À tous » que CA-12 (décision #347) |
 | CA-14 | Si le serveur retourne `error { code: "UNKNOWN_SYSTEM_SOUND" }`, un toast d'erreur discret est affiché | Cas théoriquement impossible mais géré défensivement |
 
 #### Diffusion d'un jingle personnalisé

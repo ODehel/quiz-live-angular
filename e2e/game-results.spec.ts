@@ -81,6 +81,30 @@ test('shows the results of a completed game read back from the hub', async ({ pa
             await expect(page).toHaveURL(new RegExp(`/games/${game.id}/results$`));
             await expectResults();
         });
+
+        await test.step('US-ANG-004 CA-11: deleting the quiz announces that the finished games keep their results', async () => {
+            await page.goto('/content/quizzes');
+            await page.getByTestId('quiz-search').fill(game.quizName);
+            const card = page.getByTestId('quiz-card').filter({ hasText: game.quizName });
+            await expect(page.getByTestId('quiz-card')).toHaveCount(1);
+            await card.getByTestId('quiz-delete').click();
+            await expect(page.getByTestId('message')).toHaveText(
+                `Le quiz « ${game.quizName} » sera supprimé. Les parties déjà terminées gardent leurs résultats.`);
+            await page.getByTestId('confirm').click();
+            await expect(card).toHaveCount(0);
+        });
+
+        await test.step('US-ANG-002 CA-13: the dashboard still names the deleted quiz', async () => {
+            await page.goto('/dashboard');
+            await expect(page.getByTestId('latest-game-quiz').first()).toHaveText(game.quizName);
+        });
+
+        await test.step('US-ANG-006 CA-2, CA-4: the list still names the deleted quiz, and "Voir" still opens the results', async () => {
+            await page.goto('/games');
+            await page.getByTestId('game-row').filter({ hasText: game.quizName }).getByTestId('game-view').click();
+            await expect(page).toHaveURL(new RegExp(`/games/${game.id}/results$`));
+            await expectResults();
+        });
     } finally {
         buzzers.forEach(buzzer => buzzer.close());
         await deleteGame(game.id);

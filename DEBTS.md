@@ -137,7 +137,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `docs(specs): verify the implementation status of the Angular user stories against the code`
 
-- **`US-ANG-010` CA-8 : le texte et le code divergent sur l'échec du refresh après `4002`** 🟠 : le CA veut un refresh retenté 3 fois à 5 s d'écart puis la navigation vers `/error` ; le code attend un seul `refresh()`, avale son rejet et reconnecte avec le token courant (décision #21, test `should keep reconnecting when the token refresh fails after a 4002 close`). `US-ANG-001` CA-11 est muet sur l'échec. Non tranché ici (le statut de l'US ne cite pas CA-8) : à arbitrer, texte ou code, dans une session dédiée.
 - **`PLAN-IMPLEMENTATION-ANGULAR.md` marque 20 tâches « ✅ » (5.1 à 5.5, 6.1 à 6.6, 7.1 à 7.3, 8.1 à 8.6) : le code n'en porte que des morceaux** 🟠 : 17 n'ont aucun code dans `src/` (`PilotShellComponent`, `LobbyComponent`, `PlayerListComponent`, `SoundPanelComponent`, `RankingComponent`, `McqControlComponent`, `PlayComponent`, `GameResultsComponent`, `SpeedControlComponent`, dispatch SPEED, `reset()`, chrono, `noActiveGameGuard`, `IN_ERROR`, navigations). Existent en partie : 8.1 (`WebSocketService` et `AuthService.refresh()`), 8.2 (`GameStateService`, sans écran) et 8.6 (`4004` et `4001` oui, guards défensifs non). Le plan n'est pas modifié ici (hors du périmètre accordé) ; il ne porte aucun « ✅ » avant le sprint 5. Le diagramme « Vue synthétique » n'est pas un avancement (barres de taille) : non touché.
 - **La ligne `**Sprint**` des 7 specs est conservée, ainsi que les mentions « Sprint 8 » du corps de `US-ANG-010`** 🟡 : elle vient du plan (affectation), pas d'un avancement ; les titres « Tests d'intégration end-to-end (Sprint 8) » et « Structure des fichiers Sprint 8 » décrivent des tests et fichiers cibles, pas livrés. Seule la ligne « Statut » (et la date de mise à jour) a changé.
 - **Le texte des specs `003` à `008` et `010` n'a pas été relu ligne à ligne** 🟡 : seul l'en-tête « Statut » est vérifié contre le code. L'entrée existante sur `US-ANG-007` et `US-ANG-010` (sync `PENDING`, `reset()` après délai) reste ouverte.
@@ -164,7 +163,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `fix(websocket): keep the connection attempts going when the token refresh fails`
 
-- **Un refresh en échec relance la connexion avec le token expiré** 🟠 : le hub refusera de nouveau (`4002`) et la boucle reconnexion / refus tourne indéfiniment au rythme du backoff (plafonné à 30 s). Les 3 tentatives à 5 s puis la fermeture de CA-15 n'existent que pour le refresh proactif (`token_expiring_soon`) ; ce chemin `4002` n'a toujours aucune borne, la spec ne dit rien pour lui (décision #21).
 - **L'échec du refresh est avalé sans trace** 🟡 : le `catch` est vide, rien n'est journalisé ni signalé à l'utilisateur. À reconsidérer avec CA-15.
 - **La reprise après un `refresh()` rejeté n'a jamais été observée sur un vrai hub** 🟡 : test unitaire seulement (choix d'Olivier). Observable avec un `JWT_EXPIRATION_TIME` court côté hub et le hub joignable mais `POST /api/v1/token` en échec.
 
@@ -192,7 +190,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **« Jusqu'à 3 fois » lu comme 3 tentatives au total** 🟠 : CA-15 dit « nouvelle tentative après 5 s, jusqu'à 3 fois » puis « après 3 échecs » ; lecture retenue : 3 appels à `refresh()` (2 relances), fermeture au 3e échec (décision #25). Si Olivier voulait 3 relances (4 appels), c'est une constante (`REFRESH_MAX_ATTEMPTS`) et un test à changer.
 - **Une requête `refresh()` qui ne se termine jamais bloque les annonces suivantes de sa socket** 🟡 : la garde « une boucle par socket » n'est libérée qu'au succès de la requête ; un échec la poursuit (relances), une fermeture rend la socket inutilisable. Seule une requête qui ne se règle jamais (ni succès ni échec) garde la socket sans refresh jusqu'à sa fermeture ; `AuthService` borne la requête à 10 s (décision #305), donc non atteignable aujourd'hui. À rouvrir si ce délai saute.
 - **Les minuteries de relance ne sont pas annulées à la fermeture** 🟡 : la garde `isClosed` les neutralise au tir (≤ 5 s après), mais elles gardent la socket fermée en mémoire jusque-là. Négligeable.
-- **La fermeture après 3 échecs repart avec le token courant** 🟠 : le hub refuse un token expiré (`4002`) ; ce `4002` relance un `refresh()` (CA-11) puis une reconnexion : la boucle est bornée par le seul backoff (voir l'entrée sur le refresh en échec au `4002`).
 - **Le code de fermeture 1000 est un choix** 🟡 : le code est libre pour une fermeture volontaire côté client (le hub n'en définit aucun pour ce cas) ; `4000-4999` appartient aux codes applicatifs du hub. Non confirmé côté US-021 / US-ANG-010.
 - **CA-15 n'a pas été observé sur un vrai hub** 🟠 : le smoke test se fait contre le faux hub (voir « Le hub n'implémente pas US-021 »).
 
@@ -342,7 +339,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 - **`token_expired` n'est jamais suivi d'une vraie fermeture `4002` du hub** 🟡 : le `4002` n'est plus simulé à la main au câblage (`ClosingFakeSocket.serverClose(4002)` enchaîne `onclose` sans `close()` ; voir « `FakeSocket.close()` n'appelle pas `onclose` »), mais c'est toujours le test qui décide du moment de la fermeture après `token_expired`. Il prouve la séquence décrite par le CDC (décision #27), pas que le hub (US-021 absente) ni un navigateur la produisent.
 - **Le refresh avant reconnexion est prouvé au câblage sous une seule lecture du délai** 🟡 : le test « lent » laisse passer 5 s avant de répondre au `POST`, puis attend 1 s. Il fixe que la reconnexion attend le token (CA-11), et que le délai de 1 s court après la réponse (comportement du code actuel, `await refresh()` puis `setTimeout`) ; le CDC ne dit pas à partir de quand court ce délai. Lecture retenue : celle du code, non challengée par la spec.
-- **Une 2e fermeture `4002` après la reconnexion n'est pas rejouée** 🟡 : seul un cycle `token_expired` puis `4002` est prouvé ; le délai de 2 s du 2e essai n'est pas rejoué (le compteur d'essais n'est remis à zéro qu'à `auth_success`, jamais envoyé ici sur la 2e socket). Voir « Un refresh en échec relance la connexion avec le token expiré » pour la boucle sans borne.
+- **Une 2e fermeture `4002` après la reconnexion n'est pas rejouée** 🟡 : seul un cycle `token_expired` puis `4002` est prouvé ; le délai de 2 s du 2e essai n'est pas rejoué (le compteur d'essais n'est remis à zéro qu'à `auth_success`, jamais envoyé ici sur la 2e socket).
 
 ## Mesurées pendant `refactor(authentication): share the socket doubles and test helpers across the websocket specs`
 
@@ -1297,3 +1294,9 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 ## Mesurées pendant `fix(sounds): stop suggesting system sounds can be targeted` (#347)
 
 - **Mention « À tous » : rendu non vu** 🟠 : `.sound-scope` (~40 px) réduit la largeur d'Attente et de Suspense ; jamais vu dans un navigateur, e2e du classement à dix lignes non lancé pour #347. Réouverture : le prochain smoke du pilotage ; pas séparé : une mesure au banc.
+
+## Mesurées pendant `fix(auth): stop the refresh loop on close 4002` (#348)
+
+- **La règle « 3 essais à 5 s » est écrite deux fois** 🟡 : `refreshAfterExpiryClose` (boucle `await`, après `4002`) et `refreshAndSend` (relance par `setTimeout`, après `token_expiring_soon`) portent les mêmes constantes par deux mécanismes ; le second agit sur une socket encore ouverte (`auth_refresh`), le premier précède une reconnexion, d'où des suites différentes. Fusion non faite ici.
+- **Un `4002` répété alors que le refresh réussit n'a d'autre borne que le backoff** 🟡 : si le hub refusait encore le token renouvelé, la boucle fermeture / refresh / reconnexion tournerait au rythme du backoff (plafonné à 30 s). Jamais vu, le hub n'émet `4002` qu'à l'authentification.
+- **`/error` après 3 échecs dit « connexion perdue »** 🟡 : réutilise `connection-lost`, sans message propre au token expiré.

@@ -342,3 +342,18 @@ export async function createQuizSearchBank(): Promise<QuizSearchBank> {
     }
     return bank;
 }
+
+// Dix questions (le minimum d'un quiz, US-008) plus anciennes que cent autres, dans un thème à elles : aucune des dix n'est dans la
+// première page de 100 que le hub rend, des plus récentes aux plus anciennes. Rend les titres des dix.
+export async function createQuestionsBeyondTheFirstHundred(): Promise<string[]> {
+    const run = randomUUID().slice(0, 8);
+    const token = await tokenOf(environment.username, environment.password);
+    const theme = await post<{ id: string }>('/themes', { name: `E2E ${run}` }, token);
+    const create = (title: string) => post('/questions', {
+        type: 'SPEED', theme_id: theme.id, title, correct_answer: 'Réponse', level: 2, time_limit: 20, points: 10,
+    }, token);
+    const oldest = Array.from({ length: MIN_QUIZ_QUESTIONS }, (_, index) => `Question ancienne ${index + 1} (${run})`);
+    await Promise.all(oldest.map(create));
+    await Promise.all(Array.from({ length: 100 }, (_, index) => create(`Question récente ${index + 1} (${run})`)));
+    return oldest;
+}

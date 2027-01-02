@@ -263,7 +263,7 @@ describe('a whole game on the wired application', () => {
     expect(health.request.headers.get('Authorization')).toMatch(/^Bearer /);
     health.flush({ status: 'ok', uptime_seconds: 1, version: '1.0.0', timestamp: '2026-12-03T10:00:00.000Z' });
     await settle();
-    expect(text('hub-version')).toBe('· v1.0.0');
+    expect(text('hub-version')).toBe('· hub v1.0.0');
     await hubAnswers('/api/v1/quizzes?limit=100', {
       data: [{ id: QUIZ_ID, name: 'Quiz en famille', question_summary: { total: 10 } }],
       page: 1, limit: 100, total: 1, total_pages: 1,

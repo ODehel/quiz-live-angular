@@ -799,7 +799,7 @@ describe('routes', () => {
       hubSaysNoGame();
       const harness = await RouterTestingHarness.create(url);
 
-      expect(versionIn(harness)?.textContent?.trim()).toBe('· v1.0.0');
+      expect(versionIn(harness)?.textContent?.trim()).toBe('· hub v1.0.0');
     });
 
     it.each<[string, GameStatus]>([['/pilot/lobby', 'PENDING'], ['/pilot/play', 'OPEN']])('is shown on %s', async (url, status) => {
@@ -808,7 +808,7 @@ describe('routes', () => {
 
       const harness = await RouterTestingHarness.create(url);
 
-      expect(versionIn(harness)?.textContent?.trim()).toBe('· v1.0.0');
+      expect(versionIn(harness)?.textContent?.trim()).toBe('· hub v1.0.0');
     });
 
     it('is shown on /pilot/results', async () => {
@@ -817,7 +817,7 @@ describe('routes', () => {
 
       const harness = await RouterTestingHarness.create('/pilot/results');
 
-      expect(versionIn(harness)?.textContent?.trim()).toBe('· v1.0.0');
+      expect(versionIn(harness)?.textContent?.trim()).toBe('· hub v1.0.0');
     });
 
     it('is never shown on /error', async () => {

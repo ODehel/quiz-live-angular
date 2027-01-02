@@ -375,7 +375,7 @@ describe('TopBar', () => {
 
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'hub-version')).toBe('· v1.0.0');
+      expect(textOf(fixture, 'hub-version')).toBe('· hub v1.0.0');
       const addressThenVersion = (part(fixture, 'server-address') as Node).compareDocumentPosition(part(fixture, 'hub-version') as Node);
       expect(addressThenVersion & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
@@ -402,7 +402,7 @@ describe('TopBar', () => {
       setState({ connected, reconnecting, disconnected });
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'hub-version')).toBe('· v1.0.0');
+      expect(textOf(fixture, 'hub-version')).toBe('· hub v1.0.0');
     });
 
     it('carries no title and no tooltip', async () => {
@@ -455,7 +455,7 @@ describe('TopBar', () => {
         answer(healthCalls()[0]);
         await fixture.whenStable();
 
-        expect(textOf(fixture, 'hub-version')).toBe('· v1.0.0');
+        expect(textOf(fixture, 'hub-version')).toBe('· hub v1.0.0');
       });
     });
 
@@ -475,7 +475,7 @@ describe('TopBar', () => {
 
         const second = await recreate(first);
 
-        expect(textOf(second, 'hub-version')).toBe('· v1.0.0');
+        expect(textOf(second, 'hub-version')).toBe('· hub v1.0.0');
         expect(healthCalls().length).toBe(1);
       });
 
@@ -488,7 +488,7 @@ describe('TopBar', () => {
         healthCalls()[0].flush(null, { status: 503, statusText: 'Unavailable' });
         await second.whenStable();
 
-        expect(textOf(second, 'hub-version')).toBe('· v1.0.0');
+        expect(textOf(second, 'hub-version')).toBe('· hub v1.0.0');
       });
 
       it('shows the new version when the hub has been restarted with another one', async () => {
@@ -500,7 +500,7 @@ describe('TopBar', () => {
         healthCalls()[0].flush({ version: '1.1.0' });
         await second.whenStable();
 
-        expect(textOf(second, 'hub-version')).toBe('· v1.1.0');
+        expect(textOf(second, 'hub-version')).toBe('· hub v1.1.0');
       });
     });
   });

@@ -330,6 +330,11 @@ h1 {
   color: var(--accent-secondary);
 }
 
+.metric-card.live .metric-subtitle {
+  font-weight: 600;
+  color: var(--accent-secondary);
+}
+
 // Deux colonnes : dernières parties, buzzers. Sous 1100 px, l'une sous l'autre.
 .dash-row {
   display: grid;

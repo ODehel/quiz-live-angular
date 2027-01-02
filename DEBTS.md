@@ -574,7 +574,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 Points laissés ouverts par le cadrage du 2026-12-05 (Q2 à Q10, #202), puis réponses d'Olivier (#203 à #205). Tranches : `docs/specs/JALON-preparer-quiz.md`.
 
-- **Aucune garde hub sur `PUT`/`DELETE` d'une question ou d'un quiz de la partie active** 🟡 : Angular seul protège (liens de Contenu désactivés, `noActiveGameGuard`, Q7). Une page de Contenu ouverte avant le début de la partie le reste (#115), et le hub relit quiz et questions à chaque question (`repository-quiz-questions.ts:16`, `28` du hub), une modification est donc vue en pleine partie. Réouverture : un second client d'administration, un appel direct à l'API, ou une modification de contenu vue pendant une partie réelle ; pas séparé : une garde côté hub.
+- **Aucune garde hub sur `PUT`/`DELETE` d'une question ou d'un quiz de la partie active** 🟡 : Angular seul protège, et une page de Contenu ouverte avant le début de la partie le reste (#115) ; le hub relit le quiz à chaque question, la modification est donc vue en pleine partie. Réouverture : un second client d'administration, un appel direct à l'API, ou le cas vu en partie réelle ; pas séparé : une garde côté hub.
 - **Formulaire de quiz limité à 100 questions (`limit=100`)** 🟡 : le formulaire charge une page de 100 questions (Q8) ; au-delà, les plus anciennes ne sont pas cochables (avis CA-12 d'US-ANG-011). **N'est plus destructif** (réglé le 2026-12-06, CA-11 : une question du quiz hors de la page reste dans la sélection). Réouverture : la 101e question ; pas séparé : lire les pages suivantes ou filtrer la banque.
 - **US-007 (`PATCH`) non utilisée** 🟡 : l'édition envoie la question entière (Q3). Réouverture : besoin de modifier un seul champ sans renvoyer toute la question.
 
@@ -1211,3 +1211,5 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 ## Mesurées pendant `fix(routing): wait for the first sync before the content and lobby guards`
 
 - **Dix secondes sans rien dire quand la socket ne s'authentifie pas au chargement** 🟡 : tant qu'aucun sync n'est arrivé, chaque ouverture d'une page de Contenu attend 10 s, comme le lobby et le pilotage depuis #346 ; rien ne l'indique hors « Reconnexion… ». Il faut un hub qui répond au REST et refuse la socket. Réouverture : un clic pris pour une panne ; pas séparé : un indicateur de navigation dans `Shell`.
+- **Contenu s'ouvre si le hub ne dit rien en 10 s** 🟡 : une partie en cours n'est alors plus protégée (#356, comportement d'avant). Réouverture : un contenu modifié en pleine partie après un rechargement ; pas séparé : rejouer la garde quand le premier sync arrive.
+- **Aucun toast quand Contenu renvoie à la partie** 🟡 : US-ANG-010 CA-29 (« Vous ne pouvez pas accéder au contenu pendant une partie ») n'est pas codé ; la redirection est muette. Réouverture : un maître surpris ; pas séparé : un toast posé par `noActiveGameGuard`.

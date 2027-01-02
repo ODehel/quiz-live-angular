@@ -56,6 +56,7 @@ export interface QuestionContent {
 // Ce que le formulaire de quiz lit d'une question : de quoi la reconnaître et la cocher (US-ANG-011 CA-6).
 export interface QuizBankQuestion {
     id: string;
+    themeId: string;
     title: string;
     type: QuestionType;
     level: number;
@@ -177,7 +178,7 @@ export class QuestionService {
                 of(first),
                 ...Array.from({ length: first.total_pages - 1 }, (_, index) => this.quizBankPage(index + 2))
             ])),
-            map(pages => pages.flatMap(page => page.data).map(({ id, title, type, level }) => ({ id, title, type, level })))
+            map(pages => pages.flatMap(page => page.data).map(({ id, theme_id, title, type, level }) => ({ id, themeId: theme_id, title, type, level })))
         );
     }
 

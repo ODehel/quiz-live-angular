@@ -1,15 +1,21 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, combineLatest, EMPTY, of, OperatorFunction } from 'rxjs';
+import { catchError, combineLatest, EMPTY, map, of, OperatorFunction } from 'rxjs';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { levelDots } from '../../shared/domain/level-dots/level-dots';
-import { QuestionService, QuizBankQuestion } from '../../core/questions/question.service';
+import { QuestionService, QuestionType, QuizBankQuestion } from '../../core/questions/question.service';
+import { ThemeService } from '../../core/themes/theme.service';
 import { CreateQuizDto, QuizService } from '../../core/quizzes/quiz.service';
 import { UnsavedChanges } from '../../core/unsaved-changes/unsaved-changes';
 import { cleanedName, MIN_QUESTIONS, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NameProblem, nameProblem } from '../../shared/domain/quiz-name/quiz-name';
 
+const TYPE_CHOICES: { value: QuestionType | undefined; label: string }[] = [
+    { value: undefined, label: 'Tous' },
+    { value: 'MCQ', label: 'MCQ' },
+    { value: 'SPEED', label: 'SPEED' }
+];
 const UNLISTED_TITLE = 'Question introuvable';
 const NAME_TAKEN_MESSAGE = 'Ce nom existe déjà';
 
@@ -36,6 +42,16 @@ export class QuizForm {
     protected readonly editing = this.quizId !== null;
     // Toutes les questions du hub ; `null` tant qu'elles ne sont pas arrivées : pas de formulaire avant la lecture (CA-1).
     protected readonly bank = signal<QuizBankQuestion[] | null>(null);
+    // Les thèmes du hub, pour le filtre de la banque ; vide si leur lecture échoue : filtrer est un confort, pas un passage obligé (CA-31).
+    protected readonly themes = signal<{ id: string; name: string }[]>([]);
+    protected readonly typeChoices = TYPE_CHOICES;
+    // Ces filtres ne masquent que la banque : ils ne touchent jamais à la sélection (CA-31).
+    protected readonly themeFilter = signal('');
+    protected readonly typeFilter = signal<QuestionType | undefined>(undefined);
+    protected readonly visibleBank = computed(() =>
+        this.bank()?.filter(question =>
+            (this.themeFilter() === '' || question.themeId === this.themeFilter())
+            && (this.typeFilter() === undefined || question.type === this.typeFilter())) ?? []);
     protected readonly name = signal('');
     // Le champ n'affiche son erreur qu'une fois touché (CA-14).
     private readonly nameTouched = signal(false);
@@ -79,11 +95,13 @@ export class QuizForm {
         // En édition, rien ne s'affiche avant les deux lectures : un formulaire vide serait trompeur (CA-2).
         combineLatest({
             bank: inject(QuestionService).listForQuiz().pipe(this.abortOnFailure('Les questions n\'ont pas pu être chargées')),
+            themes: inject(ThemeService).list().pipe(map(({ themes }) => themes), catchError(() => of([]))),
             quiz: this.quizId === null ? of(null) : this.quizzes.getById(this.quizId).pipe(this.abortOnFailure('Le quiz n\'a pas pu être ouvert'))
         })
             .pipe(takeUntilDestroyed())
             .subscribe({
-                next: ({ bank, quiz }) => {
+                next: ({ bank, themes, quiz }) => {
+                    this.themes.set(themes.map(({ id, name }) => ({ id, name })));
                     if (quiz !== null) {
                         this.name.set(quiz.name);
                         this.selectedQuestionIds.set(quiz.question_ids);
@@ -101,6 +119,14 @@ export class QuizForm {
             void this.router.navigate(['/content/quizzes']);
             return EMPTY;
         });
+    }
+
+    protected onThemeFilterChange(value: string): void {
+        this.themeFilter.set(value);
+    }
+
+    protected onTypeFilterChange(value: QuestionType | undefined): void {
+        this.typeFilter.set(value);
     }
 
     protected isSelected(id: string): boolean {

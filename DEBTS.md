@@ -610,7 +610,7 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `docs(specs): write US-ANG-011, compose a quiz`
 
-- **Banque de questions sans thème, filtre ni recherche** 🟡 : titre, type et niveau seulement (CA-6) ; toutes les questions sont listées (#360), retrouver la bonne se fait au défilement, et les boutons d'envoi sont sous la liste. Réouverture : plusieurs dizaines de questions ; pas séparé : les filtres du hub (US-006) et du thème.
+- **Banque de questions du formulaire de quiz : pas de recherche par titre** 🟡 : le thème et le type filtrent (US-ANG-011 CA-31, choix d'Olivier du 2027-01-02) ; la maquette promet aussi une recherche, que le hub ne porte pas et que la banque chargée en entier pourrait faire dans l'appli. Au-delà de 100 thèmes le filtre n'en liste que 100 (dette du thème plus haut). Réouverture : une question qu'on ne retrouve pas avec le thème et le type ; pas séparé : un champ de recherche sur `visibleBank`.
 - **`404 QUESTION_NOT_FOUND` sans relecture de la banque** 🟡 : le toast demande de recharger la page (CA-18) ; la liste n'est pas relue. Réouverture : le cas vu en usage ; pas séparé : relire la banque et signaler les questions disparues.
 - **Maquette de composition suivie en partie** 🟡 : statistiques (durée estimée, points, composition par niveau), « Lancer une partie », « Paramètres » et pastille « Brouillon » ne sont pas repris. Réouverture : l'envie de voir la durée d'un quiz avant de le jouer.
 - **Messages d'erreur du nom et du hub non confrontés au vrai hub** 🟡 : les trois messages du nom (CA-14) et les erreurs `409` / `404` (CA-17, CA-18) sont écrits d'après le CDC du hub ; `PUT` lu dans le hub (`7295620`), jamais appelé en vrai. Réouverture : smokes des tranches 6 et 7.

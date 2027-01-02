@@ -6,6 +6,7 @@ import { NEVER, Observable, of, Subject, throwError } from 'rxjs';
 import { ToastService } from '../../core/toast/toast.service';
 import { TIMER } from '../../core/timer/timer';
 import { QuestionService, QuizBankQuestion } from '../../core/questions/question.service';
+import { ThemeList, ThemeService } from '../../core/themes/theme.service';
 import { QuizForm } from './quiz-form';
 import { QuizDetail, QuizService } from '../../core/quizzes/quiz.service';
 
@@ -13,22 +14,32 @@ describe('QuizForm', () => {
   // Une question de la banque : le rang donne l'identifiant et le titre, le reste est sans importance sauf quand un test le fixe.
   const question = (rank: number, overrides: Partial<QuizBankQuestion> = {}): QuizBankQuestion => ({
     id: `question-${rank}`,
+    themeId: 'theme-1',
     title: `Question ${rank}`,
     type: 'MCQ',
     level: 3,
     ...overrides,
   });
+  const themeList: ThemeList = {
+    themes: [
+      { id: 'theme-1', name: 'Géographie', createdAt: '2026-10-01T00:00:00.000Z', lastUpdatedAt: null },
+      { id: 'theme-2', name: 'Musique', createdAt: '2026-10-01T00:00:00.000Z', lastUpdatedAt: null },
+    ],
+    total: 2,
+  };
   const bankOf = (count: number): QuizBankQuestion[] => Array.from({ length: count }, (_, index) => question(index + 1));
 
   let listForQuiz: ReturnType<typeof vi.fn<QuestionService['listForQuiz']>>;
   let create: ReturnType<typeof vi.fn<QuizService['create']>>;
   let update: ReturnType<typeof vi.fn<QuizService['update']>>;
   let getById: ReturnType<typeof vi.fn<QuizService['getById']>>;
+  let listThemes: ReturnType<typeof vi.fn<ThemeService['list']>>;
   let navigate: ReturnType<typeof vi.fn>;
   let addToast: MockInstance<ToastService['add']>;
 
   // `edit` ouvre le formulaire sur `/content/quizzes/:id` ; sans lui, c'est la création.
-  const render = (bank: Observable<QuizBankQuestion[]> = of(bankOf(12)), edit?: { id: string; quiz: Observable<QuizDetail> }) => {
+  const render = (bank: Observable<QuizBankQuestion[]> = of(bankOf(12)), edit?: { id: string; quiz: Observable<QuizDetail> }, themes: Observable<ThemeList> = of(themeList)) => {
+    listThemes = vi.fn<ThemeService['list']>(() => themes);
     listForQuiz = vi.fn<QuestionService['listForQuiz']>(() => bank);
     create = vi.fn<QuizService['create']>(() => new Promise<never>(() => {}));
     update = vi.fn<QuizService['update']>(() => new Promise<never>(() => {}));
@@ -37,6 +48,7 @@ describe('QuizForm', () => {
       providers: [
         provideRouter([]),
         { provide: QuestionService, useValue: { listForQuiz } },
+        { provide: ThemeService, useValue: { list: listThemes } },
         { provide: QuizService, useValue: { create, update, getById } },
         { provide: TIMER, useValue: { schedule: vi.fn() } },
         ...(edit ? [{ provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: edit.id }) } } }] : []),
@@ -120,6 +132,135 @@ describe('QuizForm', () => {
       const filled = (row: HTMLElement) => Array.from(row.querySelectorAll('[data-testid="level-dot"]')).map(dot => dot.classList.contains('filled'));
       expect(filled(speed)).toEqual([true, true, true, true, false]);
       expect(filled(mcq)).toEqual([true, false, false, false, false]);
+    });
+  });
+
+  describe('filtering the available questions (CA-31)', () => {
+    const mixed = () => [
+      question(1, { themeId: 'theme-1', type: 'MCQ' }),
+      question(2, { themeId: 'theme-2', type: 'SPEED' }),
+      question(3, { themeId: 'theme-2', type: 'MCQ' }),
+    ];
+    const titles = (fixture: ComponentFixture<QuizForm>) =>
+      Array.from(element(fixture).querySelectorAll('[data-testid="bank-title"]')).map(title => title.textContent);
+    const chooseTheme = async (fixture: ComponentFixture<QuizForm>, themeId: string) => {
+      const select = find<HTMLSelectElement>(fixture, 'bank-filter-theme') as HTMLSelectElement;
+      select.value = themeId;
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+    const chooseType = async (fixture: ComponentFixture<QuizForm>, testId: string) => {
+      find(fixture, testId)?.click();
+      await fixture.whenStable();
+    };
+
+    it('reads the themes once and offers "Tous les thèmes" then each theme by name', async () => {
+      const fixture = render(of(mixed()));
+
+      await fixture.whenStable();
+
+      const options = Array.from(find<HTMLSelectElement>(fixture, 'bank-filter-theme')?.options ?? []);
+      expect(listThemes).toHaveBeenCalledTimes(1);
+      expect(options.map(option => [option.value, option.textContent?.trim()])).toEqual([
+        ['', 'Tous les thèmes'], ['theme-1', 'Géographie'], ['theme-2', 'Musique'],
+      ]);
+    });
+
+    it('shows every question at first, with "Tous" pressed', async () => {
+      const fixture = render(of(mixed()));
+
+      await fixture.whenStable();
+
+      expect(titles(fixture)).toEqual(['Question 1', 'Question 2', 'Question 3']);
+      expect(find(fixture, 'bank-filter-type-ALL')?.getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('keeps only the questions of the chosen theme, and all of them again on "Tous les thèmes"', async () => {
+      const fixture = render(of(mixed()));
+      await fixture.whenStable();
+
+      await chooseTheme(fixture, 'theme-2');
+      expect(titles(fixture)).toEqual(['Question 2', 'Question 3']);
+
+      await chooseTheme(fixture, '');
+      expect(titles(fixture)).toEqual(['Question 1', 'Question 2', 'Question 3']);
+    });
+
+    it.each([
+      ['bank-filter-type-MCQ', ['Question 1', 'Question 3']],
+      ['bank-filter-type-SPEED', ['Question 2']],
+    ])('keeps only the questions of the type of %s', async (testId, expected) => {
+      const fixture = render(of(mixed()));
+      await fixture.whenStable();
+
+      await chooseType(fixture, testId);
+
+      expect(titles(fixture)).toEqual(expected);
+      expect(find(fixture, testId)?.getAttribute('aria-pressed')).toBe('true');
+      expect(find(fixture, 'bank-filter-type-ALL')?.getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('combines the theme and the type', async () => {
+      const fixture = render(of(mixed()));
+      await fixture.whenStable();
+
+      await chooseTheme(fixture, 'theme-2');
+      await chooseType(fixture, 'bank-filter-type-MCQ');
+
+      expect(titles(fixture)).toEqual(['Question 3']);
+    });
+
+    it('says that no question matches, without the "create one first" note', async () => {
+      const fixture = render(of(mixed()));
+      await fixture.whenStable();
+
+      await chooseTheme(fixture, 'theme-1');
+      await chooseType(fixture, 'bank-filter-type-SPEED');
+
+      expect(find(fixture, 'bank-no-match')?.textContent).toContain('Aucune question ne correspond à ces filtres.');
+      expect(find(fixture, 'no-questions')).toBeNull();
+    });
+
+    it('does not show that message when a question matches', async () => {
+      const fixture = render(of(mixed()));
+
+      await fixture.whenStable();
+
+      expect(find(fixture, 'bank-no-match')).toBeNull();
+    });
+
+    it('keeps a chosen question in the quiz when a filter hides it, and ticks it again when it comes back', async () => {
+      const fixture = render(of(mixed()));
+      await fixture.whenStable();
+      await chooseFirst(fixture, 1);
+
+      await chooseType(fixture, 'bank-filter-type-SPEED');
+
+      expect(element(fixture).querySelectorAll('[data-testid="selected-question"]')).toHaveLength(1);
+      expect(find(fixture, 'counter')?.textContent?.trim()).toBe('1 / 10 minimum');
+
+      await chooseType(fixture, 'bank-filter-type-ALL');
+      expect(find<HTMLInputElement>(fixture, 'bank-checkbox')?.checked).toBe(true);
+    });
+
+    it('ticks the right question after a filter, not the one at the same position in the full list', async () => {
+      const fixture = render(of(mixed()));
+      await fixture.whenStable();
+      await chooseType(fixture, 'bank-filter-type-SPEED');
+
+      await chooseFirst(fixture, 1);
+
+      expect(find(fixture, 'selected-title')?.textContent).toBe('Question 2');
+    });
+
+    it('still opens the form, with no theme to choose, when the themes cannot be read', async () => {
+      const fixture = render(of(mixed()), undefined, throwError(() => new HttpErrorResponse({ status: 500 })));
+
+      await fixture.whenStable();
+
+      expect(titles(fixture)).toEqual(['Question 1', 'Question 2', 'Question 3']);
+      expect(find<HTMLSelectElement>(fixture, 'bank-filter-theme')?.options).toHaveLength(1);
+      expect(navigate).not.toHaveBeenCalled();
     });
   });
 

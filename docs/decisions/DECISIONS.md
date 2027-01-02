@@ -1275,3 +1275,13 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 **Choix de l'agent, à challenger.** `QUESTION_*` est traité comme `OPEN` (même règle que CA-2). La modale ouverte sur le lobby se ferme. Une réponse de `/start` arrivée après le sync est sans effet, et son échec ne dit plus « Impossible de démarrer la partie ». Conséquence de (b) : un maître qui a quitté le lobby avant la réponse de `/start` n'est plus ramené au pilotage ; la bannière du dashboard l'y mène.
 
 **Variante écartée.** Demander un sync après tout échec de `/start` : couvrirait aussi une réponse perdue sans coupure, mais aucun CA ne le demande (dette). (`fix(lobby): open the play page when the hub reports an open game`)
+
+## #352 — fix(dashboard): show the next question in the active game banner
+
+**Constat.** Entre deux questions, la bannière du dashboard avait un numéro de retard : « Question 1 / 10 » une fois la première jouée. #260 veut la prochaine question en `OPEN`, N = `question_index + 1`, vrai pour l'indice du hub ; mais l'état d'Angular tient la dernière question jouée (#306 (a)), et la bannière lisait cet indice comme celui du hub.
+
+**Choix d'Olivier** (carte, 2027-01-02). #260 est confirmée : la bannière annonce la prochaine question ; après la dernière, le numéro reste au total. Écartés : la dernière question jouée ; un libellé distinct (« Prochaine : question 2 / 10 »).
+
+**Décision.** L'état garde #306 (a). « L'indice de la prochaine question » est écrit une fois (`comingQuestionIndex`), pour la bannière et les médias à annoncer du pilotage ; `questionPosition` ne dépasse jamais le total.
+
+**Variante écartée.** Tenir dans l'état l'indice du hub en `OPEN` : toucherait le pilotage, le classement et la reprise pour un seul texte. (`fix(dashboard): show the next question in the active game banner`)

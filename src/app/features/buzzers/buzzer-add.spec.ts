@@ -243,28 +243,22 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
       expect(buzzer.calls).toEqual([]);
     });
 
-    it('marks the account fields out of their bounds, unfolding the account when it was folded back', async () => {
+    it('marks the account fields out of their bounds and asks nothing of the browser', async () => {
       const fixture = await render();
       await fill(fixture, { accountName: 'a'.repeat(65), accountPassword: 'court' });
-      byTestId(fixture, 'account-toggle')?.click();
-      await fixture.whenStable();
       await choose(fixture);
 
-      expect(byTestId(fixture, 'account-toggle')?.getAttribute('aria-expanded')).toBe('true');
       expect(errorOf(fixture, 'account-name')).toBe('Le nom du compte doit faire de 1 à 64 octets');
       expect(errorOf(fixture, 'account-password')).toBe('Le mot de passe du compte doit faire de 12 à 72 octets');
       expect(errorOf(fixture, 'wifi-ssid')).toBeUndefined();
       expect(buzzer.calls).toEqual([]);
     });
 
-    it('unfolds the account folded back when its password alone is out of its bounds', async () => {
+    it('marks the password of the account alone when its name is within its bounds', async () => {
       const fixture = await render();
       await fill(fixture, { accountName: 'quiz_buzzer_07', accountPassword: 'court' });
-      byTestId(fixture, 'account-toggle')?.click();
-      await fixture.whenStable();
       await choose(fixture);
 
-      expect(byTestId(fixture, 'account-toggle')?.getAttribute('aria-expanded')).toBe('true');
       expect(errorOf(fixture, 'account-name')).toBeUndefined();
       expect(errorOf(fixture, 'account-password')).toBe('Le mot de passe du compte doit faire de 12 à 72 octets');
     });

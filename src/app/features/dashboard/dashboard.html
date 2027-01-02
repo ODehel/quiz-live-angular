@@ -67,14 +67,5 @@
 </div>
 <div class="dash-row">
     <app-latest-games class="dash-card" (latest)="onLatestGame($event)" />
-    <section class="dash-card" data-testid="buzzers-card">
-        <div class="dash-card-header">
-            <h2 class="dash-card-title">Buzzers</h2>
-        </div>
-        <ul class="buzzer-list">
-            @for (username of buzzers(); track username) {
-                <li class="buzzer-row" data-testid="buzzer-row">{{username}}</li>
-            }
-        </ul>
-    </section>
+    <app-buzzers-card class="dash-card" data-testid="buzzers-card" [buzzers]="buzzers()" />
 </div>

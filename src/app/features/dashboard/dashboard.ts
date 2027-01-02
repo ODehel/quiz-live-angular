@@ -13,6 +13,7 @@ import { NewGameOpener } from "../../core/games/new-game-opener";
 import { QuestionService } from "../../core/questions/question.service";
 import { QuizService } from "../../core/quizzes/quiz.service";
 import { GameView } from "../../core/games/game-view";
+import { BuzzersCard } from "./buzzers-card";
 import { LatestGame, LatestGames } from "./latest-games";
 
 const SUBTITLE_NAMES = 3;
@@ -38,7 +39,7 @@ function bannerStatusLabel(status: GameStatus | null): string {
 @Component({
     selector: 'app-dashboard',
     templateUrl: './dashboard.html',
-    imports: [Button, Icon, LatestGames],
+    imports: [Button, BuzzersCard, Icon, LatestGames],
     styleUrl: './dashboard.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -62,7 +63,9 @@ export class Dashboard {
         this.gameState.buzzersKnown() && !this.webSocket.isDisconnected() ? this.gameState.connectedBuzzers() : null);
     protected readonly buzzersCount = computed(() => this.buzzers()?.length ?? null);
     protected readonly buzzersSubtitle = computed(() => {
-        const names = this.buzzers() ?? [];
+        const names = this.buzzers();
+        if (names === null) return '';
+        if (names.length === 0) return 'aucun connecté';
         const others = names.length - SUBTITLE_NAMES;
         const listed = names.slice(0, SUBTITLE_NAMES).join(', ');
         return others > 0 ? `${listed} +${others}` : listed;

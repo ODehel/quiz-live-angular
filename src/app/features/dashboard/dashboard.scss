@@ -343,21 +343,3 @@ h1 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
-.buzzer-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 8px;
-  list-style: none;
-}
-
-.buzzer-row {
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-primary);
-}

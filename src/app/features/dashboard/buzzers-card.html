@@ -1,0 +1,22 @@
+<div class="dash-card-header">
+    <h2 class="dash-card-title">Buzzers</h2>
+    @if (buzzers(); as known) {
+        <span class="buzzers-count" [class.live]="known.length" data-testid="buzzers-count">{{known.length}} / {{capacity}}</span>
+    }
+</div>
+@if (buzzers()?.length === 0) {
+    <div class="empty-state">
+        <div class="empty-state-icon" aria-hidden="true"><app-icon name="radio" [size]="20" /></div>
+        <p class="empty-state-title" data-testid="no-buzzer-title">Aucun buzzer connecté</p>
+        <p class="empty-state-description" data-testid="no-buzzer-description">En attente de connexion</p>
+    </div>
+} @else {
+    <ul class="buzzer-list">
+        @for (username of buzzers(); track username) {
+            <li class="buzzer-row" data-testid="buzzer-row">
+                <span class="buzzer-avatar" aria-hidden="true" data-testid="buzzer-avatar">{{initialOf(username)}}</span>
+                <span class="buzzer-name" data-testid="buzzer-name">{{username}}</span>
+            </li>
+        }
+    </ul>
+}

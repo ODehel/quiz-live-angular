@@ -1310,7 +1310,7 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 
 **Constat.** « Quiz » et « Parties jouées » affichaient `—` en dur (#67), alors que le hub sert les deux routes. Le `total` de `GET /api/v1/games` compte tous les statuts.
 
-**Règle retenue, à confirmer par Olivier** (carte posée le 2027-01-02, sans réponse à l'ouverture de la PR). Une partie est jouée quand elle est finie, `COMPLETED` ou `IN_ERROR` : une partie en erreur a été jouée en partie et ses résultats se consultent.
+**Choix d'Olivier** (carte, 2027-01-02). Une partie est jouée quand elle est finie, `COMPLETED` ou `IN_ERROR` : une partie en erreur a été jouée en partie et ses résultats se consultent.
 
 **Décision.** Le nombre vient de la réponse que « Dernières parties » lit déjà, sans appel de plus : le hub n'admet qu'une partie en cours (US-010 CA-7), la dernière créée ; c'est `total`, moins un quand la première partie de la liste est en cours. « Quiz » et « Questions » ont chacune leur appel, leur indicateur et leur `—` ; remplace #67 et #69.
 

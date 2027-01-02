@@ -1206,6 +1206,5 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 
 ## Mesurées pendant `feat(dashboard): count the quizzes and the played games`
 
-- **La règle « jouée = finie, erreurs comprises » n'est pas confirmée** 🟠 : retenue par défaut (#355). Réouverture : la réponse d'Olivier ; pas séparé : ajuster `playedGamesOf` et US-ANG-002 CA-3.
 - **Les totaux du dashboard ne bougent plus une fois lus** 🟡 : une partie qui finit pendant que la page est ouverte ne change pas « Parties jouées », comme « Dernières parties ». Réouverture : un chiffre périmé qui gêne ; pas séparé : relire les parties quand le statut devient final.
 - **Indicateurs de chargement de « Quiz » et « Parties jouées » non vus dans un navigateur** 🟡 : même règle CSS que celui de « Questions » ; seules les valeurs ont été regardées. Réouverture : un défaut vu ; pas séparé : un e2e qui retarde la réponse.

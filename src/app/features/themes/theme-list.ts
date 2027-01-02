@@ -6,6 +6,7 @@ import { catchError, filter, map, Observable, of, Subject, switchMap } from 'rxj
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { THEME_NAME_DIALOG_TITLE_ID, ThemeNameDialog } from './theme-name-dialog';
+import { LoadError } from '../../shared/ui/load-error/load-error';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Theme, ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
@@ -20,7 +21,7 @@ const DELETE_FAILED = 'Erreur lors de la suppression';
     templateUrl: './theme-list.html',
     styleUrl: './theme-list.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [DatePipe, Icon]
+    imports: [DatePipe, Icon, LoadError]
 })
 export class ThemeList {
     private readonly dialog = inject(Dialog);
@@ -31,6 +32,7 @@ export class ThemeList {
     protected readonly page = signal<ThemeListData | null>(null);
     // Un échec laisse la page sans rien à montrer : ni cartes, ni « Aucun thème » (la liste est inconnue, pas vide).
     protected readonly failed = signal(false);
+    protected readonly loading = signal(false);
 
     // Chaque lecture annule la précédente encore en cours : la dernière demandée gagne, pas la dernière reçue.
     private readonly reads = new Subject<void>();
@@ -45,13 +47,15 @@ export class ThemeList {
                 takeUntilDestroyed(this.destroyRef)
             )
             .subscribe(read => {
+                this.loading.set(false);
                 this.failed.set(read === null);
                 if (read) this.page.set(read.page);
             });
         this.load();
     }
 
-    private load(): void {
+    protected load(): void {
+        this.loading.set(true);
         this.reads.next();
     }
 

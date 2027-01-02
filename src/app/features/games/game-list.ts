@@ -5,6 +5,7 @@ import { ConfirmationService } from '../../core/confirmation/confirmation.servic
 import { GameStateService, GameStatus, isInProgressStatus } from '../../core/game-state/game-state.service';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { pagedLoading } from '../../shared/paging/paged-loading';
+import { LoadError } from '../../shared/ui/load-error/load-error';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { StatusBadge } from '../../core/game-state/status-badge';
 import { GameListPage, GameService } from '../../core/games/game.service';
@@ -16,7 +17,7 @@ import { GameView, isViewable } from '../../core/games/game-view';
     templateUrl: './game-list.html',
     styleUrl: './game-list.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [DatePipe, Paginator, StatusBadge]
+    imports: [DatePipe, LoadError, Paginator, StatusBadge]
 })
 export class GameList {
     private readonly newGame = inject(NewGameOpener);
@@ -30,7 +31,7 @@ export class GameList {
     // Un échec masque toute la liste (décision #188).
     protected readonly failed = signal(false);
     // Après une suppression, la page courante peut ne plus exister : le hub répond `200` avec `data: []` (#189 H3).
-    private readonly pages = pagedLoading({
+    protected readonly pages = pagedLoading({
         load: page => this.load(page),
         countOf: loaded => loaded && { itemCount: loaded.games.length, total: loaded.total, totalPages: loaded.totalPages },
         onLoaded: loaded => {

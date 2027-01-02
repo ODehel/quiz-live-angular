@@ -6,6 +6,7 @@ import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
 import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
+import { LoadError } from '../../shared/ui/load-error/load-error';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { ThemeService } from '../../core/themes/theme.service';
 import { levelDots } from '../../shared/domain/level-dots/level-dots';
@@ -43,14 +44,14 @@ interface QuestionCard extends Question {
     templateUrl: './question-list.html',
     styleUrl: './question-list.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [Icon, Paginator, QuestionAdvancedFilters]
+    imports: [Icon, LoadError, Paginator, QuestionAdvancedFilters]
 })
 export class QuestionList {
     private readonly router = inject(Router);
     private readonly questions = inject(QuestionService);
     private readonly confirmation = inject(ConfirmationService);
     private readonly toast = inject(ToastService);
-    private readonly pages: ReturnType<typeof pagedLoading>;
+    protected readonly pages: ReturnType<typeof pagedLoading>;
     private readonly list = signal<LoadedQuestions | null>(null);
     // Un échec de l'un des deux appels masque toute la liste, y compris celle d'une page déjà lue ; le paginateur reste.
     protected readonly failed = signal(false);

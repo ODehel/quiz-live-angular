@@ -1269,5 +1269,6 @@ describe('screen styles: the blocks of the dashboard take the layout of the mock
 
     expect(rules['.metric-card.live']['border-color']).toBe('var(--accent-secondary)');
     expect(rules['.metric-card.live .metric-value']).toEqual({ color: 'var(--accent-secondary)' });
+    expect(rules['.metric-card.live .metric-subtitle']).toEqual({ color: 'var(--accent-secondary)', 'font-weight': '600' });
   });
 });

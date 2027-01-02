@@ -24,6 +24,8 @@ describe('noActiveGameGuard', () => {
     });
   });
 
+  afterEach(() => vi.useRealTimers());
+
   const gameIsAt = (status: GameStatus) =>
     gameAt(TestBed.inject(GameStateService), message => incoming.next(JSON.stringify(message)), status);
 
@@ -80,7 +82,6 @@ describe('noActiveGameGuard', () => {
     await vi.advanceTimersByTimeAsync(1);
 
     expect(decision).toBe(true);
-    vi.useRealTimers();
   });
 
   it('lets the navigation through at once when the application is disconnected and no game is known', () => {

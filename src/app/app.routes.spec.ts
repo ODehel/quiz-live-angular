@@ -15,6 +15,7 @@ import { GameService } from './core/games/game.service';
 import { GameStateService, GameStatus } from './core/game-state/game-state.service';
 import { WebSocketService } from './core/websocket/websocket.service';
 import { SERVER_ADDRESS } from './core/websocket/websocket.providers';
+import { APP_VERSION } from './core/layout/app-version';
 import { importProvidersFrom, signal } from '@angular/core';
 import { Subject, of } from 'rxjs';
 import { completedSync, fullSync, gameAt, gameCompleted, questionChoices, questionResultSummary, questionTitle } from './core/game-state/game-state.test-helpers';
@@ -51,6 +52,7 @@ describe('routes', () => {
           },
         },
         { provide: SERVER_ADDRESS, useValue: 'localhost:3000' },
+        { provide: APP_VERSION, useValue: '0.1.0' },
         { provide: ThemeService, useValue: { list: () => of({ themes: [], total: 0 }), count: () => of(0) } },
         { provide: QuestionService, useValue: { count: () => of(0), list: () => of({ questions: [], total: 0 }), listForQuiz: () => of([]), read: () => of({ type: 'SPEED', themeId: '', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30, imagePath: null, audioPath: null }) } },
         { provide: QuizService, useValue: { list: () => of([]), count: () => of(0), getAll: () => of({ data: [], page: 1, limit: 20, total: 0, total_pages: 0 }), getById: () => of({ name: 'Géographie', question_ids: [] }) } },
@@ -797,7 +799,7 @@ describe('routes', () => {
       hubSaysNoGame();
       const harness = await RouterTestingHarness.create(url);
 
-      expect(versionIn(harness)?.textContent?.trim()).toBe('· v1.0.0');
+      expect(versionIn(harness)?.textContent?.trim()).toBe('· hub v1.0.0');
     });
 
     it.each<[string, GameStatus]>([['/pilot/lobby', 'PENDING'], ['/pilot/play', 'OPEN']])('is shown on %s', async (url, status) => {
@@ -806,7 +808,7 @@ describe('routes', () => {
 
       const harness = await RouterTestingHarness.create(url);
 
-      expect(versionIn(harness)?.textContent?.trim()).toBe('· v1.0.0');
+      expect(versionIn(harness)?.textContent?.trim()).toBe('· hub v1.0.0');
     });
 
     it('is shown on /pilot/results', async () => {
@@ -815,7 +817,7 @@ describe('routes', () => {
 
       const harness = await RouterTestingHarness.create('/pilot/results');
 
-      expect(versionIn(harness)?.textContent?.trim()).toBe('· v1.0.0');
+      expect(versionIn(harness)?.textContent?.trim()).toBe('· hub v1.0.0');
     });
 
     it('is never shown on /error', async () => {

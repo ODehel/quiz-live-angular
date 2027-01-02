@@ -1383,3 +1383,9 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 **Décision.** Replier le volet vide le nom et le mot de passe du compte. US-ANG-012 CA-6 et CA-7 sont réécrits. **Choix d'Olivier** (carte, 2027-01-02) : vider. Écartés : garder la saisie sans l'envoyer (un mot de passe caché reste en mémoire) ; ne rien changer.
 
 **Choix de l'agent, à challenger.** (1) Un volet laissé ouvert garde son compte, qui part encore au buzzer suivant : il est à l'écran. (2) Un message d'erreur du compte survit au repli et réapparaît sous le champ vidé, jusqu'au clic suivant, comme le veut CA-8. (3) Le dépliage d'un compte fautif disparaît du code : un compte replié est vide, donc jamais fautif. (`fix(buzzers): clear the account when its section is folded`)
+
+## #363 — feat(layout): show the app version in the top bar
+
+**Décision.** La pastille de la topbar montre la version de l'application après celle du hub, chacune nommée : « hub v1.0.0 · app v0.1.0 » (US-ANG-002 CA-42 ; CA-25 et CA-40 mis à jour). **Choix d'Olivier** (cartes, 2027-01-02) : l'afficher à côté de celle du hub ; nommer les deux. Écartés : ne nommer que celle de l'application ; deux numéros nus, impossibles à distinguer.
+
+**Choix de l'agent, à challenger.** (1) « app » et non « Angular », qui se lirait comme la version du framework. (2) La version est importée de `package.json`, seule source que release-please fait monter ; la règle d'imports #290 autorise donc ce fichier, et lui seul, hors de `src` : du JSON ne réexporte aucune couche. Numéro #363 : la suite de #362 (fusionnée). (`feat(layout): show the app version in the top bar`)

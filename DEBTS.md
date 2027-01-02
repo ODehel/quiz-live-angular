@@ -1216,4 +1216,3 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 
 - **La ligne de « Buzzers configurés » ne dit pas le personnage envoyé** 🟡 : seul le compte y figure ; avec « Inchangé » il n'y a rien à dire, avec un choix on pourrait l'afficher. À traiter si Olivier veut vérifier d'un coup d'œil ce qu'a reçu chaque carte.
 - **Section « Personnage » non vue dans un navigateur, sans capture côte à côte avec la maquette** 🟡 : prouvée en unitaire (jsdom) et par l'e2e, mais jamais rendue ; réouverture : au smoke sur carte avec Olivier, ou dès qu'une capture est prise.
-- **Tests du personnage non mutés à la main** 🟡 : aucune mutation (inverser `character === null`, retirer l'ordre après `hubFingerprint`) n'a été rejouée ; les tests ont été écrits avant le code (`red:`).

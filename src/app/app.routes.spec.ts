@@ -63,10 +63,11 @@ describe('routes', () => {
     });
   });
 
-  // Un sync complet n'amorce plus un statut actif (décision #191) : la partie suit son cycle, les buzzers viennent d'un sync partiel.
+  // Un sync complet n'amorce plus un statut actif (décision #191) : la partie suit son cycle, les buzzers viennent d'un sync partiel, reçu avant : le hub ne décrit aucune partie avant qu'elle existe.
   const gameIsAt = (status: GameStatus) => {
-    gameAt(TestBed.inject(GameStateService), message => hubMessages.next(JSON.stringify(message)), status);
+    const gameState = TestBed.inject(GameStateService);
     hubMessages.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: ['quiz_buzzer_01'] }));
+    gameAt(gameState, message => hubMessages.next(JSON.stringify(message)), status);
   };
 
   // Les pages de contenu attendent le premier sync du hub (décision #356) : ici, il dit qu'aucune partie n'est en cours.
@@ -504,14 +505,14 @@ describe('routes', () => {
       expect(podiumNames(harness)).toEqual(['Tom', 'Léa', 'Max']);
     });
 
-    it('keeps the master on the pilot screen when a sync says that another game is COMPLETED (decision #195)', async () => {
+    it('sends the master to the dashboard when a sync says that another game is COMPLETED: the game he pilots is gone (US-ANG-008 CA-94, refines decision #195)', async () => {
       gameIsAt('QUESTION_CLOSED');
       const harness = await RouterTestingHarness.create('/pilot/play');
 
       hubMessages.next(JSON.stringify(completedSync({ game_id: 'game-0' })));
       await harness.fixture.whenStable();
 
-      expect(TestBed.inject(Router).url).toBe('/pilot/play');
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
     });
 
     it('does not take anybody to the results on a COMPLETED sync when no page of the game is open', async () => {

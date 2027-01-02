@@ -286,9 +286,15 @@ export class GameStateService {
     private dispatch(sync: Record<string, unknown>): void {
         if (!GAME_FIELDS.some(field => Object.hasOwn(sync, field))) {
             this.replaceBuzzers(sync['connected_buzzers']);
+            this.forgetPilotedGame();
             return;
         }
         if (!isFullSync(sync)) return;
+        if (this.isGone(sync)) {
+            this.replaceBuzzers(sync.connected_buzzers);
+            this.forgetPilotedGame();
+            return;
+        }
         if (this.isPilotedGame(sync)) {
             this.resync(sync);
             this.replaceBuzzers(sync.connected_buzzers);
@@ -429,7 +435,18 @@ export class GameStateService {
 
     // Le hub annonce la suppression d'une partie démarrée (hub US-010 CA-70) : seule la partie pilotée compte, une autre ou aucune est ignorée.
     private onAbandoned({ game_id }: { game_id: string }): void {
-        if (!this.isActive() || game_id !== this.state().gameId) return;
+        if (game_id === this.state().gameId) this.forgetPilotedGame();
+    }
+
+    // Le hub ne rejoue pas `game_abandoned` à une socket revenue d'une coupure (hub CA-70) : il décrit ce qu'il a, et la partie pilotée n'y est plus (US-ANG-008 CA-94). Un hub qui n'a aucune partie
+    // n'envoie aucun champ de partie ; sinon il décrit sa partie active, ou à défaut la dernière. Une partie de le hub qui n'est pas la pilotée dit donc que celle-ci n'existe plus.
+    private isGone(sync: FullSync): boolean {
+        return this.isActive() && (sync.status === 'COMPLETED' || sync.status === 'IN_ERROR') && sync.game_id !== this.state().gameId;
+    }
+
+    // La partie démarrée que ce maître pilote n'existe plus au hub : l'état s'efface et l'écran le dit (CA-91) ; rien si aucune partie démarrée n'est pilotée.
+    private forgetPilotedGame(): void {
+        if (!this.isActive()) return;
         this.reset();
         this.abandoned.next();
     }

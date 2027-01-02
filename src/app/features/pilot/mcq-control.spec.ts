@@ -3,7 +3,7 @@ import { signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
 import { GameStateService } from '../../core/game-state/game-state.service';
-import { playerAnswered, questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
+import { fullSync, playerAnswered, questionChoices, questionResultSummary, questionTitle } from '../../core/game-state/game-state.test-helpers';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { IconStub } from '../../shared/ui/icon/icon.stub';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
@@ -197,9 +197,10 @@ describe('McqControl', () => {
     describe('the answers received over the answers expected (CA-13, decision #140)', () => {
       const startGameWithBuzzers = () => {
         const gameState = TestBed.inject(GameStateService);
+        // Le hub ne décrit aucune partie avant qu'elle existe : le sync partiel vient avant sa création.
+        receive({ type: 'game_state_sync', connected_buzzers: [] });
         gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
         gameState.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: 'quiz_buzzer_02' }] });
-        receive({ type: 'game_state_sync', connected_buzzers: [] });
         receive({ type: 'buzzer_connected', username: 'quiz_buzzer_01' });
         receive({ type: 'buzzer_connected', username: 'quiz_buzzer_02' });
       };
@@ -295,7 +296,12 @@ describe('McqControl', () => {
         await fixture.whenStable();
         expect(textOf(fixture, 'answer-count')).toBe('0 / — ont voté');
 
-        receive({ type: 'game_state_sync', connected_buzzers: ['quiz_buzzer_01', 'quiz_buzzer_02'] });
+        // Le premier sync que le hub envoie d'une partie en cours la décrit : le même `game_id`, donc rien n'est oublié.
+        receive(fullSync({
+          status: 'QUESTION_OPEN',
+          participants: [{ order: 1, name: 'Léa', cumulative_score: 0, buzzer_username: 'quiz_buzzer_01' }, { order: 2, name: 'Tom', cumulative_score: 0, buzzer_username: 'quiz_buzzer_02' }],
+          connected_buzzers: ['quiz_buzzer_01', 'quiz_buzzer_02'],
+        }));
         await fixture.whenStable();
         expect(textOf(fixture, 'answer-count')).toBe('0 / 2 ont voté');
       });

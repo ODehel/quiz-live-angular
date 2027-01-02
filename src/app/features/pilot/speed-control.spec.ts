@@ -301,10 +301,11 @@ describe('SpeedControl', () => {
       gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }] });
       gameState.applyStart({ participants: [{ order: 1, buzzer_username: BUZZERS[0] }, { order: 2, buzzer_username: BUZZERS[1] }] });
     };
-    // Léa et Tom ont chacun un buzzer, connecté, et la liste des buzzers est connue (premier `game_state_sync` reçu, CA-13b).
+    // Léa et Tom ont chacun un buzzer, connecté, et la liste des buzzers est connue (premier `game_state_sync` reçu, CA-13b, avant la partie : le hub n'en décrit aucune avant qu'elle existe).
     const start = () => {
-      assignBuzzers();
+      TestBed.inject(GameStateService);
       receive({ type: 'game_state_sync', connected_buzzers: BUZZERS });
+      assignBuzzers();
     };
     const summary = (fixture: ComponentFixture<SpeedControl>) => textOf(fixture, 'footer-summary')?.replace(/\s+/g, ' ');
 

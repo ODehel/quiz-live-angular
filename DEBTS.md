@@ -1123,7 +1123,6 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 ## Mesurées pendant `feat(pilot): leave the game the hub reports as abandoned`
 
 - **L'abandon n'est lu que sur `/pilot/play`** 🟡 : le service remet l'état à zéro partout, mais le toast et la sortie sont ceux de `Play` ; sur le dashboard (« Reprendre le pilotage ») la partie disparaît sans un mot. Réouverture : un maître qui voit son bouton de reprise disparaître sans explication ; pas séparé : porter la réaction dans un service racine.
-- **Une partie supprimée pendant une coupure reste affichée au pilotage** 🟠 : le hub ne rejoue pas `game_abandoned` (hub CA-70, #187), et « Abandonner la partie » échoue car il ne la connaît plus ; seul un rechargement en sort. Lu dans le code, jamais vu. Réouverture : une session `fix(pilot)`, ou le cas vu en partie.
 
 ## Mesurées pendant `fix(sounds): show the whole jingle name in the list`
 
@@ -1211,3 +1210,4 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 - **Le temps recalculé depuis `started_at` n'est pas plafonné à `time_limit`** 🟡 : US-ANG-010 CA-23, non codé ; une horloge du hub en avance donnerait un chrono trop long. Sans effet tant que le hub donne `remaining_seconds`. Réouverture : un sync de question ouverte sans ce champ ; pas séparé : un `Math.min` dans `remainingSecondsOf`.
 - **Partie terminée ou en erreur pendant une coupure : jamais jouée de bout en bout** 🟡 : le hub envoie ce sync (ses tests, US-019 CA-15) et Angular le traite en unitaire (US-ANG-010 CA-18, CA-19), sans e2e qui relie les deux. Réouverture : un e2e qui coupe la socket avant la fin de la partie.
 - **Deux commentaires de code périmés** 🟡 : `game-state.service.ts` dit qu'une partie en erreur n'a pas de sync (US-019 CA-15), `play.html` que ses résultats partiels ne se lisent pas ; le hub fait les deux. Réouverture : la prochaine session qui touche l'un de ces fichiers.
+- **Un `game_state_sync` en retard peut faire oublier une partie qui vient de démarrer** 🟡 : un sync sans partie, demandé avant `/start` et reçu après la réponse `200`, fait sortir le maître d'une partie vivante (US-ANG-008 CA-94, #365). Le hub n'envoie rien après `/start` (#130) et la fenêtre est de quelques millisecondes ; le maître reprend par « Voir » au dashboard. Réouverture : un maître éjecté de sa partie au démarrage.

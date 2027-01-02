@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { importProvidersFrom, signal } from '@angular/core';
-import { Gamepad2, Lock, LucideAngularModule, Play, Plus } from 'lucide-angular';
+import { BookOpen, CircleHelp, Gamepad2, Lock, LucideAngularModule, Play, Plus, Radio, Trophy } from 'lucide-angular';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
@@ -51,7 +51,7 @@ describe('Dashboard', () => {
           { path: 'pilot/lobby', component: PilotPage },
           { path: 'pilot/play', component: PilotPage },
         ]),
-        importProvidersFrom(LucideAngularModule.pick({ Gamepad2, Lock, Play, Plus })),
+        importProvidersFrom(LucideAngularModule.pick({ BookOpen, CircleHelp, Gamepad2, Lock, Play, Plus, Radio, Trophy })),
         { provide: TIMER, useValue: timer },
         { provide: GameStateService, useFactory: () => new GameStateService(hub) },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
@@ -517,6 +517,52 @@ describe('Dashboard', () => {
     });
   });
 
+  describe('the metrics as the mockup draws them', () => {
+    const metricOf = (fixture: ComponentFixture<Dashboard>, metric: string) =>
+      element(fixture).querySelector(`[data-testid="${metric}-metric"]`);
+
+    it.each([
+      ['buzzers', 'lucide-radio'],
+      ['quizzes', 'lucide-book-open'],
+      ['questions', 'lucide-circle-help'],
+      ['games', 'lucide-trophy'],
+    ])('gives the %s metric its icon, hidden from assistive technologies', async (metric, icon) => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      const box = metricOf(fixture, metric)?.querySelector('.metric-icon');
+      expect(box?.querySelector('svg')?.classList).toContain(icon);
+      expect(box?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('lights the buzzers metric from the first connected buzzer, and puts it out with the last one', async () => {
+      const fixture = render();
+      sync([]);
+      await fixture.whenStable();
+      expect(metricOf(fixture, 'buzzers')?.classList).not.toContain('live');
+
+      connect('alice');
+      await fixture.whenStable();
+      expect(metricOf(fixture, 'buzzers')?.classList).toContain('live');
+
+      disconnect('alice');
+      await fixture.whenStable();
+      expect(metricOf(fixture, 'buzzers')?.classList).not.toContain('live');
+    });
+
+    it('does not light the buzzers metric while the list is unknown or the application disconnected', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      expect(metricOf(fixture, 'buzzers')?.classList).not.toContain('live');
+
+      sync(['alice']);
+      disconnected.set(true);
+      await fixture.whenStable();
+      expect(metricOf(fixture, 'buzzers')?.classList).not.toContain('live');
+    });
+  });
+
   describe('the latest games widget', () => {
     it('lists the games that the hub answers, with the name of their quiz (002 CA-1 and CA-13)', async () => {
       const fixture = render();
@@ -622,7 +668,7 @@ describe('Dashboard', () => {
     it('are one GET of the questions (limit 1, no page), one GET of the latest 4 games and one GET of the quiz of the banner, nothing else', async () => {
       TestBed.configureTestingModule({
         providers: [
-          importProvidersFrom(LucideAngularModule.pick({ Gamepad2, Lock, Play, Plus })),
+          importProvidersFrom(LucideAngularModule.pick({ BookOpen, CircleHelp, Gamepad2, Lock, Play, Plus, Radio, Trophy })),
           {
             provide: GameStateService,
             // Une partie est pilotée et la liste des buzzers est connue : la bannière est affichée, elle lit son quiz une seule fois.

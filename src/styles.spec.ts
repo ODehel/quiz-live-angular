@@ -1222,3 +1222,52 @@ describe('screen styles: the active game banner and the header button of the das
     expect(rules[".new-game-button[aria-disabled='true']:hover"]).toEqual(grey);
   });
 });
+
+describe('global styles: a card of the dashboard (quiz-buzzer-dashboard.html, .dash-card)', () => {
+  it('draws the card, its header and its title once for every card', () => {
+    const rules = rulesFor(globalStyles, '.dash-card');
+
+    expect(rules['.dash-card']).toEqual({
+      display: 'flex',
+      'flex-direction': 'column',
+      background: 'var(--bg-surface)',
+      border: '1px solid var(--border-subtle)',
+      'border-radius': '12px',
+    });
+    expect(rules['.dash-card-header']).toMatchObject({
+      display: 'flex',
+      'justify-content': 'space-between',
+      padding: '16px 20px',
+      'border-bottom': '1px solid var(--border-subtle)',
+    });
+    expect(rules['.dash-card-title']).toMatchObject({ 'font-size': '16px', 'font-weight': '600' });
+  });
+
+  it.each(screenSheets)('%s never redefines the card of the dashboard', (_path, sheet) => {
+    expect(mentionsOf(sheet, '.dash-card')).toBe(0);
+  });
+});
+
+describe('screen styles: the blocks of the dashboard take the layout of the mockup (quiz-buzzer-dashboard.html)', () => {
+  const sheetOf = (path: string) => withoutComments(new Map(screenSheets).get(path) ?? '');
+  const dashboard = sheetOf('features/dashboard/dashboard.scss');
+
+  it.each(['features/dashboard/dashboard.scss', 'features/dashboard/latest-games.scss'])(
+    '%s bounds no block: they all reach the edge of the page, like the header',
+    (path) => {
+      expect(rulesFor(sheetOf(path), '')).not.toEqual({});
+      expect(sheetOf(path)).not.toMatch(/max-width:\s*\d+px;/);
+    },
+  );
+
+  it('sets the latest games on two thirds of the row and the buzzers on the last one', () => {
+    expect(dashboard).toContain('grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);');
+  });
+
+  it('lights the live metric in cyan', () => {
+    const rules = rulesFor(dashboard, '.metric-card.live');
+
+    expect(rules['.metric-card.live']['border-color']).toBe('var(--accent-secondary)');
+    expect(rules['.metric-card.live .metric-value']).toEqual({ color: 'var(--accent-secondary)' });
+  });
+});

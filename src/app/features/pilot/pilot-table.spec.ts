@@ -121,7 +121,9 @@ describe('PilotTable', () => {
 
     it('shows « Déconnecté » for a participant to whom no buzzer was assigned (#167)', async () => {
       const fixture = render();
-      TestBed.inject(GameStateService).applyStart({
+      const gameState = TestBed.inject(GameStateService);
+      gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }, { order: 3, name: 'Max' }] });
+      gameState.applyStart({
         participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }, { order: 2, buzzer_username: null }, { order: 3, buzzer_username: 'quiz_buzzer_03' }],
       });
       receive({ type: 'buzzer_connected', username: 'quiz_buzzer_03' });

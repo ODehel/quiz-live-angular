@@ -620,6 +620,15 @@ describe('GameStateService', () => {
 
             expect(service.state().participants.map(({ buzzer_username }) => buzzer_username)).toEqual(['quiz_buzzer_01', null]);
         });
+        it('should leave the game where it is when a game_state_sync has already started it, so that a late answer does not rewind it (US-ANG-007 CA-24, decision #351)', () => {
+            service.initFromGame(createdGame);
+            incoming.next(JSON.stringify(fullSync({ game_id: 'game-9', quiz_id: 'quiz-9', status: 'QUESTION_TITLE' })));
+            const before = service.state();
+
+            service.applyStart({ participants: [{ order: 1, buzzer_username: 'quiz_buzzer_01' }] });
+
+            expect(service.state()).toBe(before);
+        });
     });
 
     describe('reset', () => {

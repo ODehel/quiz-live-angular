@@ -1,5 +1,5 @@
 import { Dialog } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { catchError, of } from 'rxjs';
@@ -98,6 +98,16 @@ export class Lobby {
     protected readonly connectedCount = computed(() =>
         (this.unknown() ? '—' : String(this.rows().filter(row => row.state === 'connected').length)));
 
+    constructor() {
+        // La partie a démarré, dit par la réponse de `/start` (CA-17) ou par un `game_state_sync` (CA-24) : le lobby n'est plus pertinent, ni la modale ouverte sur lui (CDK ne la ferme
+        // qu'au retour du navigateur).
+        effect(() => {
+            if (!this.gameState.isActive()) return;
+            this.dialog.closeAll();
+            void this.router.navigate(['/pilot/play']);
+        });
+    }
+
     // La modale renomme elle-même (CA-38) : le lobby n'attend aucun résultat.
     protected openRenameDialog({ order, name }: RenamedParticipant): void {
         this.dialog.open(ParticipantNameDialog, { ariaLabelledBy: PARTICIPANT_NAME_DIALOG_TITLE_ID, data: { order, name } });
@@ -114,11 +124,11 @@ export class Lobby {
         try {
             this.gameState.applyStart(await this.games.start(gameId));
         } catch {
+            // La réponse s'est perdue, mais un `game_state_sync` a dit la partie démarrée : rien n'a échoué (CA-24).
+            if (this.gameState.isActive()) return;
             this.showError('Impossible de démarrer la partie');
             this.starting.set(false);
-            return;
         }
-        void this.router.navigate(['/pilot/play']);
     }
 
     private confirmsStartWithMissingBuzzers(): Promise<boolean> {

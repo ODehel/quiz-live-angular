@@ -1265,3 +1265,13 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 **Variante écartée.** Rejouer les champs du sync comme des messages (`player_answered`, `buzz_locked`) : les votes déjà reçus seraient comptés deux fois.
 
 **Contreparties.** Trois dettes (`DEBTS.md`) ; la jauge née figée reste « — » (CA-56). (`fix(game-state): restore votes, buzzer and correction after a reload`)
+
+## #351 — fix(lobby): open the play page when the hub reports an open game
+
+**Constat.** US-ANG-007 CA-24 n'était pas tenu : un sync `OPEN` reçu au lobby était ignoré, même pour la partie du lobby (#195 point 3, choix d'Olivier du 2026-12-03). Si la réponse de `/start` se perd avec le réseau, le hub joue la partie et le lobby reste affiché, sans issue que le rechargement. Le motif de #195 (un pilotage ouvert sans commande de question, #182 et #191) est tombé : depuis #338 et #346, un sync suffit à reprendre une partie.
+
+**Décision.** Rouvre #195 point 3. (a) Un sync actif de la partie `PENDING` en mémoire la reprend, par la même lecture qu'après un rechargement (`resume`) ; celui d'une autre partie reste ignoré. (b) Le lobby mène au pilotage dès que la partie est active, d'où que vienne l'information (`/start` ou sync) : un seul `effect`, la navigation écrite après `/start` disparaît (#130 garde son sens : aucun sync n'est attendu).
+
+**Choix de l'agent, à challenger.** `QUESTION_*` est traité comme `OPEN` (même règle que CA-2). La modale ouverte sur le lobby se ferme. Une réponse de `/start` arrivée après le sync est sans effet, et son échec ne dit plus « Impossible de démarrer la partie ». Conséquence de (b) : un maître qui a quitté le lobby avant la réponse de `/start` n'est plus ramené au pilotage ; la bannière du dashboard l'y mène.
+
+**Variante écartée.** Demander un sync après tout échec de `/start` : couvrirait aussi une réponse perdue sans coupure, mais aucun CA ne le demande (dette). (`fix(lobby): open the play page when the hub reports an open game`)

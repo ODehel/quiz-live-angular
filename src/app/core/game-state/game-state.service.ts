@@ -322,9 +322,11 @@ export class GameStateService {
         return this.isActive() && isActiveStatus(sync.status) && sync.game_id === this.state().gameId;
     }
 
-    // Rien en mémoire : un rechargement de la page, la partie en cours est reprise du sync de l'authentification (décision #346, qui rouvre #182 et #191).
+    // Une partie démarrée que la mémoire ne suit pas encore est reprise du sync : rien en mémoire après un rechargement de la page (décision #346, qui rouvre #182 et #191), ou
+    // le lobby de cette partie, dont la réponse de `/start` est perdue ou en retard (US-ANG-007 CA-24, décision #351, qui rouvre #195).
     private findsAgain(sync: FullSync): boolean {
-        return this.status() === null && isActiveStatus(sync.status);
+        const { status, gameId } = this.state();
+        return isActiveStatus(sync.status) && (status === null || (status === 'PENDING' && gameId === sync.game_id));
     }
 
     // Si le hub a changé de question pendant la coupure, celle de l'écran est oubliée : l'écran relit la bonne, comme après un rechargement (décision #350).
@@ -349,7 +351,7 @@ export class GameStateService {
         });
     }
 
-    // Une partie active non PENDING n'est jamais reprise (#182, #191) ; une partie terminee d'une autre partie n'ecrase pas la partie pilotee (#195).
+    // Une autre partie active n'est jamais reprise (#182, #191) ; une partie terminee d'une autre partie n'ecrase pas la partie pilotee (#195).
     private ignoresGameOf(sync: FullSync): boolean {
         return isActiveStatus(sync.status) || (sync.status === 'COMPLETED' && this.isPiloting() && sync.game_id !== this.state().gameId);
     }
@@ -523,7 +525,9 @@ export class GameStateService {
         }));
     }
 
+    // Un `game_state_sync` a pu démarrer la partie avant cette réponse : elle ne la ramène pas à `OPEN` (US-ANG-007 CA-24).
     applyStart(game: StartedGame): void {
+        if (this.status() !== 'PENDING') return;
         this.state.update(state => ({
             ...state,
             status: 'OPEN',

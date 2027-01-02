@@ -4,7 +4,7 @@ import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, provideRouter } fr
 import { Subject } from 'rxjs';
 import { WebSocketService } from '../websocket/websocket.service';
 import { GameStateService, GameStatus } from './game-state.service';
-import { gameAt } from './game-state.test-helpers';
+import { fullSync, gameAt } from './game-state.test-helpers';
 import { noActiveGameGuard } from './no-active-game.guard';
 
 describe('noActiveGameGuard', () => {
@@ -23,6 +23,8 @@ describe('noActiveGameGuard', () => {
       ]
     });
   });
+
+  afterEach(() => vi.useRealTimers());
 
   const gameIsAt = (status: GameStatus) =>
     gameAt(TestBed.inject(GameStateService), message => incoming.next(JSON.stringify(message)), status);
@@ -49,8 +51,42 @@ describe('noActiveGameGuard', () => {
       expect(result).toEqual(TestBed.inject(Router).parseUrl('/pilot/play'));
     });
 
-  it('lets the navigation through when no game is known', () => {
+  // Un rechargement de la page repart d'un état vide : le hub répond à l'authentification par un `game_state_sync`, que la garde attend (décision #356).
+  it.each<GameStatus>(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
+    'waits for the first sync and redirects to the play page when it brings a game that is %s, as after a reload', async status => {
+      TestBed.inject(GameStateService);
+      const result = runGuard();
+
+      incoming.next(JSON.stringify(fullSync({ status })));
+
+      expect(await result).toEqual(TestBed.inject(Router).parseUrl('/pilot/play'));
+    });
+
+  it('lets the navigation through when the hub says that no game is in progress', async () => {
     TestBed.inject(GameStateService);
+    const result = runGuard();
+
+    incoming.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: [] }));
+
+    expect(await result).toBe(true);
+  });
+
+  it('lets the navigation through when the hub does not answer within 10 seconds, not before', async () => {
+    vi.useFakeTimers();
+    TestBed.inject(GameStateService);
+    let decision: unknown;
+    void Promise.resolve(runGuard()).then(result => (decision = result));
+
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(decision).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(decision).toBe(true);
+  });
+
+  it('lets the navigation through at once when the application is disconnected and no game is known', () => {
+    TestBed.inject(GameStateService);
+    disconnected.set(true);
 
     const result = runGuard();
 

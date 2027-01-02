@@ -27,7 +27,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | # | Critère | Résultat attendu |
 |---|---|---|
 | CA-1 | `/pilot/lobby` est accessible uniquement si `GameStateService.isPiloting()` est `true` | `activeGameGuard`, posé sur la route `pilot/lobby` (décision #88), redirige vers `/dashboard` si `isPiloting()` est `false` (aucune partie, `COMPLETED` ou `IN_ERROR`, décision #86) |
-| CA-2 | Si le statut de la partie est `OPEN` ou un état `QUESTION_*` à l'arrivée sur `/pilot/lobby`, redirection immédiate vers `/pilot/play` | La partie a déjà démarré — le lobby n'est plus pertinent |
+| CA-2 | Si le statut de la partie est `OPEN` ou un état `QUESTION_*` à l'arrivée sur `/pilot/lobby`, redirection immédiate vers `/pilot/play` | La partie a déjà démarré — le lobby n'est plus pertinent. Après un rechargement, le lobby ne s'affiche pas avant que le hub ait dit où en est la partie (décision #356) |
 | CA-3 | Si le statut est `PENDING`, le lobby s'affiche normalement | Cas nominal |
 
 ---

@@ -1315,3 +1315,13 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 **Décision.** Le nombre vient de la réponse que « Dernières parties » lit déjà, sans appel de plus : le hub n'admet qu'une partie en cours (US-010 CA-7), la dernière créée ; c'est `total`, moins un quand la première partie de la liste est en cours. « Quiz » et « Questions » ont chacune leur appel, leur indicateur et leur `—` ; remplace #67 et #69.
 
 **Variantes écartées.** Le `forkJoin` du CDC : il retient le premier total jusqu'au dernier. Un filtre `status` au hub : une PR de plus, seulement utile pour exclure les parties en erreur. (`feat(dashboard): count the quizzes and the played games`)
+
+## #356 — fix(routing): wait for the first sync before the content and lobby guards
+
+**Constat.** Un F5 sur une page de Contenu (ou son adresse) en pleine partie la laissait ouverte : `noActiveGameGuard` décidait avant le premier `game_state_sync`. Le hub relit quiz et questions à chaque question : une modification y aurait touché la partie en cours. Sur `/pilot/lobby`, `startedGameGuard` laissait voir le lobby d'une partie démarrée jusqu'au sync. Reproduit contre le vrai hub.
+
+**Décision.** Ferme le trou accepté par #203, dont le motif est tombé avec #346 (une partie démarrée est reprise du sync). Les trois guards de partie suivent la même règle, écrite une fois (`onceGameIsKnown`) : décider tout de suite si une partie est en mémoire, sinon après le premier sync, 10 s au plus. En « Déconnecté », Contenu s'ouvre sans attendre (US-ANG-002 CA-29).
+
+**Choix de l'agent, à challenger.** Sans réponse du hub sous 10 s, la page de Contenu s'ouvre, comme avant : aucune partie n'est connue. Pas de toast à la redirection : le CA-29 d'US-ANG-010 n'est pas codé.
+
+**Variante écartée.** N'attendre qu'à la première navigation : un clic sur « Quiz » juste après un F5 du dashboard passerait encore avant le sync. (`fix(routing): wait for the first sync before the content and lobby guards`)

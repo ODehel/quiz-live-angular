@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { waitForFirstSync } from './first-sync';
+import { onceGameIsKnown } from './first-sync';
 import { GameStateService } from './game-state.service';
 
 // Le lobby et le pilotage ne s'ouvrent que pour une partie en cours. Un rechargement de la page repart d'un état vide : tant que rien n'est connu, le guard attend le premier
@@ -8,6 +8,5 @@ import { GameStateService } from './game-state.service';
 export const activeGameGuard: CanActivateFn = () => {
   const game = inject(GameStateService);
   const router = inject(Router);
-  const decide = () => game.isPiloting() || router.parseUrl('/dashboard');
-  return game.status() === null ? waitForFirstSync(game).then(decide) : decide();
+  return onceGameIsKnown(game, () => game.isPiloting() || router.parseUrl('/dashboard'));
 };

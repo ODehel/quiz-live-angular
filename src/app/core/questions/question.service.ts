@@ -4,8 +4,8 @@ import { firstValueFrom, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 
 export type QuestionType = 'MCQ' | 'SPEED';
 
-// La taille de la page que le formulaire de quiz lit : la plus grande que le hub donne (US-ANG-011 CA-1, CA-12).
-export const QUIZ_BANK_PAGE_SIZE = 100;
+// La taille des pages que le formulaire de quiz lit : la plus grande que le hub donne (US-ANG-011 CA-1).
+const QUIZ_BANK_PAGE_SIZE = 100;
 
 export interface Question {
     id: string;

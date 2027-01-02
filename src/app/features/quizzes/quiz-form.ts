@@ -5,12 +5,12 @@ import { catchError, combineLatest, EMPTY, of, OperatorFunction } from 'rxjs';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { levelDots } from '../../shared/domain/level-dots/level-dots';
-import { QUIZ_BANK_PAGE_SIZE, QuestionService, QuizBankQuestion } from '../../core/questions/question.service';
+import { QuestionService, QuizBankQuestion } from '../../core/questions/question.service';
 import { CreateQuizDto, QuizService } from '../../core/quizzes/quiz.service';
 import { UnsavedChanges } from '../../core/unsaved-changes/unsaved-changes';
 import { cleanedName, MIN_QUESTIONS, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NameProblem, nameProblem } from '../../shared/domain/quiz-name/quiz-name';
 
-const OUTSIDE_BANK_TITLE = 'Question hors des 100 plus récentes';
+const UNLISTED_TITLE = 'Question introuvable';
 const NAME_TAKEN_MESSAGE = 'Ce nom existe déjà';
 
 // Un seul message à la fois, dans l'ordre : longueur, majuscule, caractères (CA-14).
@@ -34,7 +34,7 @@ export class QuizForm {
     // Présent : mode édition ; absent : création (US-ANG-011, `new` est déclarée avant `:id`).
     private readonly quizId = inject(ActivatedRoute).snapshot.paramMap.get('id');
     protected readonly editing = this.quizId !== null;
-    // Les 100 questions les plus récentes ; `null` tant qu'elles ne sont pas arrivées : pas de formulaire avant la lecture (CA-1).
+    // Toutes les questions du hub ; `null` tant qu'elles ne sont pas arrivées : pas de formulaire avant la lecture (CA-1).
     protected readonly bank = signal<{ questions: QuizBankQuestion[]; total: number } | null>(null);
     protected readonly name = signal('');
     // Le champ n'affiche son erreur qu'une fois touché (CA-14).
@@ -51,7 +51,6 @@ export class QuizForm {
     });
     protected readonly levelDots = levelDots;
     protected readonly minQuestions = MIN_QUESTIONS;
-    protected readonly pageSize = QUIZ_BANK_PAGE_SIZE;
     // Source de vérité de l'ordre du quiz (CA-9) : le panneau « Questions du quiz » en est dérivé, jamais lu depuis le DOM.
     protected readonly selectedQuestionIds = signal<string[]>([]);
 
@@ -67,10 +66,10 @@ export class QuizForm {
         return { name: cleanedName(this.name()), question_ids: this.selectedQuestionIds() };
     });
 
-    // Une question du quiz absente de la banque (au-delà des 100 plus récentes) reste dans la sélection, au titre inconnu : jamais retirée en silence (CA-11).
+    // Une question du quiz que le hub n'a pas listée reste dans la sélection, au titre inconnu : jamais retirée en silence (CA-11).
     protected readonly selectedQuestions = computed(() => {
         const byId = new Map(this.bank()?.questions.map(question => [question.id, question]));
-        return this.selectedQuestionIds().map(id => byId.get(id) ?? { id, title: OUTSIDE_BANK_TITLE, type: null });
+        return this.selectedQuestionIds().map(id => byId.get(id) ?? { id, title: UNLISTED_TITLE, type: null });
     });
 
     // Ce que la garde de sortie protège (CA-30).

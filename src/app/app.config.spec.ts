@@ -14,7 +14,9 @@ import { GameStateService } from './core/game-state/game-state.service';
 import { flushNoLatestGame, flushStartup } from './app.config.test-helpers';
 import { InertSocket } from './core/websocket/websocket.test-helpers';
 import { SERVER_ADDRESS, WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websocket.providers';
+import { APP_VERSION } from './core/layout/app-version';
 import { environment } from '../environments/environment';
+import packageJson from '../../package.json';
 import { Icon } from './shared/ui/icon/icon';
 import { BuzzerAdd } from './features/buzzers/buzzer-add';
 import { WEB_BLUETOOTH } from './core/bluetooth/web-bluetooth';
@@ -241,6 +243,11 @@ describe('appConfig', () => {
     expect(TestBed.inject(SERVER_ADDRESS)).toBe('localhost:3000');
     expect(environment.wsUrl).toBe('ws://localhost:4200/ws');
   });
+
+  it('CA-41: provides the version of package.json, the one release-please raises', () => {
+    expect(TestBed.inject(APP_VERSION)).toBe(packageJson.version);
+  });
+
   // Les icônes de la sidebar, hors partie puis pendant une partie (cadenas, manette) : chacune est dessinée.
   const sidebarIcons = async () => {
     startApplication();

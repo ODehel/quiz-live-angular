@@ -7,6 +7,7 @@ import { ErrorService } from '../error/error.service';
 import { ToastService } from '../toast/toast.service';
 import { WebSocketService } from '../websocket/websocket.service';
 import { SERVER_ADDRESS } from '../websocket/websocket.providers';
+import { APP_VERSION } from './app-version';
 import { TopBar } from './top-bar';
 
 @Component({ template: '' })
@@ -38,6 +39,7 @@ describe('TopBar', () => {
           },
         },
         { provide: SERVER_ADDRESS, useValue: address },
+        { provide: APP_VERSION, useValue: '0.1.0' },
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([
@@ -325,6 +327,31 @@ describe('TopBar', () => {
 
       expect(stateOf(fixture)).toBe('disconnected');
       expect(textOf(fixture, 'server-address')).toBe('localhost:3000');
+    });
+  });
+
+  describe('the app version', () => {
+    it('is shown after the hub version, each one named', async () => {
+      const fixture = render();
+      fixture.detectChanges();
+      TestBed.inject(HttpTestingController).expectOne('/api/v1/health').flush({ version: '1.0.0' });
+
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'app-version')).toBe('· app v0.1.0');
+      const hubThenApp = (part(fixture, 'hub-version') as Node).compareDocumentPosition(part(fixture, 'app-version') as Node);
+      expect(hubThenApp & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('is shown even when the hub gives no version', async () => {
+      const fixture = render();
+      fixture.detectChanges();
+      TestBed.inject(HttpTestingController).expectOne('/api/v1/health').error(new ProgressEvent('error'));
+
+      await fixture.whenStable();
+
+      expect(part(fixture, 'hub-version')).toBeNull();
+      expect(textOf(fixture, 'app-version')).toBe('· app v0.1.0');
     });
   });
 

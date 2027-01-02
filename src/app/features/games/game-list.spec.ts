@@ -1,15 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, signal } from '@angular/core';
+import { Component, importProvidersFrom, signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
+import { LucideAngularModule, RotateCcw } from 'lucide-angular';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { WebSocketService } from '../../core/websocket/websocket.service';
 import { GameListPage, GameService } from '../../core/games/game.service';
-import { LoadError } from '../../shared/ui/load-error/load-error';
-import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { GameList } from './game-list';
 
 @Component({ template: '' })
@@ -50,10 +49,10 @@ describe('GameList', () => {
         { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly(), isActive: piloting.asReadonly(), initFromGame, reset, resumeOpenGame, state: gameInMemory.asReadonly() } },
         { provide: ConfirmationService, useValue: { ask } },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
+        importProvidersFrom(LucideAngularModule.pick({ RotateCcw })),
         provideRouter([{ path: 'games/new', component: BlankPage }, { path: 'games/:id/results', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }, { path: 'pilot/play', component: BlankPage }, { path: 'dashboard', component: BlankPage }]),
       ],
     });
-    stubIconIn(LoadError);
     return TestBed.createComponent(GameList);
   };
 

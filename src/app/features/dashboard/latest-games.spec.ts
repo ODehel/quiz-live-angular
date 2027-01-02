@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component } from '@angular/core';
+import { Component, importProvidersFrom } from '@angular/core';
+import { ArrowRight, LucideAngularModule } from 'lucide-angular';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { provideRouter, Router } from '@angular/router';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
@@ -28,7 +29,8 @@ describe('LatestGames', () => {
       providers: [
         { provide: GameService, useValue: { getAll, getById } },
         { provide: GameStateService, useValue: { initFromGame, resumeOpenGame, isActive: () => false, state: () => ({ gameId: null }) } },
-        provideRouter([{ path: 'games/:id/results', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }, { path: 'pilot/play', component: BlankPage }]),
+        importProvidersFrom(LucideAngularModule.pick({ ArrowRight })),
+        provideRouter([{ path: 'games', component: BlankPage }, { path: 'games/:id/results', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }, { path: 'pilot/play', component: BlankPage }]),
       ],
     });
     return TestBed.createComponent(LatestGames);
@@ -136,6 +138,46 @@ describe('LatestGames', () => {
 
       expect(textIn(rows(fixture)[0], 'latest-game-quiz')).toBe('Quiz supprimé');
     });
+  });
+
+  it('leads to all the games from its header, whatever the call answers (002 CA-13)', async () => {
+    const fixture = render(new Subject<GameListPage>());
+    await fixture.whenStable();
+    const link = element(fixture).querySelector<HTMLAnchorElement>('[data-testid="latest-games-all"]');
+    expect(link?.textContent?.trim()).toBe('Toutes les parties');
+
+    link?.click();
+    await fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/games');
+  });
+
+  it.each([
+    [1, '1 joueur'],
+    [2, '2 joueurs'],
+  ])('tells that a game has %i participant(s): "%s" (002 CA-13)', async (participantCount, players) => {
+    const fixture = render(of(pageOf([game({ participantCount })])));
+
+    await fixture.whenStable();
+
+    expect(textIn(rows(fixture)[0], 'latest-game-players')).toBe(players);
+  });
+
+  it.each<[GameStatus, boolean]>([
+    ['PENDING', false],
+    ['OPEN', true],
+    ['QUESTION_TITLE', true],
+    ['QUESTION_OPEN', true],
+    ['QUESTION_BUZZED', true],
+    ['QUESTION_CLOSED', true],
+    ['COMPLETED', false],
+    ['IN_ERROR', false],
+  ])('highlights the row of a started game and no other: %s, %s (002 CA-13)', async (status, highlighted) => {
+    const fixture = render(of(pageOf([game({ status })])));
+
+    await fixture.whenStable();
+
+    expect(rows(fixture)[0].classList.contains('active')).toBe(highlighted);
   });
 
   describe('while the call is pending', () => {

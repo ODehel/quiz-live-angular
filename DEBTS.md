@@ -116,8 +116,8 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 ## Mesurées pendant `docs(dashboard): align the dashboard criteria with the routes the hub exposes`
 
 - **CA-1, CA-13 à CA-16 de `US-ANG-002` : `GET /api/v1/games` est livré, rouverts par le jalon Parties** 🟠 : la route existe (hub `96e8e50`, US-010 CA-15 à CA-18c). Le jalon `docs/specs/JALON-parties.md` retient CA-1, CA-13 (réécrit) et CA-16 et la part « liste » de CA-4 et CA-5 (tranche 7) : livrés par `feat(dashboard): show the latest games` (#201, `features/dashboard/latest-games.*`, non vus dans un navigateur) ; CA-14 et CA-15 restent repoussés (#185, #182). La part « Parties jouées » de CA-3 à CA-5 n'est pas rouverte : `total` compte tous les statuts. Reste ouvert pour CA-14 et CA-15 et pour « Parties jouées » seulement.
-- **CA-2 (`forkJoin`) et la part « Quiz » de CA-3 à CA-5 de `US-ANG-002` bloqués : `GET /api/v1/quizzes` absent du hub** 🟠 : le compteur de questions vient d'un appel seul de `GET /api/v1/questions?limit=1`, « Quiz » affiche `—` sans appel (décisions #67, #69). Réouverture : quand `quizzes` (US-008 du hub) existe ; rétablir le `forkJoin` avec `catchError(() => of(null))` par observable. Depuis `feat(dashboard): show the number of questions on the dashboard`, les `—` de « Quiz » et « Parties jouées » sont écrits en dur dans `dashboard.html` (aucun signal) : les remplacer à la réouverture (décision #85).
-- **Le `—` de « Quiz » et de « Parties jouées » ne distingue pas « route absente » d'une erreur** 🟡 : voulu (décision #67), à relire au smoke test du dashboard ; disparaît avec la réouverture des CA bloqués.
+- **« Quiz » et « Parties jouées » du dashboard affichent `—` sans appel (part de CA-2 à CA-5 de `US-ANG-002`)** 🟠 : le blocage est levé, le hub sert `GET /api/v1/quizzes` et `GET /api/v1/games`, mais les `—` restent écrits en dur dans `dashboard.html`. Laissé à une PR suivante par Olivier (#354). Attention : le `total` de `games` compte tous les statuts, pas les seules parties jouées. Pas séparé : un `feat(dashboard)` qui lit les totaux et débloque ces CA.
+- **Le `—` de « Quiz » et de « Parties jouées » ne distingue pas « total pas encore lu » d'une erreur** 🟡 : voulu (décision #67), à relire au smoke test du dashboard ; disparaît avec la réouverture des CA bloqués.
 
 ## Mesurées pendant `docs(specs): verify the implementation status of the Angular user stories against the code`
 
@@ -126,8 +126,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `feat(dashboard): show the connected buzzers on the dashboard`
 
-- **Carte vide et sous-titre vide sans texte, y compris pour une liste connue et vide** 🟡 : le CDC dit « carte vide » (CA-31) et « ne liste aucun nom » (CA-11) ; l'état vide de la maquette (« Aucun buzzer connecté », « En attente de connexion ») et le sous-titre « aucun connecté » ne sont pas repris, ni l'indicateur « 0 / 10 », ni l'avatar et la pastille de connexion, ni l'icône `radio` de la métrique. Choix d'implémentation (décision #73), à confronter à Olivier au smoke test.
-- **Styles de la métrique et de la carte sans test, jamais vus dans un navigateur** 🟠 : `dashboard.scss` reprend en version simplifiée `.metric-card`, `.metric-label`, `.metric-value`, `.dash-card`, `.buzzer-row` de `docs/quiz-buzzer-dashboard.html` ; positionnement provisoire (cartes empilées, `max-width: 420px`), sans la grille de quatre métriques ni la disposition en deux colonnes. Aucune mise en page vérifiable en jsdom, aucun navigateur ici.
 - **Les tests du dashboard passent par un `GameStateService` réel et un hub doublé** 🟡 : le service est construit avec `{ messages$: Subject, send }` ; les messages sont ceux du hub (`game_state_sync`, `buzzer_connected`, `buzzer_disconnected`). Pas de doublure de `GameStateService`, donc la règle « inconnue » est prouvée de bout en bout du composant, au prix de dépendre du parsing du service. Depuis `feat(dashboard): hide the buzzers while disconnected`, `WebSocketService` y est une doublure minimale `{ isDisconnected }` (signal en lecture seule piloté par le test), et la même dans `app.routes.spec.ts` : la lecture du vrai signal par le dashboard n'est pas prouvée, ni le câblage `appConfig` → `Dashboard` (aucun test ne rend le dashboard sur la socket câblée).
 
 ## Mesurées pendant `chore(websocket): expose the connection state of the hub socket`
@@ -567,7 +565,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `feat(dashboard): show the latest games`
 
-- **Le style du widget « Dernières parties » reste sans test et en partie non vu** 🟠 : `latest-games.scss` (version simple de la maquette, cartes empilées, 640 px) ; `.dash-card` recopié de `dashboard.scss`. Vu au smoke du 2026-12-05 (`dcb6d31`) : carte, nom, pastille, date, bouton « Voir » ; non vu : quatre lignes, autres statuts, mise en page à plusieurs lignes. Réouverture : un défaut vu, ou une 3e carte ; pas séparé : un `fix(dashboard)` de présentation avec styles de carte partagés (#201 point 9).
 - **L'ouverture d'une partie `PENDING` est écrite dans `GameList`, `LatestGames` et `GameCreate.resume`** 🟡 : duplication assumée (#201 point 7). Réouverture : une règle changée ou un 4e appelant ; pas séparé : une classe `PendingGameOpener` dans `features/games`, comme `NewGameOpener`.
 - **Le format de date `dd/MM/yyyy HH:mm` est écrit dans `game-list.html` et `latest-games.html`** 🟡 : duplication fortuite assumée (#201). Réouverture : un format changé d'un côté seulement ; pas séparé : un format partagé.
 - **Widget sans partie : cadre à titre seul ; `—` ne dit pas pourquoi** 🟡 : #201 point 6 (écarte #189 H10, à valider par Olivier). Réouverture : relecture au smoke ; pas séparé : un texte d'état vide.
@@ -1201,5 +1198,11 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 ## Mesurées pendant `fix(dashboard): align the active game banner and buttons with the mockup`
 
 - **Informations de la maquette du dashboard absentes de la bannière et de l'en-tête** 🟡 : nombre de participants, type de question, secondes restantes, salutation, date et résumé (`quiz-buzzer-dashboard.html`) ; aucun CA ne les demande, laissées en dette par Olivier (#353). Réouverture : un `feat(dashboard)` cadré ; `GameStateService` tient déjà participants et type.
-- **Le reste du dashboard ne suit pas la maquette** 🟡 : largeur bornée à 960 px (le bouton de l'en-tête, lui, va au bord de la page), métriques sans icône ni variante « live », « Dernières parties » et « Buzzers » empilées au lieu de deux colonnes. Réouverture : une session de maquette sur ces blocs.
 - **« Voir les résultats partiels » reste un `app-button` nu** 🟡 : bannière d'erreur sans maquette (#345), hors périmètre. Réouverture : la maquette de cet état ; pas séparé : `.btn-secondary`.
+
+## Mesurées pendant `feat(dashboard): align the metrics, latest games and buzzers with the mockup`
+
+- **La carte « Buzzers » ne dit pas quel joueur tient quel buzzer** 🟡 : la maquette montre son prénom et son initiale, l'application un « Q » pour tous les `quiz_buzzer_NN`. Réouverture : un maître qui cherche le joueur d'un buzzer ; pas séparé : l'ordre de connexion, comme au lobby.
+- **Pastille de statut et date des « Dernières parties » au style de la liste des parties** 🟡 : maquette en capitales mono et date courte, mais `StatusBadge` et le format sont communs aux deux écrans. Réouverture : une session de maquette sur la liste des parties.
+- **Détails de la métrique vivante : sans test de style, « +N » cyan** 🟡 : halo, anneau animé et survol ne sont gardés par aucun test (le survol n'a pas été regardé) ; la maquette laisse « +N » en gris. Réouverture : un défaut vu ; pas séparé : un `<span>` pour « +N ».
+- **`MAX_PARTICIPANTS` sert de capacité de buzzers au compteur « n / 10 »** 🟡 : vrai tant que le hub sème dix comptes de buzzer (US-002). Réouverture : un nombre de comptes différent du nombre de places ; pas séparé : une constante à part.

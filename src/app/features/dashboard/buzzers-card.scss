@@ -1,0 +1,101 @@
+// Le contenu de la carte « Buzzers » de `docs/quiz-buzzer-dashboard.html` ; la carte elle-même est `.dash-card` (`src/styles.scss`).
+.buzzers-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.buzzers-count.live {
+  color: var(--accent-secondary);
+}
+
+.buzzer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  list-style: none;
+}
+
+.buzzer-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.buzzer-row:hover {
+  background: var(--bg-surface-2);
+}
+
+.buzzer-avatar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-vivid));
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: white;
+}
+
+// Point vert : connecté.
+.buzzer-avatar::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  background: var(--semantic-success);
+  border: 2px solid var(--bg-surface);
+  border-radius: 50%;
+}
+
+.buzzer-name {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.empty-state {
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.empty-state-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 12px;
+  background: var(--bg-base);
+  border-radius: 10px;
+  color: var(--text-muted);
+}
+
+.empty-state-title {
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.empty-state-description {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}

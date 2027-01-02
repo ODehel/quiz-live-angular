@@ -1,22 +1,19 @@
-// Version simplifiée de `.dash-card`, `.dash-card-title` (`dashboard.scss`) et `.game-row` de `docs/quiz-buzzer-dashboard.html` :
-// l'encapsulation des styles interdit de partager celles du dashboard (dette dans `DEBTS.md`).
-:host {
-  display: block;
-  max-width: 640px;
-  margin-top: 24px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+// Les lignes de la carte « Dernières parties » ; la carte elle-même est `.dash-card` (`src/styles.scss`).
+.all-games {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  color: var(--accent-primary);
+  transition: color 0.15s ease;
 }
 
-.dash-card-title {
-  margin: 0;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border-subtle);
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-primary);
+.all-games:hover {
+  color: var(--accent-primary-hover);
 }
 
 .game-list {
@@ -41,6 +38,12 @@
   background: var(--bg-surface-2);
 }
 
+// La partie démarrée garde son fond rosé au survol.
+.game-row.active,
+.game-row.active:hover {
+  background: var(--accent-vivid-soft);
+}
+
 .game-row-name {
   overflow: hidden;
   font-size: 14px;
@@ -48,6 +51,10 @@
   color: var(--text-primary);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.game-row.active .game-row-name {
+  font-weight: 600;
 }
 
 .game-row-meta {

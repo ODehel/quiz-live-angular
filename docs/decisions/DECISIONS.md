@@ -1295,3 +1295,13 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 **Décision.** Le CA-6 ne dit plus « bleue ». Le libellé reste celui du statut (#95), pas le « Partie en cours » fixe de la maquette. Le verrou est `aria-disabled`, lu de `GameInProgress`, la règle du clic. `--accent-primary-hover` (`#8a52ff`, design system) est défini : le survol de « Nouveau thème », transparent jusque-là, le prend aussi.
 
 **Variante écartée.** Des variantes dans `app-button` : les autres écrans posent `.btn-primary` sur un `<button>` natif. (`fix(dashboard): align the active game banner and buttons with the mockup`)
+
+## #354 — feat(dashboard): align the metrics, latest games and buzzers with the mockup
+
+**Constat.** Après #353, le reste du dashboard s'écartait de `quiz-buzzer-dashboard.html` : blocs bornés à 960 px, métriques sans icône, cartes « Dernières parties » et « Buzzers » empilées.
+
+**Choix d'Olivier** (cartes, 2027-01-02). Carte « Buzzers » : tout ce qui a une donnée (compteur sur dix, rond avec initiale et point vert, état vide). Carte « Dernières parties » : lien « Toutes les parties », nombre de joueurs, fond rosé de la partie démarrée ; le bouton « Voir » reste (CA-14 à CA-16), la ligne entière n'est pas cliquable. Les totaux « Quiz » et « Parties jouées » iront dans une PR suivante.
+
+**Décision.** Le dashboard prend toute la largeur, en deux colonnes (deux tiers, un tiers), l'une sous l'autre sous 1100 px. La métrique des buzzers est cyan dès un buzzer connecté. Revient sur #73 (2) : une liste connue et vide le dit en toutes lettres ; une liste inconnue reste vide (CA-31). Les libellés du CDC sont gardés (« Buzzers connectés », « Quiz »). « +2 ce mois », « total historique » et les buzzers « Hors ligne » ne sont pas repris : aucune source. Le dix est `MAX_PARTICIPANTS` : le hub sème dix comptes de buzzer, autant que de places.
+
+**Variante écartée.** Des styles de carte par composant : `.dash-card` est global, comme `.panel-head`. (`feat(dashboard): align the metrics, latest games and buzzers with the mockup`)

@@ -35,7 +35,7 @@ export class QuizForm {
     private readonly quizId = inject(ActivatedRoute).snapshot.paramMap.get('id');
     protected readonly editing = this.quizId !== null;
     // Toutes les questions du hub ; `null` tant qu'elles ne sont pas arrivées : pas de formulaire avant la lecture (CA-1).
-    protected readonly bank = signal<{ questions: QuizBankQuestion[]; total: number } | null>(null);
+    protected readonly bank = signal<QuizBankQuestion[] | null>(null);
     protected readonly name = signal('');
     // Le champ n'affiche son erreur qu'une fois touché (CA-14).
     private readonly nameTouched = signal(false);
@@ -68,7 +68,7 @@ export class QuizForm {
 
     // Une question du quiz que le hub n'a pas listée reste dans la sélection, au titre inconnu : jamais retirée en silence (CA-11).
     protected readonly selectedQuestions = computed(() => {
-        const byId = new Map(this.bank()?.questions.map(question => [question.id, question]));
+        const byId = new Map(this.bank()?.map(question => [question.id, question]));
         return this.selectedQuestionIds().map(id => byId.get(id) ?? { id, title: UNLISTED_TITLE, type: null });
     });
 

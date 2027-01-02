@@ -171,16 +171,13 @@ export class QuestionService {
     }
 
     // Toutes les questions, lues par pages de `QUIZ_BANK_PAGE_SIZE` (US-ANG-011 CA-1, CA-12) : la première dit combien suivent, les autres partent ensemble.
-    listForQuiz(): Observable<{ questions: QuizBankQuestion[]; total: number }> {
+    listForQuiz(): Observable<QuizBankQuestion[]> {
         return this.quizBankPage(1).pipe(
             switchMap(first => forkJoin([
                 of(first),
                 ...Array.from({ length: first.total_pages - 1 }, (_, index) => this.quizBankPage(index + 2))
             ])),
-            map(pages => ({
-                questions: pages.flatMap(page => page.data).map(({ id, title, type, level }) => ({ id, title, type, level })),
-                total: pages[0].total
-            }))
+            map(pages => pages.flatMap(page => page.data).map(({ id, title, type, level }) => ({ id, title, type, level })))
         );
     }
 

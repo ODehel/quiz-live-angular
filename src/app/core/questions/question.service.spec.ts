@@ -176,11 +176,11 @@ describe('QuestionService', () => {
     });
     const answer = (page: number, ranks: number[], total: number, totalPages: number) =>
       httpMock.expectOne(pageUrl(page)).flush({ data: ranks.map(hubQuestion), page, limit: 100, total, total_pages: totalPages });
-    const idsOf = (bank: unknown) => (bank as { questions: { id: string }[] }).questions.map(({ id }) => id);
+    const idsOf = (bank: unknown) => (bank as { id: string }[]).map(({ id }) => id);
 
     it.each([
       ['no question', [], 0],
-      ['100 questions, a single page', [1], 1],
+      ['a single page', [1], 1],
     ])('reads the first page of 100 questions, the biggest the hub gives, and no other with %s (CA-1)', (_, ranks, totalPages) => {
       let result: unknown;
       service.listForQuiz().subscribe(bank => result = bank);
@@ -205,13 +205,10 @@ describe('QuestionService', () => {
         total_pages: 1,
       });
 
-      expect(result).toEqual({
-        questions: [
-          { id: 'question-2', title: 'Reconnaissez ce morceau', type: 'SPEED', level: 4 },
-          { id: 'question-1', title: 'Quel est le plus grand océan ?', type: 'MCQ', level: 2 },
-        ],
-        total: 2,
-      });
+      expect(result).toEqual([
+        { id: 'question-2', title: 'Reconnaissez ce morceau', type: 'SPEED', level: 4 },
+        { id: 'question-1', title: 'Quel est le plus grand océan ?', type: 'MCQ', level: 2 },
+      ]);
     });
 
     it('reads every following page, and gives the questions once, in the order of the pages whatever the order of the answers (CA-12)', () => {

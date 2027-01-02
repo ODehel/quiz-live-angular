@@ -67,10 +67,19 @@ test.describe('adding buzzers over Bluetooth', () => {
             expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
         });
 
+        await test.step('US-ANG-012 CA-6, CA-11: folding the account clears it, and the next buzzer receives the Wi-Fi alone', async () => {
+            await page.getByTestId('account-toggle').click();
+            await expect(page.getByTestId('account-toggle')).toHaveAttribute('aria-expanded', 'false');
+            await offerBuzzer(page, { name: 'BuzzOLive-B2E7', identity: '{"account":"quiz_buzzer_04"}', reply: SAVED });
+            await page.getByTestId('choose-buzzer').click();
+            await expect(page.getByTestId('buzzer-account')).toHaveText(['quiz_buzzer_03', 'quiz_buzzer_07', 'quiz_buzzer_04']);
+            expect((await seenByTheBuzzers(page)).writes.at(-1)).toEqual({ wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe-box', hubFingerprint });
+        });
+
         await test.step('US-ANG-012 CA-14: a buzzer that refuses the Wi-Fi password is listed with the refused field', async () => {
             await offerBuzzer(page, { name: 'BuzzOLive-91D4', identity: '{"account":"quiz_buzzer_05"}', reply: '{"invalid":["wifiPassword"]}' });
             await page.getByTestId('choose-buzzer').click();
-            await expect(page.getByTestId('buzzer-state')).toHaveText(['Enregistré, il redémarre', 'Enregistré, il redémarre', 'Refusé : mot de passe du Wi-Fi']);
+            await expect(page.getByTestId('buzzer-state')).toHaveText(['Enregistré, il redémarre', 'Enregistré, il redémarre', 'Enregistré, il redémarre', 'Refusé : mot de passe du Wi-Fi']);
         });
     });
 

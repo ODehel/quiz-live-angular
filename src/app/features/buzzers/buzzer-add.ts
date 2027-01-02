@@ -42,7 +42,9 @@ export class BuzzerAdd {
         void this.readFingerprint();
     }
 
+    // Replier le volet vide le compte : ce qui n'est plus à l'écran n'est pas écrit au buzzer suivant (CA-6).
     protected onAccountToggle(): void {
+        this.values.update(values => ({ ...values, accountName: '', accountPassword: '' }));
         this.accountOpen.update(open => !open);
     }
 
@@ -60,7 +62,6 @@ export class BuzzerAdd {
         const invalid = invalidFields(this.values());
         this.invalid.set(invalid);
         this.missingAccount.set(false);
-        if (invalid.includes('accountName') || invalid.includes('accountPassword')) this.accountOpen.set(true);
         const hubFingerprint = this.hubFingerprint();
         if (invalid.length > 0 || hubFingerprint === null) return;
         this.busy.set(true);

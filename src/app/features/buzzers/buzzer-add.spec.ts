@@ -133,6 +133,17 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
       expect(byTestId(fixture, 'account-name')).toBeNull();
     });
 
+    it('CA-6: clears the account when its section is folded, so it unfolds empty', async () => {
+      const fixture = await render();
+      await fill(fixture, { accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password' });
+      byTestId(fixture, 'account-toggle')?.click();
+      await fixture.whenStable();
+      await openAccount(fixture);
+
+      expect(byTestId<HTMLInputElement>(fixture, 'account-name')?.value).toBe('');
+      expect(byTestId<HTMLInputElement>(fixture, 'account-password')?.value).toBe('');
+    });
+
     it('CA-6: points the « Compte » button at the account fields only while they are shown', async () => {
       const fixture = await render();
       const controlled = () => {
@@ -232,28 +243,22 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
       expect(buzzer.calls).toEqual([]);
     });
 
-    it('marks the account fields out of their bounds, unfolding the account when it was folded back', async () => {
+    it('marks the account fields out of their bounds and asks nothing of the browser', async () => {
       const fixture = await render();
       await fill(fixture, { accountName: 'a'.repeat(65), accountPassword: 'court' });
-      byTestId(fixture, 'account-toggle')?.click();
-      await fixture.whenStable();
       await choose(fixture);
 
-      expect(byTestId(fixture, 'account-toggle')?.getAttribute('aria-expanded')).toBe('true');
       expect(errorOf(fixture, 'account-name')).toBe('Le nom du compte doit faire de 1 à 64 octets');
       expect(errorOf(fixture, 'account-password')).toBe('Le mot de passe du compte doit faire de 12 à 72 octets');
       expect(errorOf(fixture, 'wifi-ssid')).toBeUndefined();
       expect(buzzer.calls).toEqual([]);
     });
 
-    it('unfolds the account folded back when its password alone is out of its bounds', async () => {
+    it('marks the password of the account alone when its name is within its bounds', async () => {
       const fixture = await render();
       await fill(fixture, { accountName: 'quiz_buzzer_07', accountPassword: 'court' });
-      byTestId(fixture, 'account-toggle')?.click();
-      await fixture.whenStable();
       await choose(fixture);
 
-      expect(byTestId(fixture, 'account-toggle')?.getAttribute('aria-expanded')).toBe('true');
       expect(errorOf(fixture, 'account-name')).toBeUndefined();
       expect(errorOf(fixture, 'account-password')).toBe('Le mot de passe du compte doit faire de 12 à 72 octets');
     });
@@ -282,16 +287,24 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
       expect(byTestId<HTMLInputElement>(fixture, 'wifi-password')?.value).toBe('mot de passe');
     });
 
-    it('CA-11: writes the account too when it is filled, even folded back', async () => {
+    it('CA-11: writes the account too when it is filled', async () => {
+      const fixture = await render();
+      await fill(fixture, { accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password' });
+      await choose(fixture);
+
+      expect(buzzer.writes).toEqual([
+        { wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe', accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password', hubFingerprint },
+      ]);
+    });
+
+    it('CA-6, CA-11: writes no account once its section is folded back, and keeps the Wi-Fi', async () => {
       const fixture = await render();
       await fill(fixture, { accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password' });
       byTestId(fixture, 'account-toggle')?.click();
       await fixture.whenStable();
       await choose(fixture);
 
-      expect(buzzer.writes).toEqual([
-        { wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe', accountName: 'quiz_buzzer_07', accountPassword: 'buzz-07-password', hubFingerprint },
-      ]);
+      expect(buzzer.writes).toEqual([{ wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe', hubFingerprint }]);
     });
 
     it('US-ANG-013 CA-1, CA-8: writes the fingerprint read once, as the page opened, into every buzzer', async () => {

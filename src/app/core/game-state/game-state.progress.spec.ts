@@ -122,6 +122,14 @@ describe('GameStateService, the progress of the question carried by the sync (de
             expect(service.state()).toMatchObject({ questionType: 'MCQ', playerAnswers: [LEA, TOM], allAnswered: true });
         });
 
+        it('waits again when a player who has not voted came back during the cut', () => {
+            piloting(questionTitle(), questionChoices(), playerAnswered(LEA), { type: 'all_answered' });
+
+            syncAt('QUESTION_OPEN', { player_answers: [LEA], all_answered: false });
+
+            expect(service.canCorrect()).toBe(false);
+        });
+
         it('takes the buzzer that holds the question now', () => {
             piloting(questionOpen());
 

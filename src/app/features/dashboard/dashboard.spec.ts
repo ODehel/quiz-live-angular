@@ -706,6 +706,7 @@ describe('Dashboard', () => {
     it('are one GET of the questions (limit 1, no page), one GET of the latest 4 games and one GET of the quiz of the banner, nothing else', async () => {
       TestBed.configureTestingModule({
         providers: [
+          provideRouter([]),
           importProvidersFrom(LucideAngularModule.pick({ ArrowRight, BookOpen, CircleHelp, Gamepad2, Lock, Play, Plus, Radio, Trophy })),
           {
             provide: GameStateService,

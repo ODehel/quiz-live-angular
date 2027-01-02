@@ -591,7 +591,8 @@ function isQuestionInPlay(status: GameStatus | null): boolean {
     return status !== null && status !== 'OPEN' && isActiveStatus(status);
 }
 
-function isActiveStatus(status: GameStatus): boolean {
+// Une partie démarrée et non finie. Lue aussi par la ligne mise en valeur du widget « Dernières parties » (US-ANG-002 CA-13).
+export function isActiveStatus(status: GameStatus): boolean {
     return ACTIVE_STATUSES.includes(status);
 }
 

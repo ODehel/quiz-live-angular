@@ -1,4 +1,21 @@
 // Les lignes de la carte « Dernières parties » ; la carte elle-même est `.dash-card` (`src/styles.scss`).
+.all-games {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  text-decoration: none;
+  color: var(--accent-primary);
+  transition: color 0.15s ease;
+}
+
+.all-games:hover {
+  color: var(--accent-primary-hover);
+}
+
 .game-list {
   display: flex;
   flex-direction: column;
@@ -21,6 +38,12 @@
   background: var(--bg-surface-2);
 }
 
+// La partie démarrée garde son fond rosé au survol.
+.game-row.active,
+.game-row.active:hover {
+  background: var(--accent-vivid-soft);
+}
+
 .game-row-name {
   overflow: hidden;
   font-size: 14px;
@@ -28,6 +51,10 @@
   color: var(--text-primary);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.game-row.active .game-row-name {
+  font-weight: 600;
 }
 
 .game-row-meta {

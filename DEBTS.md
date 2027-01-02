@@ -1,11 +1,10 @@
 # Dettes : quiz-live-angular
 
 Une entrée = une ligne commençant par `- **` (comptée par `scripts/session-open.ps1`).
-Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2027-01-02 (`fix(toast): keep error toasts visible`) ; avant : 2027-01-02 (`fix(lobby): open the play page when the hub reports an open game`) ; avant : 2027-01-01 (`docs(debts): remove the settled and obsolete entries`) ; avant : 2027-01-01 (`fix(pilot): close the abandon confirmation`) ; avant : 2026-12-31 (`fix(game-state): resume a started game after a reload`) ; avant : 2026-12-30 (`feat(pilot): leave the game the hub reports as abandoned`) ; avant : 2026-12-29 (`fix(questions): show a message when themes fail to load`) ; avant : 2026-12-28 (`fix(lobby): disable renaming while the game is starting`) ; avant : 2026-12-25 (`test(websocket): keep the refresh retries of the service spec from leaking`) ; avant : 2026-12-25 (`fix(pilot): keep the chrono from running after the time is over`) ; avant : 2026-12-25 (`feat(pilot): resynchronize the timer on the hub tick`) ; avant : 2026-12-24 (`feat(questions): align the question form with the mockup`) ; avant : 2026-12-24 (`feat(pilot): show the admin that the game is in error`) ; avant : 2026-12-23 (`feat(themes): delete a theme`) ; avant : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`).
+Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure, à regarder à l'occasion. Dernière mise à jour : 2027-01-02 (`fix(error): reload the application when the session is lost`) ; avant : 2027-01-02 (`fix(toast): keep error toasts visible`) ; avant : 2027-01-02 (`fix(lobby): open the play page when the hub reports an open game`) ; avant : 2027-01-01 (`docs(debts): remove the settled and obsolete entries`) ; avant : 2027-01-01 (`fix(pilot): close the abandon confirmation`) ; avant : 2026-12-31 (`fix(game-state): resume a started game after a reload`) ; avant : 2026-12-30 (`feat(pilot): leave the game the hub reports as abandoned`) ; avant : 2026-12-29 (`fix(questions): show a message when themes fail to load`) ; avant : 2026-12-28 (`fix(lobby): disable renaming while the game is starting`) ; avant : 2026-12-25 (`test(websocket): keep the refresh retries of the service spec from leaking`) ; avant : 2026-12-25 (`fix(pilot): keep the chrono from running after the time is over`) ; avant : 2026-12-25 (`feat(pilot): resynchronize the timer on the hub tick`) ; avant : 2026-12-24 (`feat(questions): align the question form with the mockup`) ; avant : 2026-12-24 (`feat(pilot): show the admin that the game is in error`) ; avant : 2026-12-23 (`feat(themes): delete a theme`) ; avant : 2026-12-18 (`feat(themes): rename a theme`) ; avant : 2026-12-18 (`feat(themes): create a theme from the new theme dialog`).
 
 ## Mesurées pendant `feat(authentication): open the session before the first navigation` (#14)
 
-- **`ErrorPage.goHome()` reboucle sur `/error` quand la session n'est pas prête** 🟠 : la page d'erreur n'apparaît aujourd'hui que si la session n'est pas prête ; `/` mène à `/dashboard`, le guard renvoie vers `/error`. Depuis `fix(error): explain why the dashboard is unavailable when the session is not ready`, l'erreur n'est plus effacée dans ce cas : la page reste lisible (plus de page vide, historique : noir observé le 2026-11-01 puis le 2026-11-05 sur le hub réel). Le bouton ne mène toujours nulle part : un vrai « réessayer » (nouvelle initialisation) reste à concevoir.
 - **Délai de 10 s non mesuré hors poste d'Olivier** 🟠 : mesuré une fois (10,07 s, Edge, proxy de dev). Choix, pas mesure de référence ; non confirmé sur un déploiement réel.
 - **Un vrai 500 du hub s'affiche « connexion perdue »** 🟠 : le proxy de dev répond 500 quand le hub est éteint, les deux cas sont indiscernables (voir décision #2).
 - **Branches distantes résiduelles** 🟠 : `chore/node-version`, `ci/prove-red`, `ci/workflows`, `ci/prove-lint-red`, plus les branches `session/*` déjà fusionnées. Rien supprimé par Claude ; suppression à faire par Olivier.
@@ -48,9 +47,9 @@ Sévérité : 🔴 bloque ou trompe, 🟠 à traiter, sans urgence, 🟡 mineure
 ## Mesurées pendant `feat(error): reload the app from the root after a session is replaced`
 
 - **Test de l'icône enregistrée = un `svg` présent** 🟡 : `draws the refresh icon on the error page button when the session was replaced` (`app.config.spec.ts`) vérifie la présence d'un `svg`, pas que c'est `refresh-cw` (le nom est vérifié dans `error-page.spec.ts` sur l'`IconStub`). Retirer `RefreshCw` de `app.config.ts` fait échouer ce test et `draws the icon of the session replaced error` (mutation jouée).
-- **`data-testid="home-button"` porte aussi « Recharger la page »** 🟡 : nom devenu trompeur pour cette variante ; conservé (pas d'effet observable, décision #47). À renommer avec un éventuel `ErrorPage` revu.
+- **`data-testid="home-button"` porte aussi « Recharger la page »** 🟡 : nom devenu trompeur pour ces variantes ; conservé (pas d'effet observable, décision #47). À renommer avec un éventuel `ErrorPage` revu.
 - **Le clic « Recharger la page » laisse l'erreur affichée jusqu'au changement de page** 🟡 : voulu (pas de page vide), mais un chargement lent ou un `assign` ignoré laisserait l'utilisateur sur la même page sans retour visible. Non observé.
-- **Aiguillage dans `ErrorPage` par comparaison à `'session-replaced'`** 🟡 : un second cas (autre variante avec action propre) devrait déplacer libellé, icône et action dans `ErrorVariantConfig`.
+- **Aiguillage dans `ErrorPage` par une liste de variantes** 🟡 : `LOST_SESSION_VARIANTS` dit quelles pages rechargent l'application (libellé, icône et action ensemble, US-ANG-001 CA-26 et CA-37). Réouverture : une variante avec une troisième action ; pas séparé : déplacer libellé, icône et action dans `ErrorVariantConfig`.
 
 ## Mesurées pendant `docs(authentication): specify what the error page shows when no error is set`
 
@@ -86,7 +85,7 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `chore(authentication): refresh the session token on demand`
 
-- **Un `refresh()` en échec ne touche ni au token ni à `isReady()`** 🟠 : choix d'Olivier (décision #17). L'appelant reçoit l'erreur ; rien n'invalide un token que le serveur a déjà refusé (voir l'entrée sur `isReady()`). CA-15 ne l'a pas réglé : après 3 échecs la socket est fermée et la reconnexion repart avec ce même token.
+- **Un `refresh()` en échec ne touche ni au token ni à `isReady()`** 🟡 : voulu (décisions #17 et #366) : après 3 échecs d'un refresh proactif, la reconnexion se sert de ce token, encore valable (le hub prévient 300 s avant). Reste : sur `/error`, `isReady()` est vrai avec une session morte, et le bouton Précédent du navigateur rouvre une page protégée sans socket. Lu dans le code, jamais joué. Réouverture : ce cas observé en vrai.
 - **Le spec d'`AuthService` importe le port du WebSocket** 🟠 : la preuve de compatibilité (`const provider: TokenProvider = service`) place un import `core/authentication` → `core/websocket` dans un spec. Sans effet en prod ; si le port migre ou est scindé, la preuve suit.
 
 ## Mesurées pendant `feat(websocket): connect to the hub once the session is ready`
@@ -96,7 +95,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `docs(websocket): specify what happens when the hub address is invalid`
 
-- **« Retour à l'accueil » après l'erreur de CA-35 ouvre le dashboard sans socket** 🟠 : spécifiée (CA-26 à CA-30 de `US-ANG-002`, décisions #56 à #60), code à faire (dashboard à implémenter, voir ci-dessous). Ancien texte : choix d'Olivier (décision #54), le bouton reste inchangé pour cette cause. Le clic efface l'erreur et mène à `/` puis au dashboard, alors qu'aucune socket n'est ouverte et qu'aucune tentative ne suit. Même effet que la dette de #28 que #46 a levée pour `session-replaced`. Non corrigé ici.
 
 ## Mesurées pendant `docs(websocket): specify what the dashboard shows when no socket is open`
 

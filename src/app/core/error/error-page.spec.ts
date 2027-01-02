@@ -19,6 +19,11 @@ const VARIANT_SOURCE_TOKENS = [
     '--semantic-critical'
 ];
 
+// La session est perdue : seul un rechargement la rouvre (US-ANG-001 CA-26 et CA-37).
+const LOST_SESSION_VARIANTS: ErrorContext['variant'][] = ['session-replaced', 'connection-lost', 'invalid-credentials'];
+const LOST_SESSION_CASES = ERROR_CASES.filter(({ variant }) => LOST_SESSION_VARIANTS.includes(variant));
+const OTHER_CASES = errorCasesExcept(...LOST_SESSION_VARIANTS);
+
 describe("ErrorPage", () => {
     let fixture: ComponentFixture<ErrorPage>;
     let mockRouter: { navigate: Mock };
@@ -91,11 +96,11 @@ describe("ErrorPage", () => {
     it("keeps the error when user asks to return on homepage while the session is not ready", async () => {
         sessionReady = false;
         const service = TestBed.inject(ErrorService);
-        service.connectionLost();
+        service.notFound();
         await fixture.whenStable();
         const homeButton: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="home-button"]');
         homeButton.click();
-        expect(service.currentError()).toEqual({ variant: 'connection-lost' });
+        expect(service.currentError()).toEqual({ variant: 'not-found' });
     });
 
     it.each(errorCasesWith<{ iconName: string }>({
@@ -184,39 +189,39 @@ describe("ErrorPage", () => {
         expect(mockRouter.navigate).toHaveBeenCalledWith(['/']);
     });
 
-    it("labels the top bar button 'Recharger la page' when the session was replaced", async () => {
-        TestBed.inject(ErrorService).sessionReplaced();
+    it.each(LOST_SESSION_CASES)("labels the top bar button 'Recharger la page' when error is $variant", async ({ call }) => {
+        call(TestBed.inject(ErrorService));
         await fixture.whenStable();
         const button: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="home-button"]');
         expect(button.textContent?.trim()).toBe("Recharger la page");
     });
 
-    it.each(errorCasesExcept('session-replaced'))("keeps the label 'Retour à l'accueil' when error is $variant", async ({ call }) => {
+    it.each(OTHER_CASES)("keeps the label 'Retour à l'accueil' when error is $variant", async ({ call }) => {
         call(TestBed.inject(ErrorService));
         await fixture.whenStable();
         const button: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="home-button"]');
         expect(button.textContent?.trim()).toBe("Retour à l'accueil");
     });
 
-    it("reloads the application from the root when the session was replaced and the button is clicked", async () => {
-        TestBed.inject(ErrorService).sessionReplaced();
+    it.each(LOST_SESSION_CASES)("reloads the application from the root when the button is clicked and error is $variant", async ({ call }) => {
+        call(TestBed.inject(ErrorService));
         await fixture.whenStable();
         const button: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="home-button"]');
         button.click();
         expect(mockReloader.reloadFromRoot).toHaveBeenCalledTimes(1);
     });
 
-    it("neither navigates nor clears the error itself when reloading after the session was replaced", async () => {
+    it.each(LOST_SESSION_CASES)("neither navigates nor clears the error itself when reloading and error is $variant", async ({ variant, call }) => {
         const service = TestBed.inject(ErrorService);
-        service.sessionReplaced();
+        call(service);
         await fixture.whenStable();
         const button: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="home-button"]');
         button.click();
         expect(mockRouter.navigate).not.toHaveBeenCalled();
-        expect(service.currentError()).toEqual({ variant: 'session-replaced' });
+        expect(service.currentError()).toEqual({ variant });
     });
 
-    it.each(errorCasesExcept('session-replaced'))("does not reload the page when the button is clicked and error is $variant", async ({ call }) => {
+    it.each(OTHER_CASES)("does not reload the page when the button is clicked and error is $variant", async ({ call }) => {
         call(TestBed.inject(ErrorService));
         await fixture.whenStable();
         const button: HTMLButtonElement = fixture.nativeElement.querySelector('[data-testid="home-button"]');
@@ -224,14 +229,14 @@ describe("ErrorPage", () => {
         expect(mockReloader.reloadFromRoot).not.toHaveBeenCalled();
     });
 
-    it("draws a refresh icon on the button when the session was replaced", async () => {
-        TestBed.inject(ErrorService).sessionReplaced();
+    it.each(LOST_SESSION_CASES)("draws a refresh icon on the button when error is $variant", async ({ call }) => {
+        call(TestBed.inject(ErrorService));
         await fixture.whenStable();
         const icon = fixture.debugElement.query(By.css('[data-testid="home-button"] app-icon'));
         expect((icon.componentInstance as IconStub).name()).toBe("refresh-cw");
     });
 
-    it.each(errorCasesExcept('session-replaced'))("draws a house icon on the button when error is $variant", async ({ call }) => {
+    it.each(OTHER_CASES)("draws a house icon on the button when error is $variant", async ({ call }) => {
         call(TestBed.inject(ErrorService));
         await fixture.whenStable();
         const icon = fixture.debugElement.query(By.css('[data-testid="home-button"] app-icon'));

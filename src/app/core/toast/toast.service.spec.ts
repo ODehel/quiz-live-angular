@@ -43,6 +43,24 @@ describe('ToastService', () => {
         }
         expect(shownMessages()).toEqual(['toast 2', 'toast 3', 'toast 4', 'toast 5', 'toast 6']);
     });
+    it('drops the oldest notification that is not an error before any error', () => {
+        toastService.error('erreur 1');
+        toastService.add({ message: 'succès', type: 'success' });
+        toastService.add({ message: 'info', type: 'info' });
+        toastService.error('erreur 2');
+        toastService.error('erreur 3');
+
+        toastService.error('erreur 4');
+
+        expect(shownMessages()).toEqual(['erreur 1', 'info', 'erreur 2', 'erreur 3', 'erreur 4']);
+    });
+    it('drops the oldest error when only errors are shown', () => {
+        for (let i = 1; i <= 5; i++) toastService.error(`erreur ${i}`);
+
+        toastService.add({ message: 'attention', type: 'warning' });
+
+        expect(shownMessages()).toEqual(['erreur 2', 'erreur 3', 'erreur 4', 'erreur 5', 'attention']);
+    });
     describe("removing a notification", () => {
         it('does nothing when removing a notification from an empty list', () => {
             toastService.remove({ message: 'unuseful alert', type: 'warning', duration: 300 });

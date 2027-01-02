@@ -38,14 +38,14 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | # | Critère | Résultat attendu |
 |---|---|---|
 | CA-5 | Code `4004` (session replaced — second onglet) : pas de reconnexion, navigation vers `/error` avec le message de la décision #28 (« Votre session a été ouverte dans un autre onglet. Fermez celui-ci ou rechargez la page pour reprendre la main. »), sans `close()` ni demande de token : voir `US-ANG-001` CA-26 (décision #45) | Un seul onglet peut piloter une partie à la fois |
-| CA-6 | Code `4001` (token invalide — cas non résolvable) : pas de reconnexion, navigation vers `/error` en variante `invalid-credentials` (« Identifiants invalides », `ErrorService.invalidCredentials()`, choix d'Olivier le 2026-12-16, décision #303), sans `close()` ni demande de token | Le token est structurellement invalide — un refresh ne résoudrait rien |
+| CA-6 | Code `4001` (token invalide — cas non résolvable) : pas de reconnexion, navigation vers `/error` en variante `invalid-credentials` (« Identifiants invalides », `ErrorService.invalidCredentials()`, choix d'Olivier le 2026-12-16, décision #303), sans `close()` ni demande de token | Le token est structurellement invalide — un refresh ne résoudrait rien. Le bouton de la page recharge l'application (US-ANG-001 CA-37) |
 
 #### Codes de fermeture nécessitant un refresh avant retry
 
 | # | Critère | Résultat attendu |
 |---|---|---|
 | CA-7 | Code `4002` (token expiré côté serveur) : `AuthService.refresh()` est appelé avant la reconnexion | Nouveau token obtenu via `POST /api/v1/token`, puis reconnexion avec `{ type: 'auth', token: <nouveau> }` |
-| CA-8 | Si le refresh d'un `4002` échoue (réseau indisponible) : 3 essais au plus, 5 s entre deux essais, sans reconnexion pendant ce temps (décision #348) | Au 1er succès, reconnexion avec le nouveau token ; après 3 échecs, plus aucune reconnexion et navigation vers `/error` (variante `connection-lost`) |
+| CA-8 | Si le refresh d'un `4002` échoue (réseau indisponible) : 3 essais au plus, 5 s entre deux essais, sans reconnexion pendant ce temps (décision #348) | Au 1er succès, reconnexion avec le nouveau token ; après 3 échecs, plus aucune reconnexion et navigation vers `/error` (variante `connection-lost`), dont le bouton recharge l'application (US-ANG-001 CA-37) |
 
 ---
 

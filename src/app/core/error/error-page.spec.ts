@@ -19,7 +19,7 @@ const VARIANT_SOURCE_TOKENS = [
     '--semantic-critical'
 ];
 
-// La session est perdue : seul un rechargement la rouvre (US-ANG-001 CA-26 et CA-36).
+// La session est perdue : seul un rechargement la rouvre (US-ANG-001 CA-26 et CA-37).
 const LOST_SESSION_VARIANTS: ErrorContext['variant'][] = ['session-replaced', 'connection-lost', 'invalid-credentials'];
 const LOST_SESSION_CASES = ERROR_CASES.filter(({ variant }) => LOST_SESSION_VARIANTS.includes(variant));
 const OTHER_CASES = errorCasesExcept(...LOST_SESSION_VARIANTS);

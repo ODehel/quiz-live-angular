@@ -1407,3 +1407,13 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 **Décision.** Quand le sync reçu ne décrit aucune partie, ou décrit une autre partie `COMPLETED` ou `IN_ERROR`, la partie démarrée pilotée est oubliée comme à `game_abandoned` (US-ANG-008 CA-91) : `reset()`, toast, retour au dashboard. Le hub décrit sa partie active sinon la dernière (`adminGameState`) : une autre partie décrite dit que la pilotée n'existe plus. **Choix d'Olivier** (carte, 2027-01-02) : quitter aussi sur une partie terminée. Écarté : ne quitter que sur sync vide, qui laisse le défaut dès qu'une ancienne partie existe au hub. Rouvre #195 pour une partie démarrée seulement : un lobby `PENDING` garde la protection.
 
 **Choix de l'agent, à challenger.** (1) Même réaction que CA-91, pas de message propre : le maître ne sait pas si la suppression vient de lui ailleurs ou d'un autre onglet. (2) Les specs qui amorçaient la liste des buzzers par un sync partiel APRÈS le démarrage sont corrigées : le hub n'en envoie pas en pleine partie (il décrit la partie) ; le sync vient avant la création, ou est un sync complet de la même partie. (3) Le dashboard ne dit rien (la bannière disparaît), comme pour CA-91. (4) Course d'un sync en retard : dette nommée.
+
+## #366 — fix(error): reload the application when the session is lost
+
+**Constat.** L'audit du 2027-01-01 (n° 15) proposait d'effacer le token quand le refresh échoue. Reproduit par des tests avant le correctif : après trois refresh en échec qui suivent un `4002`, ou après un `4001`, « Retour à l'accueil » ouvrait un dashboard sans socket ni reprise ; après un échec du token au démarrage, il revenait sur `/error` sans rien redemander.
+
+**Décision.** Sur `connection-lost` et `invalid-credentials`, le bouton devient « Recharger la page » et recharge l'application depuis `/`, comme `session-replaced` (#46) : US-ANG-001 CA-37. Le token reste gardé pendant les essais (#17 confirmée). **Choix d'Olivier** (carte, 2027-01-02). Écartés : effacer le token après le 3e échec (le bouton ne mènerait nulle part, F5 à la main) ; ne rien changer. Effacer au premier échec aurait coupé une partie en cours : le hub prévient 300 s avant l'expiration, la reconnexion se sert du token encore valable.
+
+**Remplace** #54 (bouton « Retour à l'accueil » quand l'adresse du hub est invalide) et la part de #13 et #46 qui le gardait pour ces deux variantes.
+
+**Choix de l'agent, à challenger.** (1) L'adresse invalide partage la variante `connection-lost` (#52), donc son bouton : le rechargement y ramène à la même page, au lieu d'un dashboard sans socket. (2) Le garde d'`isReady()` dans `goHome()` reste, pour les variantes qui naviguent encore. (3) Libellé et icône de #46, pas « Réessayer maintenant » de la maquette.

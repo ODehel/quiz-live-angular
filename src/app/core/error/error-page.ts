@@ -7,7 +7,7 @@ import { AuthService } from "../authentication/auth.service";
 import { PAGE_RELOADER } from "../page/page-reloader";
 import { ErrorVariantConfig } from "./error-variant-config";
 
-// La session est perdue (jeton ou socket) et rien ne la relance : seul un chargement complet redemande un jeton et rouvre la socket (US-ANG-001 CA-26, CA-36).
+// La session est perdue (jeton ou socket) et rien ne la relance : seul un chargement complet redemande un jeton et rouvre la socket (US-ANG-001 CA-26, CA-37).
 const LOST_SESSION_VARIANTS: ReadonlySet<ErrorContext['variant']> = new Set(['session-replaced', 'connection-lost', 'invalid-credentials']);
 
 @Component({

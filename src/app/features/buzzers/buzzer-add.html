@@ -27,6 +27,18 @@
     <p class="field-hint" data-testid="wifi-hint">Tapés une fois pour tous les buzzers de cette visite. Gardés tant que la page reste ouverte, jamais enregistrés.</p>
 </section>
 <section class="form-section">
+    <h2 class="section-title" data-testid="character-title">
+        <span class="section-title-icon"><app-icon name="user-round" [size]="14" /></span>
+        Personnage
+    </h2>
+    <div class="filter-toggle" role="group" aria-label="Personnage">
+        @for (choice of characterChoices; track choice.testId) {
+            <button type="button" [attr.data-testid]="choice.testId" [class.active]="character() === choice.value" [attr.aria-pressed]="character() === choice.value" (click)="character.set(choice.value)">{{choice.label}}</button>
+        }
+    </div>
+    <p class="field-hint" data-testid="character-hint">Les réactions du buzzer à l’écran. « Inchangé » garde le réglage du buzzer.</p>
+</section>
+<section class="form-section">
     <button type="button" class="fold-toggle section-title" data-testid="account-toggle" [attr.aria-controls]="accountOpen() ? 'account-fields' : null" [attr.aria-expanded]="accountOpen()" (click)="onAccountToggle()">
         <span class="section-title-icon"><app-icon name="key-round" [size]="14" /></span>
         Compte

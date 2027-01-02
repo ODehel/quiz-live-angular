@@ -309,7 +309,7 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
 
     it('US-ANG-012 CA-18: shows a « Personnage » section with « Inchangé » pressed by default', async () => {
       const fixture = await render();
-      const buttons = Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('[data-testid^="character-"]'));
+      const buttons = Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('.filter-toggle button'));
 
       expect(textOf(fixture, 'character-title')).toBe('Personnage');
       expect(iconsIn(fixture, 'character-title')).toEqual(['user-round']);

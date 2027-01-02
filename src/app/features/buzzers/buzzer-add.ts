@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Icon } from '../../shared/ui/icon/icon';
-import { BuzzerBluetooth } from '../../core/bluetooth/buzzer-bluetooth';
+import { BuzzerBluetooth, Character } from '../../core/bluetooth/buzzer-bluetooth';
 import { HubCertificate } from '../../core/hub/hub-certificate';
 import { BuzzerFieldValues, configurationOf, invalidFields, outOfBoundsMessage, TypedField } from './buzzer-fields';
 import { ConfiguredBuzzer, configuredBuzzerOf } from './configured-buzzer';
@@ -23,6 +23,13 @@ export class BuzzerAdd {
     // Gardés en mémoire tant que la page est ouverte, jamais enregistrés (CA-5).
     protected readonly values = signal<BuzzerFieldValues>({ wifiSsid: '', wifiPassword: '', accountName: '', accountPassword: '' });
     protected readonly accountOpen = signal(false);
+    // Le personnage choisi pour les buzzers de la visite ; `null` : « Inchangé », rien n'est envoyé (CA-19).
+    protected readonly character = signal<Character | null>(null);
+    protected readonly characterChoices: { testId: string; label: string; value: Character | null }[] = [
+        { testId: 'character-unchanged', label: 'Inchangé', value: null },
+        { testId: 'character-male', label: 'Masculin', value: 'male' },
+        { testId: 'character-female', label: 'Féminin', value: 'female' },
+    ];
     // Les champs fautifs au dernier clic sur « Choisir un buzzer » ; `null` avant le premier (CA-8).
     protected readonly invalid = signal<TypedField[] | null>(null);
     // Un buzzer choisi est en cours de traitement : le bouton est désactivé (CA-9).
@@ -65,7 +72,7 @@ export class BuzzerAdd {
         const hubFingerprint = this.hubFingerprint();
         if (invalid.length > 0 || hubFingerprint === null) return;
         this.busy.set(true);
-        const outcome = await this.bluetooth.configure(configurationOf(this.values(), hubFingerprint));
+        const outcome = await this.bluetooth.configure(configurationOf(this.values(), hubFingerprint, this.character()));
         this.busy.set(false);
         if (outcome.kind === 'cancelled') return;
         if (outcome.kind === 'missing-account') {

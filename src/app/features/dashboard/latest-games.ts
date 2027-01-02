@@ -1,12 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, forkJoin, map, of } from 'rxjs';
+import { catchError, map, of } from 'rxjs';
 import { GameStatus } from '../../core/game-state/game-state.service';
 import { StatusBadge } from '../../core/game-state/status-badge';
 import { GameService } from '../../core/games/game.service';
 import { GameView, isViewable } from '../../core/games/game-view';
-import { QuizService } from '../../core/quizzes/quiz.service';
 
 const LATEST_GAMES_COUNT = 4;
 
@@ -35,15 +34,9 @@ export class LatestGames {
     readonly latest = output<LatestGame | null>();
 
     constructor() {
-        // Chaque appel gère son erreur seul (CA-5) : sans les quiz on affiche l'identifiant, sans les parties un `—`.
-        forkJoin({
-            page: this.games.getAll(1, LATEST_GAMES_COUNT).pipe(catchError(() => of(null))),
-            quizzes: inject(QuizService).list().pipe(catchError(() => of([])))
-        })
-            .pipe(map(({ page, quizzes }) => page && page.games.map(game => ({
-                ...game,
-                quizName: quizzes.find(quiz => quiz.id === game.quizId)?.name ?? game.quizId
-            }))), takeUntilDestroyed())
+        // L'appel gère son erreur seul (CA-5) : sans les parties on affiche un `—`.
+        this.games.getAll(1, LATEST_GAMES_COUNT)
+            .pipe(map(page => page.games), catchError(() => of(null)), takeUntilDestroyed())
             .subscribe(rows => {
                 this.rows.set(rows);
                 this.loading.set(false);

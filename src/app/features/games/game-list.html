@@ -5,7 +5,7 @@
 @if (failed()) {
     <p class="error-state" role="alert" data-testid="games-error">Impossible de charger les parties. Rechargez la page pour réessayer.</p>
 } @else if (loaded(); as list) {
-    @if (list.page.total === 0) {
+    @if (list.total === 0) {
         <p class="empty-state" data-testid="games-empty">Aucune partie</p>
     } @else {
         <table class="games" data-testid="games-table">
@@ -38,7 +38,7 @@
             </tbody>
         </table>
     }
-    @if (list.page.totalPages > 1) {
-        <app-paginator [page]="list.page.page" [totalPages]="list.page.totalPages" (pageChange)="onPageChange($event)" />
+    @if (list.totalPages > 1) {
+        <app-paginator [page]="list.page" [totalPages]="list.totalPages" (pageChange)="onPageChange($event)" />
     }
 }

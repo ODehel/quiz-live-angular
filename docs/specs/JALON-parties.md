@@ -61,7 +61,7 @@ Décisions d'Olivier du 2026-12-03 : #182 à #188, puis #191 (tranche 4b). Const
 | 006 CA-7 | **Décision #184** : « Supprimer » est visible sur toute partie active (`PENDING`, `OPEN`, `QUESTION_*`), jamais sur `COMPLETED`. **Réécrit par la décision #330 (2026-12-24)** : visible aussi sur `IN_ERROR`. |
 | 006 CA-8 et CA-9 | Dialogue de confirmation destructif comme #165, avec le nom du quiz (CA-8) ; après `204` : liste rechargée (page courante) et toast « Partie supprimée » en `success` (CA-9), sans retour au dashboard. |
 | 006 CA-26 | **Décision #182** : le toast « Une partie est déjà en cours » porte le lien « Reprendre la partie » seulement si la partie active, relue par `GET /games?page=1&limit=1`, est `PENDING` ; il mène au lobby après hydratation. Sinon (autre statut, appel en échec, plus de partie active) : toast sans lien, comme aujourd'hui (`game-create.ts:91-93`). |
-| 006 CA-2 | Index `quiz_id` vers nom par `GET /quizzes?limit=100` (`QuizService.list`) ; nom absent : le `quiz_id` est affiché (#189). |
+| 006 CA-2 | Index `quiz_id` vers nom par `GET /quizzes?limit=100` (`QuizService.list`) ; nom absent : le `quiz_id` est affiché (#189). **Remplacé par #349** : `quiz_name` de `GET /games`. |
 | 002 CA-13 | Le widget « Dernières parties » est affiché avec les quatre dernières parties (`limit=4`) ; il remplace « vide sans message, sans appel » de #68, périmé. Livré par la tranche 7 (#201) : `features/dashboard/latest-games.*` (aucune occurrence de « Dernières » dans `src/` avant elle). |
 
 ## 5. Pièges de code relevés (pour les tranches)

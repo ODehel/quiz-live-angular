@@ -127,18 +127,18 @@ describe('GameService', () => {
       req.flush({ data: [], page: 1, limit: 4, total: 0, total_pages: 0 });
     });
 
-    it('resolves with the games of the page, each with its id, quiz, status, creation date and number of participants, and with the paging of the hub', async () => {
+    it('resolves with the games of the page, each with its id, quiz name, status, creation date and number of participants, and with the paging of the hub', async () => {
       const result = firstValueFrom(service.getAll(2));
 
       httpMock.expectOne(request => request.url === '/api/v1/games').flush({
         data: [
           {
-            id: 'game-2', quiz_id: 'quiz-1', status: 'COMPLETED', created_at: '2026-12-02T10:00:00.000Z',
+            id: 'game-2', quiz_id: 'quiz-1', quiz_name: 'Cinéma des années 80', status: 'COMPLETED', created_at: '2026-12-02T10:00:00.000Z',
             last_updated_at: '2026-12-02T11:00:00.000Z',
             participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }],
           },
           {
-            id: 'game-1', quiz_id: 'quiz-2', status: 'PENDING', created_at: '2026-12-01T10:00:00.000Z',
+            id: 'game-1', quiz_id: 'quiz-2', quiz_name: 'Capitales', status: 'PENDING', created_at: '2026-12-01T10:00:00.000Z',
             last_updated_at: null, participants: [{ order: 1, name: 'Zoé' }],
           },
         ],
@@ -147,8 +147,8 @@ describe('GameService', () => {
 
       await expect(result).resolves.toEqual({
         games: [
-          { id: 'game-2', quizId: 'quiz-1', status: 'COMPLETED', createdAt: '2026-12-02T10:00:00.000Z', participantCount: 2 },
-          { id: 'game-1', quizId: 'quiz-2', status: 'PENDING', createdAt: '2026-12-01T10:00:00.000Z', participantCount: 1 },
+          { id: 'game-2', quizName: 'Cinéma des années 80', status: 'COMPLETED', createdAt: '2026-12-02T10:00:00.000Z', participantCount: 2 },
+          { id: 'game-1', quizName: 'Capitales', status: 'PENDING', createdAt: '2026-12-01T10:00:00.000Z', participantCount: 1 },
         ],
         page: 2,
         total: 22,

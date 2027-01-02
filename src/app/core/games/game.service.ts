@@ -26,7 +26,7 @@ interface Game {
 
 interface GameSummary {
     id: string;
-    quizId: string;
+    quizName: string;
     status: GameStatus;
     createdAt: string;
     participantCount: number;
@@ -47,8 +47,13 @@ interface GameResponse {
     participants: Participant[];
 }
 
+// Seule la liste porte le nom du quiz, même supprimé depuis (hub US-010 CA-15, décision #304 du hub).
+interface ListedGameResponse extends GameResponse {
+    quiz_name: string;
+}
+
 interface GameListResponse {
-    data: GameResponse[];
+    data: ListedGameResponse[];
     page: number;
     total: number;
     total_pages: number;
@@ -79,9 +84,9 @@ export class GameService {
         return this.http
             .get<GameListResponse>('/api/v1/games', { params: { page, limit } })
             .pipe(map(response => ({
-                games: response.data.map(({ id, quiz_id, status, created_at, participants }) => ({
+                games: response.data.map(({ id, quiz_name, status, created_at, participants }) => ({
                     id,
-                    quizId: quiz_id,
+                    quizName: quiz_name,
                     status,
                     createdAt: created_at,
                     participantCount: participants.length

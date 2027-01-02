@@ -1239,3 +1239,15 @@ Rouvre #182 et #191 (qui n'ont jamais repris une partie `OPEN` ou `QUESTION_*` a
 ## #348 — fix(auth): stop the refresh loop on close 4002
 Après un `4002`, un refresh en échec est retenté deux fois à 5 s, puis la connexion s'arrête sur `/error`.
 US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s entre deux essais ; la reconnexion n'est armée qu'après un succès (backoff habituel). Au 3e échec, plus aucune reconnexion, `isDisconnected` passe à vrai et le service mène à `/error` en cause `connection-lost`. Remplace la décision #21 (reconnecter avec le token expiré), qui faisait tourner la boucle refus `4002` / reconnexion au rythme du backoff. Choix d'Olivier (carte du 2027-01-01) : suivre CA-8, calqué sur CA-15. Variantes écartées : un seul essai puis `/error` ; garder #21 en bornant à 3 échecs consécutifs. Contreparties : un `4002` répété alors que le refresh réussit reste borné par le seul backoff ; le refresh d'un `4002` n'est pas prouvé contre un vrai hub (US-021).
+
+## #349 — fix(games): show the name of a deleted quiz
+
+Écrit US-ANG-006 CA-2, US-ANG-002 CA-4, CA-5, CA-13 et CA-41, US-ANG-004 CA-10 et CA-11. Remplace #189 H1 (identifiant affiché quand le nom manque), la part « deux appels » de #188, #193 et #201, et la part N de #204 et #216.
+
+**Constat.** Depuis la décision #304 du hub, un quiz joué est masqué à sa suppression et ses résultats restent. Angular cherchait le nom dans `GET /quizzes`, où ce quiz n'est plus : l'identifiant s'affichait. La confirmation annonçait l'effacement des parties terminées, devenu faux.
+
+**Choix d'Olivier** (carte, 2027-01-01). Une phrase fixe dans la confirmation, sans compter les parties. Écarté : garder leur nombre (une lecture avant le dialogue, compte faux au-delà de 100).
+
+**Décision.** (a) La liste des parties, les dernières parties et la bannière de la partie en erreur lisent `quiz_name` de `GET /games` et n'appellent plus `GET /quizzes`. (b) La suppression d'un quiz ne lit plus `GET /games`.
+
+**Contreparties.** Angular exige un hub qui porte `quiz_name` (hub #467) : avec un hub plus ancien, le nom est vide, sans repli sur l'identifiant (choix de l'agent). La phrase s'affiche aussi pour un quiz jamais joué. (`fix(games): show the name of a deleted quiz`)

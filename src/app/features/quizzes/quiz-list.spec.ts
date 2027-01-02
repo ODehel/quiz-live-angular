@@ -5,7 +5,6 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
-import { GameListPage, GameService } from '../../core/games/game.service';
 import { PagedResponse, Quiz, QuizService } from '../../core/quizzes/quiz.service';
 import { QuizList } from './quiz-list';
 
@@ -27,16 +26,8 @@ describe('QuizList', () => {
     { page = 1, totalPages = 1 } = {},
   ): PagedResponse<Quiz> => ({ data: quizzes, page, limit: 20, total, total_pages: totalPages });
 
-  const gamesOf = (quizIds: string[]): GameListPage => ({
-    games: quizIds.map((quizId, index) => ({
-      id: `game-${index}`, quizId, status: 'COMPLETED', createdAt: '2026-11-03T10:00:00.000Z', participantCount: 2,
-    })),
-    page: 1, total: quizIds.length, totalPages: 1,
-  });
-
   let getAll: ReturnType<typeof vi.fn>;
   let deleteQuiz: ReturnType<typeof vi.fn>;
-  let getGames: ReturnType<typeof vi.fn>;
   let ask: ReturnType<typeof vi.fn<ConfirmationService['ask']>>;
 
   // Les jours sont ceux du navigateur : « maintenant » et les dates du hub sont donnés en heure locale.
@@ -49,12 +40,10 @@ describe('QuizList', () => {
   const render = (answer: Observable<PagedResponse<Quiz>> | ((page: number) => Observable<PagedResponse<Quiz>>)) => {
     getAll = vi.fn(typeof answer === 'function' ? ({ page }: { page: number }) => answer(page) : () => answer);
     deleteQuiz = vi.fn();
-    getGames = vi.fn(() => of(gamesOf([])));
     ask = vi.fn<ConfirmationService['ask']>(() => new Promise<boolean>(() => undefined));
     TestBed.configureTestingModule({
       providers: [
         { provide: QuizService, useValue: { getAll, delete: deleteQuiz } },
-        { provide: GameService, useValue: { getAll: getGames } },
         { provide: ConfirmationService, useValue: { ask } },
       ],
     });
@@ -145,61 +134,20 @@ describe('QuizList', () => {
       };
       const toasts = () => TestBed.inject(ToastService).notifications().map(({ message, type, duration }) => ({ message, type, duration }));
 
-      it('reads one page of 100 games, then asks for a destructive confirmation that names the quiz and has no game to count (CA-10, CA-11)', async () => {
+      it('asks for a destructive confirmation that names the quiz and tells that the finished games keep their results, before any request (CA-10, CA-11)', async () => {
         const fixture = render(of(pageOf([geography, cinema])));
         await fixture.whenStable();
 
         await clickTrash(fixture, 1);
 
-        expect(getGames).toHaveBeenCalledExactlyOnceWith(1, 100);
         expect(ask).toHaveBeenCalledExactlyOnceWith({
           title: 'Supprimer le quiz ?',
-          message: 'Le quiz « Cinéma » sera supprimé.',
+          message: 'Le quiz « Cinéma » sera supprimé. Les parties déjà terminées gardent leurs résultats.',
           confirmLabel: 'Supprimer',
           cancelLabel: 'Annuler',
           variant: 'destructive',
         });
         expect(deleteQuiz).not.toHaveBeenCalled();
-      });
-
-      it.each([
-        { games: ['quiz-2'], title: 'Supprimer le quiz et sa partie terminée ?' },
-        { games: ['quiz-2', 'quiz-2'], title: 'Supprimer le quiz et ses 2 parties terminées ?' },
-        { games: ['quiz-1', 'quiz-2', 'quiz-3', 'quiz-2', 'quiz-2'], title: 'Supprimer le quiz et ses 3 parties terminées ?' },
-      ])('counts only the games of the clicked quiz: $title (CA-11)', async ({ games, title }) => {
-        const fixture = render(of(pageOf([geography, cinema])));
-        getGames.mockReturnValue(of(gamesOf(games)));
-        await fixture.whenStable();
-
-        await clickTrash(fixture, 1);
-
-        expect(ask).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title }));
-      });
-
-      it('counts an active game of the quiz too: the hub refuses it afterwards (CA-11, choice of the agent)', async () => {
-        const fixture = render(of(pageOf([cinema])));
-        getGames.mockReturnValue(of({ ...gamesOf(['quiz-2']), games: [{ ...gamesOf(['quiz-2']).games[0], status: 'OPEN' as const }] }));
-        await fixture.whenStable();
-
-        await clickTrash(fixture);
-
-        expect(ask).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: 'Supprimer le quiz et sa partie terminée ?' }));
-      });
-
-      it.each([
-        { cause: 'the hub fails (500)', failure: () => throwError(() => new HttpErrorResponse({ status: 500 })) },
-        { cause: 'the network is down', failure: () => throwError(() => new Error('offline')) },
-      ])('warns with "Le quiz n\'a pas pu être supprimé", opens no dialog and deletes nothing when the games cannot be read: $cause (CA-11, choice of the agent)', async ({ failure }) => {
-        const fixture = render(of(pageOf([geography])));
-        getGames.mockImplementation(failure);
-        await fixture.whenStable();
-
-        await clickTrash(fixture);
-
-        expect(toasts()).toEqual([{ message: 'Le quiz n\'a pas pu être supprimé', type: 'error', duration: 4000 }]);
-        expect(ask).not.toHaveBeenCalled();
-        expect(deleteQuiz).not.toHaveBeenCalled();
-        expect(getAll).toHaveBeenCalledTimes(1);
       });
 
       it('deletes the quiz of the clicked card once the confirmation is accepted (CA-11)', async () => {

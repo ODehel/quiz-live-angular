@@ -31,10 +31,10 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | # | Critère | Résultat attendu |
 |---|---|---|
 | CA-1 | Au chargement, `GET /api/v1/games?page=1&limit=20` est appelé | Liste triée par date de création décroissante |
-| CA-2 | Chaque ligne affiche : nom du quiz associé, statut (via `StatusBadgeComponent`), date de création formatée, nombre de participants | Le nom du quiz est résolu localement depuis un index `quiz_id → quiz_name` |
+| CA-2 | Chaque ligne affiche : nom du quiz associé, statut (via `StatusBadgeComponent`), date de création formatée, nombre de participants | Le nom est le `quiz_name` de chaque partie de `GET /api/v1/games` (hub US-010 CA-15). **Réécrit le 2027-01-01** (décision #349) : un quiz supprimé garde son nom dans la liste |
 | CA-3 | `PaginatorComponent` affiche la navigation entre les pages | Conforme à `{ page, total_pages }` de la réponse serveur |
 
-> **Note sur CA-2** : `GET /api/v1/games` retourne `quiz_id` mais pas `quiz_name`. Angular charge les noms des quiz en parallèle via `GET /api/v1/quizzes?limit=100` au chargement, puis fait correspondre `quiz_id → quiz_name` localement via une `Map`.
+> **Note sur CA-2** : la liste ne lit plus `GET /api/v1/quizzes` ; l'index `quiz_id → quiz_name` du premier jet a disparu quand le hub a donné `quiz_name` (décision #304 du hub, #349).
 
 #### Navigation contextuelle
 
@@ -163,30 +163,11 @@ initFromGame(game: Game): void {
 }
 ```
 
-### Enrichissement des noms de quiz dans `GameListComponent`
-
-```typescript
-forkJoin({
-  games:   this.gameService.getAll({ page: 1, limit: 20 }),
-  quizzes: this.quizService.getAll({ limit: 100 })
-})
-.pipe(takeUntilDestroyed())
-.subscribe(({ games, quizzes }) => {
-  const quizNameMap = new Map(quizzes.data.map(q => [q.id, q.name]));
-  this.games.set(games.data.map(g => ({
-    ...g,
-    quizName: quizNameMap.get(g.quiz_id) ?? g.quiz_id
-  })));
-  this.totalPages.set(games.total_pages);
-});
-```
-
 ### Endpoints consommés
 
 | Appel | Endpoint | US serveur | Contexte |
 |---|---|---|---|
 | Liste des parties | `GET /api/v1/games` | US-010 | `GameListComponent` |
-| Liste des quiz (enrichissement) | `GET /api/v1/quizzes?limit=100` | US-008 | `GameListComponent` |
 | Liste des quiz (select création) | `GET /api/v1/quizzes?limit=100` | US-008 | `GameCreateComponent` |
 | Quiz par ID (aperçu) | `GET /api/v1/quizzes/:id` | US-008 | `GameCreateComponent` |
 | Création de partie | `POST /api/v1/games` | US-010 | `GameCreateComponent` |

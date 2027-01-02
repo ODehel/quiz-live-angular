@@ -6,7 +6,6 @@ import { provideRouter, Router } from '@angular/router';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { GameListPage, GameService } from '../../core/games/game.service';
-import { QuizService, QuizSummary } from '../../core/quizzes/quiz.service';
 import { LatestGames } from './latest-games';
 
 @Component({ template: '' })
@@ -20,10 +19,7 @@ describe('LatestGames', () => {
 
   const pageOf = (games: GameListPage['games']): GameListPage => ({ games, page: 1, total: games.length, totalPages: 1 });
 
-  const render = (
-    games: Observable<GameListPage> = of(pageOf([])),
-    quizzes: Observable<QuizSummary[]> = of([]),
-  ) => {
+  const render = (games: Observable<GameListPage> = of(pageOf([]))) => {
     getAll = vi.fn(() => games);
     getById = vi.fn();
     initFromGame = vi.fn();
@@ -31,7 +27,6 @@ describe('LatestGames', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: GameService, useValue: { getAll, getById } },
-        { provide: QuizService, useValue: { list: () => quizzes } },
         { provide: GameStateService, useValue: { initFromGame, resumeOpenGame, isActive: () => false, state: () => ({ gameId: null }) } },
         provideRouter([{ path: 'games/:id/results', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }, { path: 'pilot/play', component: BlankPage }]),
       ],
@@ -40,10 +35,9 @@ describe('LatestGames', () => {
   };
 
   const game = (overrides: Partial<GameListPage['games'][number]> = {}) => ({
-    id: 'game-1', quizId: 'quiz-1', status: 'COMPLETED' as const, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3,
+    id: 'game-1', quizName: 'Cinéma des années 80', status: 'COMPLETED' as const, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3,
     ...overrides,
   });
-  const quizzes: QuizSummary[] = [{ id: 'quiz-1', name: 'Cinéma des années 80' }, { id: 'quiz-2', name: 'Capitales' }];
   // L'heure est celle du navigateur : on attend les composantes locales de la date, pas un fuseau figé.
   const localDate = (iso: string) => {
     const date = new Date(iso);
@@ -56,23 +50,21 @@ describe('LatestGames', () => {
     Array.from(element(fixture).querySelectorAll('[data-testid="latest-game"]'));
   const textIn = (row: Element, testId: string) => row.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
 
-  it('asks the hub for the first page of the games, 4 to the page, and for the quizzes, both at once (002 CA-1)', async () => {
+  it('asks the hub for the first page of the games, 4 to the page, which names their quizzes, and for nothing else (002 CA-1)', async () => {
     const games = new Subject<GameListPage>();
-    const quizzes = new Subject<QuizSummary[]>();
 
-    const fixture: ComponentFixture<LatestGames> = render(games, quizzes);
+    const fixture: ComponentFixture<LatestGames> = render(games);
     await fixture.whenStable();
 
     expect(getAll).toHaveBeenCalledExactlyOnceWith(1, 4);
     expect(games.observed).toBe(true);
-    expect(quizzes.observed).toBe(true);
   });
 
   describe('the game handed to the dashboard (002 CA-41)', () => {
     // Les appels répondent après l'abonnement : le constructeur émet sinon avant que le test n'écoute.
     const handedWhen = async (answer: (games: Subject<GameListPage>) => void): Promise<unknown[]> => {
       const games = new Subject<GameListPage>();
-      const fixture = render(games, of(quizzes));
+      const fixture = render(games);
       const emitted: unknown[] = [];
       fixture.componentInstance.latest.subscribe(value => emitted.push(value));
       answer(games);
@@ -96,38 +88,33 @@ describe('LatestGames', () => {
     });
   });
 
-  it('is titled "Dernières parties", whatever the calls answer', async () => {
-    const fixture = render(new Subject<GameListPage>(), new Subject<QuizSummary[]>());
+  it('is titled "Dernières parties", whatever the call answers', async () => {
+    const fixture = render(new Subject<GameListPage>());
 
     await fixture.whenStable();
 
     expect(element(fixture).querySelector('[data-testid="latest-games-title"]')?.textContent?.trim()).toBe('Dernières parties');
   });
 
-  it('stops listening to both calls once it is destroyed, so that a late answer reaches nobody', async () => {
+  it('stops listening to the call once it is destroyed, so that a late answer reaches nobody', async () => {
     const games = new Subject<GameListPage>();
-    const quizzes$ = new Subject<QuizSummary[]>();
-    const fixture = render(games, quizzes$);
+    const fixture = render(games);
     await fixture.whenStable();
     expect(games.observed).toBe(true);
 
     fixture.destroy();
 
     expect(games.observed).toBe(false);
-    expect(quizzes$.observed).toBe(false);
     expect(() => {
       games.next(pageOf([game()]));
       games.complete();
-      quizzes$.next(quizzes);
-      quizzes$.complete();
     }).not.toThrow();
   });
 
   describe('a row', () => {
     it('shows the name of the quiz, the status of the game and its creation date, in the order of the hub (002 CA-13)', async () => {
       const fixture = render(
-        of(pageOf([game(), game({ id: 'game-2', quizId: 'quiz-2', status: 'PENDING', createdAt: '2026-12-01T18:45:00.000Z' })])),
-        of(quizzes),
+        of(pageOf([game(), game({ id: 'game-2', quizName: 'Capitales', status: 'PENDING', createdAt: '2026-12-01T18:45:00.000Z' })])),
       );
 
       await fixture.whenStable();
@@ -142,22 +129,22 @@ describe('LatestGames', () => {
       expect(textIn(second, 'latest-game-date')).toBe(localDate('2026-12-01T18:45:00.000Z'));
     });
 
-    it('shows the id of the quiz when its name is not in the quizzes that the hub listed (decision #189 H1)', async () => {
-      const fixture = render(of(pageOf([game({ quizId: 'quiz-gone' })])), of(quizzes));
+    it('shows the name of a quiz deleted since, which only the game still carries (002 CA-13, hub decision #304)', async () => {
+      const fixture = render(of(pageOf([game({ quizName: 'Quiz supprimé' })])));
 
       await fixture.whenStable();
 
-      expect(textIn(rows(fixture)[0], 'latest-game-quiz')).toBe('quiz-gone');
+      expect(textIn(rows(fixture)[0], 'latest-game-quiz')).toBe('Quiz supprimé');
     });
   });
 
-  describe('while the calls are pending', () => {
+  describe('while the call is pending', () => {
     const loadingOf = (fixture: ComponentFixture<LatestGames>) =>
       element(fixture).querySelector('[data-testid="latest-games-loading"]');
 
     it('shows a loading indicator and no row, then the rows in its place (002 CA-4, list part)', async () => {
       const games = new Subject<GameListPage>();
-      const fixture = render(games, of(quizzes));
+      const fixture = render(games);
       await fixture.whenStable();
       expect(loadingOf(fixture)).not.toBeNull();
       expect(rows(fixture).length).toBe(0);
@@ -169,25 +156,15 @@ describe('LatestGames', () => {
       expect(loadingOf(fixture)).toBeNull();
       expect(rows(fixture).length).toBe(1);
     });
-
-    it('keeps waiting for the quizzes, so that a row never shows an id that the name replaces a moment later', async () => {
-      const quizzes$ = new Subject<QuizSummary[]>();
-      const fixture = render(of(pageOf([game()])), quizzes$);
-
-      await fixture.whenStable();
-
-      expect(loadingOf(fixture)).not.toBeNull();
-      expect(rows(fixture).length).toBe(0);
-    });
   });
 
-  describe('when a call fails (002 CA-5, list part)', () => {
+  describe('when the call fails (002 CA-5, list part)', () => {
     const refused = () => throwError(() => new HttpErrorResponse({ status: 500 }));
     const unavailableOf = (fixture: ComponentFixture<LatestGames>) =>
       element(fixture).querySelector('[data-testid="latest-games-unavailable"]');
 
     it('shows a dash instead of the list and stops the loading indicator when the games cannot be read', async () => {
-      const fixture = render(refused(), of(quizzes));
+      const fixture = render(refused());
 
       await fixture.whenStable();
 
@@ -195,22 +172,13 @@ describe('LatestGames', () => {
       expect(rows(fixture).length).toBe(0);
       expect(element(fixture).querySelector('[data-testid="latest-games-loading"]')).toBeNull();
     });
-
-    it('still shows the games, with the id of their quiz, when only the quizzes cannot be read', async () => {
-      const fixture = render(of(pageOf([game()])), refused());
-
-      await fixture.whenStable();
-
-      expect(textIn(rows(fixture)[0], 'latest-game-quiz')).toBe('quiz-1');
-      expect(unavailableOf(fixture)).toBeNull();
-    });
   });
 
   describe('the view button', () => {
     const viewOf = (row: Element) => row.querySelector<HTMLButtonElement>('[data-testid="latest-game-view"]');
 
     it('is offered on a pending game and reads "Voir" (002 CA-16)', async () => {
-      const fixture = render(of(pageOf([game({ status: 'PENDING' })])), of(quizzes));
+      const fixture = render(of(pageOf([game({ status: 'PENDING' })])));
 
       await fixture.whenStable();
 
@@ -218,7 +186,7 @@ describe('LatestGames', () => {
     });
 
     it('is offered on an open game, between two questions or before the first, and reads "Voir" (002 CA-15, decision #306)', async () => {
-      const fixture = render(of(pageOf([game({ status: 'OPEN' })])), of(quizzes));
+      const fixture = render(of(pageOf([game({ status: 'OPEN' })])));
 
       await fixture.whenStable();
 
@@ -226,7 +194,7 @@ describe('LatestGames', () => {
     });
 
     it('is offered on a completed game, and opens its results from its address on a click (002 CA-14, 006 CA-4)', async () => {
-      const fixture = render(of(pageOf([game({ id: 'game-9', status: 'COMPLETED' })])), of(quizzes));
+      const fixture = render(of(pageOf([game({ id: 'game-9', status: 'COMPLETED' })])));
       await fixture.whenStable();
 
       expect(viewOf(rows(fixture)[0])?.textContent?.trim()).toBe('Voir');
@@ -237,7 +205,7 @@ describe('LatestGames', () => {
     });
 
     it('is offered on a game in error, and opens its partial results from its address on a click (002 CA-14, hub decision #297)', async () => {
-      const fixture = render(of(pageOf([game({ id: 'game-9', status: 'IN_ERROR' })])), of(quizzes));
+      const fixture = render(of(pageOf([game({ id: 'game-9', status: 'IN_ERROR' })])));
       await fixture.whenStable();
 
       expect(viewOf(rows(fixture)[0])?.textContent?.trim()).toBe('Voir');
@@ -250,7 +218,7 @@ describe('LatestGames', () => {
     it.each<GameStatus>(['QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
       'is not offered on a %s game: only a pending, an open, a completed or an interrupted game is opened from the dashboard (002 CA-14, decision #306)',
       async status => {
-        const fixture = render(of(pageOf([game({ status })])), of(quizzes));
+        const fixture = render(of(pageOf([game({ status })])));
 
         await fixture.whenStable();
 
@@ -267,7 +235,7 @@ describe('LatestGames', () => {
 
       it('reads the game, hydrates the state with it, then opens the lobby (002 CA-16, same rule as 006 CA-5)', async () => {
         const calls: string[] = [];
-        const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])), of(quizzes));
+        const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])));
         getById.mockImplementation(async () => { calls.push('read'); return pending; });
         initFromGame.mockImplementation(() => { calls.push(`hydrate:${TestBed.inject(Router).url}:${TestBed.inject(Router).currentNavigation() === null ? 'idle' : 'navigating'}`); });
         await fixture.whenStable();
@@ -285,7 +253,7 @@ describe('LatestGames', () => {
         { cause: 'the hub fails (500)', failure: () => Promise.reject(new HttpErrorResponse({ status: 500 })) },
         { cause: 'the network is down', failure: () => Promise.reject(new Error('offline')) },
       ])('gives the same warning and changes nothing when the read fails because $cause', async ({ failure }) => {
-        const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])), of(quizzes));
+        const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])));
         getById.mockImplementation(failure);
         await fixture.whenStable();
 
@@ -301,7 +269,7 @@ describe('LatestGames', () => {
 
       it.each<GameStatus>(['OPEN', 'QUESTION_OPEN', 'COMPLETED', 'IN_ERROR'])(
         'warns with "La partie n\'a pas pu être ouverte" and hydrates nothing when the hub now reads the game %s, not pending', async status => {
-          const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])), of(quizzes));
+          const fixture = render(of(pageOf([game({ id: 'game-1', status: 'PENDING' })])));
           getById.mockResolvedValue({ ...pending, status });
           await fixture.whenStable();
 
@@ -316,7 +284,7 @@ describe('LatestGames', () => {
     });
 
     it('resumes an open game from the hub and opens the pilot screen, same rule as the list (002 CA-15, decision #306)', async () => {
-      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])), of(quizzes));
+      const fixture = render(of(pageOf([game({ id: 'game-1', status: 'OPEN' })])));
       resumeOpenGame.mockResolvedValue(true);
       await fixture.whenStable();
 

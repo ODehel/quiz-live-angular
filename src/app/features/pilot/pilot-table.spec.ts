@@ -41,7 +41,9 @@ describe('PilotTable', () => {
     });
     stubIconIn(PilotTable);
     stubIconIn(TableSeat);
+    // La liste des buzzers connectés, connue par un sync (CA-13b) : le hub ne décrit aucune partie avant qu'elle existe.
     const gameState = TestBed.inject(GameStateService);
+    if (connected !== null) receive({ type: 'game_state_sync', connected_buzzers: connected });
     gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }, { order: 3, name: 'Max' }] });
     gameState.applyStart({
       participants: [
@@ -50,8 +52,6 @@ describe('PilotTable', () => {
         { order: 3, buzzer_username: 'quiz_buzzer_03' },
       ],
     });
-    // La liste des buzzers connectés, connue par un sync (CA-13b).
-    if (connected !== null) receive({ type: 'game_state_sync', connected_buzzers: connected });
     return TestBed.createComponent(PilotTable);
   };
   const receive = (message: Record<string, unknown>) => incoming.next(JSON.stringify(message));

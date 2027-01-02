@@ -105,8 +105,9 @@ describe('Dashboard', () => {
   const disconnect = (username: string) => incoming.next(JSON.stringify({ type: 'buzzer_disconnected', username }));
   // Un sync complet n'amorce plus un statut actif (décision #191) : la partie suit son cycle, la liste des buzzers vient d'un sync partiel.
   const gameIsAt = (status: GameStatus) => {
-    gameAt(TestBed.inject(GameStateService), message => incoming.next(JSON.stringify(message)), status);
+    const gameState = TestBed.inject(GameStateService);
     sync(['quiz_buzzer_01']);
+    gameAt(gameState, message => incoming.next(JSON.stringify(message)), status);
   };
 
   it('shows 0 when the hub reports that no buzzer is connected', async () => {
@@ -876,8 +877,8 @@ describe('Dashboard', () => {
 
       it('is a dash, without any read, when the game has no quiz id', async () => {
         const fixture = render();
-        TestBed.inject(GameStateService).state.update(state => ({ ...state, status: 'OPEN', quizId: null }));
         sync(['quiz_buzzer_01']);
+        TestBed.inject(GameStateService).state.update(state => ({ ...state, status: 'OPEN', quizId: null }));
         await fixture.whenStable();
 
         expect(bannerOf(fixture)).not.toBeNull();
@@ -1011,8 +1012,8 @@ describe('Dashboard', () => {
 
       it('is a single dash, without any read, when the game has no quiz id', async () => {
         const fixture = render();
-        TestBed.inject(GameStateService).state.update(state => ({ ...state, status: 'QUESTION_OPEN', quizId: null, questionIndex: 2 }));
         sync(['quiz_buzzer_01']);
+        TestBed.inject(GameStateService).state.update(state => ({ ...state, status: 'QUESTION_OPEN', quizId: null, questionIndex: 2 }));
         await fixture.whenStable();
 
         expect(quizReads).toEqual([]);
@@ -1197,7 +1198,7 @@ describe('Dashboard', () => {
       expect(bannerOf(fixture)).toBeNull();
     });
 
-    it('is not touched by a game_state_sync without game fields', async () => {
+    it('goes away when the hub describes no game: the game is gone (US-ANG-008 CA-94)', async () => {
       const fixture = render();
       gameIsAt('OPEN');
       await fixture.whenStable();
@@ -1205,7 +1206,7 @@ describe('Dashboard', () => {
       sync(['alice']);
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'active-game-status')).toBe('En cours');
+      expect(bannerOf(fixture)).toBeNull();
     });
 
     describe('while the application is disconnected', () => {

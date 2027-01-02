@@ -25,6 +25,8 @@ describe('RankingPanel', () => {
     });
     stubIconIn(RankingPanel);
     const gameState = TestBed.inject(GameStateService);
+    // Le hub ne décrit aucune partie avant qu'elle existe : la liste des buzzers vient d'un sync partiel, reçu avant.
+    receive({ type: 'game_state_sync', connected_buzzers: ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03'] });
     gameState.initFromGame({ id: 'game-1', quizId: 'quiz-1', participants: [{ order: 1, name: 'Léa' }, { order: 2, name: 'Tom' }, { order: 3, name: 'Max' }] });
     gameState.applyStart({
       participants: [
@@ -33,7 +35,6 @@ describe('RankingPanel', () => {
         { order: 3, buzzer_username: 'quiz_buzzer_03' },
       ],
     });
-    receive({ type: 'game_state_sync', connected_buzzers: ['quiz_buzzer_01', 'quiz_buzzer_02', 'quiz_buzzer_03'] });
     return TestBed.createComponent(RankingPanel);
   };
   const receive = (message: Record<string, unknown>) => incoming.next(JSON.stringify(message));

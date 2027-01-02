@@ -274,14 +274,23 @@ describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #1
     describe('a COMPLETED game and the game in play (decision #195, which refines #192)', () => {
         const PILOTED: GameStatus[] = ['PENDING', 'OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'];
 
-        it.each(PILOTED)('leaves a game that is %s in memory as it is when the sync is the COMPLETED game of another game', status => {
-            gameIsAt(status);
+        it('leaves a game that is PENDING in memory as it is when the sync is the COMPLETED game of another game', () => {
+            gameIsAt('PENDING');
             const before = service.state();
 
             receive(completedSync({ game_id: 'game-0' }));
 
             expect(service.state()).toBe(before);
             expect(service.isPiloting()).toBe(true);
+        });
+
+        // Une partie démarrée est décrite par le hub tant qu'il l'a (`adminGameState`) : décrire une autre partie, terminée, dit qu'elle n'existe plus (US-ANG-008 CA-94, #365).
+        it.each(PILOTED.filter(status => status !== 'PENDING'))('forgets a game that is %s when the sync is the COMPLETED game of another game', status => {
+            gameIsAt(status);
+
+            receive(completedSync({ game_id: 'game-0' }));
+
+            expect(service.state()).toMatchObject({ gameId: null, status: null });
         });
 
         it('still replaces the connected buzzers when it ignores the COMPLETED game of another game', () => {

@@ -1,11 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { firstValueFrom, map, Observable } from 'rxjs';
+import { firstValueFrom, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 
 export type QuestionType = 'MCQ' | 'SPEED';
 
-// La taille de la page que le formulaire de quiz lit : la plus grande que le hub donne (US-ANG-011 CA-1, CA-12).
-export const QUIZ_BANK_PAGE_SIZE = 100;
+// La taille des pages que le formulaire de quiz lit : la plus grande que le hub donne (US-ANG-011 CA-1).
+const QUIZ_BANK_PAGE_SIZE = 100;
 
 export interface Question {
     id: string;
@@ -170,14 +170,19 @@ export class QuestionService {
             })));
     }
 
-    // Une page de `QUIZ_BANK_PAGE_SIZE` questions (US-ANG-011 CA-1) ; distincte de `list(page)` pour ne pas changer ce que reçoit `QuestionList`.
-    listForQuiz(): Observable<{ questions: QuizBankQuestion[]; total: number }> {
-        return this.http
-            .get<QuestionListResponse>('/api/v1/questions', { params: { page: 1, limit: QUIZ_BANK_PAGE_SIZE } })
-            .pipe(map(response => ({
-                questions: response.data.map(({ id, title, type, level }) => ({ id, title, type, level })),
-                total: response.total
-            })));
+    // Toutes les questions, lues par pages de `QUIZ_BANK_PAGE_SIZE` (US-ANG-011 CA-1, CA-12) : la première dit combien suivent, les autres partent ensemble.
+    listForQuiz(): Observable<QuizBankQuestion[]> {
+        return this.quizBankPage(1).pipe(
+            switchMap(first => forkJoin([
+                of(first),
+                ...Array.from({ length: first.total_pages - 1 }, (_, index) => this.quizBankPage(index + 2))
+            ])),
+            map(pages => pages.flatMap(page => page.data).map(({ id, title, type, level }) => ({ id, title, type, level })))
+        );
+    }
+
+    private quizBankPage(page: number): Observable<QuestionListResponse> {
+        return this.http.get<QuestionListResponse>('/api/v1/questions', { params: { page, limit: QUIZ_BANK_PAGE_SIZE } });
     }
 
     getById(id: string): Observable<QuestionDetail> {

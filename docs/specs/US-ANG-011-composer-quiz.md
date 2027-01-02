@@ -12,7 +12,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 > **je veux** composer un quiz (lui donner un nom, cocher des questions dans la liste de toutes mes questions, régler leur ordre) puis le modifier plus tard,
 > **afin de** préparer mes quiz depuis Angular, sans passer par le script `scripts/seed-first-quiz.ps1`.
 
-> **Rédigée le 2026-12-06** (`docs(specs): write US-ANG-011, compose a quiz`, décision #213) à partir du cadrage du 2026-12-05 ([JALON-preparer-quiz.md](JALON-preparer-quiz.md), Q5, Q8, Q10, décisions #202 et #206) : **cases à cocher** sur la liste complète des questions, **ordre des clics**, **boutons ↑ / ↓**, compteur **« N / 10 minimum »**, **pas de glisser-déposer** (ni `@angular/cdk/drag-drop`). Les cas que le jalon laissait à cette session (§ 5) sont réglés ici : nom au préremplissage (CA-2), question hors de la page de 100 (CA-11, CA-12), `409 QUIZ_ALREADY_EXISTS` (CA-17, CA-23), moins de 10 questions (CA-10, CA-15). **Aucun CA n'est une règle tranchée par Olivier hors du cadrage ci-dessus** : le reste est choix de l'agent, à challenger (#213).
+> **Rédigée le 2026-12-06** (`docs(specs): write US-ANG-011, compose a quiz`, décision #213) à partir du cadrage du 2026-12-05 ([JALON-preparer-quiz.md](JALON-preparer-quiz.md), Q5, Q8, Q10, décisions #202 et #206) : **cases à cocher** sur la liste complète des questions, **ordre des clics**, **boutons ↑ / ↓**, compteur **« N / 10 minimum »**, **pas de glisser-déposer** (ni `@angular/cdk/drag-drop`). Les cas que le jalon laissait à cette session (§ 5) sont réglés ici : nom au préremplissage (CA-2), question hors de la page de 100 (CA-11, CA-12, réécrits le 2027-01-02, #360), `409 QUIZ_ALREADY_EXISTS` (CA-17, CA-23), moins de 10 questions (CA-10, CA-15). **Aucun CA n'est une règle tranchée par Olivier hors du cadrage ci-dessus** : le reste est choix de l'agent, à challenger (#213).
 
 ---
 
@@ -28,10 +28,10 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-1 | En mode création (`/content/quizzes/new`), `GET /api/v1/questions?page=1&limit=100` est appelé | Formulaire vide : nom vide, aucune question cochée. « Chargement... » est affiché tant que les questions ne sont pas arrivées |
-| CA-2 | En mode édition (`/content/quizzes/:id`), `GET /api/v1/quizzes/:id` et `GET /api/v1/questions?page=1&limit=100` sont appelés en parallèle | Formulaire prérempli : le nom du quiz, et la sélection dans l'**ordre** de `question_ids`. Un formulaire vide ne s'affiche jamais avant la fin des deux lectures |
+| CA-1 | En mode création (`/content/quizzes/new`), `GET /api/v1/questions?page=1&limit=100` est appelé, puis les pages suivantes s'il y en a (CA-12) | Formulaire vide : nom vide, aucune question cochée. « Chargement... » est affiché tant que toutes les questions ne sont pas arrivées |
+| CA-2 | En mode édition (`/content/quizzes/:id`), `GET /api/v1/quizzes/:id` et la lecture des questions (CA-1, CA-12) sont lancés en parallèle | Formulaire prérempli : le nom du quiz, et la sélection dans l'**ordre** de `question_ids`. Un formulaire vide ne s'affiche jamais avant la fin des deux lectures |
 | CA-3 | En mode édition, si la lecture du quiz échoue (`404`, `400 INVALID_UUID` traité comme `404`, ou toute autre erreur) | Navigation vers `/content/quizzes` avec le toast d'erreur « Le quiz n'a pas pu être ouvert » ; pas de formulaire vide trompeur (même règle que US-ANG-003 CA-15) |
-| CA-4 | Si la lecture des questions échoue (création ou édition) | Navigation vers `/content/quizzes` avec le toast d'erreur « Les questions n'ont pas pu être chargées » |
+| CA-4 | Si la lecture des questions échoue, quelle que soit la page (création ou édition) | Navigation vers `/content/quizzes` avec le toast d'erreur « Les questions n'ont pas pu être chargées » |
 | CA-5 | Si le hub ne compte aucune question (`total` = 0) | Message « Aucune question : créez-en d'abord » avec un lien vers `/content/questions/new` ; compteur à « 0 / 10 minimum » ; un clic sur le bouton d'envoi ne lance aucune requête (CA-15) |
 
 ---
@@ -40,13 +40,13 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-6 | Le panneau « Questions disponibles » liste toutes les questions chargées, dans l'ordre du hub (plus récentes d'abord) | Une ligne par question : case à cocher dont le libellé est le titre, type (`MCQ` / `SPEED`), niveau (points colorés, `level-dots` de `features/questions`). Ni filtre, ni recherche, ni pagination (Q8) |
+| CA-6 | Le panneau « Questions disponibles » liste toutes les questions chargées, dans l'ordre du hub (plus récentes d'abord) | Une ligne par question : case à cocher dont le libellé est le titre, type (`MCQ` / `SPEED`), niveau (points colorés, `level-dots` de `features/questions`). Ni filtre, ni recherche, ni pagination à l'écran (Q8) |
 | CA-7 | Cocher une question l'ajoute **à la fin** de la sélection (ordre des clics) ; la décocher la retire | Les autres questions gardent leur ordre relatif ; recocher une question la remet à la fin |
 | CA-8 | Le panneau « Questions du quiz » liste la sélection dans son ordre | Une ligne par question : rang (1, 2, …), titre, type, boutons « ↑ » (`aria-label` « Monter … »), « ↓ » (« Descendre … ») et « Retirer » (« Retirer … ») ; « ↑ » est désactivé sur la première ligne, « ↓ » sur la dernière ; « Retirer » équivaut à décocher |
 | CA-9 | « ↑ » et « ↓ » échangent la question avec sa voisine | L'ordre du tableau `selectedQuestionIds` (signal) est la **source de vérité unique** : jamais lu depuis le DOM ; c'est exactement l'ordre envoyé dans `question_ids` (US-008 CA-9 du hub). Aucun glisser-déposer |
 | CA-10 | Un compteur « N / 10 minimum » est toujours visible (N = questions du quiz) | Tant que N < 10 il est neutre ; après un clic sur le bouton d'envoi avec N < 10 il passe en erreur ; dès que N ≥ 10 il est en succès. Aucun plafond maximal (le hub n'en a pas) |
-| CA-11 | En édition, une question du quiz **absente de la page chargée** (au-delà des 100 plus récentes) | Elle reste dans « Questions du quiz » : ligne « Question hors des 100 plus récentes » (titre inconnu), avec « ↑ », « ↓ » et « Retirer » ; elle est envoyée dans `question_ids` tant qu'elle n'est pas retirée. **Aucun retrait silencieux** au `PUT` (réglé le 2026-12-06 : la dette 🟠 « destructif en édition » devient 🟡) |
-| CA-12 | Si `total` > 100 | Sous le titre de « Questions disponibles » : « Les 100 questions les plus récentes sont proposées, sur N » ; au-delà, les questions plus anciennes ne sont pas cochables (dette 🟡, réouverture : la 101e question) |
+| CA-11 | En édition, une question du quiz **que le hub n'a pas listée** (supprimée ou décalée pendant la lecture) | Elle reste dans « Questions du quiz » : ligne « Question introuvable », sans type, avec « ↑ », « ↓ » et « Retirer » ; elle est envoyée dans `question_ids` tant qu'elle n'est pas retirée. **Aucun retrait silencieux** au `PUT`. **Réécrit le 2027-01-02** (décision #360) : avant, toute question au-delà des 100 plus récentes était dans ce cas, sous le titre « Question hors des 100 plus récentes » |
+| CA-12 | Si le hub a plus de 100 questions (`total_pages` > 1) | Les pages suivantes sont lues aussi, et toutes les questions sont proposées et cochables, dans l'ordre du hub. **Réécrit le 2027-01-02** (`fix(quizzes): reach questions beyond the first hundred`, décision #360, choix d'Olivier) : avant, seules les 100 plus récentes l'étaient, avec l'avis « Les 100 questions les plus récentes sont proposées, sur N » |
 
 ---
 
@@ -115,9 +115,9 @@ update(id: string, dto: CreateQuizDto): Promise<void>;    // PUT /api/v1/quizzes
 ### `QuestionService` — lecture pour le formulaire
 
 ```typescript
-// Une page de 100 questions (Q8) ; distincte de `list(page)` (20 par page, avec thèmes et médias)
+// Toutes les questions, par pages de 100 (#360) ; distincte de `list(page)` (20 par page, avec thèmes et médias)
 // pour ne pas changer ce que reçoit `QuestionList`.
-listForQuiz(): Observable<{ questions: QuizBankQuestion[]; total: number }>;
+listForQuiz(): Observable<QuizBankQuestion[]>;
 
 export interface QuizBankQuestion {
   id: string;
@@ -133,9 +133,7 @@ export interface QuizBankQuestion {
 // Mode : `quizId` null = création
 private readonly quizId = inject(ActivatedRoute).snapshot.paramMap.get('id');
 
-protected readonly ready = signal(this.quizId === null);             // CA-1, CA-2 : pas de formulaire avant la lecture
-protected readonly bank = signal<QuizBankQuestion[]>([]);            // les 100 plus récentes
-protected readonly bankTotal = signal(0);                            // CA-12
+protected readonly bank = signal<QuizBankQuestion[] | null>(null);   // toutes les questions (CA-12)
 protected readonly name = signal('');
 // Source de vérité de l'ordre (CA-9) ; peut contenir des ids absents de `bank` (CA-11)
 protected readonly selectedQuestionIds = signal<string[]>([]);
@@ -160,7 +158,7 @@ export interface CreateQuizDto {
 
 | Appel | Endpoint | US serveur |
 |---|---|---|
-| Questions du formulaire (une page de 100) | `GET /api/v1/questions?page=1&limit=100` | US-005 (liste), plafond `limit` ≤ 100 |
+| Questions du formulaire (toutes les pages, de 100 chacune) | `GET /api/v1/questions?page=N&limit=100` | US-005 (liste), plafond `limit` ≤ 100 |
 | Quiz par ID (édition) | `GET /api/v1/quizzes/:id` | US-008 (CA-24 à CA-26) |
 | Création | `POST /api/v1/quizzes` | US-008 (CA-1 à CA-14) |
 | Modification | `PUT /api/v1/quizzes/:id` | US-008 (CA-27 à CA-35 ; tranche hub 2) |
@@ -184,8 +182,8 @@ export interface CreateQuizDto {
 | Inclus | Exclu |
 |---|---|
 | Formulaire de création et d'édition d'un quiz (nom, cases à cocher, ordre des clics, ↑ / ↓, compteur « N / 10 minimum ») | Glisser-déposer et `@angular/cdk/drag-drop` (écartés, Q5) |
-| Une page de 100 questions, avis au-delà (CA-12) | Filtres, recherche et pagination de la banque (Q2, Q8) ; chargement de toutes les pages |
-| Conservation des questions hors de la page chargée (CA-11) | Affichage de leur titre (dette) |
+| Toutes les questions du hub (CA-12) | Filtres, recherche et pagination de la banque (Q2, Q8) |
+| Conservation d'une question du quiz que le hub n'a pas listée (CA-11) | |
 | `POST` et `PUT` d'un quiz, erreurs `QUIZ_ALREADY_EXISTS` et `QUESTION_NOT_FOUND` | Statistiques de la maquette (durée estimée, points totaux, composition par niveau, « bon équilibre »), « Lancer une partie », « Paramètres », pastille « Brouillon » (YAGNI) |
 | Routes `/content/quizzes/new` et `/content/quizzes/:id`, garde de sortie (CA-30) | Brouillon enregistré |
 | Tests unitaires (couverture ≥ 70 %) | Suppression d'un quiz (US-ANG-004 CA-10 à 12, tranche 8) |
@@ -198,9 +196,9 @@ export interface CreateQuizDto {
 
 `selectedQuestionIds` est le seul état de l'ordre (CA-9) ; la liste « Questions du quiz » et le corps du `POST` / `PUT` en sont dérivés. Reprend la règle de `PLAN-IMPLEMENTATION-ANGULAR.md` (`QuizFormComponent` et l'ordre des questions).
 
-### Question hors de la page chargée
+### Les pages de questions
 
-Le hub trie les questions par `created_at` décroissant : une question ancienne d'un quiz peut être au-delà de la 100e. Sans CA-11 le formulaire ne l'aurait pas cochée et le `PUT` l'aurait retirée sans rien dire. Avec CA-11 elle reste dans la sélection (titre inconnu) ; ce qui reste en dette est de ne pas pouvoir **cocher** une question au-delà de la 100e (CA-12).
+Le hub rend 100 questions au plus par page, des plus récentes aux plus anciennes. La première page dit combien il y en a (`total_pages`) ; les autres sont lues ensemble et remises dans l'ordre. Une seule page en échec fait échouer la lecture (CA-4) : une liste incomplète ne se verrait pas.
 
 ### Maquette `quiz-buzzer-quiz-composer.html`
 
@@ -231,6 +229,6 @@ Aucune garde côté hub (Q7, #203) : `noActiveGameGuard` couvre les routes du fo
 
 ---
 
-**Dernière mise à jour** : 2027-01-02 (`feat(routing): ask before leaving a form with unsaved changes`, CA-30, CA-25 réécrit) ; avant : 2026-12-06 (`feat(quizzes): edit a quiz`)
-**Statut** : Implémentée (2026-12-06 ; CA-30 le 2027-01-02, décision #358) : tranche 6 `feat(quizzes): compose a new quiz` (#214) : CA-1, 4 à 10, 13 à 20, 25, 26, bouton « Nouveau quiz » de CA-27 ; tranche 7 `feat(quizzes): edit a quiz` (#215) : CA-2, 3, 11 (laissé de côté par la tranche 6, livré ici : voir #215), 21 à 24, route `/content/quizzes/:id`, crayon de CA-27, `QuizService.update` et `getById` (nom) ; le lien « créez d'abord un quiz » de `GameCreate` (US-ANG-006 CA-17) est livré. CA-12 (avis au-delà de 100) livré par la tranche 6. Rendu et `PUT` non vus au navigateur ni sur le vrai hub, smoke d'Olivier attendu.
+**Dernière mise à jour** : 2027-01-02 (`fix(quizzes): reach questions beyond the first hundred`, CA-11 et CA-12 réécrits) ; avant : 2027-01-02 (`feat(routing): ask before leaving a form with unsaved changes`, CA-30, CA-25 réécrit) ; avant : 2026-12-06 (`feat(quizzes): edit a quiz`)
+**Statut** : Implémentée (2026-12-06 ; CA-30 le 2027-01-02, décision #358) : tranche 6 `feat(quizzes): compose a new quiz` (#214) : CA-1, 4 à 10, 13 à 20, 25, 26, bouton « Nouveau quiz » de CA-27 ; tranche 7 `feat(quizzes): edit a quiz` (#215) : CA-2, 3, 11 (laissé de côté par la tranche 6, livré ici : voir #215), 21 à 24, route `/content/quizzes/:id`, crayon de CA-27, `QuizService.update` et `getById` (nom) ; le lien « créez d'abord un quiz » de `GameCreate` (US-ANG-006 CA-17) est livré. CA-12 (avis au-delà de 100) livré par la tranche 6, puis réécrit, comme CA-11, le 2027-01-02 (décision #360) : toutes les questions sont proposées, prouvé contre le vrai hub (`e2e/quiz-many-questions.spec.ts`). Rendu et `PUT` non vus au navigateur ni sur le vrai hub, smoke d'Olivier attendu.
 **Sprint** : 3

@@ -62,7 +62,6 @@ export class BuzzerAdd {
         const invalid = invalidFields(this.values());
         this.invalid.set(invalid);
         this.missingAccount.set(false);
-        if (invalid.includes('accountName') || invalid.includes('accountPassword')) this.accountOpen.set(true);
         const hubFingerprint = this.hubFingerprint();
         if (invalid.length > 0 || hubFingerprint === null) return;
         this.busy.set(true);

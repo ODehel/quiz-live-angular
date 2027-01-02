@@ -190,7 +190,7 @@ describe('QuestionService', () => {
       expect(idsOf(result)).toEqual(ranks.map(rank => `question-${rank}`));
     });
 
-    it('keeps the id, the title, the type and the level of each question, in the order of the hub (CA-6)', () => {
+    it('keeps the id, the title, the type, the level and the theme of each question, in the order of the hub (CA-6)', () => {
       let result: unknown;
       service.listForQuiz().subscribe(bank => result = bank);
 
@@ -206,8 +206,8 @@ describe('QuestionService', () => {
       });
 
       expect(result).toEqual([
-        { id: 'question-2', title: 'Reconnaissez ce morceau', type: 'SPEED', level: 4 },
-        { id: 'question-1', title: 'Quel est le plus grand océan ?', type: 'MCQ', level: 2 },
+        { id: 'question-2', themeId: 'theme-2', title: 'Reconnaissez ce morceau', type: 'SPEED', level: 4 },
+        { id: 'question-1', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', type: 'MCQ', level: 2 },
       ]);
     });
 

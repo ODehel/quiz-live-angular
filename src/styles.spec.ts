@@ -1272,3 +1272,31 @@ describe('screen styles: the blocks of the dashboard take the layout of the mock
     expect(rules['.metric-card.live .metric-subtitle']).toEqual({ color: 'var(--accent-secondary)', 'font-weight': '600' });
   });
 });
+
+describe('global styles: the filter bar of the lists', () => {
+  it('lays out the filters on a wrapping row, 12px apart, and sizes their selects to their content', () => {
+    expect(rulesFor(globalStyles, '.filter-bar')).toEqual({
+      '.filter-bar': {
+        display: 'flex',
+        'flex-wrap': 'wrap',
+        'align-items': 'center',
+        gap: '12px',
+        'margin-bottom': '20px',
+      },
+      '.filter-bar select': { width: 'auto', 'min-width': '140px' },
+    });
+  });
+
+  it('draws the type toggle as a bordered group whose pressed button takes the soft primary accent', () => {
+    expect(rulesFor(globalStyles, '.filter-toggle')['.filter-toggle button.active']).toEqual({
+      background: 'var(--accent-primary-soft)',
+      color: 'var(--accent-primary)',
+    });
+    expect(rulesFor(globalStyles, '.filter-toggle')['.filter-toggle']).toMatchObject({ display: 'inline-flex', 'border-radius': '8px' });
+  });
+
+  it.each(screenSheets)('%s defines neither the filter bar nor the type toggle, nested rules included', (_path, sheet) => {
+    expect(mentionsOf(sheet, '.filter-bar')).toBe(0);
+    expect(mentionsOf(sheet, '.filter-toggle')).toBe(0);
+  });
+});

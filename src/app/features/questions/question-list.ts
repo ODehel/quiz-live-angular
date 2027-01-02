@@ -8,6 +8,7 @@ import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
 import { LoadError } from '../../shared/ui/load-error/load-error';
 import { Paginator } from '../../shared/ui/paginator/paginator';
+import { TYPE_CHOICES } from '../../core/questions/question-type-choices';
 import { ThemeService } from '../../core/themes/theme.service';
 import { levelDots } from '../../shared/domain/level-dots/level-dots';
 import { Question, QuestionFilters, QuestionList as QuestionListData, QuestionService, QuestionType } from '../../core/questions/question.service';
@@ -21,12 +22,6 @@ const DELETE_REFUSALS = new Map<unknown, string>([
     ['QUESTION_IN_QUIZ', 'Cette question appartient à un ou plusieurs quiz'],
     ['QUESTION_IN_GAME', 'Cette question a été jouée dans une partie']
 ]);
-
-const TYPE_CHOICES: { value: QuestionType | undefined; label: string }[] = [
-    { value: undefined, label: 'Tous' },
-    { value: 'MCQ', label: 'MCQ' },
-    { value: 'SPEED', label: 'SPEED' }
-];
 
 interface LoadedQuestions {
     page: QuestionListData;

@@ -40,7 +40,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-6 | Le panneau « Questions disponibles » liste toutes les questions chargées, dans l'ordre du hub (plus récentes d'abord) | Une ligne par question : case à cocher dont le libellé est le titre, type (`MCQ` / `SPEED`), niveau (points colorés, `level-dots` de `features/questions`). Ni filtre, ni recherche, ni pagination à l'écran (Q8) |
+| CA-6 | Le panneau « Questions disponibles » liste toutes les questions chargées, dans l'ordre du hub (plus récentes d'abord) | Une ligne par question : case à cocher dont le libellé est le titre, type (`MCQ` / `SPEED`), niveau (points colorés, `level-dots` de `features/questions`). Ni recherche ni pagination à l'écran (Q8) ; thème et type filtrent la liste (CA-31) |
 | CA-7 | Cocher une question l'ajoute **à la fin** de la sélection (ordre des clics) ; la décocher la retire | Les autres questions gardent leur ordre relatif ; recocher une question la remet à la fin |
 | CA-8 | Le panneau « Questions du quiz » liste la sélection dans son ordre | Une ligne par question : rang (1, 2, …), titre, type, boutons « ↑ » (`aria-label` « Monter … »), « ↓ » (« Descendre … ») et « Retirer » (« Retirer … ») ; « ↑ » est désactivé sur la première ligne, « ↓ » sur la dernière ; « Retirer » équivaut à décocher |
 | CA-9 | « ↑ » et « ↓ » échangent la question avec sa voisine | L'ordre du tableau `selectedQuestionIds` (signal) est la **source de vérité unique** : jamais lu depuis le DOM ; c'est exactement l'ordre envoyé dans `question_ids` (US-008 CA-9 du hub). Aucun glisser-déposer |
@@ -93,6 +93,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-28 | Le champ « Nom » du formulaire de quiz en erreur est relié à son message d'erreur inline | Le champ porte `aria-describedby`, dont la valeur est l'identifiant du message affiché sous lui ; l'attribut est posé exactement quand le message s'affiche (même condition que `aria-invalid`) et absent sinon. **Ajouté le 2026-12-12** |
 | CA-29 | La case à cocher de chaque question de la banque (CA-6, CA-7) a l'apparence de la case carrée `.choice-checkbox` de la maquette, cochée en violet | **Ajouté le 2026-12-13** (choix d'Olivier aux cartes de la porte 1 de `feat(ui): align the form controls with the mockup`, décision #271). Case à cocher native gardée (libellé, clavier) ; carré de 22 px, bord 2 px `--border-default`, rayon 6 px ; cochée : fond et bord `--accent-primary`, coche blanche de 12 px (la maquette du formulaire de question la colore en vert pour la bonne réponse). Non repris : les cartes de banque avec bouton « + » de `quiz-buzzer-quiz-composer.html` (dette, #271). **Implémenté le 2026-12-13** (`feat(ui): align the form controls with the mockup`, décision #271) : `quiz-form.spec.ts`, `styles.spec.ts` ; vu dans un navigateur (capture de la PR) |
 | CA-30 | Quitter le formulaire (« Annuler », sidebar, lien, retour arrière) alors que le nom, les questions choisies ou leur ordre ont été modifiés ouvre la modale « Quitter sans sauvegarder ? » | **Ajouté le 2027-01-02** (`feat(routing): ask before leaving a form with unsaved changes`, décision #358). La saisie compte comme modifiée quand elle diffère de celle de l'ouverture (ou de la question lue) ; revenir à la valeur de départ n'est pas un changement. Mêmes règles, mêmes textes qu'US-ANG-003 CA-61 |
+| CA-31 | Au-dessus de la liste « Questions disponibles », une liste déroulante « Tous les thèmes » / un thème par nom et une bascule « Tous » / « MCQ » / « SPEED » (`aria-pressed`) | Filtrage dans l'appli, sur les questions déjà chargées (CA-12), thème et type combinés ; aucun appel au hub. Les filtres ne masquent que la banque : la sélection, le compteur et le panneau « Questions du quiz » ne changent pas, et une question cochée puis masquée redevient cochée quand elle réapparaît. Si rien ne correspond : « Aucune question ne correspond à ces filtres. » (sans la note « créez-en d'abord », réservée au hub vide). Les thèmes sont lus une fois, à l'ouverture ; s'ils ne peuvent pas l'être, le formulaire s'ouvre quand même, sans la liste des thèmes (la bascule de type reste). Pas de recherche par titre (choix d'Olivier, 2027-01-02) |
 
 ---
 
@@ -182,7 +183,7 @@ export interface CreateQuizDto {
 | Inclus | Exclu |
 |---|---|
 | Formulaire de création et d'édition d'un quiz (nom, cases à cocher, ordre des clics, ↑ / ↓, compteur « N / 10 minimum ») | Glisser-déposer et `@angular/cdk/drag-drop` (écartés, Q5) |
-| Toutes les questions du hub (CA-12) | Filtres, recherche et pagination de la banque (Q2, Q8) |
+| Toutes les questions du hub (CA-12), filtrées par thème et par type (CA-31) | Recherche par titre et pagination de la banque (Q2, Q8) |
 | Conservation d'une question du quiz que le hub n'a pas listée (CA-11) | |
 | `POST` et `PUT` d'un quiz, erreurs `QUIZ_ALREADY_EXISTS` et `QUESTION_NOT_FOUND` | Statistiques de la maquette (durée estimée, points totaux, composition par niveau, « bon équilibre »), « Lancer une partie », « Paramètres », pastille « Brouillon » (YAGNI) |
 | Routes `/content/quizzes/new` et `/content/quizzes/:id`, garde de sortie (CA-30) | Brouillon enregistré |
@@ -202,7 +203,7 @@ Le hub rend 100 questions au plus par page, des plus récentes aux plus ancienne
 
 ### Maquette `quiz-buzzer-quiz-composer.html`
 
-La maquette montre deux panneaux « Banque de questions » et « Composition », avec recherche, filtres, glisser-déposer, barre de statistiques, pastille « Brouillon », « Paramètres » et « Lancer une partie ». Seule la structure à deux panneaux est reprise ; le reste est hors périmètre (tableau ci-dessus). Écart noté, maquette non modifiée (précédent #206 point 7).
+La maquette montre deux panneaux « Banque de questions » et « Composition », avec recherche, filtres (thème et type repris, CA-31), glisser-déposer, barre de statistiques, pastille « Brouillon », « Paramètres » et « Lancer une partie ». Seule la structure à deux panneaux est reprise ; le reste est hors périmètre (tableau ci-dessus). Écart noté, maquette non modifiée (précédent #206 point 7).
 
 ### Le lien « créez d'abord un quiz »
 

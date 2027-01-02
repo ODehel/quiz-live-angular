@@ -17,8 +17,26 @@
             @if (bank()?.length === 0) {
                 <p class="note" data-testid="no-questions">Aucune question : <a routerLink="/content/questions/new" data-testid="no-questions-link">créez-en d'abord</a></p>
             }
+            <div class="filter-bar" role="search" aria-label="Filtrer les questions disponibles">
+                @if (themes().length > 0) {
+                    <select #theme class="field-input" data-testid="bank-filter-theme" aria-label="Thème" [value]="themeFilter()" (change)="onThemeFilterChange(theme.value)">
+                        <option value="">Tous les thèmes</option>
+                        @for (item of themes(); track item.id) {
+                            <option [value]="item.id">{{item.name}}</option>
+                        }
+                    </select>
+                }
+                <div class="filter-toggle" role="group" aria-label="Type">
+                    @for (choice of typeChoices; track choice.label) {
+                        <button type="button" [attr.data-testid]="'bank-filter-type-' + (choice.value ?? 'ALL')" [class.active]="typeFilter() === choice.value" [attr.aria-pressed]="typeFilter() === choice.value" (click)="onTypeFilterChange(choice.value)">{{choice.label}}</button>
+                    }
+                </div>
+            </div>
+            @if (bank()?.length !== 0 && visibleBank().length === 0) {
+                <p class="note" data-testid="bank-no-match">Aucune question ne correspond à ces filtres.</p>
+            }
             <ul class="question-list">
-                @for (question of bank(); track question.id) {
+                @for (question of visibleBank(); track question.id) {
                     <li class="question-row" data-testid="bank-question">
                         <label class="question-label">
                             <input class="choice-checkbox is-primary" type="checkbox" data-testid="bank-checkbox" [checked]="isSelected(question.id)" (change)="onToggle(question.id)" />

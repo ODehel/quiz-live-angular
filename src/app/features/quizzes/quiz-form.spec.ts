@@ -253,13 +253,14 @@ describe('QuizForm', () => {
       expect(find(fixture, 'selected-title')?.textContent).toBe('Question 2');
     });
 
-    it('still opens the form, with no theme to choose, when the themes cannot be read', async () => {
+    it('still opens the form, without the theme list but with the type toggle, when the themes cannot be read', async () => {
       const fixture = render(of(mixed()), undefined, throwError(() => new HttpErrorResponse({ status: 500 })));
 
       await fixture.whenStable();
 
       expect(titles(fixture)).toEqual(['Question 1', 'Question 2', 'Question 3']);
-      expect(find<HTMLSelectElement>(fixture, 'bank-filter-theme')?.options).toHaveLength(1);
+      expect(find(fixture, 'bank-filter-theme')).toBeNull();
+      expect(find(fixture, 'bank-filter-type-ALL')).not.toBeNull();
       expect(navigate).not.toHaveBeenCalled();
     });
   });

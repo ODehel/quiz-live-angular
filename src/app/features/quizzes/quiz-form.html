@@ -18,12 +18,14 @@
                 <p class="note" data-testid="no-questions">Aucune question : <a routerLink="/content/questions/new" data-testid="no-questions-link">créez-en d'abord</a></p>
             }
             <div class="filter-bar" role="search" aria-label="Filtrer les questions disponibles">
-                <select class="field-input" data-testid="bank-filter-theme" aria-label="Thème" [value]="themeFilter()" (change)="onThemeFilterChange($any($event.target).value)">
-                    <option value="">Tous les thèmes</option>
-                    @for (theme of themes(); track theme.id) {
-                        <option [value]="theme.id">{{theme.name}}</option>
-                    }
-                </select>
+                @if (themes().length > 0) {
+                    <select class="field-input" data-testid="bank-filter-theme" aria-label="Thème" [value]="themeFilter()" (change)="onThemeFilterChange($any($event.target).value)">
+                        <option value="">Tous les thèmes</option>
+                        @for (theme of themes(); track theme.id) {
+                            <option [value]="theme.id">{{theme.name}}</option>
+                        }
+                    </select>
+                }
                 <div class="filter-toggle" role="group" aria-label="Type">
                     @for (choice of typeChoices; track choice.label) {
                         <button type="button" [attr.data-testid]="'bank-filter-type-' + (choice.value ?? 'ALL')" [class.active]="typeFilter() === choice.value" [attr.aria-pressed]="typeFilter() === choice.value" (click)="onTypeFilterChange(choice.value)">{{choice.label}}</button>

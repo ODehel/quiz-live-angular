@@ -3,7 +3,7 @@ import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, provideRouter } fr
 import { Subject } from 'rxjs';
 import { startedGameGuard } from './started-game.guard';
 import { GameStateService, GameStatus } from './game-state.service';
-import { gameAt } from './game-state.test-helpers';
+import { fullSync, gameAt } from './game-state.test-helpers';
 
 describe('startedGameGuard', () => {
   let incoming: Subject<string>;
@@ -44,11 +44,23 @@ describe('startedGameGuard', () => {
     expect(result).toBe(true);
   });
 
-  it('lets the navigation through when no game is known', () => {
-    TestBed.inject(GameStateService);
+  // Un rechargement de la page repart d'un état vide : la garde attend que le hub dise la partie démarrée, le lobby n'est pas montré entre-temps (décision #356).
+  it.each<GameStatus>(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
+    'waits for the first sync and redirects to the pilot screen when it brings a game that is %s, as after a reload', async status => {
+      TestBed.inject(GameStateService);
+      const result = runGuard();
 
+      incoming.next(JSON.stringify(fullSync({ status })));
+
+      expect(await result).toEqual(TestBed.inject(Router).parseUrl('/pilot/play'));
+    });
+
+  it('lets the navigation through when the hub says that no game is in progress', async () => {
+    TestBed.inject(GameStateService);
     const result = runGuard();
 
-    expect(result).toBe(true);
+    incoming.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: [] }));
+
+    expect(await result).toBe(true);
   });
 });

@@ -319,9 +319,10 @@ export const authGuard: CanActivateFn = () => {
 // active-game.guard.ts — Partie active requise (posé sur pilot/lobby et pilot/play seulement, décision #88)
 export const activeGameGuard: CanActivateFn = () => {
   const gs = inject(GameStateService);
-  return gs.isPiloting()
-    ? true
-    : inject(Router).createUrlTree(['/dashboard']);
+  const router = inject(Router);
+  // onceGameIsKnown (first-sync.ts) : décide tout de suite si une partie est en mémoire, sinon après le premier
+  // game_state_sync du hub, 10 s au plus (rechargement, décisions #346 et #356). Règle des trois guards de partie.
+  return onceGameIsKnown(gs, () => gs.isPiloting() || router.parseUrl('/dashboard'));
 };
 
 // no-active-game.guard.ts (core/game-state/) — Pas de partie active (backoffice)
@@ -332,8 +333,10 @@ export const activeGameGuard: CanActivateFn = () => {
 // avant toute lecture du statut.
 export const noActiveGameGuard: CanActivateFn = () => {
   const gs = inject(GameStateService);
-  if (!gs.isPiloting() || inject(WebSocketService).isDisconnected()) return true;
-  return inject(Router).parseUrl(gs.status() === 'PENDING' ? '/pilot/lobby' : '/pilot/play');
+  const gameInProgress = inject(GameInProgress);
+  const router = inject(Router);
+  if (inject(WebSocketService).isDisconnected()) return true;
+  return onceGameIsKnown(gs, () => !gameInProgress.isActive() || router.parseUrl(activeGameRoute(gs.status())));
 };
 ```
 

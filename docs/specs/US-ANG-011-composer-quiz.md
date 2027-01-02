@@ -211,7 +211,7 @@ US-ANG-006 CA-17 renvoie vers `/content/quizzes/new` : le lien devient valide av
 
 ### Modification pendant une partie
 
-Aucune garde côté hub (Q7, #203) : `noActiveGameGuard` couvre les routes du formulaire, avec le trou d'un rechargement en partie active (dette de #182).
+Aucune garde côté hub (Q7, #203) : `noActiveGameGuard` couvre les routes du formulaire, aussi après un rechargement en pleine partie (#356).
 
 ---
 

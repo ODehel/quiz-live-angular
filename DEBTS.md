@@ -1217,3 +1217,4 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 ## Mesurées pendant `fix(ui): retry a list that fails to load`
 
 - **Deux listes déroulantes demandent encore de recharger la page** 🟡 : « Quiz » de « Nouvelle partie » (US-ANG-006 CA-31) et « Thème » du formulaire de question (US-ANG-003 CA-59) ; recharger y efface la saisie. Réouverture : un échec vu en usage ; pas séparé : un « Réessayer » sous le champ.
+- **`ThemeList` tient son propre signal `loading`** 🟡 : la liste des thèmes, sans pages, n'utilise pas `pagedLoading` et répète sa règle « une demande est en vol ». Réouverture : une deuxième liste sans pages ; pas séparé : une lecture simple partagée, ou `ThemeList` sur `pagedLoading`.

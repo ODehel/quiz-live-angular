@@ -1,6 +1,6 @@
 import { createEnvironmentInjector, EnvironmentInjector, runInInjectionContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Observable, of, Subject } from 'rxjs';
+import { EMPTY, Observable, of, Subject } from 'rxjs';
 import { PageCount, pagedLoading } from './paged-loading';
 
 type PagedLoading = ReturnType<typeof pagedLoading>;
@@ -113,6 +113,52 @@ describe('pagedLoading', () => {
 
       expect(load.mock.calls).toEqual([[1], [3]]);
       expect(loaded).toEqual([pageOf(1), pageOf(3, itemCount, { total, totalPages: 2 })]);
+    });
+  });
+
+  // Un nouvel essai après l'échec d'une relecture : la page demandée peut ne plus exister, le repli doit tenir.
+  it('still falls back on the last page when the reload after a deletion has failed and is tried again', () => {
+    let down = true;
+    const { pages } = start(page => {
+      if (page !== 3) return of(pageOf(page));
+      return of(down ? null : pageOf(3, 0, { total: 5, totalPages: 2 }));
+    });
+    pages.reloadAfterDeletion(3);
+    TestBed.tick();
+    down = false;
+
+    pages.reload();
+    TestBed.tick();
+
+    expect(load.mock.calls).toEqual([[1], [3], [3], [2]]);
+    expect(loaded).toEqual([pageOf(1), null, pageOf(2)]);
+  });
+
+  describe('loading', () => {
+    it('is true from the request to the end of its answer', () => {
+      const answer = new Subject<FakePage>();
+      const { pages } = start(() => answer);
+      const before = pages.loading();
+
+      answer.next(pageOf(1));
+      answer.complete();
+
+      expect([before, pages.loading()]).toEqual([true, false]);
+    });
+
+    it('is false again when the load ends without handing anything over', () => {
+      const { pages } = start(() => EMPTY);
+
+      expect(pages.loading()).toBe(false);
+    });
+
+    it('stays true when a request replaces one still loading', () => {
+      const { pages } = start(() => new Subject<FakePage>());
+
+      pages.goTo(2);
+      TestBed.tick();
+
+      expect(pages.loading()).toBe(true);
     });
   });
 

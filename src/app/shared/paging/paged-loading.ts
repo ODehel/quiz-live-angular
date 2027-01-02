@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { Signal, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, of, switchMap } from 'rxjs';
 
@@ -17,6 +17,8 @@ interface PagedLoadingSource<T> {
 }
 
 interface PagedLoading {
+    // Une demande est en vol.
+    readonly loading: Signal<boolean>;
     goTo(page: number): void;
     reload(): void;
     reloadAfterDeletion(page: number): void;
@@ -31,6 +33,7 @@ function isPastTheEnd({ itemCount, total }: PageCount): boolean {
 export function pagedLoading<T>({ load, countOf, onLoaded }: PagedLoadingSource<T>): PagedLoading {
     // Un objet par demande : redemander la même page relance le chargement.
     const pageRequest = signal({ page: 1, fallBackOnLastPage: false });
+    const loading = signal(false);
     toObservable(pageRequest)
         .pipe(
             switchMap(({ page, fallBackOnLastPage }) => load(page).pipe(
@@ -45,6 +48,7 @@ export function pagedLoading<T>({ load, countOf, onLoaded }: PagedLoadingSource<
         )
         .subscribe(onLoaded);
     return {
+        loading: loading.asReadonly(),
         goTo: page => pageRequest.set({ page, fallBackOnLastPage: false }),
         reload: () => pageRequest.set({ page: pageRequest().page, fallBackOnLastPage: false }),
         reloadAfterDeletion: page => pageRequest.set({ page, fallBackOnLastPage: true })

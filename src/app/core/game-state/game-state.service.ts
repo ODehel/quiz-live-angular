@@ -525,7 +525,9 @@ export class GameStateService {
         }));
     }
 
+    // Un `game_state_sync` a pu démarrer la partie avant cette réponse : elle ne la ramène pas à `OPEN` (US-ANG-007 CA-24).
     applyStart(game: StartedGame): void {
+        if (this.status() !== 'PENDING') return;
         this.state.update(state => ({
             ...state,
             status: 'OPEN',

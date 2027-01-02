@@ -1158,3 +1158,59 @@ describe('screen styles: the card of a jingle shows its whole name (US-ANG-005)'
     expect(rulesFor(sheet, '.sound-card-header')['.sound-card-header']).toMatchObject({ 'align-items': 'flex-start' });
   });
 });
+
+describe('screen styles: the active game banner and the header button of the dashboard take the mockup look (quiz-buzzer-dashboard.html)', () => {
+  const dashboard = new Map(screenSheets).get('features/dashboard/dashboard.scss') ?? '';
+
+  it('blends the banner from violet to pink, its icon, text and button on one row', () => {
+    expect(rulesFor(dashboard, '.active-game-banner')['.active-game-banner']).toMatchObject({
+      display: 'flex',
+      'align-items': 'center',
+      gap: '20px',
+      background:
+        'linear-gradient(135deg, var(--accent-primary-soft) 0%, var(--accent-vivid-soft) 100%)',
+      border: '1px solid var(--accent-primary)',
+    });
+  });
+
+  it('sets the icon, the status and the button of the banner in the vivid pink, never in cyan', () => {
+    const rules = rulesFor(dashboard, '.active-game');
+
+    expect(rules['.active-game-icon']['background']).toBe('var(--accent-vivid)');
+    expect(rules['.active-game-label']['color']).toBe('var(--accent-vivid)');
+    expect(rules['.active-game-button']).toMatchObject({
+      background: 'var(--accent-vivid)',
+      color: 'white',
+    });
+    expect(JSON.stringify(rules)).not.toContain('--accent-secondary');
+  });
+
+  it('wraps a long quiz name instead of pushing the button out of the banner', () => {
+    const rules = rulesFor(dashboard, '.active-game');
+
+    expect(rules['.active-game-text']).toMatchObject({ flex: '1', 'min-width': '0' });
+    expect(rules['.active-game-title']['overflow-wrap']).toBe('anywhere');
+    expect(rules['.active-game-button']['flex-shrink']).toBe('0');
+  });
+
+  it('darkens the free new game button on hover, with a token that exists', () => {
+    expect(rulesFor(dashboard, '.new-game-button')['.new-game-button:hover']).toEqual({
+      background: 'var(--accent-primary-hover)',
+    });
+    expect(rulesFor(globalStyles, ':root')[':root']['--accent-primary-hover']).toBe('#8a52ff');
+  });
+
+  it('greys the locked new game button, hovered or not', () => {
+    const rules = rulesFor(dashboard, '.new-game-button');
+    const grey = {
+      background: 'var(--bg-surface-2)',
+      'border-color': 'var(--border-default)',
+      color: 'var(--text-muted)',
+      cursor: 'not-allowed',
+      'box-shadow': 'none',
+    };
+
+    expect(rules[".new-game-button[aria-disabled='true']"]).toEqual(grey);
+    expect(rules[".new-game-button[aria-disabled='true']:hover"]).toEqual(grey);
+  });
+});

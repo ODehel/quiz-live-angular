@@ -211,7 +211,7 @@ describe('TopBar', () => {
       await fixture.whenStable();
 
       const pill = part(fixture, 'connection-status') as HTMLElement;
-      expect(Array.from(pill.children).map(child => child.textContent?.trim())).toEqual(['', 'Connecté', '· localhost:3000']);
+      expect(Array.from(pill.children).map(child => child.textContent?.trim())).toEqual(['', 'Connecté', '· localhost:3000', '· app v0.1.0']);
       expect(textOf(fixture, 'server-address')).toBe('localhost:3000');
     });
   });

@@ -798,7 +798,7 @@ describe('Dashboard', () => {
         expect(progressOf(fixture)).toBe('—');
       });
 
-      it('is "Question 1 / 3" in OPEN at index 0 of a 3-question quiz: the next question to launch (decision #260)', async () => {
+      it('is "Question 2 / 3" in OPEN once the first of 3 questions is played: the next question to launch (decisions #260, #306)', async () => {
         const fixture = render();
         gameIsAt('OPEN');
         withIndex(0);
@@ -807,7 +807,7 @@ describe('Dashboard', () => {
         quizReads[0].response.next(quizOf(3));
         await fixture.whenStable();
 
-        expect(progressOf(fixture)).toBe('Question 1 / 3');
+        expect(progressOf(fixture)).toBe('Question 2 / 3');
       });
 
       it('is "Question 1 / 3" in OPEN before the first question, when the hub has sent no index yet', async () => {

@@ -29,11 +29,11 @@ describe('UnsavedChanges', () => {
     expect(unsavedChanges.exist()).toBe(false);
   });
 
-  it('compares with the last content marked as saved', () => {
+  it('compares with the last content settled, saved or abandoned', () => {
     const { name, unsavedChanges } = track();
     name.set('Soirée famille');
 
-    unsavedChanges.markSaved();
+    unsavedChanges.settle();
     expect(unsavedChanges.exist()).toBe(false);
 
     name.set('');

@@ -114,11 +114,11 @@ describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #1
             expect(service.state().questionIndex).toBe(questionIndex);
         });
 
-        it('keeps what the question on screen is made of, the sync does not carry it', () => {
+        it('keeps what the question on screen is made of, the sync of the same question does not carry it', () => {
             gameIsAt('QUESTION_OPEN');
             const before = service.state();
 
-            receive(fullSync({ status: 'QUESTION_CLOSED', participants: SCORES }));
+            receive(fullSync({ status: 'QUESTION_CLOSED', question_index: 0, participants: SCORES }));
 
             expect(service.state()).toMatchObject({
                 questionType: before.questionType,

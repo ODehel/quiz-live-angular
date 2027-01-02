@@ -30,6 +30,8 @@ export class Chrono {
   private readonly clock = inject(MONOTONIC_CLOCK);
   private readonly timer = inject(TIMER);
   private alive = true;
+  // Le dernier temps donné par le hub : il dit si un nouveau est arrivé, ce qu'un changement de statut seul ne dit pas.
+  private given: number | null = null;
   // Chaque départ du décompte a son numéro : un rendez-vous réservé par un décompte précédent ne compte plus.
   private run = 0;
   // Le seul rendez-vous en attente : un nouveau décompte, une suspension ou la destruction l'annulent au lieu de le laisser s'éteindre seul.
@@ -64,13 +66,15 @@ export class Chrono {
     });
     effect(() => {
       const mode = this.mode();
-      // Un nouveau temps du hub (`buzz_unlocked`, `timer_tick`) remet le décompte à zéro : il repart de cette valeur (CA-11).
-      this.seconds();
+      // Un nouveau temps du hub (`buzz_unlocked`, `timer_tick`, sync) remet le décompte à zéro : il repart de cette valeur (CA-11).
+      const renewed = this.seconds() !== this.given;
+      this.given = this.seconds();
       this.cancelWait();
       if (mode === 'running') return this.start();
       this.run++;
       // Avant les choix, la jauge est pleine, même quand elle a montré la question précédente sans être démontée (CA-55).
-      if (mode === 'ready') this.elapsedMs.set(0);
+      // Figée, elle garde le temps compté, sauf si le hub dit ce qui reste (resynchronisation après une coupure, décision #350).
+      if (mode === 'ready' || renewed) this.elapsedMs.set(0);
     });
   }
 

@@ -138,6 +138,26 @@ describe('Chrono', () => {
       expect(textOf(fixture)).toBe('22s');
     });
 
+    it('shows the time of the hub, not that time minus the local count, when it comes with the buzz (a cut, decision #350)', () => {
+      const fixture = render(30);
+      elapse(fixture, 10_000);
+
+      fixture.componentRef.setInput('seconds', 14);
+      setStatus(fixture, 'QUESTION_BUZZED');
+
+      expect(textOf(fixture)).toBe('14s');
+    });
+
+    it('shows the time of the hub that comes once frozen', () => {
+      const fixture = render(30);
+      elapse(fixture, 10_000);
+      setStatus(fixture, 'QUESTION_BUZZED');
+
+      setSeconds(fixture, 14);
+
+      expect(textOf(fixture)).toBe('14s');
+    });
+
     it('keeps the value it froze on at a buzz, when the time of the hub does not change', () => {
       const fixture = render(30);
       elapse(fixture, 3000);

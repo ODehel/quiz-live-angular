@@ -6,7 +6,7 @@ import { startGameWithBuzzers } from './lobby';
 
 // L'écran du maître en retard sur le hub après une coupure (US-ANG-010 CA-15, CA-16, décision #338), contre le vrai hub : la MCQ
 // est corrigée, mais la réponse du hub (`question_result_summary`) se perd avec la coupure. L'écran reste sur la question ouverte ;
-// à la reconnexion le hub redit le statut de la partie (`game_state_sync`) et l'écran avance à la correction.
+// à la reconnexion le hub redit le statut de la partie et la correction (`game_state_sync`, décision #350) et l'écran avance.
 test('catches up with the hub when the connection comes back after a correction it did not receive', async ({ page }) => {
     const proxy = await HubSocketProxy.install(page);
     const game = await createShortGame();
@@ -35,6 +35,11 @@ test('catches up with the hub when the connection comes back after a correction 
         await test.step('US-ANG-010 CA-16: back, the hub tells the status again, the screen offers the next question', async () => {
             await expect(page.getByTestId('next-question')).toBeVisible();
             await expect(page.getByTestId('correct')).toHaveCount(0);
+        });
+
+        await test.step('decision #350: the correction that was lost with the cut is shown, with its ranking', async () => {
+            await expect(page.locator('[data-testid="choice"][data-state="correct"]')).toBeVisible();
+            await expect(page.getByTestId('stats-line')).toContainText('1 / 2 justes');
         });
     } finally {
         buzzers.forEach(buzzer => buzzer.close());

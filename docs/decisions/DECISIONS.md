@@ -1251,3 +1251,17 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 **Décision.** (a) La liste des parties, les dernières parties et la bannière de la partie en erreur lisent `quiz_name` de `GET /games` et n'appellent plus `GET /quizzes`. (b) La suppression d'un quiz ne lit plus `GET /games`.
 
 **Contreparties.** Angular exige un hub qui porte `quiz_name` (hub #467) : avec un hub plus ancien, le nom est vide, sans repli sur l'identifiant (choix de l'agent). La phrase s'affiche aussi pour un quiz jamais joué. (`fix(games): show the name of a deleted quiz`)
+
+## #350 — fix(game-state): restore votes, buzzer and correction after a reload
+
+Écrit US-ANG-008 CA-93, réécrit CA-49 et US-ANG-010 CA-33, amende US-ANG-008 CA-92, US-ANG-010 CA-15b et US-ANG-001 CA-36. Lève les contreparties de #346 et la dette de #338 sur l'écran non reconstruit.
+
+**Constat.** Depuis la décision #305 du hub, le `game_state_sync` de l'administrateur porte les votes, le buzzeur, les invalidés, la correction et le temps restant (MCQ comprise). Angular ne les lisait pas : un F5 remettait les votes à zéro, et une coupure pendant la correction laissait les cartes sans résultat.
+
+**Décision.** (a) Reprise et resynchronisation passent par une même lecture (`follow`). (b) La correction du sync et celle du message `question_result_summary` sont une même fonction (`withCorrection`). (c) Un champ absent ou mal typé est ignoré seul (comme `remaining_seconds`, #191 point 3).
+
+**Choix de l'agent, à challenger.** Une question changée pendant la coupure est oubliée puis relue du quiz : sans cela, les votes de la nouvelle question s'afficheraient sous le titre de l'ancienne. `all_answered` du hub l'emporte même quand il repasse à faux (un joueur reconnecté n'a pas voté). Une correction déjà reçue n'est pas rejouée, pour garder les places gagnées.
+
+**Variante écartée.** Rejouer les champs du sync comme des messages (`player_answered`, `buzz_locked`) : les votes déjà reçus seraient comptés deux fois.
+
+**Contreparties.** Trois dettes (`DEBTS.md`) ; la jauge née figée reste « — » (CA-56). (`fix(game-state): restore votes, buzzer and correction after a reload`)

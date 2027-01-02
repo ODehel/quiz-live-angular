@@ -106,6 +106,39 @@ describe('Play, a game in a question found again after a reload (decision #346)'
     expect(textOf(fixture, 'chrono-limit')).toBe('/ 30s');
   });
 
+  it('shows the votes received before the reload (decision #350)', async () => {
+    configure();
+    TestBed.inject(GameStateService);
+    reloadedAt('QUESTION_OPEN', { connected_buzzers: ['quiz_buzzer_01', 'quiz_buzzer_02'], all_answered: false, player_answers: [{ participant_order: 1, participant_name: 'Léa', answer: 'B', time_ms: 4200 }] });
+
+    const fixture = await render();
+
+    expect(textOf(fixture, 'answer-count')).toBe('1 / 2 ont voté');
+  });
+
+  it('names the buzzer that held the SPEED question before the reload (decision #350)', async () => {
+    configure(() => of(speed));
+    TestBed.inject(GameStateService);
+    reloadedAt('QUESTION_BUZZED', { remaining_seconds: 14, invalidated_orders: [], buzz_holder: { buzzer_username: 'quiz_buzzer_02', participant_order: 2, participant_name: 'Tom' } });
+
+    const fixture = await render();
+
+    expect(textOf(fixture, 'current-buzzer')).toBe('Tom');
+  });
+
+  it('reads the question of the hub when it moved to another one during a cut (decision #350)', async () => {
+    configure();
+    const gameState = TestBed.inject(GameStateService);
+    gameAt(gameState, message => incoming.next(JSON.stringify(message)), 'QUESTION_CLOSED');
+    const fixture = await render();
+
+    reloadedAt('QUESTION_OPEN', { question_index: 2 });
+    await fixture.whenStable();
+
+    expect(readQuestion).toHaveBeenCalledExactlyOnceWith('question-3');
+    expect(textOf(fixture, 'question-title')).toBe('Quelle est la capitale de la France ?');
+  });
+
   it('tells the master when the question cannot be read, and leaves the game in memory playable', async () => {
     configure(() => throwError(() => new Error('hub down')));
     const gameState = TestBed.inject(GameStateService);

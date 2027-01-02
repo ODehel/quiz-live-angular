@@ -30,6 +30,7 @@ describe('Dashboard', () => {
   let disconnected: ReturnType<typeof signal<boolean>>;
   let questionCount: Subject<number>;
   let questionCountCalls: number;
+  let quizCount: Subject<number>;
   let latestGames: Subject<GameListPage>;
   // Une entrée par lecture `getById` du dashboard : l'identifiant demandé et le flux que le test résout à la main.
   let quizReads: { id: string; response: Subject<QuizDetail> }[];
@@ -40,6 +41,7 @@ describe('Dashboard', () => {
     disconnected = signal(false);
     questionCount = new Subject<number>();
     questionCountCalls = 0;
+    quizCount = new Subject<number>();
     latestGames = new Subject<GameListPage>();
     quizReads = [];
     timer = { schedule: vi.fn() };
@@ -60,6 +62,7 @@ describe('Dashboard', () => {
         {
           provide: QuizService,
           useValue: {
+            count: () => quizCount,
             getById: (id: string) => {
               const response = new Subject<QuizDetail>();
               quizReads.push({ id, response });
@@ -503,6 +506,11 @@ describe('Dashboard', () => {
   describe('the quiz and played games metrics', () => {
     const loadingOf = (fixture: ComponentFixture<Dashboard>, metric: string) =>
       element(fixture).querySelector(`[data-testid="${metric}-metric-loading"]`);
+    // La première page des parties, la plus récente d'abord, et le total du hub, tous statuts confondus.
+    const pageOf = (statuses: GameStatus[], total: number): GameListPage => ({
+      games: statuses.map((status, index) => ({ id: `game-${index}`, quizName: 'Géographie', status, createdAt: '2026-12-02T09:05:00.000Z', participantCount: 3 })),
+      page: 1, total, totalPages: Math.ceil(total / 4),
+    });
 
     it('are labelled "Quiz" and "Parties jouées"', async () => {
       const fixture = render();
@@ -513,45 +521,93 @@ describe('Dashboard', () => {
       expect(textOf(fixture, 'games-metric-label')).toBe('Parties jouées');
     });
 
-    it('show a dash as soon as the dashboard opens, while the questions are still loading', async () => {
+    it('shows the total of the quizzes counted by the hub, in place of a loading indicator (002 CA-3, CA-4)', async () => {
       const fixture = render();
+      await fixture.whenStable();
+      expect(loadingOf(fixture, 'quizzes')).not.toBeNull();
+      expect(textOf(fixture, 'quizzes-metric-value')).toBeUndefined();
 
+      quizCount.next(8);
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'quizzes-metric-value')).toBe('—');
-      expect(textOf(fixture, 'games-metric-value')).toBe('—');
       expect(loadingOf(fixture, 'quizzes')).toBeNull();
-      expect(loadingOf(fixture, 'games')).toBeNull();
+      expect(textOf(fixture, 'quizzes-metric-value')).toBe('8');
     });
 
-    it('keep their dash once the questions are counted', async () => {
+    it('shows a dash for the quizzes alone when they cannot be counted (002 CA-5)', async () => {
       const fixture = render();
 
+      quizCount.error(new HttpErrorResponse({ status: 500 }));
       questionCount.next(147);
+      latestGames.next(pageOf(['COMPLETED'], 1));
       await fixture.whenStable();
 
       expect(textOf(fixture, 'quizzes-metric-value')).toBe('—');
-      expect(textOf(fixture, 'games-metric-value')).toBe('—');
+      expect(textOf(fixture, 'questions-metric-value')).toBe('147');
+      expect(textOf(fixture, 'games-metric-value')).toBe('1');
     });
 
-    it('keep their dash when the questions call fails', async () => {
+    it('stops waiting for the quizzes when the dashboard is destroyed', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      fixture.destroy();
+
+      expect(quizCount.observed).toBe(false);
+    });
+
+    it('shows a loading indicator in place of the played games until the hub answers (002 CA-4)', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      expect(loadingOf(fixture, 'games')).not.toBeNull();
+      expect(textOf(fixture, 'games-metric-value')).toBeUndefined();
+
+      latestGames.next(pageOf([], 0));
+      await fixture.whenStable();
+
+      expect(loadingOf(fixture, 'games')).toBeNull();
+      expect(textOf(fixture, 'games-metric-value')).toBe('0');
+    });
+
+    it.each<[GameStatus, string]>([
+      ['COMPLETED', '42'],
+      ['IN_ERROR', '42'],
+      ['PENDING', '41'],
+      ['OPEN', '41'],
+      ['QUESTION_TITLE', '41'],
+      ['QUESTION_OPEN', '41'],
+      ['QUESTION_BUZZED', '41'],
+      ['QUESTION_CLOSED', '41'],
+    ])('counts the finished games only: of 42 games, the latest being %s, %s are played (002 CA-3)', async (latest, played) => {
       const fixture = render();
 
-      questionCount.error(new Error('500'));
+      latestGames.next(pageOf([latest, 'COMPLETED', 'IN_ERROR', 'COMPLETED'], 42));
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'quizzes-metric-value')).toBe('—');
-      expect(textOf(fixture, 'games-metric-value')).toBe('—');
+      expect(textOf(fixture, 'games-metric-value')).toBe(played);
     });
 
-    it('keep their dash while the application is disconnected, and before any game_state_sync', async () => {
+    it('shows a dash for the played games alone when the games cannot be read (002 CA-5)', async () => {
+      const fixture = render();
+
+      latestGames.error(new HttpErrorResponse({ status: 500 }));
+      quizCount.next(8);
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'games-metric-value')).toBe('—');
+      expect(textOf(fixture, 'quizzes-metric-value')).toBe('8');
+    });
+
+    it('show their totals while the application is disconnected: they are read by REST and not by the socket', async () => {
       const fixture = render();
       disconnected.set(true);
 
+      quizCount.next(8);
+      latestGames.next(pageOf(['COMPLETED'], 1));
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'quizzes-metric-value')).toBe('—');
-      expect(textOf(fixture, 'games-metric-value')).toBe('—');
+      expect(textOf(fixture, 'quizzes-metric-value')).toBe('8');
+      expect(textOf(fixture, 'games-metric-value')).toBe('1');
     });
   });
 
@@ -703,7 +759,7 @@ describe('Dashboard', () => {
   });
 
   describe('the requests of the dashboard', () => {
-    it('are one GET of the questions (limit 1, no page), one GET of the latest 4 games and one GET of the quiz of the banner, nothing else', async () => {
+    it('are one GET of the questions (limit 1, no page), one GET of the quizzes (limit 1), one GET of the latest 4 games and one GET of the quiz of the banner, nothing else', async () => {
       TestBed.configureTestingModule({
         providers: [
           provideRouter([]),
@@ -723,6 +779,7 @@ describe('Dashboard', () => {
 
       await fixture.whenStable();
       httpMock.expectOne('/api/v1/questions?limit=1').flush({ data: [], page: 1, limit: 1, total: 3, total_pages: 3 });
+      httpMock.expectOne('/api/v1/quizzes?page=1&limit=1').flush({ data: [], page: 1, limit: 1, total: 8, total_pages: 8 });
       httpMock.expectOne('/api/v1/games?page=1&limit=4').flush({ data: [], page: 1, limit: 4, total: 0, total_pages: 0 });
       httpMock.expectOne('/api/v1/quizzes/quiz-1').flush({ name: 'Cinéma des années 80', question_ids: [] });
       await fixture.whenStable();

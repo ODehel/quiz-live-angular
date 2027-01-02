@@ -162,7 +162,7 @@ h1 {
 }
 
 .active-game-button:hover {
-  background: #ff3a82;
+  background: var(--accent-vivid-hover);
   box-shadow: 0 4px 16px var(--accent-vivid-glow);
 }
 

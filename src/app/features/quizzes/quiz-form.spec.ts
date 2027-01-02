@@ -295,20 +295,19 @@ describe('QuizForm', () => {
   });
 
   describe('when the hub has more than 100 questions (CA-12)', () => {
-    it('tells that only the 100 most recent are offered, out of the total', async () => {
-      const fixture = render(of({ ...bankOf(100), total: 101 }));
+    it('offers them all, and no longer speaks of the 100 most recent', async () => {
+      const fixture = render(of(bankOf(101)));
 
       await fixture.whenStable();
 
-      expect(find(fixture, 'bank-limit')?.textContent?.trim()).toBe('Les 100 questions les plus récentes sont proposées, sur 101');
-    });
+      const boxes = element(fixture).querySelectorAll<HTMLInputElement>('[data-testid="bank-checkbox"]');
+      expect(boxes).toHaveLength(101);
+      expect(element(fixture).textContent).not.toContain('les plus récentes');
 
-    it('says nothing with exactly 100 questions, all of them offered', async () => {
-      const fixture = render(of(bankOf(100)));
-
+      boxes[100].click();
       await fixture.whenStable();
 
-      expect(find(fixture, 'bank-limit')).toBeNull();
+      expect(find(fixture, 'selected-title')?.textContent?.trim()).toBe('Question 101');
     });
   });
 
@@ -701,8 +700,8 @@ describe('QuizForm', () => {
     });
   });
 
-  describe('a question of the quiz beyond the page loaded (CA-11)', () => {
-    const outside = 'Question hors des 100 plus récentes';
+  describe('a question of the quiz the hub did not list (CA-11)', () => {
+    const outside = 'Question introuvable';
     const detail: QuizDetail = { name: 'Soirée famille', question_ids: ['question-1', 'question-999', 'question-2'] };
     const rows = (fixture: ComponentFixture<QuizForm>) => Array.from(element(fixture).querySelectorAll<HTMLElement>('[data-testid="selected-question"]'));
     const titles = (fixture: ComponentFixture<QuizForm>) => rows(fixture).map(row => row.querySelector('[data-testid="selected-title"]')?.textContent?.trim());
@@ -711,8 +710,8 @@ describe('QuizForm', () => {
       await fixture.whenStable();
     };
 
-    it('stays in the questions of the quiz, at its place, as "Question hors des 100 plus récentes", counted, with its three buttons', async () => {
-      const fixture = render(of({ ...bankOf(12), total: 150 }), { id: 'quiz-1', quiz: of(detail) });
+    it('stays in the questions of the quiz, at its place, as "Question introuvable", counted, with its three buttons', async () => {
+      const fixture = render(of(bankOf(12)), { id: 'quiz-1', quiz: of(detail) });
 
       await fixture.whenStable();
 
@@ -724,7 +723,7 @@ describe('QuizForm', () => {
     });
 
     it('moves with "↑" and "↓" like any other question', async () => {
-      const fixture = render(of({ ...bankOf(12), total: 150 }), { id: 'quiz-1', quiz: of(detail) });
+      const fixture = render(of(bankOf(12)), { id: 'quiz-1', quiz: of(detail) });
       await fixture.whenStable();
 
       await press(fixture, 1, 'move-up');
@@ -735,7 +734,7 @@ describe('QuizForm', () => {
     });
 
     it('is removed by "Retirer", and only then', async () => {
-      const fixture = render(of({ ...bankOf(12), total: 150 }), { id: 'quiz-1', quiz: of(detail) });
+      const fixture = render(of(bankOf(12)), { id: 'quiz-1', quiz: of(detail) });
       await fixture.whenStable();
 
       await press(fixture, 1, 'remove');

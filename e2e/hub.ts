@@ -42,11 +42,9 @@ async function post<T>(path: string, body: unknown, token?: string): Promise<T> 
     return response.json() as Promise<T>;
 }
 
-export interface ShortGame {
-    id: string;
+export interface ShortQuiz {
+    quizId: string;
     quizName: string;
-    // Deux participants au moins ; le N-ième prend le buzzer connecté au rang N (US-ANG-007 CA-9).
-    participants: [string, string, ...string[]];
     // `correctAnswer` est le choix de `correctLetter`, déduit une fois ici.
     mcq: { id: string; title: string; choices: string[]; correctLetter: string; correctAnswer: string; wrongLetter: string; points: number; timeLimit: number };
     speed: { id: string; title: string; answer: string; points: number; timeLimit: number };
@@ -54,26 +52,30 @@ export interface ShortGame {
     fillerTitles: string[];
 }
 
+export interface ShortGame extends ShortQuiz {
+    id: string;
+    // Deux participants au moins ; le N-ième prend le buzzer connecté au rang N (US-ANG-007 CA-9).
+    participants: [string, string, ...string[]];
+}
+
 // Le hub refuse un quiz de moins de 10 questions (US-008) : la partie la plus courte en a 10.
 const MIN_QUIZ_QUESTIONS = 10;
 
-// Une partie PENDING pour deux participants (ou ceux donnés) : une MCQ, une SPEED, puis des MCQ de remplissage jusqu'au minimum du hub. Les noms portent un suffixe propre au
+// Le quiz d'une partie courte, sans la partie : une MCQ, une SPEED, puis des MCQ de remplissage jusqu'au minimum du hub. Les noms portent un suffixe propre au
 // passage : le hub refuse les thèmes, titres de question et noms de quiz en double, et peut déjà contenir des données.
 // `mcqTimeLimit` : le temps des MCQ en secondes (5 au moins pour le hub) ; un scénario où un joueur ne vote pas attend la fin de ce temps
 // avant de pouvoir corriger. `mcqTitle` : le titre de la première MCQ, sans le suffixe du passage (un titre long fait grandir la bande question).
 // `choices` : les quatre propositions des MCQ (40 caractères au plus pour le hub ; des propositions longues font grandir la bande question).
-export async function createShortGame(
+export async function createShortQuiz(
     mcqTimeLimit = 20,
-    participants: ShortGame['participants'] = ['Alice', 'Bob'],
     mcqTitle = "Quelle est la capitale de l'Italie ?",
     choices = ['Milan', 'Rome', 'Naples', 'Turin'],
-): Promise<ShortGame> {
+): Promise<ShortQuiz> {
     const run = randomUUID().slice(0, 8);
     const token = await tokenOf(environment.username, environment.password);
     const correctLetter = 'B';
-    const game = {
+    const quiz = {
         quizName: `E2E quiz ${run}`,
-        participants,
         mcq: {
             title: `${mcqTitle} (${run})`,
             choices,
@@ -88,23 +90,37 @@ export async function createShortGame(
     };
     const theme = await post<{ id: string }>('/themes', { name: `E2E ${run}` }, token);
     const createMcq = (title: string) => post<{ id: string }>('/questions', {
-        type: 'MCQ', theme_id: theme.id, title, choices: game.mcq.choices,
-        correct_answer: game.mcq.correctAnswer,
-        level: 3, time_limit: game.mcq.timeLimit, points: game.mcq.points,
+        type: 'MCQ', theme_id: theme.id, title, choices: quiz.mcq.choices,
+        correct_answer: quiz.mcq.correctAnswer,
+        level: 3, time_limit: quiz.mcq.timeLimit, points: quiz.mcq.points,
     }, token);
-    const mcq = await createMcq(game.mcq.title);
+    const mcq = await createMcq(quiz.mcq.title);
     const speed = await post<{ id: string }>('/questions', {
-        type: 'SPEED', theme_id: theme.id, title: game.speed.title, correct_answer: game.speed.answer,
-        level: 2, time_limit: game.speed.timeLimit, points: game.speed.points,
+        type: 'SPEED', theme_id: theme.id, title: quiz.speed.title, correct_answer: quiz.speed.answer,
+        level: 2, time_limit: quiz.speed.timeLimit, points: quiz.speed.points,
     }, token);
     const fillers = [];
-    for (const title of game.fillerTitles) {
+    for (const title of quiz.fillerTitles) {
         fillers.push(await createMcq(title));
     }
     const questionIds = [mcq, speed, ...fillers].map(({ id }) => id);
-    const quiz = await post<{ id: string }>('/quizzes', { name: game.quizName, question_ids: questionIds }, token);
-    const { id } = await post<{ id: string }>('/games', { quiz_id: quiz.id, participants: game.participants }, token);
-    return { ...game, id, mcq: { id: mcq.id, ...game.mcq }, speed: { id: speed.id, ...game.speed } };
+    const { id: quizId } = await post<{ id: string }>('/quizzes', { name: quiz.quizName, question_ids: questionIds }, token);
+    return { ...quiz, quizId, mcq: { id: mcq.id, ...quiz.mcq }, speed: { id: speed.id, ...quiz.speed } };
+}
+
+// Une partie PENDING de ce quiz. Dès qu'elle existe, le hub refuse de modifier ses questions et leurs médias (409 QUESTION_IN_GAME,
+// hub US-005 CA-43a et US-016 CA-14a) : ce qu'un scénario leur change passe avant.
+export async function createGame(quiz: ShortQuiz, participants: ShortGame['participants'] = ['Alice', 'Bob']): Promise<ShortGame> {
+    const token = await tokenOf(environment.username, environment.password);
+    const { id } = await post<{ id: string }>('/games', { quiz_id: quiz.quizId, participants }, token);
+    return { ...quiz, id, participants };
+}
+
+// Le quiz et sa partie d'un coup, pour les scénarios qui ne touchent pas aux questions.
+export async function createShortGame(
+    mcqTimeLimit?: number, participants?: ShortGame['participants'], mcqTitle?: string, choices?: string[],
+): Promise<ShortGame> {
+    return createGame(await createShortQuiz(mcqTimeLimit, mcqTitle, choices), participants);
 }
 
 // Supprime la partie (DELETE /api/v1/games/:id), qu'elle soit encore active ou non : un scénario rouge ne laisse pas au

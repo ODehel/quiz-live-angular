@@ -3,9 +3,11 @@ import { Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { appConfig } from './app.config';
+import { ErrorPage } from './core/error/error-page';
 import { ErrorService } from './core/error/error.service';
 import { environment } from '../environments/environment';
 import { GameStateService } from './core/game-state/game-state.service';
+import { PAGE_RELOADER } from './core/page/page-reloader';
 import { TopBar } from './core/layout/top-bar';
 import { WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websocket.providers';
 import { ClosingFakeSocket, FakeSocket } from './core/websocket/websocket.test-helpers';
@@ -291,6 +293,63 @@ describe('appConfig WebSocket wiring', () => {
       const second = FakeSocket.instances[1];
       second.onopen?.(new Event('open'));
       expect(second.sent.map(message => JSON.parse(message))).toEqual([{ type: 'auth', token: 'fresh-jwt' }]);
+    });
+  });
+
+  describe('when the session is lost for good', () => {
+    guardAgainstUnhandledErrors({ simulatedTime: true });
+
+    const reloadFromRoot = vi.fn();
+    const clickTheErrorPageButton = async () => {
+      const fixture = TestBed.createComponent(ErrorPage);
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-testid="home-button"]')?.click();
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    const failTokenRequest = async () => {
+      httpMock().expectOne('/api/v1/token').flush(null, { status: 503, statusText: 'Service Unavailable' });
+      await vi.advanceTimersByTimeAsync(0);
+    };
+
+    beforeEach(() => {
+      reloadFromRoot.mockClear();
+      TestBed.overrideProvider(PAGE_RELOADER, { useValue: { reloadFromRoot } });
+      TestBed.overrideProvider(WEB_SOCKET_CONSTRUCTOR, { useValue: ClosingFakeSocket });
+    });
+
+    it('reloads the application instead of opening a dashboard without socket, once the refresh failed three times after a 4002', async () => {
+      hubClosesWith(await startAndAnnounceExpired(), 4002);
+      await failTokenRequest();
+      await vi.advanceTimersByTimeAsync(5000);
+      await failTokenRequest();
+      await vi.advanceTimersByTimeAsync(5000);
+      await failTokenRequest();
+
+      await clickTheErrorPageButton();
+
+      expect(reloadFromRoot).toHaveBeenCalledTimes(1);
+      expect(TestBed.inject(Router).url).toBe('/error');
+    });
+
+    it('reloads the application instead of opening a dashboard without socket, when the hub rejects the token with 4001', async () => {
+      hubClosesWith(await startAndOpenSocket(), 4001);
+      await vi.advanceTimersByTimeAsync(0);
+
+      await clickTheErrorPageButton();
+
+      expect(reloadFromRoot).toHaveBeenCalledTimes(1);
+      expect(TestBed.inject(Router).url).toBe('/error');
+    });
+
+    it('reloads the application instead of coming back to the error page, when the token request failed at startup', async () => {
+      startApplication();
+      await failTokenRequest();
+      await initStatus().donePromise;
+
+      await clickTheErrorPageButton();
+
+      expect(reloadFromRoot).toHaveBeenCalledTimes(1);
     });
   });
 

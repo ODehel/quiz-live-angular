@@ -653,7 +653,7 @@ describe('routes', () => {
 
   it('keeps the error page readable after returning home when the session is not ready', async () => {
     sessionReady = false;
-    TestBed.inject(ErrorService).connectionLost();
+    TestBed.inject(ErrorService).notFound();
     const harness = await RouterTestingHarness.create('/error');
     const homeButton = (harness.fixture.nativeElement as HTMLElement)
       .querySelector('[data-testid="home-button"]') as HTMLButtonElement;

@@ -123,9 +123,9 @@ describe('appConfig', () => {
 
   it('draws the home icon on the error page button', async () => {
     startApplication();
-    httpMock.expectOne('/api/v1/token')
-      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    await flushStartup(httpMock);
     await initStatus.donePromise;
+    TestBed.inject(ErrorService).notFound();
 
     const fixture = TestBed.createComponent(ErrorPage);
     await fixture.whenStable();

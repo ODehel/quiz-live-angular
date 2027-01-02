@@ -244,7 +244,7 @@ describe('appConfig', () => {
     expect(environment.wsUrl).toBe('ws://localhost:4200/ws');
   });
 
-  it('CA-41: provides the version of package.json, the one release-please raises', () => {
+  it('US-ANG-002 CA-42: provides the version of package.json, the one release-please raises', () => {
     expect(TestBed.inject(APP_VERSION)).toBe(packageJson.version);
   });
 

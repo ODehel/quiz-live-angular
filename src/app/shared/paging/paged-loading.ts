@@ -1,6 +1,6 @@
-import { signal } from '@angular/core';
+import { Signal, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Observable, of, switchMap } from 'rxjs';
+import { finalize, Observable, of, switchMap } from 'rxjs';
 
 // Ce que l'utilitaire lit d'une page chargée, quelle que soit sa forme (`data` / `total_pages`, `games` / `totalPages`...).
 export interface PageCount {
@@ -17,6 +17,8 @@ interface PagedLoadingSource<T> {
 }
 
 interface PagedLoading {
+    // Une demande est en vol.
+    readonly loading: Signal<boolean>;
     goTo(page: number): void;
     reload(): void;
     reloadAfterDeletion(page: number): void;
@@ -31,22 +33,29 @@ function isPastTheEnd({ itemCount, total }: PageCount): boolean {
 export function pagedLoading<T>({ load, countOf, onLoaded }: PagedLoadingSource<T>): PagedLoading {
     // Un objet par demande : redemander la même page relance le chargement.
     const pageRequest = signal({ page: 1, fallBackOnLastPage: false });
+    const loading = signal(false);
     toObservable(pageRequest)
         .pipe(
-            switchMap(({ page, fallBackOnLastPage }) => load(page).pipe(
-                // Après une suppression, la page demandée peut ne plus exister : le hub répond `200` avec une page vide.
-                switchMap(loaded => {
-                    if (!fallBackOnLastPage) return of(loaded);
-                    const count = countOf(loaded);
-                    return count !== null && isPastTheEnd(count) ? load(count.totalPages) : of(loaded);
-                })
-            )),
+            switchMap(({ page, fallBackOnLastPage }) => {
+                loading.set(true);
+                return load(page).pipe(
+                    // Après une suppression, la page demandée peut ne plus exister : le hub répond `200` avec une page vide.
+                    switchMap(loaded => {
+                        if (!fallBackOnLastPage) return of(loaded);
+                        const count = countOf(loaded);
+                        return count !== null && isPastTheEnd(count) ? load(count.totalPages) : of(loaded);
+                    }),
+                    finalize(() => loading.set(false))
+                );
+            }),
             takeUntilDestroyed()
         )
         .subscribe(onLoaded);
     return {
+        loading: loading.asReadonly(),
         goTo: page => pageRequest.set({ page, fallBackOnLastPage: false }),
-        reload: () => pageRequest.set({ page: pageRequest().page, fallBackOnLastPage: false }),
+        // La dernière demande, telle quelle : après une suppression, le repli reste nécessaire.
+        reload: () => pageRequest.update(request => ({ ...request })),
         reloadAfterDeletion: page => pageRequest.set({ page, fallBackOnLastPage: true })
     };
 }

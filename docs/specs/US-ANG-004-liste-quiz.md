@@ -64,6 +64,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-16 | Un état de chargement est affiché pendant la récupération des données | Texte "Chargement..." visible |
 | CA-17 | Plusieurs quiz sont affichés en grille responsive de cards | Grille `auto-fill` avec `minmax(320px, 1fr)` |
 | CA-18 | En cas d'erreur réseau au chargement, un toast d'erreur est affiché | Message "Erreur lors du chargement" |
+| CA-19 | Si aucune page n'a encore pu être chargée, « Impossible de charger les quiz. » s'affiche à la place de la grille (`role="alert"`, `data-testid="quizzes-error"`), avec un bouton « Réessayer » qui relance la même demande sans recharger la page | En plus du toast de CA-18. Pendant l'essai, le bouton dit « Nouvel essai… » et n'en lance pas d'autre ; un succès affiche la liste, un échec rend le bouton. Un échec au changement de page garde la page affichée, sans ce message. **Ajouté le 2027-01-02** (décision #359) |
 
 ---
 

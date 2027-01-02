@@ -34,6 +34,12 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 > **Note du 2026-12-09** (`feat(sounds): list the jingles`, décision #228, constat reporté d'office, hors partie jouée) : le CDC est muet sur l'échec de `GET /api/v1/sounds` (CA-1). Il se traite comme sur la liste des quiz (US-ANG-004 CA-18) : toast d'erreur « Erreur lors du chargement » de 4 s ; après un premier échec, ni ligne, ni invitation (CA-3), ni paginateur ; un échec au changement de page garde la page affichée et se réessaie d'un clic. L'invitation de CA-3 ne s'affiche que si le hub compte zéro jingle (`total === 0`), jamais avant sa réponse ni sur échec.
 
+> **Note du 2027-01-02** (décision #359) : après un premier échec, la page affiche aussi CA-24.
+
+| # | Critère | Résultat attendu |
+|---|---|---|
+| CA-24 | Si aucune page n'a encore pu être chargée, « Impossible de charger les jingles. » s'affiche (`role="alert"`, `data-testid="sounds-error"`), avec un bouton « Réessayer » qui relance la même demande sans recharger la page | Même règle que US-ANG-004 CA-19. **Ajouté le 2027-01-02** (décision #359) |
+
 #### Upload d'un jingle
 
 | # | Critère | Résultat attendu |

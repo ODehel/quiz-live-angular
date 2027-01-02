@@ -1,0 +1,17 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.load-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.load-retry[aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: progress;
+}

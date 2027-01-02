@@ -33,6 +33,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-1 | Au chargement, `GET /api/v1/games?page=1&limit=20` est appelé | Liste triée par date de création décroissante |
 | CA-2 | Chaque ligne affiche : nom du quiz associé, statut (via `StatusBadgeComponent`), date de création formatée, nombre de participants | Le nom est le `quiz_name` de chaque partie de `GET /api/v1/games` (hub US-010 CA-15). **Réécrit le 2027-01-01** (décision #349) : un quiz supprimé garde son nom dans la liste |
 | CA-3 | `PaginatorComponent` affiche la navigation entre les pages | Conforme à `{ page, total_pages }` de la réponse serveur |
+| CA-32 | Si `GET /api/v1/games?page=N&limit=20` échoue, « Impossible de charger les parties. » remplace la liste (`role="alert"`, `data-testid="games-error"`), avec un bouton « Réessayer » qui redemande la même page sans recharger l'application | Au chargement comme à un changement de page ou à la relecture après une suppression. Même bouton que US-ANG-004 CA-19, sans toast. **Ajouté le 2027-01-02** (décision #359, qui revient sur le « sans nouvel essai » de #188) |
 
 > **Note sur CA-2** : la liste ne lit plus `GET /api/v1/quizzes` ; l'index `quiz_id → quiz_name` du premier jet a disparu quand le hub a donné `quiz_name` (décision #304 du hub, #349).
 

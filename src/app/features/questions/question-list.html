@@ -21,7 +21,7 @@
     <button type="button" class="btn-secondary" data-testid="filter-reset" (click)="onResetClick()">Réinitialiser</button>
 </div>
 @if (failed()) {
-    <p class="error-state" role="alert" data-testid="questions-error">Impossible de charger les questions. Rechargez la page pour réessayer.</p>
+    <app-load-error data-testid="questions-error" message="Impossible de charger les questions." [loading]="pages.loading()" (retry)="pages.reload()" />
 } @else {
     @if (filtering() && cards().length === 0) {
         <p class="empty-state" data-testid="questions-empty">Aucune question ne correspond à ces filtres.</p>

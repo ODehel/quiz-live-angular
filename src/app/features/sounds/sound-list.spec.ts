@@ -8,6 +8,7 @@ import { PagedResponse } from '../../core/quizzes/quiz.service';
 import { Sound, SoundService } from '../../core/sounds/sound.service';
 import { SoundList } from './sound-list';
 import { SoundUploadDialog } from './sound-upload-dialog';
+import { LoadError } from '../../shared/ui/load-error/load-error';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 
 describe('SoundList', () => {
@@ -43,6 +44,7 @@ describe('SoundList', () => {
     });
     stubIconIn(SoundUploadDialog);
     stubIconIn(SoundList);
+    stubIconIn(LoadError);
     return TestBed.createComponent(SoundList);
   };
 
@@ -219,6 +221,37 @@ describe('SoundList', () => {
       expect(element(fixture).querySelector('app-paginator')).toBeNull();
     });
 
+    it('says so in the page, as an alert, with a "Réessayer" button (CA-24)', async () => {
+      const fixture = render(failure());
+
+      await fixture.whenStable();
+
+      const error = element(fixture).querySelector('[data-testid="sounds-error"]');
+      expect(error?.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Impossible de charger les jingles.');
+      expect(error?.querySelector('[data-testid="load-retry"]')?.textContent?.trim()).toBe('Réessayer');
+    });
+
+    it('asks again on "Réessayer", says it is trying, then shows the list (CA-24)', async () => {
+      const secondAnswer = new Subject<PagedResponse<Sound>>();
+      let tries = 0;
+      const fixture = render(() => (++tries === 1 ? failure() : secondAnswer));
+      const retry = () => element(fixture).querySelector<HTMLButtonElement>('[data-testid="load-retry"]');
+      await fixture.whenStable();
+
+      retry()?.click();
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenCalledTimes(2);
+      expect(retry()?.textContent?.trim()).toBe('Nouvel essai…');
+
+      secondAnswer.next(pageOf([generique]));
+      secondAnswer.complete();
+      await fixture.whenStable();
+
+      expect(rows(fixture).map(card => textIn(card, 'sound-name'))).toEqual(['Générique']);
+      expect(element(fixture).querySelector('[data-testid="sounds-error"]')).toBeNull();
+    });
+
     it('keeps the page in view when the next one fails, and asks for it again on a new click', async () => {
       let secondTries = 0;
       const fixture = render(page => {
@@ -234,6 +267,7 @@ describe('SoundList', () => {
 
       expect(toasts()).toEqual([{ message: 'Erreur lors du chargement', type: 'error', duration: 4000 }]);
       expect(rows(fixture).map(row => textIn(row, 'sound-name'))).toEqual(['Tic-tac final']);
+      expect(element(fixture).querySelector('[data-testid="sounds-error"]')).toBeNull();
 
       next();
       await fixture.whenStable();

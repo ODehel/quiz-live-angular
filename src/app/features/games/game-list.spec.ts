@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, signal } from '@angular/core';
+import { Component, importProvidersFrom, signal } from '@angular/core';
 import { Router, provideRouter } from '@angular/router';
+import { LucideAngularModule, RotateCcw } from 'lucide-angular';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { GameStateService, GameStatus } from '../../core/game-state/game-state.service';
@@ -48,6 +49,7 @@ describe('GameList', () => {
         { provide: GameStateService, useValue: { isPiloting: piloting.asReadonly(), isActive: piloting.asReadonly(), initFromGame, reset, resumeOpenGame, state: gameInMemory.asReadonly() } },
         { provide: ConfirmationService, useValue: { ask } },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
+        importProvidersFrom(LucideAngularModule.pick({ RotateCcw })),
         provideRouter([{ path: 'games/new', component: BlankPage }, { path: 'games/:id/results', component: BlankPage }, { path: 'pilot/lobby', component: BlankPage }, { path: 'pilot/play', component: BlankPage }, { path: 'dashboard', component: BlankPage }]),
       ],
     });
@@ -196,13 +198,38 @@ describe('GameList', () => {
 
       await fixture.whenStable();
 
-      expect(element(fixture).querySelector('[data-testid="games-error"]')?.textContent?.trim())
-        .toBe('Impossible de charger les parties. Rechargez la page pour réessayer.');
+      expect(element(fixture).querySelector('[data-testid="games-error"] [role="alert"]')?.textContent?.trim())
+        .toBe('Impossible de charger les parties.');
       expect(element(fixture).querySelector('[data-testid="games-table"]')).toBeNull();
       expect(element(fixture).querySelector('[data-testid="games-empty"]')).toBeNull();
-      // Aucun « Réessayer » : le seul bouton de la page reste celui de l'en-tête.
       expect(Array.from(element(fixture).querySelectorAll('button')).map(button => button.textContent?.trim()))
-        .toEqual(['Nouvelle partie']);
+        .toEqual(['Nouvelle partie', 'Réessayer']);
+    });
+
+    it('asks again for the page that failed on "Réessayer", says it is trying, then shows it', async () => {
+      const secondAnswer = new Subject<GameListPage>();
+      let secondPageTries = 0;
+      const fixture = render(page => {
+        if (page === 1) return of(pageOf([game()], { total: 22, totalPages: 2 }));
+        return ++secondPageTries === 1 ? throwError(() => new Error('hub down')) : secondAnswer;
+      });
+      const button = (testId: string) => element(fixture).querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
+      await fixture.whenStable();
+      button('paginator-next')?.click();
+      await fixture.whenStable();
+
+      button('load-retry')?.click();
+      await fixture.whenStable();
+
+      expect(getAll.mock.calls).toEqual([[1], [2], [2]]);
+      expect(button('load-retry')?.textContent?.trim()).toBe('Nouvel essai…');
+
+      secondAnswer.next(pageOf([game({ quizName: 'Capitales' })], { page: 2, total: 22, totalPages: 2 }));
+      secondAnswer.complete();
+      await fixture.whenStable();
+
+      expect(rows(fixture).map(row => textIn(row, 'game-quiz'))).toEqual(['Capitales']);
+      expect(element(fixture).querySelector('[data-testid="games-error"]')).toBeNull();
     });
 
     it('shows no message when everything loads', async () => {

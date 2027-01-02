@@ -2,8 +2,9 @@ import { Dialog } from '@angular/cdk/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { Observable, of, Subject, throwError } from 'rxjs';
+import { defer, Observable, of, Subject, throwError } from 'rxjs';
 import { ThemeNameDialog } from './theme-name-dialog';
+import { LoadError } from '../../shared/ui/load-error/load-error';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
@@ -22,6 +23,7 @@ describe('ThemeList', () => {
       providers: [{ provide: ThemeService, useValue: { list: () => answer } }],
     });
     stubIconIn(ThemeList);
+    stubIconIn(LoadError);
     stubIconIn(ThemeNameDialog);
     return TestBed.createComponent(ThemeList);
   };
@@ -143,15 +145,13 @@ describe('ThemeList', () => {
   describe('when the list cannot be loaded', () => {
     const failing = () => render(throwError(() => new Error('hub unreachable')));
 
-    it('says so with a fixed message, announced as an alert', async () => {
+    it('says so, announced as an alert', async () => {
       const fixture = failing();
 
       await fixture.whenStable();
 
       const error = element(fixture).querySelector('[data-testid="themes-error"]');
-      expect(error?.textContent?.trim()).toBe('Impossible de charger les thèmes. Rechargez la page pour réessayer.');
-      expect(error?.getAttribute('role')).toBe('alert');
-      expect(error?.classList.contains('error-state')).toBe(true);
+      expect(error?.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Impossible de charger les thèmes.');
     });
 
     it('shows no card, no total and no invitation, the title and the header button stay', async () => {
@@ -166,13 +166,36 @@ describe('ThemeList', () => {
       expect(textOf(fixture, 'new-theme')).toBe('Nouveau thème');
     });
 
-    it('offers no retry button: the only button is the one of the header', async () => {
-      const fixture = failing();
+    it('asks again on "Réessayer", says it is trying, then shows the list (CA-21)', async () => {
+      const secondAnswer = new Subject<ThemeListData>();
+      let tries = 0;
+      const fixture = render(defer(() => (++tries === 1 ? throwError(() => new Error('hub unreachable')) : secondAnswer)));
+      const retry = () => element(fixture).querySelector<HTMLButtonElement>('[data-testid="load-retry"]');
+      await fixture.whenStable();
+      expect(retry()?.textContent?.trim()).toBe('Réessayer');
 
+      retry()?.click();
       await fixture.whenStable();
 
-      expect(Array.from(element(fixture).querySelectorAll('button')).map(button => button.textContent?.trim()))
-        .toEqual(['Nouveau thème']);
+      expect(tries).toBe(2);
+      expect(retry()?.textContent?.trim()).toBe('Nouvel essai…');
+
+      secondAnswer.next({ themes, total: 3 });
+      await fixture.whenStable();
+
+      expect(cards(fixture)).toHaveLength(3);
+      expect(element(fixture).querySelector('[data-testid="themes-error"]')).toBeNull();
+    });
+
+    it('offers "Réessayer" again when the new try fails too', async () => {
+      const fixture = failing();
+      const retry = () => element(fixture).querySelector<HTMLButtonElement>('[data-testid="load-retry"]');
+      await fixture.whenStable();
+
+      retry()?.click();
+      await fixture.whenStable();
+
+      expect(retry()?.textContent?.trim()).toBe('Réessayer');
     });
 
     it.each([
@@ -355,6 +378,7 @@ describe('ThemeList', () => {
         providers: [{ provide: ThemeService, useValue: { list, create: vi.fn(create) } }],
       });
       stubIconIn(ThemeList);
+      stubIconIn(LoadError);
       stubIconIn(ThemeNameDialog);
       return { fixture: TestBed.createComponent(ThemeList), list };
     };
@@ -407,6 +431,7 @@ describe('ThemeList', () => {
         providers: [{ provide: ThemeService, useValue: { list, create: vi.fn(() => Promise.resolve(created)) } }],
       });
       stubIconIn(ThemeList);
+      stubIconIn(LoadError);
       stubIconIn(ThemeNameDialog);
       const fixture = TestBed.createComponent(ThemeList);
 
@@ -459,6 +484,7 @@ describe('ThemeList', () => {
         providers: [{ provide: ThemeService, useValue: { list, rename: renameSpy } }],
       });
       stubIconIn(ThemeList);
+      stubIconIn(LoadError);
       stubIconIn(ThemeNameDialog);
       return { fixture: TestBed.createComponent(ThemeList), list, rename: renameSpy };
     };
@@ -717,6 +743,7 @@ describe('ThemeList', () => {
         ],
       });
       stubIconIn(ThemeList);
+      stubIconIn(LoadError);
       return { fixture: TestBed.createComponent(ThemeList), list, deleteSpy, ask };
     };
 
@@ -790,6 +817,7 @@ describe('ThemeList', () => {
           ],
         });
         stubIconIn(ThemeList);
+        stubIconIn(LoadError);
         const fixture = TestBed.createComponent(ThemeList);
 
         await clickTrash(fixture, 0);

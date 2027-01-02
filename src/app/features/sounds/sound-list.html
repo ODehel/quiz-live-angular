@@ -23,4 +23,6 @@
     @if (list.total_pages > 1) {
         <app-paginator [page]="list.page" [totalPages]="list.total_pages" (pageChange)="onPageChange($event)" />
     }
+} @else if (failed()) {
+    <app-load-error data-testid="sounds-error" message="Impossible de charger les jingles." [loading]="pages.loading()" (retry)="pages.reload()" />
 }

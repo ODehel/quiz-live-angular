@@ -8,6 +8,7 @@ import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { dayLabel } from '../../shared/format/day-label';
 import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
+import { LoadError } from '../../shared/ui/load-error/load-error';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { LevelCounts, PagedResponse, Quiz, QuizService } from '../../core/quizzes/quiz.service';
 
@@ -32,7 +33,7 @@ function levelLabel(level: string, { MCQ, SPEED }: LevelCounts): string {
     templateUrl: './quiz-list.html',
     styleUrl: './quiz-list.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [Icon, Paginator]
+    imports: [Icon, LoadError, Paginator]
 })
 export class QuizList {
     private readonly quizzes = inject(QuizService);
@@ -40,7 +41,7 @@ export class QuizList {
     private readonly toast = inject(ToastService);
     private readonly confirmation = inject(ConfirmationService);
     protected readonly loaded = signal<PagedResponse<Quiz> | null>(null);
-    // Un premier échec laisse la page sans rien à montrer : ni « Chargement... » ni « Aucun quiz ».
+    // Un premier échec laisse la page sans rien à montrer : ni « Chargement... » ni « Aucun quiz », mais un nouvel essai.
     protected readonly failed = signal(false);
     // Le texte demandé au hub ; vide, rien n'est filtré (CA-6).
     private readonly name = signal('');
@@ -48,7 +49,7 @@ export class QuizList {
     private readonly shownName = signal('');
     protected readonly searching = computed(() => this.shownName() !== '');
     private readonly searchRequests = new Subject<{ text: string; immediate: boolean }>();
-    private readonly pages = pagedLoading({
+    protected readonly pages = pagedLoading({
         load: page => this.load(page),
         countOf: page => ({ itemCount: page.data.length, total: page.total, totalPages: page.total_pages }),
         onLoaded: page => this.loaded.set(page)

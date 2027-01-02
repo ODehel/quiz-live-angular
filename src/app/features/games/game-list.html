@@ -3,7 +3,7 @@
     <button type="button" class="btn-primary" data-testid="new-game-button" (click)="onNewGameClick()">Nouvelle partie</button>
 </header>
 @if (failed()) {
-    <p class="error-state" role="alert" data-testid="games-error">Impossible de charger les parties. Rechargez la page pour réessayer.</p>
+    <app-load-error data-testid="games-error" message="Impossible de charger les parties." [loading]="pages.loading()" (retry)="pages.reload()" />
 } @else if (loaded(); as list) {
     @if (list.total === 0) {
         <p class="empty-state" data-testid="games-empty">Aucune partie</p>

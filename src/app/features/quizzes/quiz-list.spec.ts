@@ -5,6 +5,7 @@ import { Observable, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
+import { LoadError } from '../../shared/ui/load-error/load-error';
 import { PagedResponse, Quiz, QuizService } from '../../core/quizzes/quiz.service';
 import { QuizList } from './quiz-list';
 
@@ -48,6 +49,7 @@ describe('QuizList', () => {
       ],
     });
     stubIconIn(QuizList);
+    stubIconIn(LoadError);
     return TestBed.createComponent(QuizList);
   };
 
@@ -771,6 +773,37 @@ describe('QuizList', () => {
       }
     });
 
+    it('says so in the page, as an alert, with a "Réessayer" button (CA-19)', async () => {
+      const fixture = render(failure());
+
+      await fixture.whenStable();
+
+      const error = element(fixture).querySelector('[data-testid="quizzes-error"]');
+      expect(error?.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Impossible de charger les quiz.');
+      expect(error?.querySelector('[data-testid="load-retry"]')?.textContent?.trim()).toBe('Réessayer');
+    });
+
+    it('asks again on "Réessayer", says it is trying, then shows the list (CA-19)', async () => {
+      const secondAnswer = new Subject<PagedResponse<Quiz>>();
+      let tries = 0;
+      const fixture = render(() => (++tries === 1 ? failure() : secondAnswer));
+      const retry = () => element(fixture).querySelector<HTMLButtonElement>('[data-testid="load-retry"]');
+      await fixture.whenStable();
+
+      retry()?.click();
+      await fixture.whenStable();
+
+      expect(getAll).toHaveBeenCalledTimes(2);
+      expect(retry()?.textContent?.trim()).toBe('Nouvel essai…');
+
+      secondAnswer.next(pageOf([geography]));
+      secondAnswer.complete();
+      await fixture.whenStable();
+
+      expect(cards(fixture).map(card => textIn(card, 'quiz-name'))).toEqual(['Géographie']);
+      expect(element(fixture).querySelector('[data-testid="quizzes-error"]')).toBeNull();
+    });
+
     it('keeps the page in view when the next one fails, and asks for it again on a new click', async () => {
       let secondTries = 0;
       const fixture = render(page => {
@@ -785,6 +818,7 @@ describe('QuizList', () => {
 
       expect(toasts()).toEqual([{ message: 'Erreur lors du chargement', type: 'error', duration: 4000 }]);
       expect(cards(fixture).map(card => textIn(card, 'quiz-name'))).toEqual(['Géographie']);
+      expect(part(fixture, 'quizzes-error')).toBeNull();
 
       part(fixture, 'paginator-next').click();
       await fixture.whenStable();

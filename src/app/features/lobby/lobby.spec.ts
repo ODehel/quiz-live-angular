@@ -1165,6 +1165,34 @@ describe('Lobby', () => {
       expect(TestBed.inject(Router).url).toBe('/pilot/play');
     });
 
+    it('does not say that the game could not start, when the answer to the start is lost after the sync', async () => {
+      const fixture = render();
+      connectAll();
+      let lose: (failure: HttpErrorResponse) => void = () => {};
+      start.mockReturnValue(new Promise((_, reject) => { lose = reject; }));
+      await fixture.whenStable();
+      await click(fixture, 'start-game');
+
+      sync({ status: 'OPEN' });
+      lose(new HttpErrorResponse({ status: 0 }));
+      await fixture.whenStable();
+
+      expect(TestBed.inject(ToastService).notifications()).toEqual([]);
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
+    });
+
+    it('closes the dialog left open on the lobby', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await click(fixture, 'rename-participant');
+      expect(TestBed.inject(Dialog).openDialogs).toHaveLength(1);
+
+      sync({ status: 'OPEN' });
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Dialog).openDialogs).toHaveLength(0);
+    });
+
     it('stays in the lobby when the started game is another one', async () => {
       const fixture = render();
       await fixture.whenStable();

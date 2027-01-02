@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "99c5242c481d30fdeae00c393bdec85e42e457d2",
+  "bump-minor-pre-major": true,
+  "bump-patch-for-minor-pre-major": false,
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "package-name": "quiz-live-angular",
+      "changelog-path": "CHANGELOG.md"
+    }
+  }
+}

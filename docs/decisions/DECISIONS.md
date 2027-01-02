@@ -1369,3 +1369,9 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 **Choix de l'agent, à challenger.** (1) Les pages 2 et suivantes partent ensemble : plus rapide, mais avec 1 000 questions, dix des 100 requêtes par minute que le hub accepte par défaut. (2) Une page en échec renvoie à la liste des quiz, comme un échec de la première (CA-4). (3) La ligne sans titre reste comme garde-fou, renommée « Question introuvable » : une question que le hub n'a pas listée n'est toujours pas retirée en silence.
 
 **Variantes écartées.** Lire une à une les questions du quiz qui manquent (`GET /questions/:id`) : leurs titres reviendraient, mais les autres resteraient impossibles à cocher. (`fix(quizzes): reach questions beyond the first hundred`)
+
+## #361 — chore(release): publish a SemVer version at each release
+
+**Décision.** Même règle que le hub (décision #316 du hub, choix d'Olivier sur carte) : SemVer, départ 0.1.0, version indépendante par dépôt, montée automatique par release-please (PR de release, `CHANGELOG.md`, tag `vX.Y.Z`). En 0.x, `feat` et changement incompatible montent le mineur, `fix` le correctif. Numéro #361 : la suite de #360 (fusionnée).
+
+**Choix de l'agent, à challenger.** L'action reste à `@v4` (tag mobile), comme le hub. La PR de release, créée avec `GITHUB_TOKEN`, ne déclenche pas la CI : `main` n'est pas protégée, elle reste fusionnable. (`chore(release): publish a SemVer version at each release`)

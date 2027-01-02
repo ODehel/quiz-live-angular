@@ -1,6 +1,11 @@
 <div class="dash-header" data-testid="dashboard-header">
     <h1 data-testid="dashboard">Tableau de bord</h1>
-    <app-button data-testid="new-game-button" (click)="onNewGameClick()">Nouvelle partie</app-button>
+    <!-- Pendant une partie : gris et cadenas (maquette), mais le clic explique encore pourquoi (CA-18), donc `aria-disabled` et non `disabled`. -->
+    <button type="button" class="btn-primary new-game-button" data-testid="new-game-button"
+        [attr.aria-disabled]="newGameLocked() || null" [attr.title]="newGameLocked() ? 'Une partie est déjà en cours' : null" (click)="onNewGameClick()">
+        <app-icon [name]="newGameLocked() ? 'lock' : 'plus'" [size]="16" />
+        Nouvelle partie
+    </button>
 </div>
 @if (showBanner()) {
     <section class="active-game-banner" data-testid="active-game-banner">

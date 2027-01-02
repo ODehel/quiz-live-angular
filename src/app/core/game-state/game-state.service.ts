@@ -159,14 +159,8 @@ export interface HubChannel {
     send(message: OutboundMessage): void;
 }
 
-const INITIAL_STATE: GameState = {
-    phase: 'setup',
-    gameId: null,
-    status: null,
-    questionIndex: null,
-    quizId: null,
-    participants: [],
-    startedAt: null,
+// Tout ce qui tient à une question : une nouvelle question l'oublie.
+const NO_QUESTION = {
     timeLimit: null,
     questionType: null,
     questionTitle: null,
@@ -180,12 +174,23 @@ const INITIAL_STATE: GameState = {
     remainingSeconds: null,
     invalidatedOrders: [],
     lastSummarySpeed: null,
+    announcedMedia: [],
+} satisfies Partial<GameState>;
+
+const INITIAL_STATE: GameState = {
+    ...NO_QUESTION,
+    phase: 'setup',
+    gameId: null,
+    status: null,
+    questionIndex: null,
+    quizId: null,
+    participants: [],
+    startedAt: null,
     finalRanking: null,
     questionDetails: [],
     resumedAt: null,
     standing: null,
     rankingBroadcasts: 0,
-    announcedMedia: [],
 };
 
 export class GameStateService {
@@ -312,7 +317,7 @@ export class GameStateService {
         this.replaceBuzzers(sync.connected_buzzers);
     }
 
-    // Le hub redécrit la partie que le maître pilote déjà (reconnexion, #338) : ce que le sync porte corrige l'écran, ce qu'il ne porte pas (type, titre, choix, réponses, chrono) reste tel quel.
+    // Le hub redécrit la partie que le maître pilote déjà (reconnexion, #338) : ce que le sync porte corrige l'écran, ce qu'il ne porte pas (type, titre, choix) reste tel quel.
     private isPilotedGame(sync: FullSync): boolean {
         return this.isActive() && isActiveStatus(sync.status) && sync.game_id === this.state().gameId;
     }
@@ -322,14 +327,26 @@ export class GameStateService {
         return this.status() === null && isActiveStatus(sync.status);
     }
 
+    // Si le hub a changé de question pendant la coupure, celle de l'écran est oubliée : l'écran relit la bonne, comme après un rechargement (décision #350).
     private resync(sync: FullSync): void {
         this.state.update(state => ({
+            ...this.follow(sync, { ...state, ...(!showsQuestionOf(state, sync) && NO_QUESTION) }),
+            nextQuestionRequested: false,
+        }));
+    }
+
+    // Ce qu'un sync dit d'une partie en cours, à la reprise comme à la resynchronisation : où elle en est, le temps restant, l'avancement de la question.
+    private follow(sync: FullSync, state: GameState): GameState {
+        const remaining = this.remainingSecondsOf(sync);
+        return withProgressOf(sync, {
             ...state,
             status: sync.status,
             questionIndex: questionIndexOf(sync),
-            participants: sync.participants,
-            nextQuestionRequested: false,
-        }));
+            participants: withRanksOf(state.participants, sync.participants),
+            startedAt: sync.started_at ?? state.startedAt,
+            timeLimit: sync.time_limit ?? state.timeLimit,
+            ...(remaining !== null && { remainingSeconds: remaining, timerEnded: sync.status === 'QUESTION_OPEN' && remaining === 0 }),
+        });
     }
 
     // Une partie active non PENDING n'est jamais reprise (#182, #191) ; une partie terminee d'une autre partie n'ecrase pas la partie pilotee (#195).
@@ -349,22 +366,12 @@ export class GameStateService {
     private beginQuestion(status: GameStatus, questionType: 'MCQ' | 'SPEED', message: QuestionOpening): void {
         this.state.update(state => ({
             ...state,
+            ...NO_QUESTION,
             status,
             questionIndex: message.question_index,
             questionType,
             questionTitle: message.title,
             timeLimit: message.time_limit,
-            choices: [],
-            playerAnswers: [],
-            allAnswered: false,
-            timerEnded: false,
-            lastSummaryMcq: null,
-            nextQuestionRequested: false,
-            currentBuzzer: null,
-            remainingSeconds: null,
-            invalidatedOrders: [],
-            lastSummarySpeed: null,
-            announcedMedia: [],
         }));
     }
 
@@ -486,20 +493,7 @@ export class GameStateService {
 
     // Rien de la partie d'avant ne survit : la partie reprise n'a que ce que porte le sync. Il ne dit ni le type, ni le titre, ni les propositions de la question en cours : `describeQuestion` les pose.
     private resume(sync: FullSync): void {
-        const remaining = this.remainingSecondsOf(sync);
-        this.state.set(withProgressOf(sync, {
-            ...INITIAL_STATE,
-            gameId: sync.game_id,
-            status: sync.status,
-            questionIndex: questionIndexOf(sync),
-            quizId: sync.quiz_id,
-            participants: sync.participants,
-            startedAt: sync.started_at ?? null,
-            timeLimit: sync.time_limit ?? null,
-            remainingSeconds: remaining,
-            timerEnded: sync.status === 'QUESTION_OPEN' && remaining === 0,
-            resumedAt: sync.question_index,
-        }));
+        this.state.set(this.follow(sync, { ...INITIAL_STATE, gameId: sync.game_id, quizId: sync.quiz_id, resumedAt: sync.question_index }));
     }
 
     // Les secondes que le hub donne (le chrono d'une SPEED s'arrête au buzz), sinon celles qui restent depuis l'ouverture de la question, arrondies au supérieur comme le hub.
@@ -580,6 +574,13 @@ const ACTIVE_STATUSES: readonly GameStatus[] = ['OPEN', 'QUESTION_TITLE', 'QUEST
 function questionIndexOf(sync: FullSync): number | null {
     if (sync.status !== 'OPEN') return sync.question_index;
     return sync.question_index === 0 ? null : sync.question_index - 1;
+}
+
+// L'écran montre-t-il déjà la question du hub ? Non si l'index diffère, ni si les propositions d'un MCQ ont été montrées pendant la coupure. Hors question, rien n'est à relire.
+function showsQuestionOf({ questionIndex, questionType, choices }: GameState, sync: FullSync): boolean {
+    if (!isQuestionInPlay(sync.status)) return true;
+    const missesChoices = questionType === 'MCQ' && sync.status !== 'QUESTION_TITLE' && choices.length === 0;
+    return questionIndex === sync.question_index && !missesChoices;
 }
 
 function isQuestionInPlay(status: GameStatus | null): boolean {
@@ -725,12 +726,22 @@ function withProgressOf(sync: FullSync, state: GameState): GameState {
             ...(isBuzzHolder(sync.buzz_holder) && { currentBuzzer: buzzerOf(sync.buzz_holder) }),
             ...(isListOf(sync.invalidated_orders, isNumber) && { invalidatedOrders: sync.invalidated_orders }),
         },
-        sync.question_result_summary,
+        isCorrected(state) ? undefined : sync.question_result_summary,
     );
+}
+
+// La correction déjà reçue n'est pas rejouée : les places gagnées (CA-84) se compteraient depuis elle-même.
+function isCorrected({ lastSummaryMcq, lastSummarySpeed }: GameState): boolean {
+    return lastSummaryMcq !== null || lastSummarySpeed !== null;
 }
 
 function buzzerOf({ participant_order, participant_name }: BuzzHolder): Buzzer {
     return { order: participant_order, name: participant_name };
+}
+
+// Le sync ne porte ni rang ni places gagnées : ceux de la dernière correction restent.
+function withRanksOf(known: ParticipantState[], participants: ParticipantState[]): ParticipantState[] {
+    return participants.map(participant => ({ ...known.find(({ order }) => order === participant.order), ...participant }));
 }
 
 // Le classement reçu vaut après la question de l'état, par son numéro (`questionIndex + 1`) ; le hub n'en envoie pas avant la première question.

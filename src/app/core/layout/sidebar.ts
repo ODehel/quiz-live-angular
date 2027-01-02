@@ -11,7 +11,7 @@ import { QuizService } from '../quizzes/quiz.service';
 import { SoundService } from '../sounds/sound.service';
 import { Icon } from '../../shared/ui/icon/icon';
 
-// Le total d'une réponse paginée du hub (Quiz et Jingles, lus à `limit=1`).
+// Le total d'une réponse paginée du hub (Jingles, lus à `limit=1`).
 const totalOfPage = map((page: { total: number }) => page.total);
 
 @Component({
@@ -44,7 +44,7 @@ export class Sidebar {
     protected readonly contentLinks = [
         this.contentLink('nav-themes', 'Thèmes', '/content/themes', 'folder-tree', () => this.themes.count()),
         this.contentLink('nav-questions', 'Questions', '/content/questions', 'circle-help', () => this.questions.count()),
-        this.contentLink('nav-quizzes', 'Quiz', '/content/quizzes', 'book-open', () => this.quizzes.getAll({ page: 1, limit: 1 }).pipe(totalOfPage)),
+        this.contentLink('nav-quizzes', 'Quiz', '/content/quizzes', 'book-open', () => this.quizzes.count()),
         this.contentLink('nav-sounds', 'Jingles', '/content/sounds', 'music-2', () => this.sounds.getAll({ limit: 1 }).pipe(totalOfPage))
     ];
 

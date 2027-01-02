@@ -43,7 +43,7 @@ describe('Sidebar', () => {
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
         { provide: ThemeService, useValue: { count: () => read('themes') } },
         { provide: QuestionService, useValue: { count: () => read('questions') } },
-        { provide: QuizService, useValue: { getAll: () => read('quizzes').pipe(map(total => ({ total }))) } },
+        { provide: QuizService, useValue: { count: () => read('quizzes') } },
         { provide: SoundService, useValue: { getAll: () => read('sounds').pipe(map(total => ({ total }))) } },
         provideRouter([
           { path: 'dashboard', component: BlankPage },

@@ -88,9 +88,12 @@ export class Dashboard {
     protected readonly bannerProgress = computed(() => {
         const status = this.gameState.status();
         if (status === 'PENDING') return '—';
+        const total = this.bannerQuiz()?.total ?? null;
+        if (total === null) return questionProgress(0, null);
         const { questionIndex } = this.gameState.state();
-        const shown = status === 'OPEN' && questionIndex !== null ? questionIndex + 1 : (questionIndex ?? 0);
-        return questionProgress(shown, this.bannerQuiz()?.total ?? null);
+        // Après la dernière question, `OPEN` dure le temps que le hub réponde `game_completed` : aucune question ne suit, le numéro reste au total.
+        const shown = status === 'OPEN' && questionIndex !== null ? Math.min(questionIndex + 1, total - 1) : (questionIndex ?? 0);
+        return questionProgress(shown, total);
     });
 
     // Bannière de la dernière partie en erreur (CA-41) : lue de la liste REST, jamais de la socket, donc aussi en « Déconnecté ».

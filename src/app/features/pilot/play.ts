@@ -4,6 +4,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { Router } from '@angular/router';
 import { catchError, EMPTY, filter, map, of, startWith, switchMap } from 'rxjs';
 import { GameStateService, ReadQuestion } from '../../core/game-state/game-state.service';
+import { comingQuestionIndex } from '../../core/game-state/question-progress';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { AnnouncedMedia, OutboundMessage, WebSocketService } from '../../core/websocket/websocket.service';
 import { Icon } from '../../shared/ui/icon/icon';
@@ -110,8 +111,7 @@ export class Play {
   // l'annonce d'un média (hub US-016 CA-44).
   private readonly comingQuestionId = computed(() => {
     if (this.gameState.status() !== 'OPEN') return null;
-    const { questionIndex } = this.gameState.state();
-    return this.questionIds()?.[questionIndex === null ? 0 : questionIndex + 1] ?? null;
+    return this.questionIds()?.[comingQuestionIndex(this.gameState.state().questionIndex)] ?? null;
   });
   // Ses médias ; aucun pendant une question, ce qui vide ceux de la précédente avant de lire la suivante. Un échec de lecture n'en propose aucun, la partie reste
   // jouable (CA-86). `MEDIA_NOT_FOUND` dit que la lecture est périmée : la question est relue (CA-88).

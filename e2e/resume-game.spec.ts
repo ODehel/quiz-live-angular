@@ -25,10 +25,22 @@ test('resumes an open game after a reload and plays it to the final results', as
             await expect.poll(() => gameStatus(game.id)).toBe('OPEN');
         });
 
+        await test.step('US-ANG-002 CA-6, decision #352: between two questions, the banner of the dashboard shows the next one', async () => {
+            await page.getByTestId('nav-dashboard').click();
+            await expect(page.getByTestId('active-game-progress')).toHaveText(`Question 2 / ${questionCount}`);
+            await page.getByTestId('resume-piloting-button').click();
+            await expect(page).toHaveURL(/\/pilot\/play$/);
+        });
+
         await test.step('decision #346: a reload resumes the game by itself, the pilot screen stays', async () => {
             await page.reload();
             await expect(page).toHaveURL(/\/pilot\/play$/);
             await expect(page.getByTestId('connection-label')).toHaveText('Connecté');
+        });
+
+        await test.step('US-ANG-002 CA-6, decision #352: the banner shows the same question after the reload', async () => {
+            await page.getByTestId('nav-dashboard').click();
+            await expect(page.getByTestId('active-game-progress')).toHaveText(`Question 2 / ${questionCount}`);
         });
 
         await test.step('US-ANG-006 CA-6: the open game offers "Voir" in the list, which opens the pilot screen of the game in memory', async () => {

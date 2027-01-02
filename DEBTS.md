@@ -804,8 +804,6 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 ## Mesurées pendant `feat(dashboard): show the quiz name in the active game banner`
 
 - **Mise en page du nom du quiz dans la bannière jamais vue dans un navigateur** 🟡 : `.active-game-title` n'a pas été modifiée ; un nom long peut déborder ou passer à la ligne, non vu (jsdom ne calcule pas les styles). Réouverture : le smoke de la tranche ; pas séparé : ajuster `dashboard.scss`.
-- **La bannière affiche « Question 1 » en `OPEN` sans indice reçu** 🟡 : `questionIndex` reste `null` entre le démarrage et le premier `question_title`, la bannière (#261) lit `0` alors que le CDC ne nomme pas ce cas. Réouverture : un hub qui envoie l'indice dès l'ouverture, ou une décision d'Olivier ; pas séparé : confirmer par écrit dans CA-6.
-- **Mise en page de la progression de la bannière jamais vue dans un navigateur** 🟡 : `active-game-meta`, longueur et texte `Question N / total` non observés (jsdom ne calcule pas les styles ; le smoke de la session était en observation seule). Réouverture : le smoke de la tranche ; pas séparé : ajuster `dashboard.scss`.
 
 ## Mesurées pendant `feat(dashboard): resume the piloting from the active game banner`
 

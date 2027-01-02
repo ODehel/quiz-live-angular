@@ -4,7 +4,7 @@ import { Router } from "@angular/router";
 import { catchError, map, of, startWith, switchMap } from "rxjs";
 import { activeGameRoute } from "../../core/game-state/active-game-route";
 import { GameStateService, GameStatus } from "../../core/game-state/game-state.service";
-import { questionProgress } from "../../core/game-state/question-progress";
+import { comingQuestionIndex, questionProgress } from "../../core/game-state/question-progress";
 import { WebSocketService } from "../../core/websocket/websocket.service";
 import { Button } from "../../shared/ui/button/button";
 import { Icon } from "../../shared/ui/icon/icon";
@@ -83,11 +83,14 @@ export class Dashboard {
                     startWith(null)))),
         { initialValue: null });
     protected readonly bannerQuizName = computed(() => this.bannerQuiz()?.name ?? null);
-    // Progression (décisions #96 et #260) : `—` seul en `PENDING` et tant que le total est inconnu ; sinon `Question N / total`, N = `questionIndex + 1`.
-    // En `OPEN` avant la première question le hub n'a pas encore envoyé d'indice : « Question 1 » (la prochaine à lancer).
+    // Progression (décisions #96, #260 et #352) : `—` seul en `PENDING` et tant que le total est inconnu ; sinon `Question N / total`.
+    // En question, N est la question en cours ; en `OPEN`, la prochaine à lancer, l'état tenant la dernière jouée (décision #306).
     protected readonly bannerProgress = computed(() => {
-        if (this.gameState.status() === 'PENDING') return '—';
-        return questionProgress(this.gameState.state().questionIndex ?? 0, this.bannerQuiz()?.total ?? null);
+        const status = this.gameState.status();
+        if (status === 'PENDING') return '—';
+        const { questionIndex } = this.gameState.state();
+        const shown = status === 'OPEN' ? comingQuestionIndex(questionIndex) : (questionIndex ?? 0);
+        return questionProgress(shown, this.bannerQuiz()?.total ?? null);
     });
 
     // Bannière de la dernière partie en erreur (CA-41) : lue de la liste REST, jamais de la socket, donc aussi en « Déconnecté ».

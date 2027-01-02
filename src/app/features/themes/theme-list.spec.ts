@@ -23,8 +23,8 @@ describe('ThemeList', () => {
       providers: [{ provide: ThemeService, useValue: { list: () => answer } }],
     });
     stubIconIn(ThemeList);
-    stubIconIn(ThemeNameDialog);
     stubIconIn(LoadError);
+    stubIconIn(ThemeNameDialog);
     return TestBed.createComponent(ThemeList);
   };
 
@@ -378,6 +378,7 @@ describe('ThemeList', () => {
         providers: [{ provide: ThemeService, useValue: { list, create: vi.fn(create) } }],
       });
       stubIconIn(ThemeList);
+      stubIconIn(LoadError);
       stubIconIn(ThemeNameDialog);
       return { fixture: TestBed.createComponent(ThemeList), list };
     };
@@ -430,6 +431,7 @@ describe('ThemeList', () => {
         providers: [{ provide: ThemeService, useValue: { list, create: vi.fn(() => Promise.resolve(created)) } }],
       });
       stubIconIn(ThemeList);
+      stubIconIn(LoadError);
       stubIconIn(ThemeNameDialog);
       const fixture = TestBed.createComponent(ThemeList);
 
@@ -482,6 +484,7 @@ describe('ThemeList', () => {
         providers: [{ provide: ThemeService, useValue: { list, rename: renameSpy } }],
       });
       stubIconIn(ThemeList);
+      stubIconIn(LoadError);
       stubIconIn(ThemeNameDialog);
       return { fixture: TestBed.createComponent(ThemeList), list, rename: renameSpy };
     };
@@ -740,6 +743,7 @@ describe('ThemeList', () => {
         ],
       });
       stubIconIn(ThemeList);
+      stubIconIn(LoadError);
       return { fixture: TestBed.createComponent(ThemeList), list, deleteSpy, ask };
     };
 
@@ -813,6 +817,7 @@ describe('ThemeList', () => {
           ],
         });
         stubIconIn(ThemeList);
+        stubIconIn(LoadError);
         const fixture = TestBed.createComponent(ThemeList);
 
         await clickTrash(fixture, 0);

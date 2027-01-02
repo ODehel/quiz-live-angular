@@ -73,6 +73,11 @@ export class QuizService {
         return this.http.get<PagedResponse<Quiz>>('/api/v1/quizzes', { params });
     }
 
+    // Le total des quiz, lu d'une page d'un seul quiz (compteur de la sidebar, métrique du dashboard).
+    count(): Observable<number> {
+        return this.getAll({ page: 1, limit: 1 }).pipe(map(page => page.total));
+    }
+
     getById(id: string): Observable<QuizDetail> {
         return this.http
             .get<QuizDetail>(`/api/v1/quizzes/${id}`)

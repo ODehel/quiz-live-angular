@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/ODehel/quiz-live-angular/compare/quiz-live-angular-v0.2.0...quiz-live-angular-v0.2.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **error:** reload the application when the session is lost ([#336](https://github.com/ODehel/quiz-live-angular/issues/336)) ([30d3634](https://github.com/ODehel/quiz-live-angular/commit/30d3634b8947a9f6241c1122756e1f013e6f6953))
+
 ## [0.2.0](https://github.com/ODehel/quiz-live-angular/compare/quiz-live-angular-v0.1.0...quiz-live-angular-v0.2.0) (2027-01-02)
 
 

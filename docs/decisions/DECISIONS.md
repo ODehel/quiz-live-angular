@@ -1337,3 +1337,13 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 **Choix de l'agent, à challenger.** Le guide ne distingue pas les types : ici, le plus ancien toast qui n'est pas une erreur part d'abord, une erreur seulement quand il n'y a qu'elles. Une erreur avec action (« Reprendre la partie »), sans durée, est souvent la plus ancienne : l'ordre d'arrivée seul la ferait partir la première.
 
 **Variantes écartées.** Une file d'attente : l'erreur s'afficherait trop tard, ou jamais derrière cinq toasts sans durée. Relever la limite : elle ne fait que repousser le cas. (`fix(toast): keep error toasts visible`)
+
+## #358 — feat(routing): ask before leaving a form with unsaved changes
+
+**Constat.** Un clic sur la sidebar, « Annuler », un retour arrière ou un F5 effaçait sans rien dire une question en cours d'écriture ou un quiz de dix questions composé à la main. C'était écrit ainsi (US-ANG-011 CA-25, US-ANG-003 CA-50), avec trois dettes.
+
+**Décision.** Les deux formulaires demandent confirmation quand leur saisie diffère de celle de l'ouverture (US-ANG-003 CA-61, US-ANG-011 CA-30), avec la variante « warning » de `quiz-buzzer-modal-confirmation.html`. La règle est écrite une fois : `UnsavedChanges` (ce qui a changé) et `unsavedChangesGuard` (la question), dans `core/unsaved-changes`. CA-25 et CA-50 sont réécrits.
+
+**Choix de l'agent, à challenger.** (1) Comparer au contenu de départ plutôt que retenir « un champ a été touché » : annuler sa frappe ne déclenche rien, mais changer le seul type d'une nouvelle question demande. (2) La page d'erreur passe toujours et ferme une modale ouverte : la saisie est alors perdue, comme avant. (3) Recharger ou fermer l'onglet passe par `beforeunload`, au message imposé par le navigateur. (4) L'encart de la maquette (question, modifications, dernière sauvegarde) n'est pas repris : la dernière sauvegarde n'a pas de donnée.
+
+**Variantes écartées.** Une confirmation dans `onCancel` seul : la sidebar et le retour arrière resteraient ouverts. Un brouillon enregistré : aucune donnée du hub. (`feat(routing): ask before leaving a form with unsaved changes`)

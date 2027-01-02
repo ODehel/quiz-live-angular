@@ -87,11 +87,12 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-25 | Le bouton « Annuler » navigue vers `/content/quizzes` | Aucune requête, aucune confirmation : les changements en cours sont perdus (pas de garde de sortie, YAGNI) |
+| CA-25 | Le bouton « Annuler » navigue vers `/content/quizzes` | Aucune requête. **Réécrit le 2027-01-02** (décision #358) : une confirmation est demandée si la composition a été modifiée (CA-30) ; avant, les changements étaient perdus sans rien dire |
 | CA-26 | Les routes `/content/quizzes/new` puis `/content/quizzes/:id` sont enfants de `content` | Sous `noActiveGameGuard` comme les autres pages de Contenu ; `new` est déclarée **avant** `:id` |
 | CA-27 | La liste des quiz propose l'entrée du formulaire | Bouton « Nouveau quiz » (US-ANG-004 CA-9, route `new`) avec la tranche 6 ; crayon de chaque card (US-ANG-004 CA-8, route `:id`) avec la tranche 7 |
 | CA-28 | Le champ « Nom » du formulaire de quiz en erreur est relié à son message d'erreur inline | Le champ porte `aria-describedby`, dont la valeur est l'identifiant du message affiché sous lui ; l'attribut est posé exactement quand le message s'affiche (même condition que `aria-invalid`) et absent sinon. **Ajouté le 2026-12-12** |
 | CA-29 | La case à cocher de chaque question de la banque (CA-6, CA-7) a l'apparence de la case carrée `.choice-checkbox` de la maquette, cochée en violet | **Ajouté le 2026-12-13** (choix d'Olivier aux cartes de la porte 1 de `feat(ui): align the form controls with the mockup`, décision #271). Case à cocher native gardée (libellé, clavier) ; carré de 22 px, bord 2 px `--border-default`, rayon 6 px ; cochée : fond et bord `--accent-primary`, coche blanche de 12 px (la maquette du formulaire de question la colore en vert pour la bonne réponse). Non repris : les cartes de banque avec bouton « + » de `quiz-buzzer-quiz-composer.html` (dette, #271). **Implémenté le 2026-12-13** (`feat(ui): align the form controls with the mockup`, décision #271) : `quiz-form.spec.ts`, `styles.spec.ts` ; vu dans un navigateur (capture de la PR) |
+| CA-30 | Quitter le formulaire (« Annuler », sidebar, lien, retour arrière) alors que le nom, les questions choisies ou leur ordre ont été modifiés ouvre la modale « Quitter sans sauvegarder ? » | **Ajouté le 2027-01-02** (`feat(routing): ask before leaving a form with unsaved changes`, décision #358). La saisie compte comme modifiée quand elle diffère de celle de l'ouverture (ou de la question lue) ; revenir à la valeur de départ n'est pas un changement. Mêmes règles, mêmes textes qu'US-ANG-003 CA-61 |
 
 ---
 
@@ -186,7 +187,7 @@ export interface CreateQuizDto {
 | Une page de 100 questions, avis au-delà (CA-12) | Filtres, recherche et pagination de la banque (Q2, Q8) ; chargement de toutes les pages |
 | Conservation des questions hors de la page chargée (CA-11) | Affichage de leur titre (dette) |
 | `POST` et `PUT` d'un quiz, erreurs `QUIZ_ALREADY_EXISTS` et `QUESTION_NOT_FOUND` | Statistiques de la maquette (durée estimée, points totaux, composition par niveau, « bon équilibre »), « Lancer une partie », « Paramètres », pastille « Brouillon » (YAGNI) |
-| Routes `/content/quizzes/new` et `/content/quizzes/:id` | Garde de sortie avec changements non enregistrés (YAGNI) |
+| Routes `/content/quizzes/new` et `/content/quizzes/:id`, garde de sortie (CA-30) | Brouillon enregistré |
 | Tests unitaires (couverture ≥ 70 %) | Suppression d'un quiz (US-ANG-004 CA-10 à 12, tranche 8) |
 
 ---
@@ -230,6 +231,6 @@ Aucune garde côté hub (Q7, #203) : `noActiveGameGuard` couvre les routes du fo
 
 ---
 
-**Dernière mise à jour** : 2026-12-06 (`feat(quizzes): edit a quiz`)
-**Statut** : Implémentée (2026-12-06) : tranche 6 `feat(quizzes): compose a new quiz` (#214) : CA-1, 4 à 10, 13 à 20, 25, 26, bouton « Nouveau quiz » de CA-27 ; tranche 7 `feat(quizzes): edit a quiz` (#215) : CA-2, 3, 11 (laissé de côté par la tranche 6, livré ici : voir #215), 21 à 24, route `/content/quizzes/:id`, crayon de CA-27, `QuizService.update` et `getById` (nom) ; le lien « créez d'abord un quiz » de `GameCreate` (US-ANG-006 CA-17) est livré. CA-12 (avis au-delà de 100) livré par la tranche 6. Rendu et `PUT` non vus au navigateur ni sur le vrai hub, smoke d'Olivier attendu.
+**Dernière mise à jour** : 2027-01-02 (`feat(routing): ask before leaving a form with unsaved changes`, CA-30, CA-25 réécrit) ; avant : 2026-12-06 (`feat(quizzes): edit a quiz`)
+**Statut** : Implémentée (2026-12-06 ; CA-30 le 2027-01-02, décision #358) : tranche 6 `feat(quizzes): compose a new quiz` (#214) : CA-1, 4 à 10, 13 à 20, 25, 26, bouton « Nouveau quiz » de CA-27 ; tranche 7 `feat(quizzes): edit a quiz` (#215) : CA-2, 3, 11 (laissé de côté par la tranche 6, livré ici : voir #215), 21 à 24, route `/content/quizzes/:id`, crayon de CA-27, `QuizService.update` et `getById` (nom) ; le lien « créez d'abord un quiz » de `GameCreate` (US-ANG-006 CA-17) est livré. CA-12 (avis au-delà de 100) livré par la tranche 6. Rendu et `PUT` non vus au navigateur ni sur le vrai hub, smoke d'Olivier attendu.
 **Sprint** : 3

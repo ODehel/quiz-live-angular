@@ -37,12 +37,11 @@ describe('ToastService', () => {
         }
         expect(toastService.notifications().length).toBe(5);
     });
-    it('returns false when the capacity is reached', () => {
-        for (let i = 0; i < 5; i++) {
-            toastService.add({ message: 'text', type: 'info' });
+    it('shows the sixth notification in place of the oldest', () => {
+        for (let i = 1; i <= 6; i++) {
+            toastService.add({ message: `toast ${i}`, type: 'info' });
         }
-        const added = toastService.add({ message: 'text', type: 'info' });
-        expect(added).toBe(false);
+        expect(shownMessages()).toEqual(['toast 2', 'toast 3', 'toast 4', 'toast 5', 'toast 6']);
     });
     describe("removing a notification", () => {
         it('does nothing when removing a notification from an empty list', () => {
@@ -92,9 +91,9 @@ describe('ToastService', () => {
             expect(toastService.notifications()).toEqual([{ message: 'Oups', type: 'error', action }]);
             expect(fakeTimer.schedule).not.toHaveBeenCalled();
         });
-        it('returns false when the capacity is reached', () => {
-            for (let i = 0; i < 5; i++) toastService.error('x');
-            expect(toastService.error('x')).toBe(false);
-        });
     });
+
+    function shownMessages(): string[] {
+        return toastService.notifications().map(({ message }) => message);
+    }
 });

@@ -117,6 +117,19 @@ export async function deleteGame(id: string): Promise<void> {
     }
 }
 
+// Finit une partie ouverte sans la jouer (PATCH /api/v1/games/:id, hub US-010 CA-36) : elle est `COMPLETED` comme une partie jouée.
+export async function completeGame(id: string): Promise<void> {
+    const token = await tokenOf(environment.username, environment.password);
+    const response = await fetch(`${HUB_API_URL}/games/${id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status: 'COMPLETED' }),
+    });
+    if (!response.ok) {
+        throw new Error(`PATCH /games/${id} answered ${response.status}: ${await response.text()}`);
+    }
+}
+
 // Un jingle de plus au hub (POST /api/v1/sounds) : un wav de 0,1 s de silence, le nom propre au passage. Rend de quoi le supprimer.
 export async function createJingle(): Promise<{ id: string; name: string }> {
     const token = await tokenOf(environment.username, environment.password);

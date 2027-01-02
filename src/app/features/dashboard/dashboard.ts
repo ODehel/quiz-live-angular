@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
-import { takeUntilDestroyed, toObservable, toSignal } from "@angular/core/rxjs-interop";
+import { ChangeDetectionStrategy, Component, computed, inject, Signal, signal } from "@angular/core";
+import { toObservable, toSignal } from "@angular/core/rxjs-interop";
 import { Router } from "@angular/router";
-import { catchError, map, of, startWith, switchMap } from "rxjs";
+import { catchError, map, Observable, of, startWith, switchMap } from "rxjs";
 import { activeGameRoute } from "../../core/game-state/active-game-route";
 import { GAME_IN_PROGRESS_MESSAGE, GameInProgress } from "../../core/game-state/game-in-progress";
 import { GameStateService, GameStatus } from "../../core/game-state/game-state.service";
@@ -36,6 +36,18 @@ function bannerStatusLabel(status: GameStatus | null): string {
     }
 }
 
+// Une métrique qui montre un total du hub.
+interface TotalMetric {
+    key: string;
+    label: string;
+    icon: string;
+    total: Signal<number | null | undefined>;
+}
+
+function totalOf(count: Observable<number>): Signal<number | null | undefined> {
+    return toSignal(count.pipe(catchError(() => of(null))));
+}
+
 @Component({
     selector: 'app-dashboard',
     templateUrl: './dashboard.html',
@@ -53,10 +65,14 @@ export class Dashboard {
     // La règle du clic de « Nouvelle partie » (CA-18, CA-29) donne aussi son aspect.
     protected readonly newGameLocked = inject(GameInProgress).isActive;
     protected readonly lockedMessage = GAME_IN_PROGRESS_MESSAGE;
-    // Métrique REST « Questions » (CA-2 à CA-5) : indépendante de la socket, elle ne lit ni `isDisconnected()` ni `buzzersKnown()`.
-    // `null` = pas de total (échec de l'appel) : le gabarit affiche `—`. « Quiz » et « Parties jouées » n'ont pas d'appel (décision #67).
-    protected readonly questionsLoading = signal(true);
-    protected readonly questionsTotal = signal<number | null>(null);
+    // Métriques REST (CA-2 à CA-5) : indépendantes de la socket, elles ne lisent ni `isDisconnected()` ni `buzzersKnown()`, et l'échec de l'une ne change rien aux autres.
+    // `undefined` = le hub n'a pas répondu (indicateur de chargement) ; `null` = pas de total (échec de l'appel), le gabarit affiche `—`.
+    private readonly playedGames = signal<number | null | undefined>(undefined);
+    protected readonly totals: readonly TotalMetric[] = [
+        { key: 'quizzes', label: 'Quiz', icon: 'book-open', total: totalOf(this.quizzes.count()) },
+        { key: 'questions', label: 'Questions', icon: 'circle-help', total: totalOf(inject(QuestionService).count()) },
+        { key: 'games', label: 'Parties jouées', icon: 'trophy', total: this.playedGames }
+    ];
     // Tant que la liste est inconnue, `connectedBuzzers()` vaut `[]` comme pour « vide » : on ne l'affiche pas.
     // En « Déconnecté », la dernière liste est périmée : le dashboard l'ignore, le service la garde (CA-27).
     protected readonly buzzers = computed(() =>
@@ -112,6 +128,10 @@ export class Dashboard {
         this.latestGame.set(game);
     }
 
+    protected onPlayedGames(total: number | null): void {
+        this.playedGames.set(total);
+    }
+
     protected onViewPartialResultsClick(game: LatestGame): void {
         void this.view.open(game.id, game.status);
     }
@@ -122,17 +142,5 @@ export class Dashboard {
 
     protected onResumeClick(): void {
         void this.router.navigate([activeGameRoute(this.gameState.status())]);
-    }
-
-    constructor() {
-        inject(QuestionService).count()
-            .pipe(takeUntilDestroyed())
-            .subscribe({
-                next: total => {
-                    this.questionsTotal.set(total);
-                    this.questionsLoading.set(false);
-                },
-                error: () => this.questionsLoading.set(false)
-            });
     }
 }

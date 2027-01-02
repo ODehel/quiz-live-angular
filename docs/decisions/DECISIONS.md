@@ -1305,3 +1305,13 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 **Décision.** Le dashboard prend toute la largeur, en deux colonnes (deux tiers, un tiers), l'une sous l'autre sous 1100 px. La métrique des buzzers est cyan dès un buzzer connecté. Revient sur #73 (2) : une liste connue et vide le dit en toutes lettres ; une liste inconnue reste vide (CA-31). Les libellés du CDC sont gardés (« Buzzers connectés », « Quiz »). « +2 ce mois », « total historique » et les buzzers « Hors ligne » ne sont pas repris : aucune source. Le dix est `MAX_PARTICIPANTS` : le hub sème dix comptes de buzzer, autant que de places.
 
 **Variante écartée.** Des styles de carte par composant : `.dash-card` est global, comme `.panel-head`. (`feat(dashboard): align the metrics, latest games and buzzers with the mockup`)
+
+## #355 — feat(dashboard): count the quizzes and the played games
+
+**Constat.** « Quiz » et « Parties jouées » affichaient `—` en dur (#67), alors que le hub sert les deux routes. Le `total` de `GET /api/v1/games` compte tous les statuts.
+
+**Choix d'Olivier** (carte, 2027-01-02). Une partie est jouée quand elle est finie, `COMPLETED` ou `IN_ERROR` : une partie en erreur a été jouée en partie et ses résultats se consultent.
+
+**Décision.** Le nombre vient de la réponse que « Dernières parties » lit déjà, sans appel de plus : le hub n'admet qu'une partie en cours (US-010 CA-7), la dernière créée ; c'est `total`, moins un quand la première partie de la liste est en cours. « Quiz » et « Questions » ont chacune leur appel, leur indicateur et leur `—` ; remplace #67 et #69.
+
+**Variantes écartées.** Le `forkJoin` du CDC : il retient le premier total jusqu'au dernier. Un filtre `status` au hub : une PR de plus, seulement utile pour exclure les parties en erreur. (`feat(dashboard): count the quizzes and the played games`)

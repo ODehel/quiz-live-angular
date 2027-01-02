@@ -39,33 +39,21 @@
         <div class="metric-value" data-testid="buzzers-metric-value">{{buzzersCount() ?? '—'}}</div>
         <div class="metric-subtitle" data-testid="buzzers-metric-subtitle">{{buzzersSubtitle()}}</div>
     </section>
-    <section class="metric-card" data-testid="quizzes-metric">
-        <div class="metric-header">
-            <div class="metric-label" data-testid="quizzes-metric-label">Quiz</div>
-            <div class="metric-icon" aria-hidden="true"><app-icon name="book-open" [size]="16" /></div>
-        </div>
-        <div class="metric-value" data-testid="quizzes-metric-value">—</div>
-    </section>
-    <section class="metric-card" data-testid="questions-metric">
-        <div class="metric-header">
-            <div class="metric-label" data-testid="questions-metric-label">Questions</div>
-            <div class="metric-icon" aria-hidden="true"><app-icon name="circle-help" [size]="16" /></div>
-        </div>
-        @if (questionsLoading()) {
-            <div class="metric-loading" role="status" aria-label="Chargement" data-testid="questions-metric-loading"></div>
-        } @else {
-            <div class="metric-value" data-testid="questions-metric-value">{{questionsTotal() ?? '—'}}</div>
-        }
-    </section>
-    <section class="metric-card" data-testid="games-metric">
-        <div class="metric-header">
-            <div class="metric-label" data-testid="games-metric-label">Parties jouées</div>
-            <div class="metric-icon" aria-hidden="true"><app-icon name="trophy" [size]="16" /></div>
-        </div>
-        <div class="metric-value" data-testid="games-metric-value">—</div>
-    </section>
+    @for (metric of totals; track metric.key) {
+        <section class="metric-card" [attr.data-testid]="metric.key + '-metric'">
+            <div class="metric-header">
+                <div class="metric-label" [attr.data-testid]="metric.key + '-metric-label'">{{metric.label}}</div>
+                <div class="metric-icon" aria-hidden="true"><app-icon [name]="metric.icon" [size]="16" /></div>
+            </div>
+            @if (metric.total() === undefined) {
+                <div class="metric-loading" role="status" aria-label="Chargement" [attr.data-testid]="metric.key + '-metric-loading'"></div>
+            } @else {
+                <div class="metric-value" [attr.data-testid]="metric.key + '-metric-value'">{{metric.total() ?? '—'}}</div>
+            }
+        </section>
+    }
 </div>
 <div class="dash-row">
-    <app-latest-games class="dash-card" (latest)="onLatestGame($event)" />
+    <app-latest-games class="dash-card" (latest)="onLatestGame($event)" (playedGames)="onPlayedGames($event)" />
     <app-buzzers-card class="dash-card" data-testid="buzzers-card" [buzzers]="buzzers()" />
 </div>

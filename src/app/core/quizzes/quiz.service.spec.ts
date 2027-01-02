@@ -113,6 +113,17 @@ describe('QuizService', () => {
     });
   });
 
+  describe('count', () => {
+    it('reads the total of the hub from a page of a single quiz', () => {
+      let result: unknown;
+      service.count().subscribe(total => result = total);
+
+      httpMock.expectOne('/api/v1/quizzes?page=1&limit=1').flush({ data: [], page: 1, limit: 1, total: 8, total_pages: 8 });
+
+      expect(result).toBe(8);
+    });
+  });
+
   describe('getById', () => {
     it('GETs the quiz by its id', () => {
       service.getById('quiz-1').subscribe();

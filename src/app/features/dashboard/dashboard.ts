@@ -3,6 +3,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from "@angular/core/rxjs-i
 import { Router } from "@angular/router";
 import { catchError, map, of, startWith, switchMap } from "rxjs";
 import { activeGameRoute } from "../../core/game-state/active-game-route";
+import { GAME_IN_PROGRESS_MESSAGE, GameInProgress } from "../../core/game-state/game-in-progress";
 import { GameStateService, GameStatus } from "../../core/game-state/game-state.service";
 import { comingQuestionIndex, questionProgress } from "../../core/game-state/question-progress";
 import { WebSocketService } from "../../core/websocket/websocket.service";
@@ -48,6 +49,9 @@ export class Dashboard {
     private readonly router = inject(Router);
     private readonly view = inject(GameView);
     private readonly quizzes = inject(QuizService);
+    // La règle du clic de « Nouvelle partie » (CA-18, CA-29) donne aussi son aspect.
+    protected readonly newGameLocked = inject(GameInProgress).isActive;
+    protected readonly lockedMessage = GAME_IN_PROGRESS_MESSAGE;
     // Métrique REST « Questions » (CA-2 à CA-5) : indépendante de la socket, elle ne lit ni `isDisconnected()` ni `buzzersKnown()`.
     // `null` = pas de total (échec de l'appel) : le gabarit affiche `—`. « Quiz » et « Parties jouées » n'ont pas d'appel (décision #67).
     protected readonly questionsLoading = signal(true);

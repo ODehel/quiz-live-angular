@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { importProvidersFrom, signal } from '@angular/core';
-import { LucideAngularModule, Play } from 'lucide-angular';
+import { Gamepad2, Lock, LucideAngularModule, Play, Plus } from 'lucide-angular';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
@@ -51,7 +51,7 @@ describe('Dashboard', () => {
           { path: 'pilot/lobby', component: PilotPage },
           { path: 'pilot/play', component: PilotPage },
         ]),
-        importProvidersFrom(LucideAngularModule.pick({ Play })),
+        importProvidersFrom(LucideAngularModule.pick({ Gamepad2, Lock, Play, Plus })),
         { provide: TIMER, useValue: timer },
         { provide: GameStateService, useFactory: () => new GameStateService(hub) },
         { provide: WebSocketService, useValue: { isDisconnected: disconnected.asReadonly() } },
@@ -622,7 +622,7 @@ describe('Dashboard', () => {
     it('are one GET of the questions (limit 1, no page), one GET of the latest 4 games and one GET of the quiz of the banner, nothing else', async () => {
       TestBed.configureTestingModule({
         providers: [
-          importProvidersFrom(LucideAngularModule.pick({ Play })),
+          importProvidersFrom(LucideAngularModule.pick({ Gamepad2, Lock, Play, Plus })),
           {
             provide: GameStateService,
             // Une partie est pilotée et la liste des buzzers est connue : la bannière est affichée, elle lit son quiz une seule fois.
@@ -921,11 +921,22 @@ describe('Dashboard', () => {
       expect(element(fixture).querySelector('[data-testid^="active-game"], .active-game-banner')).toBeNull();
     });
 
+    it('opens with the gamepad of the mockup, hidden from assistive technologies', async () => {
+      const fixture = render();
+
+      gameIsAt('OPEN');
+      await fixture.whenStable();
+
+      const icon = bannerOf(fixture)?.firstElementChild;
+      expect(icon?.querySelector('lucide-icon svg')?.classList).toContain('lucide-gamepad-2');
+      expect(icon?.getAttribute('aria-hidden')).toBe('true');
+    });
+
     describe('the button to resume the piloting (CA-8, decision #262)', () => {
       const resumeOf = (fixture: ComponentFixture<Dashboard>) =>
         element(fixture).querySelector<HTMLElement>('[data-testid="active-game-banner"] [data-testid="resume-piloting-button"]');
       const clickResume = async (fixture: ComponentFixture<Dashboard>) => {
-        resumeOf(fixture)?.querySelector('button')?.click();
+        resumeOf(fixture)?.click();
         await fixture.whenStable();
       };
 
@@ -969,13 +980,14 @@ describe('Dashboard', () => {
         expect(TestBed.inject(Router).url).toBe('/pilot/play');
       });
 
-      it('is a real button, named by its label', async () => {
+      it('is a real button with a play icon', async () => {
         const fixture = render();
 
         gameIsAt('OPEN');
         await fixture.whenStable();
 
-        expect(resumeOf(fixture)?.querySelector('button')?.textContent?.trim()).toBe('Reprendre le pilotage');
+        expect(resumeOf(fixture)?.tagName).toBe('BUTTON');
+        expect(resumeOf(fixture)?.querySelector('lucide-icon svg')?.classList).toContain('lucide-play');
       });
 
       const resumeButtonAnywhere = (fixture: ComponentFixture<Dashboard>) =>
@@ -1114,8 +1126,60 @@ describe('Dashboard', () => {
       expect(buttonOf(fixture)?.textContent?.trim()).toBe('Nouvelle partie');
     });
 
+    // Aspect de la maquette (`.btn-new-game`, `.btn-new-game.disabled`) : `aria-disabled` et non `disabled`, le clic doit encore expliquer (CA-18).
+    const lookOf = (fixture: ComponentFixture<Dashboard>) => {
+      const button = buttonOf(fixture);
+      return {
+        tag: button?.tagName,
+        primary: button?.classList.contains('btn-primary'),
+        icon: button?.querySelector('lucide-icon svg')?.classList.value.match(/lucide-(plus|lock)/)?.[1],
+        ariaDisabled: button?.getAttribute('aria-disabled'),
+        title: button?.getAttribute('title'),
+      };
+    };
+    const FREE = { tag: 'BUTTON', primary: true, icon: 'plus', ariaDisabled: null, title: null };
+    const LOCKED = { tag: 'BUTTON', primary: true, icon: 'lock', ariaDisabled: 'true', title: 'Une partie est déjà en cours' };
+
+    it('is the primary button with a plus when no game is known', async () => {
+      const fixture = render();
+
+      await fixture.whenStable();
+
+      expect(lookOf(fixture)).toEqual(FREE);
+    });
+
+    it.each<GameStatus>(['PENDING', 'OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])(
+      'shows a padlock and says why when the game is %s', async status => {
+        const fixture = render();
+
+        gameIsAt(status);
+        await fixture.whenStable();
+
+        expect(lookOf(fixture)).toEqual(LOCKED);
+      });
+
+    it.each<GameStatus>(['COMPLETED', 'IN_ERROR'])('keeps its plus when the game is %s', async status => {
+      const fixture = render();
+
+      gameIsAt(status);
+      await fixture.whenStable();
+
+      expect(lookOf(fixture)).toEqual(FREE);
+    });
+
+    it('takes its plus back while the application is disconnected, the last known game being ignored (CA-29)', async () => {
+      const fixture = render();
+      gameIsAt('OPEN');
+      await fixture.whenStable();
+
+      disconnected.set(true);
+      await fixture.whenStable();
+
+      expect(lookOf(fixture)).toEqual(FREE);
+    });
+
     const clickNewGame = async (fixture: ComponentFixture<Dashboard>) => {
-      (element(fixture).querySelector('[data-testid="new-game-button"] button') as HTMLButtonElement).click();
+      (element(fixture).querySelector('[data-testid="new-game-button"]') as HTMLButtonElement).click();
       await fixture.whenStable();
     };
     const syncGame = (fixture: ComponentFixture<Dashboard>, status: GameStatus) => {

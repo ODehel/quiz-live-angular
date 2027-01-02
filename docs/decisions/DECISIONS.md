@@ -1285,3 +1285,13 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 **Décision.** L'état garde #306 (a). « L'indice de la prochaine question » est écrit une fois (`comingQuestionIndex`), pour la bannière et les médias à annoncer du pilotage ; `questionPosition` ne dépasse jamais le total.
 
 **Variante écartée.** Tenir dans l'état l'indice du hub en `OPEN` : toucherait le pilotage, le classement et la reprise pour un seul texte. (`fix(dashboard): show the next question in the active game banner`)
+
+## #353 — fix(dashboard): align the active game banner and buttons with the mockup
+
+**Constat.** La bannière de partie active était cyan et ses boutons nus ; la maquette `quiz-buzzer-dashboard.html` la veut violet et rose, avec icône, bouton rose et « Nouvelle partie » grisé pendant une partie.
+
+**Choix d'Olivier** (cartes, 2027-01-02). Pendant une partie, « Nouvelle partie » est gris avec un cadenas et reste cliquable : le toast du CA-18 est gardé. Écartés : un vrai `disabled` sans toast ; un bouton toujours violet. Le style seul est repris : participants, type, secondes, salutation et date restent en dette.
+
+**Décision.** Le CA-6 ne dit plus « bleue ». Le libellé reste celui du statut (#95), pas le « Partie en cours » fixe de la maquette. Le verrou est `aria-disabled`, lu de `GameInProgress`, la règle du clic. `--accent-primary-hover` (`#8a52ff`, design system) est défini : le survol de « Nouveau thème », transparent jusque-là, le prend aussi.
+
+**Variante écartée.** Des variantes dans `app-button` : les autres écrans posent `.btn-primary` sur un `<button>` natif. (`fix(dashboard): align the active game banner and buttons with the mockup`)

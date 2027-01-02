@@ -1,17 +1,25 @@
 <div class="dash-header" data-testid="dashboard-header">
     <h1 data-testid="dashboard">Tableau de bord</h1>
-    <app-button data-testid="new-game-button" (click)="onNewGameClick()">Nouvelle partie</app-button>
+    <!-- Pendant une partie : gris et cadenas (maquette), mais le clic explique encore pourquoi (CA-18), donc `aria-disabled` et non `disabled`. -->
+    <button type="button" class="btn-primary new-game-button" data-testid="new-game-button"
+        [attr.aria-disabled]="newGameLocked() || null" [attr.title]="newGameLocked() ? lockedMessage : null" (click)="onNewGameClick()">
+        <app-icon [name]="newGameLocked() ? 'lock' : 'plus'" [size]="16" />
+        Nouvelle partie
+    </button>
 </div>
 @if (showBanner()) {
     <section class="active-game-banner" data-testid="active-game-banner">
-        <div class="active-game-label" data-testid="active-game-status">{{bannerStatus()}}</div>
-        <!-- Nom : `—` tant qu'il est inconnu (CA-6, décision #93). Progression : `—` seul en PENDING et tant que le total est inconnu, sinon `Question N / total` (décisions #96 et #260). -->
-        <div class="active-game-title" data-testid="active-game-name">{{bannerQuizName() ?? '—'}}</div>
-        <div class="active-game-meta" data-testid="active-game-progress">{{bannerProgress()}}</div>
-        <app-button data-testid="resume-piloting-button" (click)="onResumeClick()">
+        <div class="active-game-icon" aria-hidden="true"><app-icon name="gamepad-2" [size]="26" /></div>
+        <div class="active-game-text">
+            <div class="active-game-label" data-testid="active-game-status">{{bannerStatus()}}</div>
+            <!-- Nom : `—` tant qu'il est inconnu (CA-6, décision #93). Progression : `—` seul en PENDING et tant que le total est inconnu, sinon `Question N / total` (décisions #96 et #260). -->
+            <div class="active-game-title" data-testid="active-game-name">{{bannerQuizName() ?? '—'}}</div>
+            <div class="active-game-meta" data-testid="active-game-progress">{{bannerProgress()}}</div>
+        </div>
+        <button type="button" class="active-game-button" data-testid="resume-piloting-button" (click)="onResumeClick()">
             <app-icon name="play" [size]="16" />
             Reprendre le pilotage
-        </app-button>
+        </button>
     </section>
 }
 @if (gameInError(); as game) {

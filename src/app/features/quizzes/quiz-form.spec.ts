@@ -547,7 +547,7 @@ describe('QuizForm', () => {
   });
 
   describe('cancelling (CA-25)', () => {
-    it('goes back to the list of the quizzes at once, with no request, no confirmation and no toast', async () => {
+    it('asks for the list of the quizzes, with no request and no toast: the exit guard does the rest (CA-30)', async () => {
       const fixture = render();
       await fixture.whenStable();
       await fillName(fixture, 'Soirée famille');
@@ -559,6 +559,63 @@ describe('QuizForm', () => {
       expect(navigate).toHaveBeenCalledExactlyOnceWith(['/content/quizzes']);
       expect(create).not.toHaveBeenCalled();
       expect(addToast).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('unsaved changes (CA-30)', () => {
+    const detail: QuizDetail = { name: 'Soirée famille', question_ids: ['question-3', 'question-1', 'question-2'] };
+    const hasChanges = (fixture: ComponentFixture<QuizForm>) => fixture.componentInstance.unsavedChanges.exist();
+
+    it.each([
+      { mode: 'a new quiz', edit: undefined },
+      { mode: 'a quiz just read', edit: { id: 'quiz-1', quiz: of(detail) } },
+    ])('has none on $mode', async ({ edit }) => {
+      const fixture = render(undefined, edit);
+      await fixture.whenStable();
+
+      expect(hasChanges(fixture)).toBe(false);
+    });
+
+    it.each<{ change: string; make: (fixture: ComponentFixture<QuizForm>) => Promise<void> }>([
+      { change: 'the name', make: fixture => fillName(fixture, 'Soirée amis') },
+      { change: 'the chosen questions', make: fixture => chooseFirst(fixture, 1) },
+      { change: 'their order', make: async fixture => { find(fixture, 'move-down')?.click(); await fixture.whenStable(); } },
+    ])('has some once $change changed', async ({ make }) => {
+      const fixture = render(undefined, { id: 'quiz-1', quiz: of(detail) });
+      await fixture.whenStable();
+
+      await make(fixture);
+
+      expect(hasChanges(fixture)).toBe(true);
+    });
+
+    it.each([
+      { outcome: 'none once the hub has saved the quiz', answer: () => Promise.resolve(), expected: false },
+      { outcome: 'some still when the hub refuses it', answer: () => Promise.reject(new HttpErrorResponse({ status: 500 })), expected: true },
+    ])('has $outcome', async ({ answer, expected }) => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillName(fixture, 'Soirée famille');
+      await chooseFirst(fixture, 10);
+      create.mockImplementation(answer);
+
+      await submit(fixture);
+
+      expect(hasChanges(fixture)).toBe(expected);
+    });
+
+    it('is saved before the form asks for the list, so that the exit guard lets it go', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await fillName(fixture, 'Soirée famille');
+      await chooseFirst(fixture, 10);
+      create.mockResolvedValue(undefined);
+      const atNavigation: boolean[] = [];
+      navigate.mockImplementation(async () => { atNavigation.push(hasChanges(fixture)); return true; });
+
+      await submit(fixture);
+
+      expect(atNavigation).toEqual([false]);
     });
   });
 

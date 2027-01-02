@@ -7,6 +7,7 @@ import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { levelDots } from '../../shared/domain/level-dots/level-dots';
 import { QUIZ_BANK_PAGE_SIZE, QuestionService, QuizBankQuestion } from '../../core/questions/question.service';
 import { CreateQuizDto, QuizService } from '../../core/quizzes/quiz.service';
+import { UnsavedChanges } from '../../core/unsaved-changes/unsaved-changes';
 import { cleanedName, MIN_QUESTIONS, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NameProblem, nameProblem } from '../../shared/domain/quiz-name/quiz-name';
 
 const OUTSIDE_BANK_TITLE = 'Question hors des 100 plus récentes';
@@ -72,6 +73,9 @@ export class QuizForm {
         return this.selectedQuestionIds().map(id => byId.get(id) ?? { id, title: OUTSIDE_BANK_TITLE, type: null });
     });
 
+    // Ce que la garde de sortie protège (CA-30).
+    readonly unsavedChanges = new UnsavedChanges(() => [this.name(), this.selectedQuestionIds()]);
+
     constructor() {
         // En édition, rien ne s'affiche avant les deux lectures : un formulaire vide serait trompeur (CA-2).
         combineLatest({
@@ -84,6 +88,7 @@ export class QuizForm {
                     if (quiz !== null) {
                         this.name.set(quiz.name);
                         this.selectedQuestionIds.set(quiz.question_ids);
+                        this.unsavedChanges.settle();
                     }
                     this.bank.set(bank);
                 },
@@ -123,7 +128,7 @@ export class QuizForm {
         this.nameTaken.set(false);
     }
 
-    // Sans confirmation : la composition en cours est perdue (CA-25, pas de garde de sortie).
+    // La garde de sortie demande confirmation si la composition serait perdue (CA-25, CA-30).
     protected onCancel(): void {
         void this.router.navigate(['/content/quizzes']);
     }
@@ -135,6 +140,7 @@ export class QuizForm {
         this.submitting = true;
         try {
             await this.save(request);
+            this.unsavedChanges.settle();
             this.toast.add({ message: this.editing ? 'Quiz mis à jour' : 'Quiz créé', type: 'success', duration: TOAST_DURATION });
             void this.router.navigate(['/content/quizzes']);
         } catch (error) {

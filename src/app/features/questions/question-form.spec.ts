@@ -1290,6 +1290,98 @@ describe('QuestionForm', () => {
     });
   });
 
+  describe('unsaved changes (CA-61)', () => {
+    const mcq: QuestionContent = {
+      type: 'MCQ', themeId: 'theme-2', title: 'Quelle est la capitale de l\'Australie ?',
+      choices: ['Sydney', 'Canberra', 'Melbourne', 'Perth'], correctAnswer: 'Canberra', level: 4, timeLimit: 25, points: 12, imagePath: '/uploads/questions/question-1-image.jpg', audioPath: null,
+    };
+    const speed: QuestionContent = { ...mcq, type: 'SPEED', choices: undefined, correctAnswer: 'Le Pacifique' };
+    const hasChanges = (fixture: ComponentFixture<QuestionForm>) => fixture.componentInstance.unsavedChanges.exist();
+    const typeIn = (testId: string, text: string) => (fixture: ComponentFixture<QuestionForm>) =>
+      type(fixture, find<HTMLInputElement>(fixture, testId) as HTMLInputElement, text);
+
+    it.each([
+      { mode: 'a new question', edit: undefined },
+      { mode: 'an MCQ just read', edit: { id: 'question-1', content: of(mcq) } },
+      { mode: 'a SPEED just read', edit: { id: 'question-1', content: of(speed) } },
+    ])('has none on $mode', async ({ edit }) => {
+      const fixture = render(of(themes), edit);
+      await fixture.whenStable();
+
+      expect(hasChanges(fixture)).toBe(false);
+    });
+
+    it.each<{ change: string; content: QuestionContent; make: (fixture: ComponentFixture<QuestionForm>) => Promise<void> }>([
+      { change: 'the title', content: mcq, make: typeIn('title-input', 'Quelle est la capitale du Canada ?') },
+      { change: 'a choice', content: mcq, make: typeIn('choice-input', 'Darwin') },
+      { change: 'the expected answer', content: speed, make: typeIn('answer-input', 'L\'Atlantique') },
+      { change: 'the level', content: mcq, make: typeIn('level-input', '5') },
+      { change: 'the duration', content: mcq, make: typeIn('duration-input', '30') },
+      { change: 'the points', content: mcq, make: typeIn('points-input', '13') },
+      { change: 'the theme', content: mcq, make: async fixture => {
+        const select = find<HTMLSelectElement>(fixture, 'theme-select') as HTMLSelectElement;
+        select.value = 'theme-1';
+        select.dispatchEvent(new Event('change'));
+        await fixture.whenStable();
+      } },
+      { change: 'the correct choice', content: mcq, make: async fixture => {
+        all<HTMLInputElement>(fixture, 'choice-correct')[0].dispatchEvent(new Event('change'));
+        await fixture.whenStable();
+      } },
+    ])('has some once $change changed', async ({ content, make }) => {
+      const fixture = render(of(themes), { id: 'question-1', content: of(content) });
+      await fixture.whenStable();
+
+      await make(fixture);
+
+      expect(hasChanges(fixture)).toBe(true);
+    });
+
+    it('has some once the type of a new question changed', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      await click(fixture, 'type-speed');
+
+      expect(hasChanges(fixture)).toBe(true);
+    });
+
+    // Un média part au hub dès qu'il est choisi ou retiré : il n'y a rien à enregistrer.
+    it('has none when only a medium was removed', async () => {
+      const fixture = render(of(themes), { id: 'question-1', content: of(mcq) });
+      await fixture.whenStable();
+
+      fixture.debugElement.queryAll(By.directive(QuestionMedia))[0].componentInstance.path.set(null);
+      await fixture.whenStable();
+
+      expect(hasChanges(fixture)).toBe(false);
+    });
+
+    it('is saved before the form asks for the list, so that the exit guard lets it go', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await pickAndFill(fixture);
+      create.mockResolvedValue(undefined);
+      const atNavigation: boolean[] = [];
+      navigate.mockImplementation(async () => { atNavigation.push(hasChanges(fixture)); return true; });
+
+      await click(fixture, 'submit-question');
+
+      expect(atNavigation).toEqual([false]);
+    });
+
+    it('has some still when the hub refuses the question', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+      await pickAndFill(fixture);
+      create.mockRejectedValue(new HttpErrorResponse({ status: 500 }));
+
+      await click(fixture, 'submit-question');
+
+      expect(hasChanges(fixture)).toBe(true);
+    });
+  });
+
   describe('the media of the question (CA-33, CA-34)', () => {
     const content: QuestionContent = {
       type: 'SPEED', themeId: 'theme-1', title: 'Quel est le plus grand océan ?', correctAnswer: 'Le Pacifique', level: 2, timeLimit: 15, points: 30,

@@ -1200,6 +1200,14 @@ describe('screen styles: the active game banner and the header button of the das
     expect(withoutComments(globalStyles)).toContain('--accent-primary-hover: #8a52ff;');
   });
 
+  it('darkens the resume button on hover, with a token that exists', () => {
+    expect(rulesFor(dashboard, '.active-game-button')['.active-game-button:hover']).toEqual({
+      background: 'var(--accent-vivid-hover)',
+      'box-shadow': '0 4px 16px var(--accent-vivid-glow)',
+    });
+    expect(withoutComments(globalStyles)).toContain('--accent-vivid-hover: #ff3a82;');
+  });
+
   it('greys the locked new game button, hovered or not', () => {
     const rules = rulesFor(dashboard, '.new-game-button');
     const grey = {

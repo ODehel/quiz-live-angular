@@ -1360,8 +1360,18 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 
 **Variantes écartées.** Un nouvel essai automatique : la cause peut durer. Un « Réessayer » dans le toast : il disparaît avec lui. (`fix(ui): retry a list that fails to load`)
 
+## #360 — fix(quizzes): reach questions beyond the first hundred
+
+**Constat.** Le formulaire de quiz ne lisait qu'une page de 100 questions, le maximum du hub : les plus anciennes ne pouvaient pas être cochées, et celles déjà dans un quiz s'affichaient « Question hors des 100 plus récentes », sans titre ni type.
+
+**Décision.** `QuestionService.listForQuiz()` lit toutes les pages et rend une seule liste ; l'avis « Les 100 questions les plus récentes sont proposées » disparaît. US-ANG-011 CA-1, CA-2, CA-4, CA-11 et CA-12 sont réécrits. **Choix d'Olivier** (carte, 2027-01-02) : tout charger dans la liste. Écartés : y ajouter les filtres Thème et Tous/MCQ/SPEED de la maquette dans la même PR ; paginer la liste.
+
+**Choix de l'agent, à challenger.** (1) Les pages 2 et suivantes partent ensemble : plus rapide, mais avec 1 000 questions, dix des 100 requêtes par minute que le hub accepte par défaut. (2) Une page en échec renvoie à la liste des quiz, comme un échec de la première (CA-4). (3) La ligne sans titre reste comme garde-fou, renommée « Question introuvable » : une question que le hub n'a pas listée n'est toujours pas retirée en silence.
+
+**Variantes écartées.** Lire une à une les questions du quiz qui manquent (`GET /questions/:id`) : leurs titres reviendraient, mais les autres resteraient impossibles à cocher. (`fix(quizzes): reach questions beyond the first hundred`)
+
 ## #361 — chore(release): publish a SemVer version at each release
 
-**Décision.** Même règle que le hub (décision #315 du hub, choix d'Olivier sur carte) : SemVer, départ 0.1.0, version indépendante par dépôt, montée automatique par release-please (PR de release, `CHANGELOG.md`, tag `vX.Y.Z`). En 0.x, `feat` et changement incompatible montent le mineur, `fix` le correctif. Numéro #361 : la suite de #360 (PR #327 ouverte) ; à renuméroter si #327 est fusionnée avec un autre.
+**Décision.** Même règle que le hub (décision #315 du hub, choix d'Olivier sur carte) : SemVer, départ 0.1.0, version indépendante par dépôt, montée automatique par release-please (PR de release, `CHANGELOG.md`, tag `vX.Y.Z`). En 0.x, `feat` et changement incompatible montent le mineur, `fix` le correctif. Numéro #361 : la suite de #360 (fusionnée).
 
 **Choix de l'agent, à challenger.** L'action reste à `@v4` (tag mobile), comme le hub. La PR de release, créée avec `GITHUB_TOKEN`, ne déclenche pas la CI : `main` n'est pas protégée, elle reste fusionnable. (`chore(release): publish a SemVer version at each release`)

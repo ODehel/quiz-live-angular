@@ -573,7 +573,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 Points laissés ouverts par le cadrage du 2026-12-05 (Q2 à Q10, #202), puis réponses d'Olivier (#203 à #205). Tranches : `docs/specs/JALON-preparer-quiz.md`.
 
 - **Aucune garde hub sur `PUT`/`DELETE` d'une question ou d'un quiz de la partie active** 🟡 : Angular seul protège, et une page de Contenu ouverte avant le début de la partie le reste (#115) ; le hub relit le quiz à chaque question, la modification est donc vue en pleine partie. Réouverture : un second client d'administration, un appel direct à l'API, ou le cas vu en partie réelle ; pas séparé : une garde côté hub.
-- **Formulaire de quiz limité à 100 questions (`limit=100`)** 🟡 : le formulaire charge une page de 100 questions (Q8) ; au-delà, les plus anciennes ne sont pas cochables (avis CA-12 d'US-ANG-011). **N'est plus destructif** (réglé le 2026-12-06, CA-11 : une question du quiz hors de la page reste dans la sélection). Réouverture : la 101e question ; pas séparé : lire les pages suivantes ou filtrer la banque.
 - **US-007 (`PATCH`) non utilisée** 🟡 : l'édition envoie la question entière (Q3). Réouverture : besoin de modifier un seul champ sans renvoyer toute la question.
 
 ## Mesurées pendant `feat(questions): page through the questions`
@@ -613,7 +612,7 @@ Points laissés ouverts par le cadrage du 2026-12-05 (Q2 à Q10, #202), puis ré
 
 ## Mesurées pendant `feat(quizzes): list the quizzes`
 
-Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparation milestone on the Angular side` », non rouvertes ici : filtre `name`, plafond de 100 questions, N sur 100 parties.
+Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparation milestone on the Angular side` », non rouvertes ici : filtre `name`, N sur 100 parties.
 
 - **Liste des quiz jamais vue dans un navigateur** 🟠 : jsdom ne calcule ni la grille `minmax(320px, 1fr)`, ni le survol, ni les états « Chargement... » et « Aucun quiz » ; `ng build` passe, le rendu non vérifié. À regarder par Olivier (smoke de la tranche 5). Réouverture : le smoke ; pas séparé : un `docs:` de relevé.
 - **Un changement de page vers une page disparue n'affiche ni carte ni message** 🟡 : le repli sur la dernière page ne joue qu'après une suppression ; un changement de page ne le demande pas (`fallBackOnLastPage: false`, spec `9bc21d3`), et « Aucun quiz » ne dépend que de `total === 0`. Le paginateur ne propose que des pages existantes : le cas ne vient que d'une suppression extérieure entre deux clics. Réouverture : un quiz supprimé ailleurs vu en usage ; pas séparé : replier aussi au changement de page.
@@ -626,8 +625,7 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 
 ## Mesurées pendant `docs(specs): write US-ANG-011, compose a quiz`
 
-- **Question hors des 100 plus récentes sans titre** 🟡 : en édition, une question du quiz au-delà de la page chargée s'affiche « Question hors des 100 plus récentes » (CA-11) ; on ne peut ni la reconnaître ni la recocher une fois retirée. Réouverture : un quiz vu en usage avec une telle question ; pas séparé : une lecture `GET /questions/:id` par id manquant.
-- **Banque de questions sans thème, filtre ni recherche** 🟡 : titre, type et niveau seulement (CA-6) ; avec plusieurs dizaines de questions, retrouver la bonne se fait au défilement. Réouverture : plusieurs dizaines de questions ; pas séparé : les filtres du hub (US-006) et du thème.
+- **Banque de questions sans thème, filtre ni recherche** 🟡 : titre, type et niveau seulement (CA-6) ; toutes les questions sont listées (#360), retrouver la bonne se fait au défilement, et les boutons d'envoi sont sous la liste. Réouverture : plusieurs dizaines de questions ; pas séparé : les filtres du hub (US-006) et du thème.
 - **`404 QUESTION_NOT_FOUND` sans relecture de la banque** 🟡 : le toast demande de recharger la page (CA-18) ; la liste n'est pas relue. Réouverture : le cas vu en usage ; pas séparé : relire la banque et signaler les questions disparues.
 - **Maquette de composition suivie en partie** 🟡 : statistiques (durée estimée, points, composition par niveau), « Lancer une partie », « Paramètres » et pastille « Brouillon » ne sont pas repris. Réouverture : l'envie de voir la durée d'un quiz avant de le jouer.
 - **Messages d'erreur du nom et du hub non confrontés au vrai hub** 🟡 : les trois messages du nom (CA-14) et les erreurs `409` / `404` (CA-17, CA-18) sont écrits d'après le CDC du hub ; `PUT` lu dans le hub (`7295620`), jamais appelé en vrai. Réouverture : smokes des tranches 6 et 7.
@@ -641,8 +639,7 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 ## Mesurées pendant `feat(quizzes): edit a quiz`
 
 - **`QuizForm` lit `quizId` par snapshot de la route** 🟡 : un passage direct d'un `:id` à un autre sans recréer le composant ne rechargerait pas le formulaire. Inatteignable aujourd'hui depuis la liste. Réouverture : toute navigation interne d'un quiz à un autre (ex. lien « quiz suivant »).
-- **Crayon, titre « Modifier le quiz » et ligne « Question hors des 100 plus récentes » non vus dans un navigateur** 🟡 : DOM seulement (jsdom) ; `.quiz-card-action` recopie `.q-card-action` de `question-list.scss`, sans test de style. Réouverture : le smoke de la tranche 7.
-- **Une question hors de la page chargée n'affiche pas son type** 🟡 : titre inconnu (CA-11), la banque ne la connaît pas ; ligne sans type ni niveau. Réouverture : le cas vu en usage ; pas séparé : une lecture de la question par id.
+- **Crayon, titre « Modifier le quiz » et ligne « Question introuvable » non vus dans un navigateur** 🟡 : DOM seulement (jsdom) ; `.quiz-card-action` recopie `.q-card-action` de `question-list.scss`, sans test de style. Réouverture : le smoke de la tranche 7.
 - **`PUT` jamais observé sur le vrai hub, ni la relecture d'un quiz modifié** 🟡 : tests avec `HttpTestingController` seulement. Réouverture : le smoke de la tranche 7 (`PUT` réel, quiz joué ensuite).
 
 ## Mesurées pendant `feat(quizzes): delete a quiz`

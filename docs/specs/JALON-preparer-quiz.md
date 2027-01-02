@@ -98,6 +98,6 @@ Remarques :
 ## 6. Hors jalon repéré en chemin (non traité)
 
 - **US-ANG-006 CA-17** : le lien « créez d'abord un quiz » vers `/content/quizzes/new` devient possible après la tranche 6 ; #133 (« contenu créé par un script ») est dépassée par ce jalon (#202). Tranché par US-ANG-011 comme « sans changement de code », puis **corrigé par #214** : `GameCreate` n'avait pas de lien, la route seule existait ; **lien livré par la tranche 7** (#215).
-- **US-ANG-002 CA-2, métrique « Quiz »** : écrit « route `GET /api/v1/quizzes` absente du hub », périmé ; la métrique reste `—`. Non traité ici.
+- **US-ANG-002 CA-2, métrique « Quiz »** : écrit « route `GET /api/v1/quizzes` absente du hub », périmé ; la métrique restait `—`. Livrée le 2027-01-02 (#355).
 - **`ARCHITECTURE-TECHNIQUE-ANGULAR.md`** cite `content/questions/question-list.component.ts` (l.63, l.266) : chemins anciens, non corrigés ici.
 - **Statuts d'US** : US-ANG-003 et US-ANG-004 sont corrigés par cette PR ; les autres statuts périmés restent dans la dette « Statuts d'US périmés non corrigés par le jalon ».

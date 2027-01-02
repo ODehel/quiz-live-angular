@@ -109,7 +109,7 @@ Remarques :
 
 ## 7. Hors jalon repéré en chemin (non traité)
 
-- **US-ANG-002 CA-3, « Parties jouées »** : `total` de la réponse compte aussi `PENDING`, `OPEN` et `IN_ERROR` ; « jouées » reste à définir.
+- **US-ANG-002 CA-3, « Parties jouées »** : `total` de la réponse compte aussi `PENDING`, `OPEN` et `IN_ERROR` ; « jouées » définie le 2027-01-02 : finies, erreurs comprises (#355).
 - **Nom du quiz de la bannière** (US-ANG-002 CA-6, `dashboard.html:9` affiche `—`) : `GET /quizzes/:id` rend `name` mais `QuizDetail` ne l'expose pas (`quiz.service.ts:14-16`).
 - **US-ANG-008 CA-45 et CA-46** (détail par question de `/pilot/results`) : cadrés après coup par la décision #256, hors de ce jalon ; ils ne dépendent que des messages reçus en direct, pas de l'historique (`/games/:id/results`, CA-43), qui reste repoussé (US-013 du hub).
 - **US-ANG-006 CA-16** (aperçu du quiz) : repoussé par #148, inchangé.

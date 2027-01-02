@@ -1034,15 +1034,14 @@ describe('Lobby', () => {
       expect(TestBed.inject(Router).url).toBe('/pilot/play');
     });
 
-    it('does not go to the play page, nor open the game, as long as the hub has not answered, even when a sync says OPEN (decision #130)', async () => {
+    it('does not go to the play page, nor open the game, as long as the hub has said nothing', async () => {
       const fixture = render();
       connectAll();
       await fixture.whenStable();
 
       await click(fixture, 'start-game');
-      incoming.next(JSON.stringify(fullSync({ status: 'OPEN', participants: [{ order: 1, name: 'Léa', cumulative_score: 0 }] })));
-      await fixture.whenStable();
 
+      expect(TestBed.inject(GameStateService).status()).toBe('PENDING');
       expect(TestBed.inject(Router).url).toBe('/');
     });
 
@@ -1140,7 +1139,7 @@ describe('Lobby', () => {
       expect(buttonOf(fixture, 'start-game')?.disabled).toBe(false);
     });
 
-    it('goes to the play page once the hub has answered the start, not because of a sync (decision #130)', async () => {
+    it('goes to the play page once the hub has answered the start, without waiting for a sync (decision #130)', async () => {
       const fixture = render();
       connectAll();
       start.mockResolvedValue({ participants: [] });
@@ -1149,6 +1148,31 @@ describe('Lobby', () => {
       await click(fixture, 'start-game');
 
       expect(TestBed.inject(Router).url).toBe('/pilot/play');
+    });
+  });
+
+  describe('when a game_state_sync says that the game has started (CA-24, decision #351)', () => {
+    const PLAYERS = [{ order: 1, name: 'Léa', cumulative_score: 0, buzzer_username: 'quiz_buzzer_01' }];
+    const sync = (changes: Record<string, unknown>) => incoming.next(JSON.stringify(fullSync({ participants: PLAYERS, ...changes })));
+
+    it.each(['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'])('goes to the play page by itself when the hub says %s', async status => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      sync({ status });
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
+    });
+
+    it('stays in the lobby when the started game is another one', async () => {
+      const fixture = render();
+      await fixture.whenStable();
+
+      sync({ status: 'OPEN', game_id: 'game-2' });
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/');
     });
   });
 

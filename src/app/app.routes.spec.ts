@@ -66,6 +66,12 @@ describe('routes', () => {
     hubMessages.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: ['quiz_buzzer_01'] }));
   };
 
+  // Les pages de contenu attendent le premier sync du hub (décision #356) : ici, il dit qu'aucune partie n'est en cours.
+  const hubSaysNoGame = () => {
+    TestBed.inject(GameStateService);
+    hubMessages.next(JSON.stringify({ type: 'game_state_sync', connected_buzzers: [] }));
+  };
+
   it('renders the dashboard on /dashboard when the session is ready', async () => {
     const harness = await RouterTestingHarness.create('/dashboard');
 
@@ -83,6 +89,7 @@ describe('routes', () => {
   });
 
   it('renders the themes page on /content/themes when the session is ready', async () => {
+    hubSaysNoGame();
     const harness = await RouterTestingHarness.create('/content/themes');
 
     const page = (harness.fixture.nativeElement as HTMLElement)
@@ -99,6 +106,7 @@ describe('routes', () => {
   });
 
   it('renders the questions page on /content/questions when the session is ready', async () => {
+    hubSaysNoGame();
     const harness = await RouterTestingHarness.create('/content/questions');
 
     const page = (harness.fixture.nativeElement as HTMLElement)
@@ -107,6 +115,7 @@ describe('routes', () => {
   });
 
   it('renders the quiz list on /content/quizzes when the session is ready', async () => {
+    hubSaysNoGame();
     const harness = await RouterTestingHarness.create('/content/quizzes');
 
     const page = (harness.fixture.nativeElement as HTMLElement)
@@ -115,6 +124,7 @@ describe('routes', () => {
   });
 
   it('renders the jingle list, titled "Jingles", on /content/sounds when the session is ready (US-ANG-002 CA-20, decision #102)', async () => {
+    hubSaysNoGame();
     const harness = await RouterTestingHarness.create('/content/sounds');
 
     const title = (harness.fixture.nativeElement as HTMLElement)
@@ -139,6 +149,7 @@ describe('routes', () => {
   });
 
   it('renders the quiz form on /content/quizzes/new when the session is ready', async () => {
+    hubSaysNoGame();
     const harness = await RouterTestingHarness.create('/content/quizzes/new');
 
     const page = (harness.fixture.nativeElement as HTMLElement)
@@ -155,6 +166,7 @@ describe('routes', () => {
   });
 
   it('renders the quiz form in edit mode on /content/quizzes/:id when the session is ready, and still creates on /content/quizzes/new (CA-26)', async () => {
+    hubSaysNoGame();
     const harness = await RouterTestingHarness.create('/content/quizzes/0190a1b2-0000-7000-8000-000000000001');
     const titleOf = () => (harness.fixture.nativeElement as HTMLElement)
       .querySelector('[data-testid="quiz-form-title"]')?.textContent?.trim();
@@ -175,6 +187,7 @@ describe('routes', () => {
   });
 
   it('renders the question form on /content/questions/new when the session is ready', async () => {
+    hubSaysNoGame();
     const harness = await RouterTestingHarness.create('/content/questions/new');
 
     const page = (harness.fixture.nativeElement as HTMLElement)
@@ -183,6 +196,7 @@ describe('routes', () => {
   });
 
   it('renders the question form in edit mode on /content/questions/:id when the session is ready, and still creates on /content/questions/new', async () => {
+    hubSaysNoGame();
     const harness = await RouterTestingHarness.create('/content/questions/0190a1b2-0000-7000-8000-000000000001');
     const titleOf = () => (harness.fixture.nativeElement as HTMLElement)
       .querySelector('[data-testid="question-form-title"]')?.textContent?.trim();
@@ -640,6 +654,7 @@ describe('routes', () => {
     });
 
     it('is shown on /content/themes', async () => {
+      hubSaysNoGame();
       const harness = await RouterTestingHarness.create('/content/themes');
 
       expect(topBarIn(harness)).not.toBeNull();
@@ -653,6 +668,7 @@ describe('routes', () => {
     });
 
     it('stays when navigating from /dashboard to /content/themes', async () => {
+      hubSaysNoGame();
       const harness = await RouterTestingHarness.create('/dashboard');
 
       await harness.navigateByUrl('/content/themes');
@@ -663,6 +679,7 @@ describe('routes', () => {
     });
 
     it('is shown on /content/questions', async () => {
+      hubSaysNoGame();
       const harness = await RouterTestingHarness.create('/content/questions');
 
       expect(topBarIn(harness)).not.toBeNull();
@@ -711,6 +728,7 @@ describe('routes', () => {
       ['/games/new', ['Accueil', 'Parties', 'Nouvelle partie']],
       ['/buzzers/add', ['Accueil', 'Buzzers', 'Ajouter']],
     ])('reads %s as %j', async (url, trail) => {
+      hubSaysNoGame();
       const harness = await RouterTestingHarness.create(url);
 
       expect(breadcrumbIn(harness)).toEqual(trail);
@@ -742,6 +760,7 @@ describe('routes', () => {
     });
 
     it('follows a navigation from the dashboard to a content page', async () => {
+      hubSaysNoGame();
       const harness = await RouterTestingHarness.create('/dashboard');
 
       await harness.navigateByUrl('/content/quizzes/new');
@@ -754,12 +773,14 @@ describe('routes', () => {
     const versionIn = (harness: RouterTestingHarness) =>
       (harness.fixture.nativeElement as HTMLElement).querySelector('[data-testid="hub-version"]');
     it.each(['/dashboard', '/content/themes', '/content/questions', '/games/new'])('is shown on %s', async url => {
+      hubSaysNoGame();
       const harness = await RouterTestingHarness.create(url);
 
       expect(versionIn(harness)?.textContent?.trim()).toBe('· v1.0.0');
     });
 
     it.each<[string, GameStatus]>([['/pilot/lobby', 'PENDING'], ['/pilot/play', 'OPEN']])('is shown on %s', async (url, status) => {
+      hubSaysNoGame();
       gameIsAt(status);
 
       const harness = await RouterTestingHarness.create(url);
@@ -785,6 +806,7 @@ describe('routes', () => {
     });
 
     it('is asked of the hub once for a visit that crosses several protected pages', async () => {
+      hubSaysNoGame();
       const harness = await RouterTestingHarness.create('/dashboard');
 
       await harness.navigateByUrl('/content/themes');
@@ -818,6 +840,7 @@ describe('routes', () => {
     });
 
     it('is shown on /content/themes', async () => {
+      hubSaysNoGame();
       const harness = await RouterTestingHarness.create('/content/themes');
 
       expect(sidebarIn(harness)).not.toBeNull();
@@ -831,6 +854,7 @@ describe('routes', () => {
     });
 
     it('stays, with the highlight following the route, when navigating from /dashboard to /content/themes', async () => {
+      hubSaysNoGame();
       const harness = await RouterTestingHarness.create('/dashboard');
 
       await harness.navigateByUrl('/content/themes');
@@ -842,6 +866,7 @@ describe('routes', () => {
     });
 
     it('is shown on /content/questions, with "Questions" highlighted', async () => {
+      hubSaysNoGame();
       const harness = await RouterTestingHarness.create('/content/questions');
 
       const root = harness.fixture.nativeElement as HTMLElement;
@@ -851,6 +876,7 @@ describe('routes', () => {
     });
 
     it('is shown on /content/quizzes, with "Quiz" highlighted', async () => {
+      hubSaysNoGame();
       const harness = await RouterTestingHarness.create('/content/quizzes');
 
       const root = harness.fixture.nativeElement as HTMLElement;
@@ -979,6 +1005,7 @@ describe('routes', () => {
       ['/content/themes', '/content/questions'],
       ['/content/questions', '/content/themes'],
     ])('sends the navigation from %s to %s to the lobby, once the game has been created', async (from, to) => {
+      hubSaysNoGame();
       const harness = await RouterTestingHarness.create(from);
       gameIsAt('PENDING');
 
@@ -989,6 +1016,7 @@ describe('routes', () => {
     });
 
     it('lets the navigation from /content/themes to /content/questions through when no game is in progress', async () => {
+      hubSaysNoGame();
       const harness = await RouterTestingHarness.create('/content/themes');
 
       await harness.navigateByUrl('/content/questions');
@@ -998,6 +1026,7 @@ describe('routes', () => {
     });
 
     it('lets the navigation from /content/themes to /content/questions through when the application is disconnected', async () => {
+      hubSaysNoGame();
       const harness = await RouterTestingHarness.create('/content/themes');
       gameIsAt('OPEN');
       disconnected.set(true);
@@ -1009,6 +1038,7 @@ describe('routes', () => {
     });
 
     it('lets the navigation from /content/themes to /content/questions through when the game is completed', async () => {
+      hubSaysNoGame();
       const harness = await RouterTestingHarness.create('/content/themes');
       gameIsAt('COMPLETED');
 
@@ -1019,6 +1049,7 @@ describe('routes', () => {
     });
 
     it('keeps the open content page when a game starts, until the user navigates', async () => {
+      hubSaysNoGame();
       const harness = await RouterTestingHarness.create('/content/questions');
 
       gameIsAt('OPEN');

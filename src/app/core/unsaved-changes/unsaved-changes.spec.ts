@@ -39,4 +39,34 @@ describe('UnsavedChanges', () => {
     name.set('');
     expect(unsavedChanges.exist()).toBe(true);
   });
+
+  describe('when the page is closed or reloaded', () => {
+    const closePage = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event;
+    };
+
+    it('asks the browser to confirm while there are some', () => {
+      const { name } = track();
+      name.set('Soirée famille');
+
+      expect(closePage().defaultPrevented).toBe(true);
+    });
+
+    it('lets the page go when there are none', () => {
+      track();
+
+      expect(closePage().defaultPrevented).toBe(false);
+    });
+
+    it('lets the page go once the form is gone', () => {
+      const { name } = track();
+      name.set('Soirée famille');
+
+      TestBed.resetTestingModule();
+
+      expect(closePage().defaultPrevented).toBe(false);
+    });
+  });
 });

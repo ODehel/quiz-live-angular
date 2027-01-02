@@ -1417,3 +1417,14 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 **Remplace** #54 (bouton « Retour à l'accueil » quand l'adresse du hub est invalide) et la part de #13 et #46 qui le gardait pour ces deux variantes.
 
 **Choix de l'agent, à challenger.** (1) L'adresse invalide partage la variante `connection-lost` (#52), donc son bouton : le rechargement y ramène à la même page, au lieu d'un dashboard sans socket. (2) Le garde d'`isReady()` dans `goHome()` reste, pour les variantes qui naviguent encore. (3) Libellé et icône de #46, pas « Réessayer maintenant » de la maquette.
+
+## #367 — feat(buzzers): choose the character when pairing a buzzer
+
+**Constat.** Le firmware (PR 375, US-FW-024 constat 16) accepte une clé facultative `character` (`"male"` ou `"female"`) dans `configuration` et la garde dans la `nvs` ; absente, il garde son réglage, et `identity` ne le donne pas.
+
+**Décision.** « Ajouter un buzzer » porte une section « Personnage » : trois boutons « Inchangé » (défaut), « Masculin », « Féminin ». `character` n'est envoyé que s'il est choisi, après `hubFingerprint`. US-ANG-012 CA-18 et CA-19, maquette `quiz-buzzer-buzzers-add.html` mise à jour. `BuzzerField` gagne `character`, libellé « personnage » pour un refus.
+
+**Choix du coordinateur** (pas d'Olivier ; à challenger en relecture) : trois boutons avec « Inchangé » par défaut, plutôt que deux boutons avec « Masculin » par défaut, qui écraserait sans le dire le réglage d'un buzzer déjà féminin.
+
+**Choix de l'agent, à challenger.** (1) Le choix reste pour tous les buzzers de la visite et n'est pas rappelé dans « Buzzers configurés » (la ligne ne dit pas le personnage). (2) Bascule réutilisant `.filter-toggle` (boutons `aria-pressed`) plutôt qu'un vrai groupe de boutons radio. (3) Icône `user-round`, ajoutée aux icônes enregistrées. (`feat(buzzers): choose the character when pairing a buzzer`)
+

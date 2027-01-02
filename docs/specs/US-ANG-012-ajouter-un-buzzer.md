@@ -34,8 +34,8 @@ Source de vérité : US-FW-024, section « Contrat Bluetooth » (dépôt `quiz-l
   | `result` | `197ff8e6-fb4e-408b-b87c-1b15e1fa4266` | notification |
 
 - **`identity`** : `{"account":"quiz_buzzer_03"}`, ou `{"account":null}` sans compte enregistré valide. Jamais de mot de passe ni de Wi-Fi.
-- **`configuration`** : un objet JSON d'au plus **512 octets** (échappements compris) `{"wifiSsid":"…","wifiPassword":"…"}`, plus, facultatifs **ensemble**, `"accountName"` et `"accountPassword"`. Bornes (US-FW-022 CA-7) : `wifiSsid` de 1 à 32 octets UTF-8, `wifiPassword` de 8 à 63, `accountName` de 1 à 64, `accountPassword` de 12 à 72.
-- **`result`** : notifié après chaque écriture : `{"saved":true}` (le buzzer enregistre et redémarre 2 s après), ou `{"invalid":[…]}` avec les champs fautifs dans l'ordre `wifiSsid`, `wifiPassword`, `accountName`, `accountPassword`. Sans compte envoyé ni compte valide enregistré, le buzzer refuse (`accountName` et `accountPassword`, US-FW-024 CA-5).
+- **`configuration`** : un objet JSON d'au plus **512 octets** (échappements compris) `{"wifiSsid":"…","wifiPassword":"…"}`, plus, facultatifs **ensemble**, `"accountName"` et `"accountPassword"`, plus `"character"` (`"male"` ou `"female"`, facultatif : absent, le buzzer garde son réglage). Bornes (US-FW-022 CA-7) : `wifiSsid` de 1 à 32 octets UTF-8, `wifiPassword` de 8 à 63, `accountName` de 1 à 64, `accountPassword` de 12 à 72.
+- **`result`** : notifié après chaque écriture : `{"saved":true}` (le buzzer enregistre et redémarre 2 s après), ou `{"invalid":[…]}` avec les champs fautifs dans l'ordre `wifiSsid`, `wifiPassword`, `accountName`, `accountPassword` (puis `hubFingerprint`, `character`). Sans compte envoyé ni compte valide enregistré, le buzzer refuse (`accountName` et `accountPassword`, US-FW-024 CA-5).
 - **Contraintes du navigateur** (US-FW-024 constat 2) : Web Bluetooth n'existe que dans Chrome et Edge, et seulement en contexte sécurisé (`http://localhost` sur le PC du hub, ou HTTPS). Un clic par buzzer dans la liste du navigateur.
 
 ---
@@ -78,9 +78,16 @@ Source de vérité : US-FW-024, section « Contrat Bluetooth » (dépôt `quiz-l
 | CA-11 | Un buzzer est choisi | Angular se connecte (GATT), lit `identity`, s'abonne aux notifications de `result` **avant** d'écrire, puis écrit `configuration` avec réponse : `JSON.stringify` de `{ wifiSsid, wifiPassword }`, plus `accountName` et `accountPassword` si le compte est rempli, puis toujours `hubFingerprint` (US-ANG-013 CA-5), dans cet ordre de clés |
 | CA-12 | Le buzzer choisi n'a pas de compte (`{"account":null}`) et le compte est vide | **Rien n'est écrit** (le buzzer refuserait, US-FW-024 CA-5) : la connexion est fermée, le volet « Compte » s'ouvre et affiche (`role="alert"`, icône `triangle-alert`, bandeau d'avertissement) « Ce buzzer n'a pas de compte : renseignez le nom et le mot de passe du compte, puis choisissez-le à nouveau. » ; aucune ligne n'est ajoutée. Le message disparaît au clic suivant sur « Choisir un buzzer » |
 | CA-13 | `result` notifie `{"saved":true}` | Une section « Buzzers configurés » (icône `list`) liste le buzzer : icône `bluetooth`, le nom du périphérique (`BuzzOLive-XXXX` ; « — » si le navigateur ne le donne pas), le compte que le buzzer **a désormais** (celui envoyé, sinon celui lu dans `identity` ; `saved` en est la seule preuve, le buzzer n'est pas relu) et l'état « Enregistré, il redémarre » (succès, vert). La connexion est fermée |
-| CA-14 | `result` notifie `{"invalid":[…]}` | La ligne porte l'état « Refusé : » suivi des champs refusés, dans l'ordre reçu, en français et séparés par des virgules : « nom du Wi-Fi », « mot de passe du Wi-Fi », « nom du compte », « mot de passe du compte », « empreinte du hub » (US-ANG-013 CA-6) (erreur, rouge). Rien n'étant enregistré, le compte montré est celui **lu** dans `identity` (« Sans compte » s'il était `null`). La connexion est fermée |
+| CA-14 | `result` notifie `{"invalid":[…]}` | La ligne porte l'état « Refusé : » suivi des champs refusés, dans l'ordre reçu, en français et séparés par des virgules : « nom du Wi-Fi », « mot de passe du Wi-Fi », « nom du compte », « mot de passe du compte », « empreinte du hub » (US-ANG-013 CA-6), « personnage » (erreur, rouge). Rien n'étant enregistré, le compte montré est celui **lu** dans `identity` (« Sans compte » s'il était `null`). La connexion est fermée |
 | CA-15 | La connexion échoue, se perd, `identity` ou `result` n'est pas lisible, ou aucune réponse n'arrive **15 s** après le choix du buzzer | La ligne porte le nom (« — » si aucun buzzer n'a été choisi ou que le navigateur ne donne pas de nom), **sans compte**, et l'état « Échec : connexion perdue ou pas de réponse » (erreur, rouge) ; la connexion est fermée ; le bouton redevient actif. Une erreur de la liste du navigateur autre que sa fermeture (`NotFoundError`, CA-10) compte comme un échec. Délai de 15 s : choix de l'agent (constat reporté d'office) |
 | CA-16 | Plusieurs buzzers sont configurés | Les lignes s'ajoutent dans l'ordre des choix ; la section « Buzzers configurés » n'est affichée qu'à partir de la première ligne. La liste est perdue en quittant la page (comme le Wi-Fi, CA-5) |
+
+### Personnage des réactions
+
+| # | Critère | Résultat attendu |
+|---|---|---|
+| CA-18 | La page s'ouvre | Une section « Personnage » (icône `user-round`), entre « Wi-Fi de la box » et « Compte », montre trois boutons exclusifs (`aria-pressed`) : « Inchangé » (appuyé), « Masculin », « Féminin », et l'aide « Les réactions du buzzer à l’écran. « Inchangé » garde le réglage du buzzer. » (US-FW-014 CA-9, décision #367) |
+| CA-19 | On choisit un buzzer | « Inchangé » : `configuration` ne porte **pas** de clé `character` (le buzzer garde son réglage ; `identity` ne le donne pas). « Masculin » ou « Féminin » : elle porte `"character":"male"` ou `"female"`, **après** `hubFingerprint`. Le choix reste pour les buzzers suivants de la visite, comme le Wi-Fi (CA-5), et n'est jamais enregistré ; le JSON le plus long fait 407 octets, sous les 512. Un firmware antérieur ignore la clé |
 
 ### Navigateur sans Bluetooth
 
@@ -116,5 +123,5 @@ Source de vérité : US-FW-024, section « Contrat Bluetooth » (dépôt `quiz-l
 
 ---
 
-**Dernière mise à jour** : 2027-01-02 (`fix(buzzers): clear the account when its section is folded`)
-**Statut** : Implémentée (2026-12-20, décision #318) : CA-1 à CA-17. Prouvée en unitaire et par un e2e contre un faux `navigator.bluetooth`. Jouée le 2026-12-30 contre quatre CrowPanel Advance, Chrome sous Windows, jusqu'au lobby (décision #342) ; non vus : Edge, CA-10 et CA-14 (en dette).
+**Dernière mise à jour** : 2027-01-02 (`feat(buzzers): choose the character when pairing a buzzer`)
+**Statut** : Implémentée (2026-12-20, décision #318) : CA-1 à CA-19 (CA-18 et CA-19 : personnage des réactions, décision #367 ; non jouées sur carte à l'écriture). Prouvée en unitaire et par un e2e contre un faux `navigator.bluetooth`. Jouée le 2026-12-30 contre quatre CrowPanel Advance, Chrome sous Windows, jusqu'au lobby (décision #342) ; non vus : Edge, CA-10 et CA-14 (en dette).

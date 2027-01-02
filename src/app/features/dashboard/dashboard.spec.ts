@@ -810,6 +810,18 @@ describe('Dashboard', () => {
         expect(progressOf(fixture)).toBe('Question 2 / 3');
       });
 
+      it('stays at "Question 3 / 3" in OPEN once the last question is played, while the hub ends the game', async () => {
+        const fixture = render();
+        gameIsAt('OPEN');
+        withIndex(2);
+        await fixture.whenStable();
+
+        quizReads[0].response.next(quizOf(3));
+        await fixture.whenStable();
+
+        expect(progressOf(fixture)).toBe('Question 3 / 3');
+      });
+
       it('is "Question 1 / 3" in OPEN before the first question, when the hub has sent no index yet', async () => {
         const fixture = render();
         gameIsAt('OPEN');

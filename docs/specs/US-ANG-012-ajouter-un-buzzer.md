@@ -60,13 +60,13 @@ Source de vérité : US-FW-024, section « Contrat Bluetooth » (dépôt `quiz-l
 |---|---|---|
 | CA-4 | La page s'ouvre | Une section « Wi-Fi de la box » (icône `wifi`) montre les champs « Nom du Wi-Fi » (texte) et « Mot de passe du Wi-Fi » (masqué), vides, et l'aide « Tapés une fois pour tous les buzzers de cette visite. Gardés tant que la page reste ouverte, jamais enregistrés. » |
 | CA-5 | On a choisi un ou plusieurs buzzers | Le Wi-Fi saisi reste dans les champs tant que la page est ouverte ; il n'est écrit ni dans `localStorage` ni dans `sessionStorage`, et il est perdu en quittant la page (constat reporté d'office) |
-| CA-6 | La page s'ouvre | Une section « Compte » est **repliée** : un bouton « Compte » (icône `key-round`, chevron `chevron-right` tourné d'un quart dépliée, `aria-expanded="false"`, sous-titre « Pour un buzzer neuf seulement ») la déplie et la replie. Dépliée, elle montre « Nom du compte » (texte) et « Mot de passe du compte » (masqué), et l'aide « Facultatif : les deux champs ensemble, ou aucun. » Replier le volet garde ce qui y est saisi, qui reste envoyé (CA-11) |
+| CA-6 | La page s'ouvre | Une section « Compte » est **repliée** : un bouton « Compte » (icône `key-round`, chevron `chevron-right` tourné d'un quart dépliée, `aria-expanded="false"`, sous-titre « Pour un buzzer neuf seulement ») la déplie et la replie. Dépliée, elle montre « Nom du compte » (texte) et « Mot de passe du compte » (masqué), et l'aide « Facultatif : les deux champs ensemble, ou aucun. » Replier le volet **vide** les deux champs : aucun compte n'est envoyé au buzzer suivant (CA-11), et le volet se rouvre vide (décision #362) |
 
 ### Validation avant tout appel
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-7 | On clique « Choisir un buzzer » | Les champs sont jugés **avant** tout appel au Bluetooth, en octets UTF-8, sans retirer d'espaces : nom du Wi-Fi de 1 à 32, mot de passe du Wi-Fi de 8 à 63 ; si l'un des deux champs du compte est rempli, nom du compte de 1 à 64 et mot de passe du compte de 12 à 72 (les deux vides : aucun compte, valide). Un champ hors bornes reçoit `aria-invalid="true"` et un message sous lui, relié par `aria-describedby` : « Le nom du Wi-Fi doit faire de 1 à 32 octets », « Le mot de passe du Wi-Fi doit faire de 8 à 63 octets », « Le nom du compte doit faire de 1 à 64 octets », « Le mot de passe du compte doit faire de 12 à 72 octets ». Un champ du compte fautif déplie le volet. Rien n'est demandé au navigateur tant qu'un champ est fautif |
+| CA-7 | On clique « Choisir un buzzer » | Les champs sont jugés **avant** tout appel au Bluetooth, en octets UTF-8, sans retirer d'espaces : nom du Wi-Fi de 1 à 32, mot de passe du Wi-Fi de 8 à 63 ; si l'un des deux champs du compte est rempli, nom du compte de 1 à 64 et mot de passe du compte de 12 à 72 (les deux vides : aucun compte, valide). Un champ hors bornes reçoit `aria-invalid="true"` et un message sous lui, relié par `aria-describedby` : « Le nom du Wi-Fi doit faire de 1 à 32 octets », « Le mot de passe du Wi-Fi doit faire de 8 à 63 octets », « Le nom du compte doit faire de 1 à 64 octets », « Le mot de passe du compte doit faire de 12 à 72 octets ». Le volet « Compte » replié est vide (CA-6) : un champ du compte fautif est donc toujours visible. Rien n'est demandé au navigateur tant qu'un champ est fautif |
 | CA-8 | Un champ fautif est corrigé | Son message reste jusqu'au clic suivant sur « Choisir un buzzer », qui juge à nouveau (validation à la soumission, comme US-ANG-009 CA-6) |
 
 ### Choisir et configurer un buzzer
@@ -116,5 +116,5 @@ Source de vérité : US-FW-024, section « Contrat Bluetooth » (dépôt `quiz-l
 
 ---
 
-**Dernière mise à jour** : 2026-12-30 (`fix(buzzers): show the account given to a buzzer`)
+**Dernière mise à jour** : 2027-01-02 (`fix(buzzers): clear the account when its section is folded`)
 **Statut** : Implémentée (2026-12-20, décision #318) : CA-1 à CA-17. Prouvée en unitaire et par un e2e contre un faux `navigator.bluetooth`. Jouée le 2026-12-30 contre quatre CrowPanel Advance, Chrome sous Windows, jusqu'au lobby (décision #342) ; non vus : Edge, CA-10 et CA-14 (en dette).

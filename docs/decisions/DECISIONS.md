@@ -1375,3 +1375,11 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 **Décision.** Même règle que le hub (décision #316 du hub, choix d'Olivier sur carte) : SemVer, départ 0.1.0, version indépendante par dépôt, montée automatique par release-please (PR de release, `CHANGELOG.md`, tag `vX.Y.Z`). En 0.x, `feat` et changement incompatible montent le mineur, `fix` le correctif. Numéro #361 : la suite de #360 (fusionnée).
 
 **Choix de l'agent, à challenger.** L'action reste à `@v4` (tag mobile), comme le hub. La PR de release, créée avec `GITHUB_TOKEN`, ne déclenche pas la CI : `main` n'est pas protégée, elle reste fusionnable. (`chore(release): publish a SemVer version at each release`)
+
+## #362 — fix(buzzers): clear the account when its section is folded
+
+**Constat.** Replier le volet « Compte » de « Ajouter un buzzer » gardait sa saisie, comme l'écrivait US-ANG-012 CA-6 : elle partait au buzzer suivant sans que rien ne le montre, et un buzzer déjà configuré pouvait recevoir le compte du précédent.
+
+**Décision.** Replier le volet vide le nom et le mot de passe du compte. US-ANG-012 CA-6 et CA-7 sont réécrits. **Choix d'Olivier** (carte, 2027-01-02) : vider. Écartés : garder la saisie sans l'envoyer (un mot de passe caché reste en mémoire) ; ne rien changer.
+
+**Choix de l'agent, à challenger.** (1) Un volet laissé ouvert garde son compte, qui part encore au buzzer suivant : il est à l'écran. (2) Un message d'erreur du compte survit au repli et réapparaît sous le champ vidé, jusqu'au clic suivant, comme le veut CA-8. (3) Le dépliage d'un compte fautif disparaît du code : un compte replié est vide, donc jamais fautif. (`fix(buzzers): clear the account when its section is folded`)

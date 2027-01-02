@@ -1,6 +1,6 @@
 import { Signal, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { defer, finalize, Observable, of, switchMap } from 'rxjs';
+import { finalize, Observable, of, switchMap } from 'rxjs';
 
 // Ce que l'utilitaire lit d'une page chargée, quelle que soit sa forme (`data` / `total_pages`, `games` / `totalPages`...).
 export interface PageCount {
@@ -36,18 +36,18 @@ export function pagedLoading<T>({ load, countOf, onLoaded }: PagedLoadingSource<
     const loading = signal(false);
     toObservable(pageRequest)
         .pipe(
-            switchMap(({ page, fallBackOnLastPage }) => defer(() => {
+            switchMap(({ page, fallBackOnLastPage }) => {
                 loading.set(true);
-                return load(page);
-            }).pipe(
-                // Après une suppression, la page demandée peut ne plus exister : le hub répond `200` avec une page vide.
-                switchMap(loaded => {
-                    if (!fallBackOnLastPage) return of(loaded);
-                    const count = countOf(loaded);
-                    return count !== null && isPastTheEnd(count) ? load(count.totalPages) : of(loaded);
-                }),
-                finalize(() => loading.set(false))
-            )),
+                return load(page).pipe(
+                    // Après une suppression, la page demandée peut ne plus exister : le hub répond `200` avec une page vide.
+                    switchMap(loaded => {
+                        if (!fallBackOnLastPage) return of(loaded);
+                        const count = countOf(loaded);
+                        return count !== null && isPastTheEnd(count) ? load(count.totalPages) : of(loaded);
+                    }),
+                    finalize(() => loading.set(false))
+                );
+            }),
             takeUntilDestroyed()
         )
         .subscribe(onLoaded);

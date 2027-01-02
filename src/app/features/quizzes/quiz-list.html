@@ -48,6 +48,8 @@
     @if (list.total_pages > 1) {
         <app-paginator [page]="list.page" [totalPages]="list.total_pages" (pageChange)="onPageChange($event)" />
     }
-} @else if (!failed()) {
+} @else if (failed()) {
+    <app-load-error data-testid="quizzes-error" message="Impossible de charger les quiz." [loading]="pages.loading()" (retry)="pages.reload()" />
+} @else {
     <p class="loading-state" data-testid="quizzes-loading">Chargement...</p>
 }

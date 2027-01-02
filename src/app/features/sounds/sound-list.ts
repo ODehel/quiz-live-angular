@@ -6,6 +6,7 @@ import { ConfirmationService } from '../../core/confirmation/confirmation.servic
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
+import { LoadError } from '../../shared/ui/load-error/load-error';
 import { Paginator } from '../../shared/ui/paginator/paginator';
 import { PagedResponse } from '../../core/quizzes/quiz.service';
 import { Sound, SoundService } from '../../core/sounds/sound.service';
@@ -18,7 +19,7 @@ const PAGE_SIZE = 20;
     templateUrl: './sound-list.html',
     styleUrl: './sound-list.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [DatePipe, Icon, Paginator]
+    imports: [DatePipe, Icon, LoadError, Paginator]
 })
 export class SoundList {
     private readonly sounds = inject(SoundService);
@@ -26,16 +27,19 @@ export class SoundList {
     private readonly dialog = inject(Dialog);
     private readonly confirmation = inject(ConfirmationService);
     protected readonly loaded = signal<PagedResponse<Sound> | null>(null);
-    private readonly pages = pagedLoading({
+    // Un premier échec laisse la page sans rien à montrer, sinon un nouvel essai (comme la liste des quiz).
+    protected readonly failed = signal(false);
+    protected readonly pages = pagedLoading({
         load: page => this.load(page),
         countOf: page => ({ itemCount: page.data.length, total: page.total, totalPages: page.total_pages }),
         onLoaded: page => this.loaded.set(page)
     });
 
-    // Échec traité comme sur la liste des quiz (constat reporté d'office) : un toast, la page affichée reste.
+    // Échec traité comme sur la liste des quiz (constat reporté d'office) : un toast, la page affichée reste ; sans page, un nouvel essai.
     private load(page: number): Observable<PagedResponse<Sound>> {
         return this.sounds.getAll({ page, limit: PAGE_SIZE }).pipe(
             catchError(() => {
+                this.failed.set(true);
                 this.toast.error('Erreur lors du chargement');
                 return EMPTY;
             })

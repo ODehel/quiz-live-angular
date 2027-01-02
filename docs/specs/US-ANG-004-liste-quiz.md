@@ -84,8 +84,8 @@ export class QuizService {
   // Quiz par ID (pour édition — US-ANG-011, tranche 7) ; aujourd'hui `question_ids` seuls, lu par `Play`
   getById(id: string): Observable<QuizDetail>;
 
-  // Compteur (pour dashboard, US-ANG-002 CA-2 : hors jalon)
-  getCount(): Observable<number>;
+  // Compteur (dashboard, US-ANG-002 CA-2, et sidebar, CA-36)
+  count(): Observable<number>;
 
   // Création (US-ANG-011) : la réponse n'est pas lue, statut et `error` seuls (#206 point 12)
   create(dto: CreateQuizDto): Promise<void>;
@@ -186,9 +186,9 @@ Corrigé le 2026-12-05 (#206 point 14) : l'ancienne vigilance disait que les cl�
 
 La suppression retourne `403 QUIZ_IN_USE` si le quiz est référencé par une partie active (`PENDING` ou `OPEN`). Angular intercepte ce code spécifique pour afficher un message explicite. Les parties en état `COMPLETED` ou `IN_ERROR` ne bloquent pas la suppression : elles gardent leurs résultats, et le nom du quiz, après sa suppression (US-008 CA-39, décision #304 du hub ; CA-11).
 
-### Route `/content/quizzes` ajoutée dans `app.routes.ts`
+### Route `/content/quizzes`
 
-La route est ajoutée comme enfant de `content` avec le même guard `noActiveGameGuard`. Corrigé le 2026-12-05 (#206 point 16) : le lien « Quiz » n'existe pas dans la sidebar (`contentLinks`, `sidebar.ts:23-26`) ni la route dans `app.routes.ts:38` ; la tranche 5 ajoute les deux.
+La route est enfant de `content`, sous le même guard `noActiveGameGuard` que les autres pages de Contenu ; la sidebar porte le lien « Quiz » (US-ANG-002 CA-20).
 
 ---
 
@@ -206,6 +206,6 @@ La route est ajoutée comme enfant de `content` avec le même guard `noActiveGam
 
 ---
 
-**Dernière mise à jour** : 2026-12-06 (`feat(quizzes): delete a quiz`)
-**Statut** : Partiellement implémentée (2026-12-06, `feat(quizzes): list the quizzes`, #212) : **livrés** CA-1, 2, 4, 7 et 13 à 18 (tranche 5) : `QuizService.getAll`, `QuizList` (`features/quizzes/quiz-list.*`), route `/content/quizzes`, lien « Quiz » de la sidebar ; rendu non vérifié, smoke d'Olivier attendu. Puis CA-9 (« Nouveau quiz ») livré par la tranche 6 (`feat(quizzes): compose a new quiz`, #214). Puis CA-8 (crayon, route `/content/quizzes/:id`) livré par la tranche 7 (`feat(quizzes): edit a quiz`, #215), non vu dans un navigateur. Puis CA-10 à 12 (corbeille, dialogue, `DELETE`, `403 QUIZ_IN_USE`) livrés par la tranche 8 (`feat(quizzes): delete a quiz`, décision #216), dialogue réécrit par `fix(games): show the name of a deleted quiz` (#349) : `DELETE` d'un quiz joué prouvé contre le vrai hub (`e2e/game-results.spec.ts`), `QUIZ_IN_USE` non observé. CA-3 livré par `feat(quizzes): show the questions of each quiz by level` (#328), rendu vérifié dans Chromium 1440 × 900 contre un hub simulé, non contre le hub réel. Voir [JALON-preparer-quiz.md](JALON-preparer-quiz.md).
+**Dernière mise à jour** : 2027-01-02 (`docs(specs): bring the story statuses up to date`)
+**Statut** : Implémentée : CA-1 à CA-19. Prouvée en unitaire ; la recherche, la reprise après un échec et la suppression d'un quiz joué le sont aussi contre le vrai hub (`e2e/quiz-search.spec.ts`, `list-retry.spec.ts`, `game-results.spec.ts`). `403 QUIZ_IN_USE` (CA-12) n'a jamais été observé contre le vrai hub.
 **Sprint** : 3

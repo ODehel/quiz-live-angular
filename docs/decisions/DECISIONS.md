@@ -1383,3 +1383,13 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 **Décision.** Replier le volet vide le nom et le mot de passe du compte. US-ANG-012 CA-6 et CA-7 sont réécrits. **Choix d'Olivier** (carte, 2027-01-02) : vider. Écartés : garder la saisie sans l'envoyer (un mot de passe caché reste en mémoire) ; ne rien changer.
 
 **Choix de l'agent, à challenger.** (1) Un volet laissé ouvert garde son compte, qui part encore au buzzer suivant : il est à l'écran. (2) Un message d'erreur du compte survit au repli et réapparaît sous le champ vidé, jusqu'au clic suivant, comme le veut CA-8. (3) Le dépliage d'un compte fautif disparaît du code : un compte replié est vide, donc jamais fautif. (`fix(buzzers): clear the account when its section is folded`)
+
+## #364 — docs(specs): bring the story statuses up to date
+
+**Constat.** Sept des treize US se disaient « Partiellement implémentée » alors que leurs CA sont livrés, avec des statuts devenus des journaux de PR. Des CA décrivaient un écran ou un hub d'avant : « bloqué, route absente du hub », pastilles de votants retirées, « le hub n'envoie aucun sync pour `IN_ERROR` ni `COMPLETED` » (il les envoie, hub US-019 CA-15).
+
+**Décision.** Chaque statut dit en quelques lignes ce qui est implémenté, ce qui ne l'est pas et ce qui le prouve. Les CA faux disent le comportement du code de `main`. Restent non implémentés : US-ANG-006 CA-14 et CA-16, US-ANG-010 CA-29 (repoussés, #148) et CA-23. Numéro #364 : #363 est pris par la PR #330.
+
+**Choix de l'agent, à challenger.** (1) L'historique des PR quitte les statuts et les CA réécrits : il reste ici et dans git. (2) Les « réécrit le… » des CA encore vrais sont gardés. (3) US-ANG-010 CA-23 (plafond du chrono) passe en dette plutôt qu'en code : sans effet tant que le hub donne `remaining_seconds`. (4) « Implémentée » veut dire codé et testé, pas vu par Olivier sur de vrais buzzers.
+
+**Variantes écartées.** Réécrire aussi les « Spécifications techniques » : aucun comportement n'en dépend, c'est une dette. Ne corriger que les lignes de statut : les CA les auraient contredites. (`docs(specs): bring the story statuses up to date`)

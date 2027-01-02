@@ -229,6 +229,6 @@ Aucune garde côté hub (Q7, #203) : `noActiveGameGuard` couvre les routes du fo
 
 ---
 
-**Dernière mise à jour** : 2027-01-02 (`fix(quizzes): reach questions beyond the first hundred`, CA-11 et CA-12 réécrits) ; avant : 2027-01-02 (`feat(routing): ask before leaving a form with unsaved changes`, CA-30, CA-25 réécrit) ; avant : 2026-12-06 (`feat(quizzes): edit a quiz`)
-**Statut** : Implémentée (2026-12-06 ; CA-30 le 2027-01-02, décision #358) : tranche 6 `feat(quizzes): compose a new quiz` (#214) : CA-1, 4 à 10, 13 à 20, 25, 26, bouton « Nouveau quiz » de CA-27 ; tranche 7 `feat(quizzes): edit a quiz` (#215) : CA-2, 3, 11 (laissé de côté par la tranche 6, livré ici : voir #215), 21 à 24, route `/content/quizzes/:id`, crayon de CA-27, `QuizService.update` et `getById` (nom) ; le lien « créez d'abord un quiz » de `GameCreate` (US-ANG-006 CA-17) est livré. CA-12 (avis au-delà de 100) livré par la tranche 6, puis réécrit, comme CA-11, le 2027-01-02 (décision #360) : toutes les questions sont proposées, prouvé contre le vrai hub (`e2e/quiz-many-questions.spec.ts`). Rendu et `PUT` non vus au navigateur ni sur le vrai hub, smoke d'Olivier attendu.
+**Dernière mise à jour** : 2027-01-02 (`docs(specs): bring the story statuses up to date`)
+**Statut** : Implémentée : CA-1 à CA-30. Prouvée en unitaire ; la lecture de toutes les questions et la sortie du formulaire le sont aussi contre le vrai hub (`e2e/quiz-many-questions.spec.ts`, `unsaved-changes.spec.ts`).
 **Sprint** : 3

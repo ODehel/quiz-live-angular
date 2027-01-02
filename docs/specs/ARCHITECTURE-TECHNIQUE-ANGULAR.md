@@ -372,10 +372,11 @@ export const appConfig: ApplicationConfig = {
       const auth = inject(AuthService);
       const ws = inject(WebSocketService);
       const gs = inject(GameStateService);
+      const games = inject(GameService);
       await auth.initialize();   // POST /api/v1/token
       if (auth.isReady()) {
         ws.connect();              // Connexion WebSocket + auth
-        // await gs.syncInitial(); // GET /api/v1/games — bloqué : absent du hub (US-ANG-001 CA-17 à CA-19)
+        await resumePendingGame(games, gs); // GET /api/v1/games?page=1&limit=1, partie `PENDING` seule (US-ANG-001 CA-17 à CA-19)
       }
     }),
   ]
@@ -391,7 +392,7 @@ provideAppInitializer
   ├── AuthService.initialize()
   │     └── POST /api/v1/token → token stocké dans signal
   │           → Échec : navigate('/error') — bloquant
-  └── WebSocketService.connect()
+  ├── WebSocketService.connect()
         └── new WebSocket(wsUrl)
               → send { type: 'auth', token }
               → reçoit auth_success (à chaque fois, y compris après auth_refresh)
@@ -404,8 +405,8 @@ provideAppInitializer
               → reçoit buzzer_connected / buzzer_disconnected
                     → GameStateService ajoute / retire le username
 
-  (bloqué) GameStateService.syncInitial() → GET /api/v1/games : absent du hub
-           (US-ANG-001 CA-17 à CA-19)
+  └── resumePendingGame() : GET /api/v1/games?page=1&limit=1, 10 s au plus
+        → partie `PENDING` : GameStateService.initFromGame() (US-ANG-001 CA-17 à CA-19)
 ```
 
 ---

@@ -1193,6 +1193,32 @@ describe('Lobby', () => {
       expect(TestBed.inject(Dialog).openDialogs).toHaveLength(0);
     });
 
+    it('goes to the play page when the lobby opens on a game already started, as after a reload whose sync came late', async () => {
+      const fixture = render();
+      sync({ status: 'OPEN' });
+
+      await fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/pilot/play');
+    });
+
+    it('leaves the game master where they went when the start answers after they left the lobby', async () => {
+      const fixture = render();
+      connectAll();
+      let answer: (game: Awaited<ReturnType<GameService['start']>>) => void = () => {};
+      start.mockReturnValue(new Promise(resolve => { answer = resolve; }));
+      await fixture.whenStable();
+      await click(fixture, 'start-game');
+
+      await TestBed.inject(Router).navigate(['/dashboard']);
+      fixture.destroy();
+      answer({ participants: [] });
+      await new Promise(resolve => setTimeout(resolve));
+
+      expect(TestBed.inject(GameStateService).status()).toBe('OPEN');
+      expect(TestBed.inject(Router).url).toBe('/dashboard');
+    });
+
     it('stays in the lobby when the started game is another one', async () => {
       const fixture = render();
       await fixture.whenStable();

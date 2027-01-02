@@ -19,6 +19,7 @@ import { activeGameGuard } from './core/game-state/active-game.guard';
 import { startedGameGuard } from './core/game-state/started-game.guard';
 import { noActiveGameGuard } from './core/game-state/no-active-game.guard';
 import { completedGameGuard } from './core/game-state/completed-game.guard';
+import { unsavedChangesGuard } from './core/unsaved-changes/unsaved-changes.guard';
 import { errorPageGuard } from './core/error/error-page.guard';
 import { ErrorPage } from './core/error/error-page';
 
@@ -52,11 +53,12 @@ export const routes: Routes = [
                 children: [
                     { path: 'themes', component: ThemeList, data: { breadcrumb: ['Thèmes'] } },
                     { path: 'questions', component: QuestionList, data: { breadcrumb: ['Questions'] } },
-                    { path: 'questions/new', component: QuestionForm, data: { breadcrumb: ['Questions', 'Nouvelle question'] } },
-                    { path: 'questions/:id', component: QuestionForm, data: { breadcrumb: ['Questions', 'Modifier la question'] } },
+                    // Les formulaires de question et de quiz ne se quittent pas sans confirmation quand leur saisie serait perdue (US-ANG-003 CA-61, US-ANG-011 CA-30).
+                    { path: 'questions/new', component: QuestionForm, canDeactivate: [unsavedChangesGuard], data: { breadcrumb: ['Questions', 'Nouvelle question'] } },
+                    { path: 'questions/:id', component: QuestionForm, canDeactivate: [unsavedChangesGuard], data: { breadcrumb: ['Questions', 'Modifier la question'] } },
                     { path: 'quizzes', component: QuizList, data: { breadcrumb: ['Quiz'] } },
-                    { path: 'quizzes/new', component: QuizForm, data: { breadcrumb: ['Quiz', 'Nouveau quiz'] } },
-                    { path: 'quizzes/:id', component: QuizForm, data: { breadcrumb: ['Quiz', 'Modifier le quiz'] } },
+                    { path: 'quizzes/new', component: QuizForm, canDeactivate: [unsavedChangesGuard], data: { breadcrumb: ['Quiz', 'Nouveau quiz'] } },
+                    { path: 'quizzes/:id', component: QuizForm, canDeactivate: [unsavedChangesGuard], data: { breadcrumb: ['Quiz', 'Modifier le quiz'] } },
                     { path: 'sounds', component: SoundList, data: { breadcrumb: ['Jingles'] } }
                 ]
             }

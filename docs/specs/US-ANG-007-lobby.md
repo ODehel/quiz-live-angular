@@ -100,8 +100,8 @@ La place d'un buzzer suit son ordre de connexion au hub (CA-9). Le hub ne retire
 |---|---|---|
 | CA-14 | Le bouton "Démarrer la partie" est toujours visible et cliquable, quelle que soit la readiness | La readiness est informative — elle n'empêche pas le démarrage |
 | CA-15 | Un clic sur "Démarrer la partie" appelle `POST /api/v1/games/:id/start` | L'ID est lu depuis `GameStateService.state().gameId` |
-| CA-16 | En cas de `200 OK`, Angular attend la réception de `game_state_sync` avec `status: 'OPEN'` avant de naviguer | La transition côté Angular est pilotée par le WebSocket, pas par la réponse REST |
-| CA-17 | À la réception de `game_state_sync` avec `status: 'OPEN'`, navigation vers `/pilot/play` | Déclenchée par un `effect()` sur `GameStateService.status()` dans `LobbyComponent` |
+| CA-16 | En cas de `200 OK`, `GameStateService.applyStart()` pose la partie en `OPEN` depuis la réponse | Le hub n'envoie aucun `game_state_sync` après `/start` (décision #130) : la réponse REST suffit |
+| CA-17 | Dès que la partie du lobby est démarrée (`GameStateService.isActive()`), navigation vers `/pilot/play` | Déclenchée par un `effect()` dans `Lobby`, que le démarrage vienne de la réponse `200` (CA-16) ou d'un `game_state_sync` (CA-24) |
 | CA-18 | En cas d'erreur réseau ou `5xx` lors du POST : toast d'erreur "Impossible de démarrer la partie" | Le bouton redevient actif — pas de navigation |
 
 #### Annulation de la partie
@@ -133,7 +133,7 @@ Le hub sait renommer un participant d'une partie `PENDING` (US-010 CA-37 à CA-4
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-23 | Si le WebSocket se reconnecte en `PENDING`, l'état de partie en mémoire est conservé et la réponse partielle à `request_game_state` (US-ANG-001 CA-27, CA-31) remplace les buzzers connectés | Le lobby reste affiché, participants inchangés, buzzers resynchronisés. Le hub n'envoie aucun sync `PENDING` (US-019 CA-15). Rechargement de page en `PENDING` : ⛔ bloqué, `GET /api/v1/games` absent du hub (US-ANG-001 CA-17 à CA-19) |
+| CA-23 | Si le WebSocket se reconnecte en `PENDING`, l'état de partie en mémoire est conservé et la réponse partielle à `request_game_state` (US-ANG-001 CA-27, CA-31) remplace les buzzers connectés | Le lobby reste affiché, participants inchangés, buzzers resynchronisés. Le hub n'envoie aucun sync `PENDING` (US-019 CA-15). Un rechargement de la page retrouve la partie par `GET /api/v1/games` (US-ANG-001 CA-17 à CA-19) |
 | CA-24 | Si un `game_state_sync` complet dit `OPEN` ou un état `QUESTION_*` pour la partie du lobby, navigation automatique vers `/pilot/play` | **Livré le 2027-01-02 (décision #351, qui rouvre #195 point 3).** Cas réel : le hub a démarré la partie mais la réponse de `/start` s'est perdue avec le réseau ; à la reconnexion le hub redit la partie. L'état est repris du sync comme après un rechargement (US-ANG-001 CA-36). Toute modale ouverte sur le lobby se ferme. Une réponse de `/start` arrivée après le sync ne change rien : ni retour à `OPEN`, ni toast d'erreur si elle échoue. Le sync d'une autre partie est ignoré |
 
 ---
@@ -269,9 +269,9 @@ async start(id: string): Promise<Game> {
 
 ## 🔍 Points de vigilance
 
-### Navigation déclenchée par le WebSocket, pas par le REST
+### Navigation déclenchée par l'état, pas par l'appel
 
-Le `POST /api/v1/games/:id/start` est une instruction au serveur — Angular ne navigue **pas** immédiatement après la réponse `200 OK`. La navigation est déclenchée par l'`effect()` réagissant à `GameStateService.status()`, mis à jour par `game_state_sync`. Ce délai garantit que l'état local est synchronisé avec l'état serveur avant que `PlayComponent` ne se monte.
+La réponse `200` de `POST /api/v1/games/:id/start` met à jour `GameStateService` (CA-16) ; c'est l'`effect()` du lobby, qui lit `isActive()`, qui navigue (CA-17). Un démarrage appris par un `game_state_sync` suit donc le même chemin (CA-24).
 
 ### `effect()` dans le constructeur — pattern Angular 18
 
@@ -296,6 +296,6 @@ L'association entre le N-ième participant et le N-ième buzzer est une conventi
 
 ---
 
-**Dernière mise à jour** : 2026-12-27
-**Statut** : Partiellement implémentée par `feat(lobby): see the connected buzzers and start the game`. Livrés : CA-1, CA-2 (`startedGameGuard`, décision #254), CA-3, CA-4 (nom du quiz, décision #255, en titre depuis #277), CA-5 à CA-11, CA-13 à CA-15, CA-18 à CA-20 et CA-22 ; CA-16, CA-17 et CA-21 selon le jalon (la réponse `200` de `/start` pose `OPEN` et la navigation, le retour va au dashboard) ; CA-23 par `GameStateService` et la réactivité du lobby. CA-25 (« Sans place », `feat(lobby): flag the buzzers without a seat`, décision #263). CA-26 et CA-26b (liste des buzzers inconnue ou socket non authentifiée : compteur neutre, « — », démarrage par la confirmation ; `fix(lobby): read the unknown buzzer list`, décision #264). Lobby aligné sur la maquette `quiz-buzzer-lobby-10p.html` par `feat(lobby): align the lobby with the mockup` (décision #277) : CA-27 à CA-30 ajoutés, CA-6, CA-9 à CA-11 et CA-25 réécrits, CA-26 adapté, CA-12 livré (places libres) ; vu dans Chromium à 1440 × 900. CA-31 et CA-32 (consigne d'allumage, `feat(lobby): explain the order to turn the buzzers on`, décision #320) et CA-33 (deux rangées visibles à 1366 × 768, même session). CA-34 à CA-39 (renommer un participant, `feat(lobby): rename a participant of a pending game`, décision #335). CA-24 (le pilotage s'ouvre quand le hub dit la partie démarrée, `fix(lobby): open the play page when the hub reports an open game`, décision #351), prouvé aussi contre le vrai hub (`e2e/lobby-started-game.spec.ts`). Le code est dans `src/app/features/lobby/`, `core/game-state/active-game.guard.ts`, `GameService.start()` et `delete()`, `GameStateService.applyStart()` et `reset()`. Les textes et comportements que ce document ne fixe pas sont dans les décisions #152 à #155. CA-21 (retour au dashboard plutôt qu'à `/games`) : décisions #146 et #288 ; l'annulation est partagée avec l'abandon du pilotage par `GameCancellation` (décisions #165 et #166).
+**Dernière mise à jour** : 2027-01-02 (`docs(specs): bring the story statuses up to date`)
+**Statut** : Implémentée : CA-1 à CA-40. Prouvée en unitaire ; le démarrage et l'ouverture du pilotage quand le hub dit la partie démarrée (CA-24) le sont aussi contre le vrai hub (`e2e/short-game.spec.ts`, `lobby-started-game.spec.ts`).
 **Sprint** : 5

@@ -113,14 +113,9 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **L'orange (jusqu'à `auth_success`) et le `—` (jusqu'au premier sync) ne coïncident pas** 🟡 : entre les deux, l'indicateur est vert et la métrique affiche `—` (CA-24, CA-31, CA-32 de `US-ANG-002`, décisions #61, #62, #64). Court quand le hub répond à `request_game_state`. Voulu, à relire au smoke test du dashboard.
 - **Le CDC citait un `buildStream()` inexistant** 🟡 : `US-ANG-002` (signals de `WebSocketService`) disait « Mis à jour dans `buildStream()` » ; la méthode n'existe pas dans `websocket.service.ts` (le service est un `connect()` à callbacks, sans RxJS `retryWhen`). Corrigé dans `US-ANG-002` (comportement observable à la place du nom). Reste : `US-ANG-001`, section « Backoff exponentiel WebSocket » (extrait `Dans WebSocketService.buildStream()` avec `retryWhen`), et `ARCHITECTURE-TECHNIQUE-ANGULAR.md` (« `webSocket` + `retryWhen` ») décrivent encore un flux RxJS que le code n'a pas ; non touchés ici (hors périmètre), à indiquer comme indicatifs lors d'une session dédiée.
 
-## Mesurées pendant `docs(dashboard): align the dashboard criteria with the routes the hub exposes`
-
-- **CA-1, CA-13 à CA-16 de `US-ANG-002` : `GET /api/v1/games` est livré, rouverts par le jalon Parties** 🟠 : la route existe (hub `96e8e50`, US-010 CA-15 à CA-18c). Le jalon `docs/specs/JALON-parties.md` retient CA-1, CA-13 (réécrit) et CA-16 et la part « liste » de CA-4 et CA-5 (tranche 7) : livrés par `feat(dashboard): show the latest games` (#201, `features/dashboard/latest-games.*`, non vus dans un navigateur) ; CA-14 et CA-15 restent repoussés (#185, #182). Reste ouvert pour CA-14 et CA-15 seulement.
-
 ## Mesurées pendant `docs(specs): verify the implementation status of the Angular user stories against the code`
 
 - **La ligne `**Sprint**` des 7 specs est conservée, ainsi que les mentions « Sprint 8 » du corps de `US-ANG-010`** 🟡 : elle vient du plan (affectation), pas d'un avancement ; les titres « Tests d'intégration end-to-end (Sprint 8) » et « Structure des fichiers Sprint 8 » décrivent des tests et fichiers cibles, pas livrés. Seule la ligne « Statut » (et la date de mise à jour) a changé.
-- **Le texte des specs `003` à `008` et `010` n'a pas été relu ligne à ligne** 🟡 : seul l'en-tête « Statut » est vérifié contre le code. L'entrée existante sur `US-ANG-007` et `US-ANG-010` (sync `PENDING`, `reset()` après délai) reste ouverte.
 
 ## Mesurées pendant `feat(dashboard): show the connected buzzers on the dashboard`
 
@@ -252,11 +247,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **« Quel que soit le code » est testé sur quatre codes** 🟡 : 1000, 1006, 4002, 4004 (`it.each`). Les autres codes (4003, 1001…) suivent les mêmes branches de `onclose` (4004, 4002, ou le reste) ; non énumérés.
 - **Le test avance de 1 s sous fausses minuteries** 🟡 : il laisse passer le premier délai de reconnexion (1 s, CA-9) pour que le 4002 (refresh asynchrone avant la reconnexion) soit réellement observé ; sans cela un mutant sur la branche 4002 survivait (1er essai). Il dépend donc du délai initial du backoff. La liste après `auth_success` de la socket rouverte, avant le prochain sync, n'est pas testée (le remplacement en bloc relève de CA-30).
 
-## Mesurées pendant `docs(specs): settle what Angular does when no game_state_sync arrives`
-
-- **Une partie terminée ou en erreur pendant une coupure reste affichée** 🟠 : le hub n'envoie aucun sync complet pour `COMPLETED` ni `IN_ERROR` (US-019 CA-15) et le sync partiel ne change que les buzzers (décision #39, `US-ANG-010` CA-20). Levée avec `syncInitial()` quand `GET /api/v1/games` existera (`US-ANG-001` CA-17 à CA-19) ; piste écartée pour l'instant : un indicateur « état périmé » (nouveau comportement visible à spécifier). *Annotation (`docs(specs): add the sync slice to the second milestone on the Angular side`) : la part `COMPLETED` est prise en charge par la tranche 4b (décision #191), condition « tranches hub 3, 4, 6 livrées + smoke » ; la part `IN_ERROR` reste ouverte. La levée par `syncInitial()` est périmée pour `COMPLETED` : c'est le sync.*
-- **`US-ANG-007` (en-tête « Implémentée », points de vigilance) et `US-ANG-010` (en-tête « Implémentée (Sprint 8) ») n'ont pas été relus ligne à ligne** 🟡 : seuls CA-14, CA-20, CA-23, le tableau des messages et un point de vigilance ont été alignés. D'autres passages parlent peut-être encore d'un sync `PENDING` ou d'un `reset()` après délai.
-
 ## Mesurées pendant `docs(specs): settle what Angular keeps when a full game_state_sync omits started_at and time_limit`
 
 - **Un sync complet `QUESTION_OPEN` ou `QUESTION_BUZZED` sans `started_at` ni `time_limit` donnerait aussi `null`** 🟡 : le CDC du hub les promet pour ces deux statuts (US-019 CA-13) ; la règle #40 ne distingue pas ce cas, et le chrono (US-ANG-010 CA-17) n'aurait rien à recalculer. Hub non conforme : non spécifié côté Angular. *Annotation (`docs(specs): add the sync slice to the second milestone on the Angular side`) : sans objet tant qu'un sync actif est ignoré (tranche 4b, #191) ; à rouvrir avec la reprise d'une partie active.*
@@ -265,7 +255,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 - **Un sync rejeté ne laisse aucune trace, un hub qui dérive du contrat passe inaperçu** 🟡 : les décisions #42 et #43 étendent le rejet entier (#41) aux syncs complets incomplets ou mal typés (`status` inconnu, champ requis absent, mauvais type) et à ceux qui portent des champs de partie sans `game_id` ni `status` : état et liste inchangés, ni journal, ni erreur, ni signal. Rouvrir avec un journal ou une erreur affichée (`US-ANG-010`).
 - **Un nouveau `GameStatus` côté hub est rejeté par Angular** 🟡 : un `status` hors des huit valeurs (`PENDING`, `OPEN`, `QUESTION_TITLE`, `QUESTION_OPEN`, `QUESTION_BUZZED`, `QUESTION_CLOSED`, `COMPLETED`, `IN_ERROR`) fait rejeter le sync entier (#42), sans trace. À rouvrir si le hub ajoute un statut : étendre `GameStatus` avant le hub.
-- **Restes de l'exemple de `dispatch()` de `US-ANG-010`** 🟠 : l'exemple est aligné sur #40 (`startedAt` et `timeLimit` remis à `null`) et #42 (rejet entier), pas le reste. `remainingSeconds` garde l'ancienne valeur quand `started_at` ou `time_limit` manque (même défaut que celui levé pour `startedAt`, non décidé) ; le bloc `INITIAL_STATE` sur un statut non actif contredit la décision #39 (`COMPLETED` et `IN_ERROR` ne doivent pas remettre l'état à zéro). Non réécrits. *Annotation (`docs(specs): add the sync slice to the second milestone on the Angular side`) : sans objet tant qu'un sync actif est ignoré (tranche 4b, #191) ; `remaining_seconds` n'est ni validé ni stocké ; à rouvrir avec la reprise d'une partie active.*
 - **« Présent » = clé présente, `null` compris ; contrôle par type seulement** 🟡 : choix de Claude (#42), non validé : un `game_id` ou `started_at` à `null` est rejeté ; ni entier, ni positif, ni chaîne non vide, ni date ISO valide n'est exigé ; `participants: []` est valide.
 
 ## Mesurées pendant `chore(game-state): restore the game state from a full game_state_sync`
@@ -436,8 +425,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 ## Mesurées pendant `docs(specs): frame the first real game on the Angular side`
 
-- **Reprise et resynchronisation repoussées** 🟠 : US-ANG-008 CA-50, US-ANG-010 CA-14 à CA-23 (partie disparue pendant une coupure, #187 ; CA-18 `COMPLETED` en code dormant, #195). Une coupure WebSocket ne change rien à l'écran, sauf que les commandes du pilotage sont désactivées (#142, rouverte par #337), la sortie est « Abandonner la partie » (#137). Réouverture : tranches hub 3, 4, 6 livrées + smoke ; le rechargement reprend maintenant la partie (#346).
-- **`IN_ERROR` inatteignable** 🟡 : US-ANG-008 CA-7 et US-ANG-010 CA-24 à CA-26 ; le hub n'émet jamais `IN_ERROR` (retry et `IN_ERROR` repoussés, US-011 CA-35 et CA-36) et ferme la socket admin en `1011` sur une exception du pilote. Réouverture : le hub livre `IN_ERROR`.
 - **CA repoussés par lecture stricte, validés par Olivier** 🟡 : US-ANG-006 CA-14 et CA-16, US-ANG-010 CA-29 (décision #148 ; CA-2, CA-4 et CA-12 de 007 livrés, décisions #254, #255 et #277). Réouverture : à la demande d'Olivier.
 - **« Reprendre la partie » après `409 ACTIVE_GAME_EXISTS` : réduit à `PENDING` par le jalon Parties** 🟠 : `GET /games` livré, la partie active se relit par REST ; le lien du toast (US-ANG-006 CA-26) n'est offert que pour une partie `PENDING` (#182, #200 : tranche 6b livrée) ; pour `OPEN` et `QUESTION_*` le toast reste sans lien et la seule sortie est « Supprimer » dans la liste (#184, tranche 4). Réouverture de la part restante : un sync complet (US-019). Après un rechargement avant les tranches 4 et 5, Angular ignore encore la partie.
 
@@ -480,7 +467,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 
 - **L'écran est plus pauvre que la maquette** 🟡 : ni podium en marches, ni avatar, ni « fun fact », ni en-tête de partie, ni « Exporter » (décision #174) ; l'avatar demande l'ordre du participant, que `game_completed` ne porte pas (rapprochement par `participant_name` avec les participants locaux, sans consommateur aujourd'hui). Réouverture : Olivier réclame un de ces éléments ; pas séparé : un `feat(pilot)` par élément.
 - **`initFromGame()` ne remet à zéro que le classement final** 🟡 : `questionType`, `questionTitle`, `choices`, `lastSummary*` et les autres champs de question de la partie précédente restent après une fin de partie ; non observables (`Play` masque la question en `OPEN`, `beginQuestion` les efface), mais fragiles. Réouverture : un champ périmé vu d'un écran qui lit la question en `PENDING` ; pas séparé : repartir de `INITIAL_STATE` en gardant `phase`.
-- **Un `game_completed` manqué pendant une coupure laisse `Play` figé** 🟠 : le hub ne le rejoue pas (US-011 CA-31, #120) ; seul « Abandonner la partie » sort de l'écran, et le classement est perdu. Réouverture : un maître bloqué au smoke, ou `GET /games/:id/results` (US-013) ; couvert aussi par « Reprise et resynchronisation repoussées ». *Annotation (`docs(specs): add the sync slice to the second milestone on the Angular side`) : pour `COMPLETED`, prise en charge par la tranche 4b (décision #191), condition « tranches hub 3, 4, 6 livrées + smoke » ; `Play` navigue par son `effect` à la réception du sync.*
 
 ## Mesurées pendant `test(pilot): play a whole game from the lobby to the final ranking`
 
@@ -506,7 +492,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 ## Mesurées pendant `docs(specs): frame the second milestone on the Angular side`
 
 - **« La partie active est `data[0]` » n'est prouvée que pour une partie unique** 🟡 : déduite de US-010 CA-7 du hub (#183), non lue dans son code ; un test d'Angular la fige (`game.service.spec.ts`, #194) et la détection au démarrage en dépend, comme « Parties jouées » (`playedGamesOf`, #355) : deux parties actives, ou une active qui ne serait pas en tête, fausseraient le compte. Le smoke du 2026-12-04 (hub main `5ccd00b`) l'a constatée pour une partie unique, `PENDING` puis `OPEN` : `GET /games?page=1&limit=1` la rend en première ligne. Le cas d'une partie terminée plus ancienne reste non prouvé : le hub répond `405` à `PATCH`, aucune partie ne peut être terminée par l'API. Réouverture : le hub livre `PATCH`/`PUT` (US-010 CA-25, CA-36), ou une partie terminée par pilotage réel pendant une première partie jouée de bout en bout, ou un hub qui tolère deux parties actives ; pas séparé : un smoke qui crée une `COMPLETED` puis une `PENDING` et lit `limit=1`.
-- **Statuts d'US périmés non corrigés par le jalon** 🟡 : `US-ANG-010` (« socle sans écran »), `US-ANG-003` et `US-ANG-004` (« ni `PaginatorComponent` », créé depuis `feat(games): list the games with their quiz, status and date`) ; `ARCHITECTURE-TECHNIQUE-ANGULAR.md` l.370 et l.399 (`GET /games` « absent du hub »). Réouverture : la première tranche qui touche chacune de ces US ; pas séparé : une session `docs` qui vérifie chaque statut contre `src/`. *`US-ANG-003` et `US-ANG-004` corrigées par `docs(specs): frame the quiz preparation milestone on the Angular side`.*
 
 ## Mesurées pendant `docs(specs): add the sync slice to the second milestone on the Angular side`
 
@@ -1074,7 +1059,6 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 
 ## Mesurées pendant `feat(pilot): show the admin that the game is in error` (#329)
 
-- **Après un F5 sur la page de pilotage, la partie en erreur est oubliée** 🟠 : le hub n'envoie aucun `game_state_sync` pour `IN_ERROR` (US-019 CA-15) ; l'application repart d'un état vide et retombe sur le dashboard, sans dire que la partie est en erreur. Réouverture : un sync `IN_ERROR` du hub, ou une lecture de `GET /api/v1/games` au démarrage.
 - **Le banner d'une partie en erreur n'a pas de maquette** 🟡 : `quiz-buzzer-error-page.html` est la page d'erreur de l'application, pas un état du pilotage. Banner dessiné avec `--semantic-danger` et `--semantic-danger-soft` du design system ; aucune capture côte à côte possible (la capture de l'application est dans la PR).
 - **L'erreur n'a été vue que par injection** 🟡 : le vrai hub ne sait pas échouer à sauvegarder sur commande ; l'e2e `game-in-error.spec.ts` remet à la page le message `INTERNAL_ERROR` par un proxy WebSocket, sans smoke (choix d'Olivier). La chaîne hub réelle (3 échecs puis message) n'est prouvée que côté hub (PR #435).
 - **`INTERNAL_ERROR` hors du pilotage n'est pas traité** 🟡 : reçu dans le lobby (`PENDING`) ou sans partie, il est ignoré sans toast ; le hub ne l'envoie que pour une écriture du pilote, donc théorique aujourd'hui.
@@ -1089,7 +1073,7 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 ## Mesurées pendant `fix(game-state): ignore the hub's late messages once the game is in error`
 
 - **`applyStart` et `beginNextQuestion` peuvent sortir une partie de `IN_ERROR`** 🟡 : seuls les messages du hub sont gardés ; ces deux appels de l'écran remettent `OPEN` sans regarder le statut. Théorique : le banner rend le pilotage inerte (US-ANG-010 CA-26). Réouverture : un chemin d'écran qui les atteint en erreur ; pas séparé : la même garde dans les deux méthodes.
-- **Un `game_state_sync` complet `PENDING` ou `COMPLETED` d'une autre partie peut écraser `IN_ERROR`** 🟡 : `ignoresGameOf` ne protège pas une partie en erreur (décision #195 ne couvre que la partie pilotée). Le hub n'envoie aucun sync pour `PENDING` ni `IN_ERROR` (US-019 CA-15). Réouverture : un sync vu en erreur.
+- **Un `game_state_sync` complet `COMPLETED` d'une autre partie peut écraser `IN_ERROR`, et un sync `IN_ERROR` d'une autre partie l'état piloté** 🟡 : `ignoresGameOf` ne protège que la partie pilotée, et seulement des sync d'une partie démarrée ou `COMPLETED` (#191, #195). Le second cas demande une partie supprimée pendant une coupure alors que la précédente a fini en erreur. Réouverture : un de ces sync vu en vrai.
 
 ## Mesurées pendant `test(e2e): create, rename and delete themes and search quizzes against the real hub`
 
@@ -1139,7 +1123,7 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 ## Mesurées pendant `feat(pilot): leave the game the hub reports as abandoned`
 
 - **L'abandon n'est lu que sur `/pilot/play`** 🟡 : le service remet l'état à zéro partout, mais le toast et la sortie sont ceux de `Play` ; sur le dashboard (« Reprendre le pilotage ») la partie disparaît sans un mot. Réouverture : un maître qui voit son bouton de reprise disparaître sans explication ; pas séparé : porter la réaction dans un service racine.
-- **Un maître déconnecté à la suppression ne l'apprend que par la resynchronisation** 🟡 : le hub ne rejoue pas `game_abandoned` (hub CA-70) ; sans partie dans le sync, l'écran de pilotage resté ouvert n'a pas de raison dite (#187). Réouverture : un pilotage resté affiché après une coupure et une suppression ailleurs ; pas séparé : une tranche sur la partie disparue pendant une coupure.
+- **Une partie supprimée pendant une coupure reste affichée au pilotage** 🟠 : le hub ne rejoue pas `game_abandoned` (hub CA-70, #187), et « Abandonner la partie » échoue car il ne la connaît plus ; seul un rechargement en sort. Lu dans le code, jamais vu. Réouverture : une session `fix(pilot)`, ou le cas vu en partie.
 
 ## Mesurées pendant `fix(sounds): show the whole jingle name in the list`
 
@@ -1151,7 +1135,6 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 
 - **Bannière de la partie en erreur du dashboard jamais vue dans un navigateur** 🟠 : jsdom ne montre ni la couleur ni la mise en page ; pas d'e2e, le hub ne peut pas forcer `IN_ERROR` de l'extérieur. Réouverture : un smoke par une partie mise en `IN_ERROR` dans la base, ou une porte d'essai du hub.
 - **Bannière sans maquette** 🟡 : choix de l'agent, voir la décision #345. Réouverture : une maquette de cet état.
-- **Constat « aucun sync `IN_ERROR` » peut-être périmé** 🟡 : le hub répond à l'admin avec la dernière partie même en erreur (`adminGameState`) ; les dettes sur le F5 du pilotage et US-ANG-010 CA-20 disent le contraire. Réouverture : un essai contre un hub réel avant de les retirer.
 - **Styles de la bannière d'erreur copiés de la bannière active** 🟡 : `.game-in-error-*` répète les valeurs de `.active-game-*` (marges, tailles, police), seule la couleur change. Réouverture : une troisième bannière, ou un changement de style à faire deux fois ; pas séparé : une classe partagée avec une variable de couleur.
 
 ## Mesurées pendant `fix(game-state): resume a started game after a reload`
@@ -1221,3 +1204,10 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 - **`CHANGELOG.md` de release-please non contrôlé** 🟡 : aucun outil du dépôt (Sonar, knip, lint) ne le vérifie. Condition de réouverture : premier CHANGELOG généré qui fait échouer un de ces outils, ou qui contient des lignes illisibles.
 - **PR de release sans CI** 🟡 : créée avec `GITHUB_TOKEN`, elle ne déclenche pas la CI (décision alignée sur le hub, `main` non protégée). Condition de réouverture : protection de `main` exigeant la CI, ou version publiée cassée ; il faudrait alors un jeton dédié.
 - **Action `release-please-action` à `@v4`** 🟡 : tag mobile, pas de SHA épinglé, avec `contents: write` et `pull-requests: write`. Condition de réouverture : durcissement de la chaîne d'approvisionnement des workflows.
+
+## Mesurées pendant `docs(specs): bring the story statuses up to date`
+
+- **Les sections « Spécifications techniques » des US ne décrivent plus le code** 🟡 : extraits du plan d'origine (`computeRemaining`, `syncInitial()`, suffixe `Component`), jamais relus ligne à ligne. Réouverture : une session qui s'y fie ; les retirer coûterait moins que les réécrire.
+- **Le temps recalculé depuis `started_at` n'est pas plafonné à `time_limit`** 🟡 : US-ANG-010 CA-23, non codé ; une horloge du hub en avance donnerait un chrono trop long. Sans effet tant que le hub donne `remaining_seconds`. Réouverture : un sync de question ouverte sans ce champ ; pas séparé : un `Math.min` dans `remainingSecondsOf`.
+- **Partie terminée ou en erreur pendant une coupure : jamais jouée de bout en bout** 🟡 : le hub envoie ce sync (ses tests, US-019 CA-15) et Angular le traite en unitaire (US-ANG-010 CA-18, CA-19), sans e2e qui relie les deux. Réouverture : un e2e qui coupe la socket avant la fin de la partie.
+- **Deux commentaires de code périmés** 🟡 : `game-state.service.ts` dit qu'une partie en erreur n'a pas de sync (US-019 CA-15), `play.html` que ses résultats partiels ne se lisent pas ; le hub fait les deux. Réouverture : la prochaine session qui touche l'un de ces fichiers.

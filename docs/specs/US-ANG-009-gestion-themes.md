@@ -214,6 +214,6 @@ Après une suppression réussie (`204`), la liste est mise à jour localement vi
 
 ---
 
-**Dernière mise à jour** : 2026-12-18 (`feat(themes): rename a theme`, CA-11 à CA-16)
-**Statut** : Implémentée (2026-12-23). Faits : CA-1 à CA-5, CA-9, CA-20, CA-21 (sessions précédentes), CA-6 à CA-8 et CA-10 (`feat(themes): create a theme from the new theme dialog`, décision #315) et, par `feat(themes): rename a theme` (décision #316), CA-11 (`theme-name-dialog.spec.ts`, `theme-list.spec.ts`), CA-12 (`theme-name-dialog.spec.ts`), CA-13 (`theme-name-dialog.spec.ts`, `theme-list.spec.ts`), CA-14 (`theme.service.spec.ts`, `theme-name-dialog.spec.ts`, `theme-list.spec.ts`), CA-15 (`theme-name-dialog.spec.ts`, `theme-list.spec.ts`), CA-16 (`theme-list.spec.ts`). CA-17 à CA-19 (suppression) par `feat(themes): delete a theme` (décision #327, prouvés en jsdom, non vus dans un navigateur ni sur le hub réel). Toute l'US est livrée.
+**Dernière mise à jour** : 2027-01-02 (`docs(specs): bring the story statuses up to date`)
+**Statut** : Implémentée : CA-1 à CA-21. Prouvée en unitaire, et contre le vrai hub par `e2e/themes.spec.ts` et `list-retry.spec.ts`.
 **Sprint** : 2

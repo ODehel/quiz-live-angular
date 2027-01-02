@@ -57,7 +57,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 |---|---|---|
 | CA-9 | À la réception de `token_expiring_soon` via WebSocket, `AuthService.refresh()` est appelé en arrière-plan | `POST /api/v1/token` — aucune interruption visible, aucun toast |
 | CA-10 | En cas de succès, `WebSocketService` envoie immédiatement `{ type: 'auth_refresh', token: '<nouveau>' }` sur la connexion WebSocket **existante** | La connexion n'est pas interrompue — conforme à l'US-021 serveur |
-| CA-11 | À la réception de `auth_success` après `auth_refresh` : `AuthService` stocke le nouveau token, `WebSocketService.isReady` reste `true` | Le `expires_in` du nouveau token repart de son maximum |
+| CA-11 | À la réception de `auth_success` après `auth_refresh` : `AuthService` a stocké le nouveau token, `AuthService.isReady()` reste `true` | Le `expires_in` du nouveau token repart de son maximum |
 | CA-12 | En cas d'échec de `AuthService.refresh()` : nouvelle tentative après 5 s, jusqu'à 3 fois | Après 3 échecs, la connexion WebSocket est fermée intentionnellement — le backoff exponentiel de reconnexion reprend |
 | CA-12b | Une annonce `token_expiring_soon` reçue sur une connexion pendant qu'une boucle de relances (CA-9 à CA-12) tourne sur cette même connexion — requête en vol ou attente de 5 s — est ignorée : une seule boucle par connexion, donc un seul `refresh()` et un seul `auth_refresh` | La boucle terminée (succès avec envoi de `auth_refresh`, ou 3 échecs avec fermeture), une nouvelle annonce sur la même connexion relance un `refresh()` ; l'état est propre à chaque socket : une socket fermée n'annonce plus rien, et la connexion ouverte par la reconnexion repart à zéro sans rien hériter de la précédente. Constat reporté d'office : le CDC était muet, hors partie jouée |
 
@@ -65,7 +65,7 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-13 | À la réception de `token_expired` : traitement identique au code de fermeture `4002` — refresh puis reconnexion complète | `token_expired` est le signal que la connexion va être fermée côté serveur |
+| CA-13 | À la réception de `token_expired`, Angular ne fait rien de plus : le hub ferme la connexion en `4002` juste après, et c'est ce code qui déclenche le refresh puis la reconnexion complète (CA-7) | Un seul `refresh()` et une seule reconnexion (US-ANG-001 CA-16, décision #27) |
 
 ---
 
@@ -78,19 +78,19 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | CA-14 | À la réception d'un `game_state_sync` partiel (aucun champ de partie, réponse à `request_game_state`) alors que l'état local est `PENDING`, seuls les buzzers connectés sont remplacés (US-ANG-001 CA-31) | Les participants restent ceux de l'état en mémoire ; l'UI du lobby est cohérente — pas de navigation. Le hub n'envoie aucun sync `PENDING` (US-019 CA-15) |
 | CA-15 | À la réception de `game_state_sync` avec `status: 'OPEN'`, le signal est mis à jour avec les participants et les scores cumulés | Si l'écran courant est `/pilot/lobby`, l'`effect()` déclenche la navigation vers `/pilot/play` |
 | CA-16 | À la réception de `game_state_sync` avec `status: 'QUESTION_TITLE'` ou `'QUESTION_CLOSED'`, le signal est mis à jour sans `started_at` ni `time_limit` | L'écran MCQ affiche le titre ou le récapitulatif de correction sans chrono actif |
-| CA-17 | À la réception de `game_state_sync` avec `status: 'QUESTION_OPEN'` ou `'QUESTION_BUZZED'` incluant `started_at` et `time_limit`, le chrono local est recalculé | `remaining = time_limit - (Date.now() - new Date(started_at).getTime()) / 1000` — puis le chrono reprend normalement |
-| CA-18 | À la réception de `game_state_sync` avec `status: 'COMPLETED'`, navigation automatique vers `/pilot/results` | Via `effect()` dans `PlayComponent` |
-| CA-19 | À la réception de `game_state_sync` avec `status: 'IN_ERROR'`, le banner d'erreur bloquant est affiché | Conforme à US-ANG-008 CA-7. Le hub n'envoie aucun sync `IN_ERROR` (US-019 CA-15) : cas défensif, le chemin réel est `INTERNAL_ERROR` (CA-24, décision #329) |
+| CA-17 | À la réception de `game_state_sync` avec `status: 'QUESTION_OPEN'` ou `'QUESTION_BUZZED'` incluant `started_at` et `time_limit`, le chrono local est recalculé | Il repart des `remaining_seconds` du sync, sinon de `time_limit` moins le temps écoulé depuis `started_at` (US-ANG-008 CA-49), puis reprend normalement |
+| CA-18 | À la réception de `game_state_sync` avec `status: 'COMPLETED'`, navigation automatique vers `/pilot/results` | Via `effect()` dans `Play`. Vaut aussi pour une partie terminée pendant la coupure : le hub envoie alors la dernière partie (US-019 CA-15). Le sync `COMPLETED` d'une autre partie ne change que les buzzers tant qu'une partie est pilotée (#195) |
+| CA-19 | À la réception de `game_state_sync` avec `status: 'IN_ERROR'`, le banner d'erreur bloquant est affiché | Conforme à US-ANG-008 CA-7. Cas d'une partie tombée en erreur pendant une coupure : sans partie active, le hub envoie la dernière partie, `IN_ERROR` compris (US-019 CA-15). Connecté, c'est `INTERNAL_ERROR` qui l'annonce (CA-24, décision #329) |
 | CA-15b | À la reconnexion, un `game_state_sync` complet qui décrit la partie **que le maître pilote déjà** (même `game_id`, état local actif, statut du sync actif) remplace `status`, `question_index`, les participants (scores, buzzers ; le rang reste), le temps (`remaining_seconds`) et l'avancement de la question (US-ANG-008 CA-93, décision #350), et remet `nextQuestionRequested` à faux ; le type, le titre et les choix restent si le hub est à la même question, sinon ils sont relus du quiz. Un sync d'une autre partie, ou sur un lobby `PENDING`, est ignoré comme avant (#182, #191) | Un écran qui avait manqué un message rattrape le hub. Décisions #338 et #350 |
-| CA-20 | Après une reconnexion, l'état de partie n'est pas réinitialisé quand aucun `game_state_sync` complet n'arrive : le hub n'en envoie ni pour `PENDING`, ni pour `IN_ERROR`, ni pour `COMPLETED` (US-019 CA-15), et la réponse partielle à `request_game_state` ne change que les buzzers (US-ANG-001 CA-31, CA-33) | **Rouvert par le jalon Parties, puis repoussé** (`GET /api/v1/games` est livré, mais CA-20 reste hors jalon, décision #187 : il rouvre avec le sync complet du hub, US-019 ; [`JALON-parties.md`](JALON-parties.md)). Détecter qu'une partie a disparu pendant la coupure relève de `GameStateService.syncInitial()` (US-ANG-001 CA-17 à CA-19). D'ici là, une partie terminée ou en erreur pendant la coupure reste affichée |
+| CA-20 | Après une reconnexion, l'état de partie n'est pas réinitialisé quand le sync reçu ne porte aucune partie (réponse partielle à `request_game_state`) ou porte une autre partie, démarrée ou `COMPLETED`, que celle qui est pilotée | Seuls les buzzers changent (US-ANG-001 CA-20, CA-31, CA-33). Une partie terminée ou en erreur pendant la coupure est rattrapée par son sync (CA-18, CA-19). Reste une partie **supprimée** pendant la coupure : Angular ne le détecte pas, elle reste affichée (décision #187, dette) ; « Abandonner la partie » échoue, recharger la page en sort |
 
 #### Recalcul du chrono après reconnexion
 
 | # | Critère | Résultat attendu |
 |---|---|---|
-| CA-21 | La fonction de recalcul du temps restant est une **fonction pure testable indépendamment** du composant | `computeRemaining(startedAt: string, timeLimit: number): number` — exportée depuis un fichier utilitaire |
-| CA-22 | Si `remaining < 0` au moment du recalcul (question expirée pendant la déconnexion), `remaining` est fixé à 0 | Pas de valeur négative affichée |
-| CA-23 | Si `remaining > timeLimit` au moment du recalcul (horloge désynchronisée), `remaining` est plafonné à `timeLimit` | Valeur défensive — évite un chrono supérieur au temps initial |
+| CA-21 | Le recalcul du temps restant se teste sans attendre de temps réel | L'horloge est injectée dans `GameStateService`, qui porte le calcul (US-ANG-008 CA-49) |
+| CA-22 | Si le temps recalculé est négatif (question expirée pendant la déconnexion), il est fixé à 0 | Pas de valeur négative affichée |
+| CA-23 | **Non implémenté.** Si le temps recalculé dépasse `time_limit` (horloge désynchronisée), il est plafonné à `time_limit` | Ne joue que sur le calcul de repli depuis `started_at` : le hub donne `remaining_seconds` pour une question ouverte, et Angular le prend tel quel (US-ANG-008 CA-49). Dette nommée |
 
 ---
 
@@ -109,8 +109,8 @@ Voir [VISION.md](https://github.com/ODehel/quiz-live-server/blob/main/docs/share
 | # | Critère | Résultat attendu |
 |---|---|---|
 | CA-27 | `activeGameGuard` redirige vers `/dashboard` si `GameStateService.isPiloting()` est `false` à la navigation vers `/pilot/lobby` ou `/pilot/play` | Le guard est évalué à chaque navigation vers ces deux routes, pas vers `/pilot/results` (qui n'a que `authGuard`, pour ne pas intercepter la navigation automatique en `COMPLETED`, décision #88). `isPiloting()` est faux pour `null`, `COMPLETED` et `IN_ERROR` (décision #86). En `IN_ERROR`, le banner (CA-24 à CA-26) ne navigue pas et reste affiché sur `/pilot/play` ; une navigation fraîche vers `/pilot/lobby` ou `/pilot/play` est renvoyée vers `/dashboard` (décision #87) |
-| CA-28 | `noActiveGameGuard` redirige vers `/pilot/lobby` si `GameStateService.status()` vaut `PENDING`, sinon vers `/pilot/play`, si `GameStateService.isPiloting()` est `true` à la navigation vers `/content/*` | Empêche l'accès au backoffice pendant une partie active. Même règle de destination que le bouton de la bannière (US-ANG-002 CA-8, décision #89) |
-| CA-29 | Si `noActiveGameGuard` redirige, un toast informatif "Vous ne pouvez pas accéder au contenu pendant une partie" est affiché | L'utilisateur comprend pourquoi la navigation a été bloquée |
+| CA-28 | `noActiveGameGuard` redirige vers `/pilot/lobby` si `GameStateService.status()` vaut `PENDING`, sinon vers `/pilot/play`, si `GameStateService.isPiloting()` est `true` à la navigation vers `/content/*` | Après un rechargement, il attend le premier `game_state_sync`, 10 s au plus (US-ANG-002 CA-22, décision #356). Empêche l'accès au backoffice pendant une partie active. Même règle de destination que le bouton de la bannière (US-ANG-002 CA-8, décision #89) |
+| CA-29 | **Repoussé, non implémenté (décision #148) : la redirection est muette.** Si `noActiveGameGuard` redirige, un toast informatif "Vous ne pouvez pas accéder au contenu pendant une partie" est affiché | L'utilisateur comprend pourquoi la navigation a été bloquée |
 | CA-30 | `authGuard` redirige vers `/error` si `AuthService.isReady()` est `false` | Garde défensive — ne devrait pas arriver après un démarrage réussi |
 
 ---
@@ -288,18 +288,14 @@ src/app/
 | Refresh proactif sur `token_expiring_soon` avec `auth_refresh` sur WS existant | Refresh token REST (YAGNI) |
 | Refresh réactif sur `token_expired` avec reconnexion complète | |
 | Restauration de l'état via `game_state_sync` pour tous les statuts | Restauration de l'historique des `question_result_summary` après reconnexion (YAGNI) |
-| Recalcul du chrono via `computeRemaining()` (fonction pure testable) | Compensation de la latence réseau dans le chrono (YAGNI) |
-| Gestion de `IN_ERROR` avec banner bloquant et accès aux résultats partiels | Récupération automatique de l'état `IN_ERROR` (impossible — le serveur a échoué) |
-| Guards `activeGameGuard` et `noActiveGameGuard` avec toasts informatifs | |
+| Recalcul du chrono dans `GameStateService` (CA-21, CA-22) | Compensation de la latence réseau dans le chrono (YAGNI) |
+| Gestion de `IN_ERROR` avec banner bloquant (CA-24 à CA-26) | Récupération automatique de l'état `IN_ERROR` (impossible — le serveur a échoué) |
+| Guards `activeGameGuard` et `noActiveGameGuard` (toast du CA-29 repoussé) | |
 | Tests d'intégration end-to-end (scénarios MCQ, SPEED, reconnexion, refresh) | Déploiement / CI-CD |
 
 ---
 
 ## 🔍 Points de vigilance
-
-### `computeRemaining` — test avec `jest.useFakeTimers()`
-
-Les tests de reconnexion impliquant des timers (`scheduleReconnect`, backoff) doivent utiliser `jest.useFakeTimers()` pour avancer le temps artificiellement. Sans cela, les tests attendraient jusqu'à 30 secondes réelles — inacceptable dans une suite CI. La fonction `computeRemaining()` étant pure (pas de `Date.now()` interne), elle peut être testée directement en passant un `startedAt` calculé à partir d'une date fixe.
 
 ### Pas de retry infini sans plafond
 
@@ -307,7 +303,7 @@ Le backoff est plafonné à 30 s mais la reconnexion est tentée indéfiniment �
 
 ### `game_state_sync` sans partie active
 
-Le hub répond toujours à `request_game_state` après la reconnexion (US-ANG-001 CA-27), mais par un sync partiel (sans champ de partie) quand aucun sync complet n'existe : il vaut aussi bien « aucune partie » que « partie `PENDING`, `IN_ERROR` ou `COMPLETED` » (US-019 CA-15). Angular n'en tire donc aucune conclusion sur la partie : pas de délai d'attente, pas de `reset()` (CA-20). La détection d'une partie disparue attend `syncInitial()` (GET REST), bloqué tant que `GET /api/v1/games` n'existe pas.
+Le hub répond toujours à `request_game_state` après la reconnexion (US-ANG-001 CA-27), mais par un sync partiel (sans champ de partie) quand la partie est `PENDING` ou qu'aucune partie n'existe (US-019 CA-15). Angular n'en tire donc aucune conclusion sur la partie : pas de `reset()` (CA-20). Sans partie active, le hub envoie la dernière partie, `COMPLETED` ou `IN_ERROR` (CA-18, CA-19).
 
 ### `IN_ERROR` — irréversible côté Angular
 
@@ -329,6 +325,6 @@ L'état `IN_ERROR` est terminal dans la machine à états du serveur. Angular ne
 
 ---
 
-**Dernière mise à jour** : 2026-12-19
-**Statut** : Partiellement implémentée, socle `core/` sans aucun écran (vérifié dans `src/app` le 2026-11-24, `aef383d`). Existe : `WebSocketService` (`src/app/core/websocket/websocket.service.ts`) reprend la connexion avec un backoff plafonné à 30 s remis à 1 s à `auth_success` (CA-1, CA-2), appelle `AuthService.refresh()` avant la reprise sur `4002` (CA-7), mène à la page `session-replaced` sans reprise sur `4004` (CA-5), mène à la page `invalid-credentials` sans reprise sur `4001` (CA-6), et sur `token_expiring_soon` rafraîchit puis envoie `auth_refresh` sur la connexion existante, 3 essais à 5 s d'écart puis fermeture, une seule boucle par connexion (CA-9, CA-10, CA-12, CA-12b) ; `authGuard` (`src/app/core/authentication/auth.guard.ts`, CA-30) ; `GameStateService` (`src/app/core/game-state/game-state.service.ts`) restaure l'état d'un `game_state_sync` complet, ne remplace que les buzzers pour un sync partiel et garde l'état de partie sans sync (CA-14, CA-20, et la part « signal mis à jour » de CA-15 à CA-19). Absent : `isReconnecting()` et `isConnected()` (CA-3, CA-4), `computeRemaining` (CA-21 à CA-23), la navigation et la bannière `IN_ERROR` (CA-15, CA-18, CA-19, CA-24 à CA-26), `activeGameGuard`, `noActiveGameGuard` et `isPiloting()` (CA-27 à CA-29 ; `ToastService` existe, aucun appelant). Après `4002`, le refresh est tenté 3 fois à 5 s d'écart puis `/error` `connection-lost` (CA-8, décision #348).
+**Dernière mise à jour** : 2027-01-02 (`docs(specs): bring the story statuses up to date`)
+**Statut** : Implémentée, sauf CA-29 (toast quand Contenu renvoie à la partie), repoussé (décision #148), et CA-23 (plafond du chrono recalculé), sans effet tant que le hub donne `remaining_seconds`. Prouvée en unitaire et contre le vrai hub par `e2e/short-game.spec.ts`, `pilot-reload.spec.ts`, `pilot-resync.spec.ts`, `hub-restart.spec.ts` et `session-replaced.spec.ts`. CA-18 et CA-19 après une coupure : le hub envoie ce sync (ses tests, US-019 CA-15), Angular le traite en unitaire, l'ensemble n'a jamais été joué de bout en bout (dette).
 **Sprint** : 8

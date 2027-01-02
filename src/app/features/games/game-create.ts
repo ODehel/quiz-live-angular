@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { QuizService, QuizSummary } from '../../core/quizzes/quiz.service';
 import { Icon } from '../../shared/ui/icon/icon';
+import { GAME_IN_PROGRESS_MESSAGE } from '../../core/game-state/game-in-progress';
 import { CreatedGame, GameStateService } from '../../core/game-state/game-state.service';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { ToastService } from '../../core/toast/toast.service';
@@ -96,7 +97,7 @@ export class GameCreate {
     }
 
     private async showActiveGameError(): Promise<void> {
-        const message = 'Une partie est déjà en cours';
+        const message = GAME_IN_PROGRESS_MESSAGE;
         const game = await this.games.getLatest().catch(() => null);
         if (game?.status === 'PENDING') {
             this.toast.error(message, { action: { label: 'Reprendre la partie', run: () => this.resume(game) } });

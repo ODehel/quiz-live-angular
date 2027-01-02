@@ -921,11 +921,22 @@ describe('Dashboard', () => {
       expect(element(fixture).querySelector('[data-testid^="active-game"], .active-game-banner')).toBeNull();
     });
 
+    it('opens with the gamepad of the mockup, hidden from assistive technologies', async () => {
+      const fixture = render();
+
+      gameIsAt('OPEN');
+      await fixture.whenStable();
+
+      const icon = bannerOf(fixture)?.firstElementChild;
+      expect(icon?.querySelector('lucide-icon svg')?.classList).toContain('lucide-gamepad-2');
+      expect(icon?.getAttribute('aria-hidden')).toBe('true');
+    });
+
     describe('the button to resume the piloting (CA-8, decision #262)', () => {
       const resumeOf = (fixture: ComponentFixture<Dashboard>) =>
         element(fixture).querySelector<HTMLElement>('[data-testid="active-game-banner"] [data-testid="resume-piloting-button"]');
       const clickResume = async (fixture: ComponentFixture<Dashboard>) => {
-        resumeOf(fixture)?.querySelector('button')?.click();
+        resumeOf(fixture)?.click();
         await fixture.whenStable();
       };
 
@@ -969,13 +980,14 @@ describe('Dashboard', () => {
         expect(TestBed.inject(Router).url).toBe('/pilot/play');
       });
 
-      it('is a real button, named by its label', async () => {
+      it('is a real button with a play icon', async () => {
         const fixture = render();
 
         gameIsAt('OPEN');
         await fixture.whenStable();
 
-        expect(resumeOf(fixture)?.querySelector('button')?.textContent?.trim()).toBe('Reprendre le pilotage');
+        expect(resumeOf(fixture)?.tagName).toBe('BUTTON');
+        expect(resumeOf(fixture)?.querySelector('lucide-icon svg')?.classList).toContain('lucide-play');
       });
 
       const resumeButtonAnywhere = (fixture: ComponentFixture<Dashboard>) =>

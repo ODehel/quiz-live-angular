@@ -99,9 +99,12 @@ export class Lobby {
         (this.unknown() ? '—' : String(this.rows().filter(row => row.state === 'connected').length)));
 
     constructor() {
-        // La partie a démarré, dit par la réponse de `/start` (CA-17) ou par un `game_state_sync` (CA-24) : le lobby n'est plus pertinent.
+        // La partie a démarré, dit par la réponse de `/start` (CA-17) ou par un `game_state_sync` (CA-24) : le lobby n'est plus pertinent, ni la modale ouverte sur lui (CDK ne la ferme
+        // qu'au retour du navigateur).
         effect(() => {
-            if (this.gameState.isActive()) void this.router.navigate(['/pilot/play']);
+            if (!this.gameState.isActive()) return;
+            this.dialog.closeAll();
+            void this.router.navigate(['/pilot/play']);
         });
     }
 
@@ -121,6 +124,8 @@ export class Lobby {
         try {
             this.gameState.applyStart(await this.games.start(gameId));
         } catch {
+            // La réponse s'est perdue, mais un `game_state_sync` a dit la partie démarrée : rien n'a échoué (CA-24).
+            if (this.gameState.isActive()) return;
             this.showError('Impossible de démarrer la partie');
             this.starting.set(false);
         }

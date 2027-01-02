@@ -4,7 +4,7 @@ import { Router } from "@angular/router";
 import { catchError, map, of, startWith, switchMap } from "rxjs";
 import { activeGameRoute } from "../../core/game-state/active-game-route";
 import { GameStateService, GameStatus } from "../../core/game-state/game-state.service";
-import { questionProgress } from "../../core/game-state/question-progress";
+import { comingQuestionIndex, questionProgress } from "../../core/game-state/question-progress";
 import { WebSocketService } from "../../core/websocket/websocket.service";
 import { Button } from "../../shared/ui/button/button";
 import { Icon } from "../../shared/ui/icon/icon";
@@ -88,12 +88,9 @@ export class Dashboard {
     protected readonly bannerProgress = computed(() => {
         const status = this.gameState.status();
         if (status === 'PENDING') return '—';
-        const total = this.bannerQuiz()?.total ?? null;
-        if (total === null) return questionProgress(0, null);
         const { questionIndex } = this.gameState.state();
-        // Après la dernière question, `OPEN` dure le temps que le hub réponde `game_completed` : aucune question ne suit, le numéro reste au total.
-        const shown = status === 'OPEN' && questionIndex !== null ? Math.min(questionIndex + 1, total - 1) : (questionIndex ?? 0);
-        return questionProgress(shown, total);
+        const shown = status === 'OPEN' ? comingQuestionIndex(questionIndex) : (questionIndex ?? 0);
+        return questionProgress(shown, this.bannerQuiz()?.total ?? null);
     });
 
     // Bannière de la dernière partie en erreur (CA-41) : lue de la liste REST, jamais de la socket, donc aussi en « Déconnecté ».

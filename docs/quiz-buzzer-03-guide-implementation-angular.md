@@ -1011,7 +1011,7 @@ describe('ConfirmationService', () => {
 - Tous les composants en **OnPush**
 - `trackBy` ou `track` syntax dans les `@for` (track buzzerId pour les joueurs)
 - Lazy load des routes feature
-- Toast container : max 5 toasts affichés (les anciens défilent)
+- Toast container : max 5 toasts affichés (les anciens défilent ; une erreur ne part que s'il n'y a que des erreurs, décision #357)
 
 ### Accessibilité
 

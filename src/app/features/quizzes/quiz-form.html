@@ -19,10 +19,10 @@
             }
             <div class="filter-bar" role="search" aria-label="Filtrer les questions disponibles">
                 @if (themes().length > 0) {
-                    <select class="field-input" data-testid="bank-filter-theme" aria-label="Thème" [value]="themeFilter()" (change)="onThemeFilterChange($any($event.target).value)">
+                    <select #theme class="field-input" data-testid="bank-filter-theme" aria-label="Thème" [value]="themeFilter()" (change)="onThemeFilterChange(theme.value)">
                         <option value="">Tous les thèmes</option>
-                        @for (theme of themes(); track theme.id) {
-                            <option [value]="theme.id">{{theme.name}}</option>
+                        @for (item of themes(); track item.id) {
+                            <option [value]="item.id">{{item.name}}</option>
                         }
                     </select>
                 }

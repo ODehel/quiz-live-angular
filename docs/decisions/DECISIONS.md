@@ -1360,8 +1360,8 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 
 **Variantes écartées.** Un nouvel essai automatique : la cause peut durer. Un « Réessayer » dans le toast : il disparaît avec lui. (`fix(ui): retry a list that fails to load`)
 
-## Versionnement SemVer par release-please (renvoi vers la décision #315 du hub)
+## #361 — chore(release): publish a SemVer version at each release
 
-**Décision.** Même règle que le hub (décision #315 du hub, choix d'Olivier sur carte) : SemVer, départ 0.1.0, version indépendante par dépôt, montée automatique par release-please (PR de release, `CHANGELOG.md`, tag `vX.Y.Z`). En 0.x, `feat` et changement incompatible montent le mineur, `fix` le correctif. Écrite ici sans numéro local pour ne pas entrer en collision avec les PR ouvertes ; à numéroter à la fusion si Olivier le veut.
+**Décision.** Même règle que le hub (décision #315 du hub, choix d'Olivier sur carte) : SemVer, départ 0.1.0, version indépendante par dépôt, montée automatique par release-please (PR de release, `CHANGELOG.md`, tag `vX.Y.Z`). En 0.x, `feat` et changement incompatible montent le mineur, `fix` le correctif. Numéro #361 : la suite de #360 (PR #327 ouverte) ; à renuméroter si #327 est fusionnée avec un autre.
 
 **Choix de l'agent, à challenger.** L'action reste à `@v4` (tag mobile), comme le hub. La PR de release, créée avec `GITHUB_TOKEN`, ne déclenche pas la CI : `main` n'est pas protégée, elle reste fusionnable. (`chore(release): publish a SemVer version at each release`)

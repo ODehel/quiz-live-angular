@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { FakeBuzzer } from './fake-buzzer';
-import { attachMedia, buzzerAccount, createShortGame, deleteGame, tokenOf } from './hub';
+import { attachMedia, buzzerAccount, createGame, createShortQuiz, deleteGame, tokenOf } from './hub';
 import { startGameWithBuzzers } from './lobby';
 import { jpegBuffer, wavBuffer } from './media-files';
 import { playMcqToCorrection } from './pilot';
@@ -8,17 +8,18 @@ import { playMcqToCorrection } from './pilot';
 // L'image et le son d'une question annoncés aux buzzers depuis le pilotage, contre le vrai hub (US-ANG-008 CA-86 et CA-87, hub US-016 CA-41 à CA-43) :
 // la première question a une image, la deuxième une image et un son, la troisième rien.
 test('announces the image and the sound of the question to come to the buzzers', async ({ page }) => {
-    const game = await createShortGame();
+    const quiz = await createShortQuiz();
+    const jpeg = await jpegBuffer(page, '#c83c78');
+    await attachMedia(quiz.mcq.id, 'image', jpeg);
+    await attachMedia(quiz.speed.id, 'image', jpeg);
+    await attachMedia(quiz.speed.id, 'audio', wavBuffer());
+    const game = await createGame(quiz);
     const buzzers: FakeBuzzer[] = [];
     const image = page.getByTestId('announce-image');
     const sound = page.getByTestId('announce-sound');
     const receivedByAll = () => Promise.all(buzzers.map(buzzer => buzzer.waitFor('question_media')));
 
     try {
-        const jpeg = await jpegBuffer(page, '#c83c78');
-        await attachMedia(game.mcq.id, 'image', jpeg);
-        await attachMedia(game.speed.id, 'image', jpeg);
-        await attachMedia(game.speed.id, 'audio', wavBuffer());
         buzzers.push(...await startGameWithBuzzers(page, game, ['01', '02']));
 
         await test.step('CA-86: before the first question, only its image is offered', async () => {

@@ -579,6 +579,9 @@ body {
 .mock-switch button.on { background: #f59e0b22; color: #fbbf24; }
 .sidebar-footer { visibility: hidden; }
 [hidden] { display: none !important; }
+    .filter-toggle { display: inline-flex; padding: 3px; gap: 2px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 8px; align-self: flex-start; }
+    .filter-toggle button { padding: 6px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 13px; cursor: pointer; }
+    .filter-toggle button.active { background: var(--accent-primary-soft); color: var(--accent-primary); }
 </style>
 </head>
 <body>
@@ -707,6 +710,20 @@ body {
         <p class="field-hint">Tapés une fois pour tous les buzzers de cette visite. Gardés tant que la page reste ouverte, jamais enregistrés.</p>
       </section>
 
+      <!-- ═══════ Personnage (CA-18, CA-19) ═══════ -->
+      <section class="form-section">
+        <div class="section-title">
+          <span class="section-title-icon"><i data-lucide="user-round"></i></span>
+          Personnage
+        </div>
+        <div class="filter-toggle" role="group" aria-label="Personnage">
+          <button type="button" class="active" aria-pressed="true">Inchangé</button>
+          <button type="button" aria-pressed="false">Masculin</button>
+          <button type="button" aria-pressed="false">Féminin</button>
+        </div>
+        <p class="field-hint">Les réactions du buzzer à l’écran. « Inchangé » garde le réglage du buzzer.</p>
+      </section>
+
       <!-- ═══════ Compte, replié (CA-6, CA-12) ═══════ -->
       <section class="form-section">
         <button class="fold-toggle section-title" aria-expanded="false" data-mock="fold">
@@ -788,6 +805,14 @@ const ROWS = {
   ],
 };
 const $ = name => document.querySelector(`[data-mock="${name}"]`);
+
+// Personnage (CA-18) : un seul bouton appuyé.
+document.querySelectorAll('.filter-toggle button').forEach(button => button.addEventListener('click', () => {
+  document.querySelectorAll('.filter-toggle button').forEach(other => {
+    other.classList.toggle('active', other === button);
+    other.setAttribute('aria-pressed', String(other === button));
+  });
+}));
 
 function row([name, account, tone, state]) {
   const li = document.createElement('li');

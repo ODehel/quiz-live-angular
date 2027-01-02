@@ -76,10 +76,23 @@ test.describe('adding buzzers over Bluetooth', () => {
             expect((await seenByTheBuzzers(page)).writes.at(-1)).toEqual({ wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe-box', hubFingerprint });
         });
 
+        await test.step('US-ANG-012 CA-18, CA-19: the character chosen is written after the fingerprint, and kept for the next buzzer', async () => {
+            await expect(page.getByTestId('character-unchanged')).toHaveAttribute('aria-pressed', 'true');
+            await page.getByTestId('character-female').click();
+            await expect(page.getByTestId('character-female')).toHaveAttribute('aria-pressed', 'true');
+            await offerBuzzer(page, { name: 'BuzzOLive-C0DE', identity: '{"account":"quiz_buzzer_06"}', reply: SAVED });
+            await page.getByTestId('choose-buzzer').click();
+            await expect(page.getByTestId('buzzer-name')).toHaveText(['BuzzOLive-6AC1', 'BuzzOLive-3F08', 'BuzzOLive-B2E7', 'BuzzOLive-C0DE']);
+            const written = (await seenByTheBuzzers(page)).writes.at(-1);
+            expect(written).toEqual({ wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe-box', hubFingerprint, character: 'female' });
+            expect(Object.keys(written as object).at(-1)).toBe('character');
+            await page.getByTestId('character-unchanged').click();
+        });
+
         await test.step('US-ANG-012 CA-14: a buzzer that refuses the Wi-Fi password is listed with the refused field', async () => {
             await offerBuzzer(page, { name: 'BuzzOLive-91D4', identity: '{"account":"quiz_buzzer_05"}', reply: '{"invalid":["wifiPassword"]}' });
             await page.getByTestId('choose-buzzer').click();
-            await expect(page.getByTestId('buzzer-state')).toHaveText(['Enregistré, il redémarre', 'Enregistré, il redémarre', 'Enregistré, il redémarre', 'Refusé : mot de passe du Wi-Fi']);
+            await expect(page.getByTestId('buzzer-state')).toHaveText(['Enregistré, il redémarre', 'Enregistré, il redémarre', 'Enregistré, il redémarre', 'Enregistré, il redémarre', 'Refusé : mot de passe du Wi-Fi']);
         });
     });
 

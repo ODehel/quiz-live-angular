@@ -291,7 +291,7 @@ describe('appConfig', () => {
     await fixture.whenStable();
 
     const icons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('app-icon')).map(icon => icon.querySelector('svg') instanceof SVGElement);
-    expect(icons).toEqual(Array(5).fill(true));
+    expect(icons).toEqual(Array(6).fill(true));
   });
 
   describe('question form icons', () => {

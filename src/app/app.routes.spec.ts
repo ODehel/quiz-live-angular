@@ -5,7 +5,7 @@ import { routes } from './app.routes';
 import { ErrorService } from './core/error/error.service';
 import { ConfirmationService } from './core/confirmation/confirmation.service';
 import { AuthService } from './core/authentication/auth.service';
-import { Eye, AppWindow, House, LucideAngularModule, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, Users, ArrowRight, BarChart3, ChevronRight, DoorOpen, CircleX, Info, CheckCircle2, ShieldCheck, Armchair, CircleDot, Volume2, Drum, Move, GripVertical, Bluetooth, BluetoothOff, KeyRound, Wifi, SlidersHorizontal, Search, Pencil, Layers, FileText, SquareCheckBig, Radio, RotateCcw } from 'lucide-angular';
+import { Eye, AppWindow, House, LucideAngularModule, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, Users, ArrowRight, BarChart3, ChevronRight, DoorOpen, CircleX, Info, CheckCircle2, ShieldCheck, Armchair, CircleDot, Volume2, Drum, Move, GripVertical, Bluetooth, BluetoothOff, KeyRound, Wifi, SlidersHorizontal, Search, Pencil, Layers, FileText, SquareCheckBig, Radio, RotateCcw, UserRound } from 'lucide-angular';
 import { ThemeService } from './core/themes/theme.service';
 import { QuestionService } from './core/questions/question.service';
 import { QuizService } from './core/quizzes/quiz.service';
@@ -40,7 +40,7 @@ describe('routes', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
-        importProvidersFrom(LucideAngularModule.pick({ AppWindow, House, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, Users, ArrowRight, BarChart3, ChevronRight, DoorOpen, CircleX, Info, CheckCircle2, ShieldCheck, Armchair, CircleDot, Volume2, Drum, Move, GripVertical, Bluetooth, BluetoothOff, KeyRound, Wifi, SlidersHorizontal, Search, Pencil, Layers, FileText, SquareCheckBig, Radio, RotateCcw, Eye })),
+        importProvidersFrom(LucideAngularModule.pick({ AppWindow, House, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, Users, ArrowRight, BarChart3, ChevronRight, DoorOpen, CircleX, Info, CheckCircle2, ShieldCheck, Armchair, CircleDot, Volume2, Drum, Move, GripVertical, Bluetooth, BluetoothOff, KeyRound, Wifi, SlidersHorizontal, Search, Pencil, Layers, FileText, SquareCheckBig, Radio, RotateCcw, Eye, UserRound })),
         { provide: AuthService, useValue: fakeAuthService },
         { provide: GameStateService, useFactory: () => new GameStateService({ messages$: hubMessages, send: () => {} }) },
         {

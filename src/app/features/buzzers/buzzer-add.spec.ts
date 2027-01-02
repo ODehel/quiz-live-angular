@@ -307,6 +307,57 @@ describe('BuzzerAdd (US-ANG-012, US-ANG-013)', () => {
       expect(buzzer.writes).toEqual([{ wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe', hubFingerprint }]);
     });
 
+    it('US-ANG-012 CA-18: shows a « Personnage » section with « Inchangé » pressed by default', async () => {
+      const fixture = await render();
+      const buttons = Array.from(element(fixture).querySelectorAll<HTMLButtonElement>('.filter-toggle button'));
+
+      expect(textOf(fixture, 'character-title')).toBe('Personnage');
+      expect(iconsIn(fixture, 'character-title')).toEqual(['user-round']);
+      expect(buttons.map(button => button.textContent?.trim())).toEqual(['Inchangé', 'Masculin', 'Féminin']);
+      expect(buttons.map(button => button.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
+      expect(textOf(fixture, 'character-hint')).toBe('Les réactions du buzzer à l’écran. « Inchangé » garde le réglage du buzzer.');
+    });
+
+    it('US-ANG-012 CA-19: writes no character while « Inchangé » is pressed', async () => {
+      const fixture = await render();
+      await fill(fixture, {});
+      await choose(fixture);
+
+      expect(buzzer.writes).toEqual([{ wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe', hubFingerprint }]);
+    });
+
+    it.each([['character-female', 'female'], ['character-male', 'male']])('US-ANG-012 CA-19: writes the character of %s, and keeps it for the next buzzer', async (testId, character) => {
+      const fixture = await render();
+      await fill(fixture, {});
+      byTestId(fixture, testId)?.click();
+      await fixture.whenStable();
+      await choose(fixture);
+      await choose(fixture);
+
+      expect(byTestId(fixture, testId)?.getAttribute('aria-pressed')).toBe('true');
+      expect(buzzer.writes).toEqual(Array(2).fill({ wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe', hubFingerprint, character }));
+    });
+
+    it('US-ANG-012 CA-19: writes no character again once « Inchangé » is pressed back', async () => {
+      const fixture = await render();
+      await fill(fixture, {});
+      byTestId(fixture, 'character-female')?.click();
+      byTestId(fixture, 'character-unchanged')?.click();
+      await fixture.whenStable();
+      await choose(fixture);
+
+      expect(buzzer.writes).toEqual([{ wifiSsid: 'Livebox-7A3C', wifiPassword: 'mot-de-passe', hubFingerprint }]);
+    });
+
+    it('US-ANG-012 CA-14: names a refused character « personnage »', async () => {
+      buzzer.reply = '{"invalid":["character"]}';
+      const fixture = await render();
+      await fill(fixture, {});
+      await choose(fixture);
+
+      expect(rowsOf(fixture)[0].state).toBe('Refusé : personnage');
+    });
+
     it('US-ANG-013 CA-1, CA-8: writes the fingerprint read once, as the page opened, into every buzzer', async () => {
       const fixture = await render();
       expect(readFingerprint).toHaveBeenCalledTimes(1);

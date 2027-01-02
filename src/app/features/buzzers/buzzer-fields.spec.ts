@@ -58,6 +58,20 @@ describe('configurationOf (US-ANG-013 CA-5)', () => {
   it('fits the longest configuration in 386 bytes, under the 512 of a write', () => {
     const longest = { wifiSsid: 'a'.repeat(32), wifiPassword: 'a'.repeat(63), accountName: 'a'.repeat(64), accountPassword: 'a'.repeat(72) };
 
-    expect(new TextEncoder().encode(JSON.stringify(configurationOf(longest, '3f'.repeat(32))))).toHaveLength(386);
+    expect(new TextEncoder().encode(JSON.stringify(configurationOf(longest, '3f'.repeat(32), null)))).toHaveLength(386);
+  });
+
+  it('US-ANG-012 CA-18: writes the character chosen after the fingerprint, and none when unchanged', () => {
+    const fingerprint = '3f'.repeat(32);
+
+    expect(Object.entries(configurationOf(valid, fingerprint, 'female')).map(([key]) => key)).toEqual(['wifiSsid', 'wifiPassword', 'hubFingerprint', 'character']);
+    expect(configurationOf(valid, fingerprint, 'male')).toMatchObject({ character: 'male' });
+    expect(configurationOf(valid, fingerprint, null)).not.toHaveProperty('character');
+  });
+
+  it('US-ANG-012 CA-18: fits the longest configuration with the character in 407 bytes, under the 512 of a write', () => {
+    const longest = { wifiSsid: 'a'.repeat(32), wifiPassword: 'a'.repeat(63), accountName: 'a'.repeat(64), accountPassword: 'a'.repeat(72) };
+
+    expect(new TextEncoder().encode(JSON.stringify(configurationOf(longest, '3f'.repeat(32), 'female')))).toHaveLength(407);
   });
 });

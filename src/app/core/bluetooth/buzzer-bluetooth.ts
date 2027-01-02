@@ -9,7 +9,10 @@ export const CONFIGURATION = '7417d50b-571b-4fe2-bf14-79ebb731c87c';
 export const RESULT = '197ff8e6-fb4e-408b-b87c-1b15e1fa4266';
 
 // Les champs de `configuration`, dans l'ordre du contrat ; le compte est facultatif, ses deux champs ensemble.
-export type BuzzerField = 'wifiSsid' | 'wifiPassword' | 'accountName' | 'accountPassword' | 'hubFingerprint';
+export type BuzzerField = 'wifiSsid' | 'wifiPassword' | 'accountName' | 'accountPassword' | 'hubFingerprint' | 'character';
+
+// Le modèle de personnage des réactions du buzzer (US-FW-014 CA-9, US-FW-024 constat 16) ; absent de `configuration`, le buzzer garde son réglage.
+export type Character = 'male' | 'female';
 
 export interface BuzzerConfiguration {
     wifiSsid: string;
@@ -17,6 +20,7 @@ export interface BuzzerConfiguration {
     accountName?: string;
     accountPassword?: string;
     hubFingerprint: string;
+    character?: Character;
 }
 
 // `name` : le nom du périphérique, `null` si le navigateur ne le donne pas ; `account` : le compte du buzzer après l'échange,

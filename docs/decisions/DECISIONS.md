@@ -312,6 +312,8 @@ Implémentation de CA-17, CA-18, CA-19 et de la part « bouton » de CA-29. Le c
 Constat : `app.routes.ts` n'a pas de route `games/new` (elle vient avec US-ANG-006, hors périmètre). Décidé (choix (b) d'Olivier, session du 2026-11-25) : le clic appelle bien le `Router` vers `/games/new` ; la route n'est pas ajoutée ici. Mesuré : en production le clic rejette avec `NG04002: Cannot match any routes` et l'URL ne change pas ; la promesse est ignorée (`void`), rien n'est visible pour l'utilisateur. Variantes écartées : ajouter une route provisoire (code hors périmètre, chevauche US-ANG-006) ; masquer le bouton tant que la route manque (contre CA-17, « toujours présent ») ; attraper l'erreur et afficher un toast (comportement non spécifié, à inventer). Contreparties : un clic hors partie ne fait rien de visible ; consigné dans `DEBTS.md`. (feat(dashboard): add the new game button that warns when a game is already active)
 
 ## #100 — Le refus de `ToastService.add()` (5 toasts affichés) n'est pas géré par le dashboard
+**Remplacée par #357** (2027-01-02) : `add()` ne refuse plus rien, le plus ancien toast s'en va.
+
 Constat : `ToastService.add()` renvoie `false` et n'ajoute rien quand 5 toasts sont affichés. Le CDC ne dit pas ce que doit faire l'appelant ; le guide `quiz-buzzer-03-guide-implementation-angular.md` §12 dit « max 5 toasts affichés (les anciens défilent) », ce qui contredit le service (le nouveau est refusé) ; CA-18 dit seulement « affiche un toast » et « ne navigue pas ». Décidé : le dashboard appelle `add()` et ignore le résultat ; le clic ne navigue pas, toast affiché ou non. Aucun comportement inventé (pas de repli, pas de purge du plus ancien). Choix de Claude, non tranché par le CDC, à arbitrer par Olivier. Variantes écartées : évincer le plus ancien toast (modifie `ToastService`, hors périmètre, et c'est la lecture du guide, pas celle du code) ; naviguer quand le toast est refusé (viole CA-18). Contreparties : avec 5 toasts à l'écran, le clic ne produit rien de visible ; consigné dans `DEBTS.md`, non testé. (feat(dashboard): add the new game button that warns when a game is already active)
 
 ## #101 — Les pages du groupe Contenu (Thèmes, Questions, Quiz, Jingles) vivent sous `/content/*` ; la route actuelle `/themes` est un écart de code à migrer
@@ -1325,3 +1327,13 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 **Choix de l'agent, à challenger.** Sans réponse du hub sous 10 s, la page de Contenu s'ouvre, comme avant : aucune partie n'est connue. Pas de toast à la redirection : le CA-29 d'US-ANG-010 n'est pas codé.
 
 **Variante écartée.** N'attendre qu'à la première navigation : un clic sur « Quiz » juste après un F5 du dashboard passerait encore avant le sync. (`fix(routing): wait for the first sync before the content and lobby guards`)
+
+## #357 — fix(toast): keep error toasts visible
+
+**Constat.** `ToastService.add()` refusait tout nouveau toast quand cinq étaient affichés, sans que personne ne le sache : une erreur du hub ou du réseau pouvait ne jamais se voir. Reproduit contre le vrai hub : cinq créations de partie refusées laissent cinq toasts « Reprendre la partie » sans durée, l'erreur suivante est perdue.
+
+**Décision.** La règle du guide (§12, « max 5 toasts affichés (les anciens défilent) ») s'applique, et remplace #100 : un nouveau toast s'affiche toujours, et au-delà de cinq le plus ancien s'en va. `add()` et `error()` ne rendent plus de booléen, aucun appelant ne le lisait.
+
+**Choix de l'agent, à challenger.** Le guide ne distingue pas les types : ici, le plus ancien toast qui n'est pas une erreur part d'abord, une erreur seulement quand il n'y a qu'elles. Une erreur avec action (« Reprendre la partie »), sans durée, est souvent la plus ancienne : l'ordre d'arrivée seul la ferait partir la première.
+
+**Variantes écartées.** Une file d'attente : l'erreur s'afficherait trop tard, ou jamais derrière cinq toasts sans durée. Relever la limite : elle ne fait que repousser le cas. (`fix(toast): keep error toasts visible`)

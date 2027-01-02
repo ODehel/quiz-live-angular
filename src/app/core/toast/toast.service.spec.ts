@@ -27,22 +27,35 @@ describe('ToastService', () => {
         toastService.add({ message: 'text', type: 'info' });
         expect(toastService.notifications().length).toBe(1);
     });
-    it('returns true when adding a notification is a success', () => {
-        const added = toastService.add({ message: 'text', type: 'info' });
-        expect(added).toBe(true);
-    });
     it('caps the list at 5 notifications when more are added', () => {
         for (let i = 0; i < 6; i++) {
             toastService.add({ message: 'text', type: 'info' });
         }
         expect(toastService.notifications().length).toBe(5);
     });
-    it('returns false when the capacity is reached', () => {
-        for (let i = 0; i < 5; i++) {
-            toastService.add({ message: 'text', type: 'info' });
+    it('shows the sixth notification in place of the oldest', () => {
+        for (let i = 1; i <= 6; i++) {
+            toastService.add({ message: `toast ${i}`, type: 'info' });
         }
-        const added = toastService.add({ message: 'text', type: 'info' });
-        expect(added).toBe(false);
+        expect(shownMessages()).toEqual(['toast 2', 'toast 3', 'toast 4', 'toast 5', 'toast 6']);
+    });
+    it('drops the oldest notification that is not an error before any error', () => {
+        toastService.error('erreur 1');
+        toastService.add({ message: 'succès', type: 'success' });
+        toastService.add({ message: 'info', type: 'info' });
+        toastService.error('erreur 2');
+        toastService.error('erreur 3');
+
+        toastService.error('erreur 4');
+
+        expect(shownMessages()).toEqual(['erreur 1', 'info', 'erreur 2', 'erreur 3', 'erreur 4']);
+    });
+    it('drops the oldest error when only errors are shown', () => {
+        for (let i = 1; i <= 5; i++) toastService.error(`erreur ${i}`);
+
+        toastService.add({ message: 'attention', type: 'warning' });
+
+        expect(shownMessages()).toEqual(['erreur 2', 'erreur 3', 'erreur 4', 'erreur 5', 'attention']);
     });
     describe("removing a notification", () => {
         it('does nothing when removing a notification from an empty list', () => {
@@ -92,9 +105,9 @@ describe('ToastService', () => {
             expect(toastService.notifications()).toEqual([{ message: 'Oups', type: 'error', action }]);
             expect(fakeTimer.schedule).not.toHaveBeenCalled();
         });
-        it('returns false when the capacity is reached', () => {
-            for (let i = 0; i < 5; i++) toastService.error('x');
-            expect(toastService.error('x')).toBe(false);
-        });
     });
+
+    function shownMessages(): string[] {
+        return toastService.notifications().map(({ message }) => message);
+    }
 });

@@ -15,4 +15,8 @@ export class LoadError {
     // Un nouvel essai est en vol.
     readonly loading = input.required<boolean>();
     readonly retry = output();
+
+    protected onRetryClick(): void {
+        if (!this.loading()) this.retry.emit();
+    }
 }

@@ -1,1 +1,4 @@
-
+<p role="alert" data-testid="load-error-message">{{message()}}</p>
+<button type="button" class="btn-secondary" data-testid="load-retry" [attr.aria-disabled]="loading()" (click)="onRetryClick()">
+    <app-icon name="rotate-ccw" [size]="14" />{{loading() ? 'Nouvel essai…' : 'Réessayer'}}
+</button>

@@ -1,1 +1,17 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
 
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-secondary[aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: progress;
+}

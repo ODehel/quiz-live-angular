@@ -5,13 +5,13 @@
   gap: 16px;
 }
 
-.btn-secondary {
+.load-retry {
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
-.btn-secondary[aria-disabled='true'] {
+.load-retry[aria-disabled='true'] {
   opacity: 0.35;
   cursor: progress;
 }

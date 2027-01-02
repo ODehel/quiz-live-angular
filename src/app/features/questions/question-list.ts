@@ -8,7 +8,7 @@ import { pagedLoading } from '../../shared/paging/paged-loading';
 import { Icon } from '../../shared/ui/icon/icon';
 import { LoadError } from '../../shared/ui/load-error/load-error';
 import { Paginator } from '../../shared/ui/paginator/paginator';
-import { TYPE_CHOICES } from '../../shared/domain/question-type-choices/question-type-choices';
+import { TYPE_CHOICES } from '../../core/questions/question-type-choices';
 import { ThemeService } from '../../core/themes/theme.service';
 import { levelDots } from '../../shared/domain/level-dots/level-dots';
 import { Question, QuestionFilters, QuestionList as QuestionListData, QuestionService, QuestionType } from '../../core/questions/question.service';

@@ -6,7 +6,7 @@ import { hubCodeOf } from '../../core/hub/hub-code';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { levelDots } from '../../shared/domain/level-dots/level-dots';
 import { QuestionService, QuestionType, QuizBankQuestion } from '../../core/questions/question.service';
-import { TYPE_CHOICES } from '../../shared/domain/question-type-choices/question-type-choices';
+import { TYPE_CHOICES } from '../../core/questions/question-type-choices';
 import { ThemeService } from '../../core/themes/theme.service';
 import { CreateQuizDto, QuizService } from '../../core/quizzes/quiz.service';
 import { UnsavedChanges } from '../../core/unsaved-changes/unsaved-changes';

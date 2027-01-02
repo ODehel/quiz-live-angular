@@ -19,6 +19,7 @@ export class HubSocketProxy {
     private page: WebSocketRoute | undefined;
     private hold: Hold | undefined;
     private dropped: string | undefined;
+    private refusing = false;
 
     static async install(page: Page): Promise<HubSocketProxy> {
         const proxy = new HubSocketProxy();
@@ -48,6 +49,18 @@ export class HubSocketProxy {
         await this.page.close({ code: 1001 });
     }
 
+    // Une coupure qui dure : les deux moitiés tombent, puis chaque reconnexion de l'application est refusée tant que `restoreNetwork()` n'est pas
+    // appelé. Le hub, lui, continue : un test peut le changer (REST) pendant la coupure.
+    async cutNetwork(): Promise<void> {
+        this.refusing = true;
+        await this.cutConnection();
+    }
+
+    // Le réseau revient : la prochaine reconnexion de l'application (son délai de reprise, 1 à 2 s au début) rejoint le hub.
+    restoreNetwork(): void {
+        this.refusing = false;
+    }
+
     sendToHub(message: { type: string }): void {
         if (this.server === undefined) {
             throw new Error('the page has no WebSocket to the hub yet');
@@ -64,6 +77,10 @@ export class HubSocketProxy {
     }
 
     private open(page: WebSocketRoute): void {
+        if (this.refusing) {
+            void page.close({ code: 1001 });
+            return;
+        }
         const server = page.connectToServer();
         this.server = server;
         this.page = page;

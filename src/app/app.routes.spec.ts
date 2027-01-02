@@ -3,6 +3,7 @@ import { NavigationError, Router, provideRouter, withRouterConfig } from '@angul
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { ErrorService } from './core/error/error.service';
+import { ConfirmationService } from './core/confirmation/confirmation.service';
 import { AuthService } from './core/authentication/auth.service';
 import { Eye, AppWindow, House, LucideAngularModule, MapPinOff, OctagonAlert, Play, Plus, RefreshCw, ServerCrash, ShieldX, WifiOff, X, Zap, List, Clock, Image, Music, FolderTree, LayoutDashboard, CircleHelp, BookOpen, Music2, Trophy, Lock, PlusCircle, Gamepad2, Timer, TimerOff, Pause, Check, CheckCircle, Hourglass, Users, ArrowRight, BarChart3, ChevronRight, DoorOpen, CircleX, Info, CheckCircle2, ShieldCheck, Armchair, CircleDot, Volume2, Drum, Move, GripVertical, Bluetooth, BluetoothOff, KeyRound, Wifi, SlidersHorizontal, Search, Pencil, Layers, FileText, SquareCheckBig, Radio } from 'lucide-angular';
 import { ThemeService } from './core/themes/theme.service';
@@ -206,6 +207,26 @@ describe('routes', () => {
 
     expect(editTitle).toBe('Quel est le plus grand océan ?');
     expect(titleOf()).toBe('Nouvelle question');
+  });
+
+  // US-ANG-003 CA-61 et US-ANG-011 CA-30 : les quatre routes des deux formulaires portent la garde de sortie.
+  it.each([
+    { url: '/content/questions/new', field: 'title-input' },
+    { url: '/content/questions/0190a1b2-0000-7000-8000-000000000001', field: 'title-input' },
+    { url: '/content/quizzes/new', field: 'name-input' },
+    { url: '/content/quizzes/0190a1b2-0000-7000-8000-000000000001', field: 'name-input' },
+  ])('asks before leaving $url once its form has changed, and stays there when the master goes on editing', async ({ url, field }) => {
+    hubSaysNoGame();
+    const ask = vi.spyOn(TestBed.inject(ConfirmationService), 'ask').mockResolvedValue(false);
+    const harness = await RouterTestingHarness.create(url);
+    const input = (harness.fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(`[data-testid="${field}"]`) as HTMLInputElement;
+    input.value = 'Une saisie en cours';
+    input.dispatchEvent(new Event('input'));
+
+    await TestBed.inject(Router).navigateByUrl('/dashboard');
+
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(TestBed.inject(Router).url).toBe(url);
   });
 
   it('redirects /content/questions/:id to the error page when the session is not ready', async () => {

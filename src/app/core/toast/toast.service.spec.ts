@@ -27,10 +27,6 @@ describe('ToastService', () => {
         toastService.add({ message: 'text', type: 'info' });
         expect(toastService.notifications().length).toBe(1);
     });
-    it('returns true when adding a notification is a success', () => {
-        const added = toastService.add({ message: 'text', type: 'info' });
-        expect(added).toBe(true);
-    });
     it('caps the list at 5 notifications when more are added', () => {
         for (let i = 0; i < 6; i++) {
             toastService.add({ message: 'text', type: 'info' });

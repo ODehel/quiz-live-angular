@@ -24,17 +24,16 @@ export class ToastService {
     private readonly timer = inject(TIMER);
     readonly notifications = signal<ToastNotification[]>([]);
 
-    add(notification: ToastNotification): boolean {
+    add(notification: ToastNotification): void {
         this.notifications.update(current => [...makeRoomIn(current), notification]);
         if (notification.duration !== undefined) {
             this.timer.schedule(() => { this.remove(notification) }, notification.duration);
         }
-        return true;
     }
 
-    error(message: string, options?: { action: ToastNotification['action'] }): boolean {
+    error(message: string, options?: { action: ToastNotification['action'] }): void {
         // Un toast d'erreur avec action reste affiché jusqu'à ce qu'on agisse dessus.
-        return this.add(options?.action
+        this.add(options?.action
             ? { message, type: 'error', action: options.action }
             : { message, type: 'error', duration: TOAST_DURATION });
     }

@@ -439,7 +439,7 @@ export class GameStateService {
     }
 
     // Le hub ne rejoue pas `game_abandoned` à une socket revenue d'une coupure (hub CA-70) : il décrit ce qu'il a, et la partie pilotée n'y est plus (US-ANG-008 CA-94). Un hub qui n'a aucune partie
-    // n'envoie aucun champ de partie ; sinon il décrit sa partie active, ou à défaut la dernière. Une partie de le hub qui n'est pas la pilotée dit donc que celle-ci n'existe plus.
+    // n'envoie aucun champ de partie ; sinon il décrit sa partie active, ou à défaut la dernière. Une partie du hub qui n'est pas la pilotée dit donc que celle-ci n'existe plus.
     private isGone(sync: FullSync): boolean {
         return this.isActive() && (sync.status === 'COMPLETED' || sync.status === 'IN_ERROR') && sync.game_id !== this.state().gameId;
     }

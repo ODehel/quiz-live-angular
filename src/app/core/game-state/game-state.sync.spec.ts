@@ -33,13 +33,22 @@ describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #1
     describe('a game that is active and not PENDING', () => {
         const ACTIVE: GameStatus[] = ['OPEN', 'QUESTION_TITLE', 'QUESTION_OPEN', 'QUESTION_BUZZED', 'QUESTION_CLOSED'];
 
-        it.each(ACTIVE)('leaves the game in memory as it is when the sync says %s, even for the same game (decisions #182 and #195)', status => {
+        it.each(ACTIVE)('leaves the game of the lobby as it is when the sync says %s for another game (decisions #182 and #195)', status => {
             gameIsAt('PENDING');
             const before = service.state();
 
-            receive(fullSync({ status, started_at: '2026-12-03T10:00:00.000Z', time_limit: 30, participants: [{ order: 1, name: 'Alice', cumulative_score: 80, buzzer_username: 'quiz_buzzer_01' }] }));
+            receive(fullSync({ game_id: 'game-2', status, started_at: '2026-12-03T10:00:00.000Z', time_limit: 30 }));
 
             expect(service.state()).toBe(before);
+        });
+
+        it.each(ACTIVE)('starts the game of the lobby, with its buzzers and its scores, when the sync says %s for that game (US-ANG-007 CA-24, decision #351)', status => {
+            const participants = [{ order: 1, name: 'Alice', cumulative_score: 80, buzzer_username: 'quiz_buzzer_01' }];
+            gameIsAt('PENDING');
+
+            receive(fullSync({ status, participants }));
+
+            expect(service.state()).toMatchObject({ gameId: 'game-1', quizId: 'quiz-1', status, participants, resumedAt: 2 });
         });
 
         it.each(ACTIVE)('still replaces the connected buzzers and knows them after a reload when the sync says %s (CA-31, CA-33, decision #140)', status => {
@@ -55,7 +64,7 @@ describe('GameStateService, full game_state_sync (US-ANG-001 CA-20, decisions #1
             gameIsAt('PENDING');
             const before = service.state();
 
-            receive(fullSync({ status, connected_buzzers: ['quiz_buzzer_03'] }));
+            receive(fullSync({ game_id: 'game-2', status, connected_buzzers: ['quiz_buzzer_03'] }));
 
             expect(service.connectedBuzzers()).toEqual(['quiz_buzzer_03']);
             expect(service.state()).toBe(before);

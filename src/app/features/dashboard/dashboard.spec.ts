@@ -77,7 +77,7 @@ describe('Dashboard', () => {
     element(fixture).querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
 
   const rowsOf = (fixture: ComponentFixture<Dashboard>) =>
-    Array.from(element(fixture).querySelectorAll('[data-testid="buzzers-card"] [data-testid="buzzer-row"]'))
+    Array.from(element(fixture).querySelectorAll('[data-testid="buzzers-card"] [data-testid="buzzer-name"]'))
       .map(row => row.textContent?.trim());
 
   it('shows a dash as the number of connected buzzers before any game_state_sync', async () => {
@@ -186,14 +186,50 @@ describe('Dashboard', () => {
     expect(rowsOf(fixture)).toEqual(['bob']);
   });
 
-  it('shows the buzzers card empty when the hub reports that no buzzer is connected', async () => {
+  it('tells that no buzzer is connected, in the card and under the metric, when the hub reports it (CA-11, CA-12)', async () => {
     const fixture = render();
 
     sync([]);
     await fixture.whenStable();
 
-    expect(element(fixture).querySelector('[data-testid="buzzers-card"]')).not.toBeNull();
     expect(rowsOf(fixture)).toEqual([]);
+    expect(textOf(fixture, 'no-buzzer-title')).toBe('Aucun buzzer connecté');
+    expect(textOf(fixture, 'no-buzzer-description')).toBe('En attente de connexion');
+    expect(textOf(fixture, 'buzzers-metric-subtitle')).toBe('aucun connecté');
+  });
+
+  it('drops the empty message as soon as a buzzer connects', async () => {
+    const fixture = render();
+    sync([]);
+
+    connect('alice');
+    await fixture.whenStable();
+
+    expect(textOf(fixture, 'no-buzzer-title')).toBeUndefined();
+    expect(textOf(fixture, 'buzzers-metric-subtitle')).toBe('alice');
+  });
+
+  it.each([
+    [[], '0 / 10'],
+    [['alice', 'bob'], '2 / 10'],
+  ])('counts the connected buzzers %j out of the ten of the hub, in the header of the card (CA-12)', async (buzzers, count) => {
+    const fixture = render();
+
+    sync(buzzers);
+    await fixture.whenStable();
+
+    expect(textOf(fixture, 'buzzers-count')).toBe(count);
+  });
+
+  it('gives each connected buzzer a round with its initial, hidden from assistive technologies', async () => {
+    const fixture = render();
+
+    sync(['alice', 'bob']);
+    await fixture.whenStable();
+
+    const avatars = Array.from(element(fixture).querySelectorAll('[data-testid="buzzer-avatar"]'));
+    expect(avatars.map(avatar => avatar.textContent?.trim())).toEqual(['a', 'b']);
+    expect(avatars.map(avatar => avatar.getAttribute('aria-hidden'))).toEqual(['true', 'true']);
   });
 
   const expectUnknown = (fixture: ComponentFixture<Dashboard>) => {
@@ -201,6 +237,8 @@ describe('Dashboard', () => {
     expect(textOf(fixture, 'buzzers-metric-subtitle')).toBe('');
     expect(element(fixture).querySelector('[data-testid="buzzers-card"]')).not.toBeNull();
     expect(rowsOf(fixture)).toEqual([]);
+    expect(textOf(fixture, 'buzzers-count')).toBeUndefined();
+    expect(textOf(fixture, 'no-buzzer-title')).toBeUndefined();
   };
 
   describe('while the list of buzzers has never been received', () => {
@@ -282,7 +320,7 @@ describe('Dashboard', () => {
     const rows = element(fixture).querySelectorAll('[data-testid="buzzers-card"] [data-testid="buzzer-row"]');
     expect(rows).toHaveLength(1);
     expect(rows[0]).toBe(bobRow);
-    expect(rows[0].textContent?.trim()).toBe('bob');
+    expect(rowsOf(fixture)).toEqual(['bob']);
   });
 
   it('keeps showing the last list, never a dash, once the list is known', async () => {

@@ -451,9 +451,6 @@ Hypothèses du récap `RECAP-ANGULAR.md`, importées telles quelles. Rien ici n'
 - **Aides de scripts PowerShell recopiées dans trois scripts** 🟡 : `Log`, `Invoke-Api`, `$utf8` et le bloc d'en-tête (paramètres, encodage, `curl.exe`) de `scripts/seed-first-quiz.ps1` viennent de `smoke-themes-list.ps1` et `smoke-themes-empty-state.ps1` ; `Invoke-Api` a déjà divergé (nettoyage des fichiers temporaires, message sur réponse non JSON). Duplication assumée : scripts autonomes, lancés seuls. Réouverture : un quatrième script qui en a besoin, ou un module de scripts partagé ; pas séparé : extraire un `scripts/lib/hub-api.ps1` chargé par chacun.
 - **`seed-first-quiz.ps1` ne vérifie pas le contenu d'un élément déjà présent** 🟡 : un thème, une question ou un quiz repris (`409`) peut avoir été modifié ; le résumé le dit pour le quiz (« contenu non vérifié »), sans comparer les `question_ids` (décision #149). Réouverture : un quiz réutilisé qui ne contient pas les dix questions attendues pendant une partie ; pas séparé : comparer `GET /quizzes/:id` à la liste des ids.
 
-## Mesurées pendant `feat(games): create a game for a chosen quiz and its participants`
-
-
 ## Mesurées pendant `feat(lobby): see the connected buzzers and start the game`
 
 - **Le décompte du lobby peut compter le maître de jeu quelques instants** 🟡 : le hub envoie `buzzer_connected` à l'admin pour sa propre connexion ; le sync de réponse le retire (décision #154, lu dans le hub, jamais observé). Le compteur N / M du jeu n'est pas touché (#162). Réouverture : un « buzzers connectés » trop haut au smoke, ou le hub cesse d'envoyer ce message ; pas séparé : ignorer le `buzzer_connected` du `username` de la session.
@@ -798,14 +795,10 @@ Déjà nommées dans « Mesurées pendant `docs(specs): frame the quiz preparati
 - **Cellule MCQ `correct: true` à 0 point sans test** 🟡 : elle affiche « 0 » en vert (ton `success`) ; aucun test ne verrouille ce cas.
 - **Contrastes des tons `neutral`, `success`, `danger` du tableau non mesurés** 🟡 : à rattacher à « Style du tableau « Détail par question » sans test » : même réouverture (smoke navigateur ou test de style), avec mesure du contraste texte/fond.
 
-## Mesurées pendant `feat(dashboard): show the quiz name in the active game banner`
-
-
 ## Mesurées pendant `feat(dashboard): resume the piloting from the active game banner`
 
 - **Le clic n'est prouvé que sur les routes doublées du test** 🟡 : `dashboard.spec.ts` déclare `/pilot/lobby` et `/pilot/play` en pages vides ; le passage par `activeGameGuard` et `startedGameGuard` des vraies routes n'est pas rejoué depuis le bouton. Réouverture : un clic qui n'aboutit pas au smoke ; pas séparé : un test dans `app.routes.spec.ts`.
 - **La règle `activeGameRoute` ne couvre pas les autres ouvertures de `/pilot/*`** 🟡 : `GameCreate`, `GameList`, `LatestGames` ouvrent `/pilot/lobby` pour une partie `PENDING` choisie, `Lobby` mène à `/pilot/play`, `startedGameGuard` à `/pilot/play` : cas distincts (la partie est connue `PENDING`, ou démarrée), non factorisés (hors périmètre). L'écart d'`US-ANG-006` CA-14 reste dans sa propre dette.
-- **Le test « is a real button, named by its label » double presque « reads "Reprendre le pilotage" in the banner »** 🟡 : l'un lit l'hôte `app-button`, l'autre le `<button>` natif (nom accessible). À challenger : fusionner les deux ou supprimer le second. Réouverture : décision d'Olivier en revue ; pas séparé : un `refactor:` des specs.
 
 ## Mesurées pendant `fix(ui): port the global CSS reset of the mockups`
 

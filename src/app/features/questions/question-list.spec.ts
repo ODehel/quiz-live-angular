@@ -2,9 +2,10 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router } from '@angular/router';
-import { Observable, of, Subject, throwError } from 'rxjs';
+import { defer, Observable, of, Subject, throwError } from 'rxjs';
 import { ConfirmationService } from '../../core/confirmation/confirmation.service';
 import { ToastService } from '../../core/toast/toast.service';
+import { LoadError } from '../../shared/ui/load-error/load-error';
 import { stubIconIn } from '../../shared/ui/icon/icon.test-helpers';
 import { ThemeList as ThemeListData, ThemeService } from '../../core/themes/theme.service';
 import { Question, QuestionList as QuestionListData, QuestionService } from '../../core/questions/question.service';
@@ -65,6 +66,7 @@ describe('QuestionList', () => {
     });
     stubIconIn(QuestionList);
     stubIconIn(QuestionAdvancedFilters);
+    stubIconIn(LoadError);
     return TestBed.createComponent(QuestionList);
   };
 
@@ -365,21 +367,19 @@ describe('QuestionList', () => {
       ['the questions', () => render(down())],
       ['the themes', () => render(of(questionsOf([mcq])), down())],
       ['both', () => render(down(), down())],
-    ])('replaces the whole page with a fixed alert when %s cannot be loaded', async (_case, build) => {
+    ])('replaces the whole page with an alert when %s cannot be loaded', async (_case, build) => {
       const fixture = build();
 
       await fixture.whenStable();
 
-      expect(errorOf(fixture)?.textContent?.trim()).toBe('Impossible de charger les questions. Rechargez la page pour réessayer.');
-      expect(errorOf(fixture)?.getAttribute('role')).toBe('alert');
-      expect(errorOf(fixture)?.classList.contains('error-state')).toBe(true);
+      expect(errorOf(fixture)?.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Impossible de charger les questions.');
       expect(cards(fixture)).toHaveLength(0);
       // Jamais « 0 au total » sur un échec : la liste est inconnue, pas vide.
       expect(total(fixture)).toBeNull();
       expect(element(fixture).querySelector('app-paginator')).toBeNull();
     });
 
-    it('keeps the title and the "Nouvelle question" button, and offers no retry', async () => {
+    it('keeps the title and the "Nouvelle question" button', async () => {
       const fixture = render(down());
 
       await fixture.whenStable();
@@ -387,6 +387,44 @@ describe('QuestionList', () => {
       expect(element(fixture).querySelector('[data-testid="questions-title"]')?.textContent?.trim()).toBe('Questions');
       expect(Array.from(element(fixture).querySelectorAll('.page-header button')).map(button => button.textContent?.trim()))
         .toEqual(['Nouvelle question']);
+    });
+
+    it('asks again with the same filters on "Réessayer", says it is trying, then shows the list (CA-44)', async () => {
+      const secondAnswer = new Subject<QuestionListData>();
+      let hubDown = false;
+      const fixture = render(() => (hubDown ? down() : list.mock.calls.length === 1 ? of(questionsOf([mcq])) : secondAnswer));
+      await fixture.whenStable();
+      hubDown = true;
+      control(fixture, 'filter-type-SPEED')?.click();
+      await fixture.whenStable();
+      expect(control(fixture, 'load-retry')?.textContent?.trim()).toBe('Réessayer');
+      hubDown = false;
+
+      control(fixture, 'load-retry')?.click();
+      await fixture.whenStable();
+
+      expect(list).toHaveBeenCalledTimes(3);
+      expect(list).toHaveBeenLastCalledWith(1, { type: 'SPEED' });
+      expect(control(fixture, 'load-retry')?.textContent?.trim()).toBe('Nouvel essai…');
+
+      secondAnswer.next(questionsOf([speed]));
+      secondAnswer.complete();
+      await fixture.whenStable();
+
+      expect(errorOf(fixture)).toBeNull();
+      expect(cards(fixture).map(card => textIn(card, 'question-title'))).toEqual([speed.title]);
+    });
+
+    it('reads the themes again on "Réessayer" when they are what failed', async () => {
+      let themesDown = true;
+      const fixture = render(of(questionsOf([mcq])), defer(() => (themesDown ? down() : of(themes))));
+      await fixture.whenStable();
+      themesDown = false;
+
+      control(fixture, 'load-retry')?.click();
+      await fixture.whenStable();
+
+      expect(cards(fixture).map(card => textIn(card, 'question-theme'))).toEqual(['Géographie']);
     });
 
     it('shows no message when everything loads, nor while the hub has not answered', async () => {

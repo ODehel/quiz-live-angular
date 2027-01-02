@@ -24,22 +24,107 @@ h1 {
   color: var(--text-primary);
 }
 
+// Le reste du bouton vient de `.btn-primary` global (styles.scss) ; ici, les différences de `.btn-new-game` de la maquette.
+.new-game-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 12px 20px;
+}
+
+.new-game-button:hover {
+  background: var(--accent-primary-hover);
+}
+
+// Le survol est nommé : sans lui, le halo et le fond de `:hover` reviendraient sur le bouton verrouillé.
+.new-game-button[aria-disabled='true'],
+.new-game-button[aria-disabled='true']:hover {
+  background: var(--bg-surface-2);
+  border-color: var(--border-default);
+  color: var(--text-muted);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 .active-game-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
   max-width: 960px;
   margin-top: 24px;
   padding: 20px 24px;
-  background: var(--accent-secondary-soft);
-  border: 1px solid var(--accent-secondary);
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--accent-primary-soft) 0%, var(--accent-vivid-soft) 100%);
+  border: 1px solid var(--accent-primary);
   border-radius: 12px;
 }
 
+// Halo rose du bord droit, sous le contenu : les enfants sont en `position: relative`.
+.active-game-banner::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 240px;
+  height: 100%;
+  background: radial-gradient(ellipse at right, var(--accent-vivid-glow), transparent 70%);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.active-game-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  background: var(--accent-vivid);
+  border-radius: 10px;
+  box-shadow: 0 0 24px var(--accent-vivid-glow);
+  color: white;
+}
+
+.active-game-text {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
 .active-game-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 6px;
   font-family: var(--font-mono);
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.15em;
-  color: var(--accent-secondary);
+  color: var(--accent-vivid);
+}
+
+.active-game-label::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--accent-vivid);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--accent-vivid-glow);
+  animation: active-game-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes active-game-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.4;
+  }
 }
 
 .active-game-title {
@@ -48,6 +133,7 @@ h1 {
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
   color: var(--text-primary);
 }
 
@@ -55,6 +141,29 @@ h1 {
   font-family: var(--font-mono);
   font-size: 13px;
   color: var(--text-secondary);
+}
+
+.active-game-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 12px 24px;
+  background: var(--accent-vivid);
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.active-game-button:hover {
+  background: #ff3a82;
+  box-shadow: 0 4px 16px var(--accent-vivid-glow);
 }
 
 .game-in-error-banner {

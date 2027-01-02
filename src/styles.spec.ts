@@ -1197,7 +1197,7 @@ describe('screen styles: the active game banner and the header button of the das
     expect(rulesFor(dashboard, '.new-game-button')['.new-game-button:hover']).toEqual({
       background: 'var(--accent-primary-hover)',
     });
-    expect(rulesFor(globalStyles, ':root')[':root']['--accent-primary-hover']).toBe('#8a52ff');
+    expect(withoutComments(globalStyles)).toContain('--accent-primary-hover: #8a52ff;');
   });
 
   it('greys the locked new game button, hovered or not', () => {

@@ -5,6 +5,7 @@ import { filter, map } from 'rxjs';
 import { WebSocketService } from '../websocket/websocket.service';
 import { SERVER_ADDRESS } from '../websocket/websocket.providers';
 import { HealthService } from '../health/health.service';
+import { APP_VERSION } from './app-version';
 
 type ConnectionState = 'connected' | 'reconnecting' | 'disconnected';
 
@@ -25,6 +26,7 @@ export class TopBar {
     protected readonly address = inject(SERVER_ADDRESS);
     private readonly health = inject(HealthService);
     protected readonly hubVersion = this.health.hubVersion;
+    protected readonly appVersion = inject(APP_VERSION);
     // Trois états, pas de quatrième : rouge = cause permanente, vert = authentifié, orange = tout le reste.
     protected readonly state = computed<ConnectionState>(() => {
         if (this.webSocket.isDisconnected()) {

@@ -1384,11 +1384,17 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 
 **Choix de l'agent, à challenger.** (1) Un volet laissé ouvert garde son compte, qui part encore au buzzer suivant : il est à l'écran. (2) Un message d'erreur du compte survit au repli et réapparaît sous le champ vidé, jusqu'au clic suivant, comme le veut CA-8. (3) Le dépliage d'un compte fautif disparaît du code : un compte replié est vide, donc jamais fautif. (`fix(buzzers): clear the account when its section is folded`)
 
+## #363 — feat(layout): show the app version in the top bar
+
+**Décision.** La pastille de la topbar montre la version de l'application après celle du hub, chacune nommée : « hub v1.0.0 · app v0.1.0 » (US-ANG-002 CA-42 ; CA-25 et CA-40 mis à jour). **Choix d'Olivier** (cartes, 2027-01-02) : l'afficher à côté de celle du hub ; nommer les deux. Écartés : ne nommer que celle de l'application ; deux numéros nus, impossibles à distinguer.
+
+**Choix de l'agent, à challenger.** (1) « app » et non « Angular », qui se lirait comme la version du framework. (2) La version est importée de `package.json`, seule source que release-please fait monter ; la règle d'imports #290 autorise donc ce fichier, et lui seul, hors de `src` : du JSON ne réexporte aucune couche. Numéro #363 : la suite de #362 (fusionnée). (`feat(layout): show the app version in the top bar`)
+
 ## #364 — docs(specs): bring the story statuses up to date
 
 **Constat.** Sept des treize US se disaient « Partiellement implémentée » alors que leurs CA sont livrés, avec des statuts devenus des journaux de PR. Des CA décrivaient un écran ou un hub d'avant : « bloqué, route absente du hub », pastilles de votants retirées, « le hub n'envoie aucun sync pour `IN_ERROR` ni `COMPLETED` » (il les envoie, hub US-019 CA-15).
 
-**Décision.** Chaque statut dit en quelques lignes ce qui est implémenté, ce qui ne l'est pas et ce qui le prouve. Les CA faux disent le comportement du code de `main`. Restent non implémentés : US-ANG-006 CA-14 et CA-16, US-ANG-010 CA-29 (repoussés, #148) et CA-23. Numéro #364 : #363 est pris par la PR #330.
+**Décision.** Chaque statut dit en quelques lignes ce qui est implémenté, ce qui ne l'est pas et ce qui le prouve. Les CA faux disent le comportement du code de `main`. Restent non implémentés : US-ANG-006 CA-14 et CA-16, US-ANG-010 CA-29 (repoussés, #148) et CA-23. Numéro #364 : la suite de #363 (fusionnée).
 
 **Choix de l'agent, à challenger.** (1) L'historique des PR quitte les statuts et les CA réécrits : il reste ici et dans git. (2) Les « réécrit le… » des CA encore vrais sont gardés. (3) US-ANG-010 CA-23 (plafond du chrono) passe en dette plutôt qu'en code : sans effet tant que le hub donne `remaining_seconds`. (4) « Implémentée » veut dire codé et testé, pas vu par Olivier sur de vrais buzzers.
 

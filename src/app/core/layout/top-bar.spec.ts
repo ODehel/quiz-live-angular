@@ -7,6 +7,7 @@ import { ErrorService } from '../error/error.service';
 import { ToastService } from '../toast/toast.service';
 import { WebSocketService } from '../websocket/websocket.service';
 import { SERVER_ADDRESS } from '../websocket/websocket.providers';
+import { APP_VERSION } from './app-version';
 import { TopBar } from './top-bar';
 
 @Component({ template: '' })
@@ -38,6 +39,7 @@ describe('TopBar', () => {
           },
         },
         { provide: SERVER_ADDRESS, useValue: address },
+        { provide: APP_VERSION, useValue: '0.1.0' },
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([
@@ -209,7 +211,7 @@ describe('TopBar', () => {
       await fixture.whenStable();
 
       const pill = part(fixture, 'connection-status') as HTMLElement;
-      expect(Array.from(pill.children).map(child => child.textContent?.trim())).toEqual(['', 'Connecté', '· localhost:3000']);
+      expect(Array.from(pill.children).map(child => child.textContent?.trim())).toEqual(['', 'Connecté', '· localhost:3000', '· app v0.1.0']);
       expect(textOf(fixture, 'server-address')).toBe('localhost:3000');
     });
   });
@@ -328,6 +330,31 @@ describe('TopBar', () => {
     });
   });
 
+  describe('the app version', () => {
+    it('is shown after the hub version, each one named', async () => {
+      const fixture = render();
+      fixture.detectChanges();
+      TestBed.inject(HttpTestingController).expectOne('/api/v1/health').flush({ version: '1.0.0' });
+
+      await fixture.whenStable();
+
+      expect(textOf(fixture, 'app-version')).toBe('· app v0.1.0');
+      const hubThenApp = (part(fixture, 'hub-version') as Node).compareDocumentPosition(part(fixture, 'app-version') as Node);
+      expect(hubThenApp & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('is shown even when the hub gives no version', async () => {
+      const fixture = render();
+      fixture.detectChanges();
+      TestBed.inject(HttpTestingController).expectOne('/api/v1/health').error(new ProgressEvent('error'));
+
+      await fixture.whenStable();
+
+      expect(part(fixture, 'hub-version')).toBeNull();
+      expect(textOf(fixture, 'app-version')).toBe('· app v0.1.0');
+    });
+  });
+
   describe('the hub version', () => {
     const healthCalls = () => TestBed.inject(HttpTestingController).match('/api/v1/health');
 
@@ -348,7 +375,7 @@ describe('TopBar', () => {
 
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'hub-version')).toBe('· v1.0.0');
+      expect(textOf(fixture, 'hub-version')).toBe('· hub v1.0.0');
       const addressThenVersion = (part(fixture, 'server-address') as Node).compareDocumentPosition(part(fixture, 'hub-version') as Node);
       expect(addressThenVersion & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
@@ -375,7 +402,7 @@ describe('TopBar', () => {
       setState({ connected, reconnecting, disconnected });
       await fixture.whenStable();
 
-      expect(textOf(fixture, 'hub-version')).toBe('· v1.0.0');
+      expect(textOf(fixture, 'hub-version')).toBe('· hub v1.0.0');
     });
 
     it('carries no title and no tooltip', async () => {
@@ -428,7 +455,7 @@ describe('TopBar', () => {
         answer(healthCalls()[0]);
         await fixture.whenStable();
 
-        expect(textOf(fixture, 'hub-version')).toBe('· v1.0.0');
+        expect(textOf(fixture, 'hub-version')).toBe('· hub v1.0.0');
       });
     });
 
@@ -448,7 +475,7 @@ describe('TopBar', () => {
 
         const second = await recreate(first);
 
-        expect(textOf(second, 'hub-version')).toBe('· v1.0.0');
+        expect(textOf(second, 'hub-version')).toBe('· hub v1.0.0');
         expect(healthCalls().length).toBe(1);
       });
 
@@ -461,7 +488,7 @@ describe('TopBar', () => {
         healthCalls()[0].flush(null, { status: 503, statusText: 'Unavailable' });
         await second.whenStable();
 
-        expect(textOf(second, 'hub-version')).toBe('· v1.0.0');
+        expect(textOf(second, 'hub-version')).toBe('· hub v1.0.0');
       });
 
       it('shows the new version when the hub has been restarted with another one', async () => {
@@ -473,7 +500,7 @@ describe('TopBar', () => {
         healthCalls()[0].flush({ version: '1.1.0' });
         await second.whenStable();
 
-        expect(textOf(second, 'hub-version')).toBe('· v1.1.0');
+        expect(textOf(second, 'hub-version')).toBe('· hub v1.1.0');
       });
     });
   });

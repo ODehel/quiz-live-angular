@@ -326,6 +326,22 @@ const layerCases = [
     violations: ['error production-imports-only-src-and-packages: src/app/features/pilot/a.ts -> bridge.ts'],
   },
   {
+    name: 'the application configuration reads the version of package.json',
+    files: {
+      'package.json': '{ "version": "0.1.0" }\n',
+      'src/app/app.config.ts': "import { version } from '../../package.json';\nexport const appVersion = version;\n",
+    },
+    violations: [],
+  },
+  {
+    name: 'a production file imports another JSON file outside src',
+    files: {
+      'angular.json': '{ "version": 1 }\n',
+      'src/app/app.config.ts': "import { version } from '../../angular.json';\nexport const appVersion = version;\n",
+    },
+    violations: ['error production-imports-only-src-and-packages: src/app/app.config.ts -> angular.json'],
+  },
+  {
     name: 'a spec imports a file outside src',
     files: { 'scripts/helper.ts': LEAF, 'src/app/features/pilot/a.spec.ts': VALUE('../../../../scripts/helper') },
     violations: [],

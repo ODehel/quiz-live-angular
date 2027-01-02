@@ -10,7 +10,9 @@ import { SERVER_ADDRESS, WEB_SOCKET_CONSTRUCTOR } from './core/websocket/websock
 import { GameStateService } from './core/game-state/game-state.service';
 import { ErrorCause, WebSocketService } from './core/websocket/websocket.service';
 import { GameService } from './core/games/game.service';
+import { APP_VERSION } from './core/layout/app-version';
 import { environment } from '../environments/environment';
+import { version } from '../../package.json';
 
 // Une partie en attente est reprise par le lobby (US-ANG-001 CA-18). Tout autre cas, échec de la lecture ou délai dépassé compris, laisse l'état initial.
 async function resumePendingGame(games: GameService, gameState: GameStateService): Promise<void> {
@@ -61,6 +63,7 @@ export const appConfig: ApplicationConfig = {
       }
     },
     { provide: SERVER_ADDRESS, useValue: environment.hubAddress },
+    { provide: APP_VERSION, useValue: version },
     { provide: GameStateService, useFactory: () => new GameStateService(inject(WebSocketService)) },
     provideAppInitializer(async () => {
       const authService = inject(AuthService);

@@ -111,7 +111,7 @@ interface SpeedWinner {
     points_earned: number;
 }
 
-export interface SpeedSummary {
+interface SpeedSummary {
     winner: SpeedWinner | null;
 }
 

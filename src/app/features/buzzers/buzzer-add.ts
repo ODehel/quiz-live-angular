@@ -44,7 +44,7 @@ export class BuzzerAdd {
 
     // Replier le volet vide le compte : ce qui n'est plus à l'écran n'est pas écrit au buzzer suivant (CA-6).
     protected onAccountToggle(): void {
-        if (this.accountOpen()) this.values.update(values => ({ ...values, accountName: '', accountPassword: '' }));
+        this.values.update(values => ({ ...values, accountName: '', accountPassword: '' }));
         this.accountOpen.update(open => !open);
     }
 

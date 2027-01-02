@@ -164,7 +164,9 @@ export class QuestionForm {
     });
 
     // Ce que la garde de sortie protège (CA-61) ; les médias n'y sont pas, ils partent au hub dès qu'ils sont choisis.
-    readonly unsavedChanges = new UnsavedChanges(() => null);
+    readonly unsavedChanges = new UnsavedChanges(() => [
+        this.type(), this.themeId(), this.title(), this.choices(), this.correctIndex(), this.answer(), this.level(), this.timeLimit(), this.points()
+    ]);
 
     constructor() {
         const themes = inject(ThemeService).list();
@@ -210,6 +212,7 @@ export class QuestionForm {
         this.points.set(question.points);
         this.imagePath.set(question.imagePath);
         this.audioPath.set(question.audioPath);
+        this.unsavedChanges.settle();
     }
 
     protected onTypeClick(type: QuestionType): void {
@@ -258,6 +261,7 @@ export class QuestionForm {
         this.points.set(Number((event.target as HTMLInputElement).value));
     }
 
+    // La garde de sortie demande confirmation si la saisie serait perdue (CA-50, CA-61).
     protected onCancel(): void {
         void this.router.navigate(['/content/questions']);
     }
@@ -269,6 +273,7 @@ export class QuestionForm {
         this.submitting = true;
         try {
             await (this.questionId === null ? this.questions.create(request) : this.questions.update(this.questionId, request));
+            this.unsavedChanges.settle();
             this.toast.add({ message: this.editing ? 'Question mise à jour' : 'Question créée', type: 'success', duration: TOAST_DURATION });
             void this.router.navigate(['/content/questions']);
         } catch (error) {

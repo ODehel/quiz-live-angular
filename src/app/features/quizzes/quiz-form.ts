@@ -74,7 +74,7 @@ export class QuizForm {
     });
 
     // Ce que la garde de sortie protège (CA-30).
-    readonly unsavedChanges = new UnsavedChanges(() => null);
+    readonly unsavedChanges = new UnsavedChanges(() => [this.name(), this.selectedQuestionIds()]);
 
     constructor() {
         // En édition, rien ne s'affiche avant les deux lectures : un formulaire vide serait trompeur (CA-2).
@@ -88,6 +88,7 @@ export class QuizForm {
                     if (quiz !== null) {
                         this.name.set(quiz.name);
                         this.selectedQuestionIds.set(quiz.question_ids);
+                        this.unsavedChanges.settle();
                     }
                     this.bank.set(bank);
                 },
@@ -127,7 +128,7 @@ export class QuizForm {
         this.nameTaken.set(false);
     }
 
-    // Sans confirmation : la composition en cours est perdue (CA-25, pas de garde de sortie).
+    // La garde de sortie demande confirmation si la composition serait perdue (CA-25, CA-30).
     protected onCancel(): void {
         void this.router.navigate(['/content/quizzes']);
     }
@@ -139,6 +140,7 @@ export class QuizForm {
         this.submitting = true;
         try {
             await this.save(request);
+            this.unsavedChanges.settle();
             this.toast.add({ message: this.editing ? 'Quiz mis à jour' : 'Quiz créé', type: 'success', duration: TOAST_DURATION });
             void this.router.navigate(['/content/quizzes']);
         } catch (error) {

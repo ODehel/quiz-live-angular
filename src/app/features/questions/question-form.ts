@@ -5,6 +5,7 @@ import { forkJoin } from 'rxjs';
 import { hubCodeOf } from '../../core/hub/hub-code';
 import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { ThemeList, ThemeService } from '../../core/themes/theme.service';
+import { UnsavedChanges } from '../../core/unsaved-changes/unsaved-changes';
 import { LEVEL_BOUNDS, levelDots } from '../../shared/domain/level-dots/level-dots';
 import { Icon } from '../../shared/ui/icon/icon';
 import { QuestionMedia } from './question-media';
@@ -161,6 +162,9 @@ export class QuestionForm {
         const choices = this.choices().map(choice => choice.trim()) as Choices;
         return { ...base, type: 'MCQ', choices, correct_answer: choices[this.correctIndex()] };
     });
+
+    // Ce que la garde de sortie protège (CA-61) ; les médias n'y sont pas, ils partent au hub dès qu'ils sont choisis.
+    readonly unsavedChanges = new UnsavedChanges(() => null);
 
     constructor() {
         const themes = inject(ThemeService).list();

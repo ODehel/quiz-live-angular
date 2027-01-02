@@ -7,6 +7,7 @@ import { TOAST_DURATION, ToastService } from '../../core/toast/toast.service';
 import { levelDots } from '../../shared/domain/level-dots/level-dots';
 import { QUIZ_BANK_PAGE_SIZE, QuestionService, QuizBankQuestion } from '../../core/questions/question.service';
 import { CreateQuizDto, QuizService } from '../../core/quizzes/quiz.service';
+import { UnsavedChanges } from '../../core/unsaved-changes/unsaved-changes';
 import { cleanedName, MIN_QUESTIONS, NAME_MAX_LENGTH, NAME_MIN_LENGTH, NameProblem, nameProblem } from '../../shared/domain/quiz-name/quiz-name';
 
 const OUTSIDE_BANK_TITLE = 'Question hors des 100 plus récentes';
@@ -71,6 +72,9 @@ export class QuizForm {
         const byId = new Map(this.bank()?.questions.map(question => [question.id, question]));
         return this.selectedQuestionIds().map(id => byId.get(id) ?? { id, title: OUTSIDE_BANK_TITLE, type: null });
     });
+
+    // Ce que la garde de sortie protège (CA-30).
+    readonly unsavedChanges = new UnsavedChanges(() => null);
 
     constructor() {
         // En édition, rien ne s'affiche avant les deux lectures : un formulaire vide serait trompeur (CA-2).

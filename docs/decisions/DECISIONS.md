@@ -1354,7 +1354,7 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 
 **Constat.** Un premier échec de chargement laissait les pages Quiz et Jingles vides : le titre, et un toast parti après quatre secondes. Thèmes, Questions et Parties disaient « Rechargez la page pour réessayer », sans bouton.
 
-**Décision.** Les cinq listes montrent le même bloc (`app-load-error`) : « Impossible de charger les … » et « Réessayer », qui relance la dernière demande (page, recherche et filtres compris) sans recharger l'application. Revient sur le « sans Réessayer » de #188 et de #302 pour les listes. **L'étendue aux cinq listes attend le choix d'Olivier** (carte du 2027-01-02) ; à défaut, seuls Quiz et Jingles le gardent.
+**Décision.** Les cinq listes montrent le même bloc (`app-load-error`) : « Impossible de charger les … » et « Réessayer », qui relance la dernière demande (page, recherche et filtres compris) sans recharger l'application. **Choix d'Olivier** (carte, 2027-01-02) : les cinq listes, ce qui revient sur le « sans Réessayer » de #188 et de #302. Écarté : Quiz et Jingles seulement.
 
 **Choix de l'agent, à challenger.** (1) Pendant l'essai, le bouton dit « Nouvel essai… » et ignore les clics, en `aria-disabled` : un vrai `disabled` perdrait le focus clavier. (2) Le toast de Quiz (US-ANG-004 CA-18) et de Jingles (#228) reste, en plus du message. (3) Aucune maquette ne montre l'échec d'une liste : la boîte `.error-state` existante est reprise, avec le bouton secondaire et l'icône `rotate-ccw` du design system (§ 16, toast « Réessayer »). (4) `reload()` de `pagedLoading` répète la demande telle quelle : après une suppression dont la relecture a échoué, l'essai retombe encore sur la dernière page qui existe.
 

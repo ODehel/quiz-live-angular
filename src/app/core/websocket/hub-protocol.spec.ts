@@ -26,12 +26,24 @@ type Expectation = (session: Session, example: Record<string, unknown>) => void;
 
 const state = ({ service }: Session): GameState => service.state();
 
-// Un `game_state_sync` : accepté (les buzzers connectés sont repris), puis, d'une partie terminée seulement, son classement final.
-// Une partie active non PENDING n'est jamais reprise (décisions #182 et #191) : ses champs de partie ne sont pas lus.
+// Un `game_state_sync` : accepté (les buzzers connectés sont repris), puis le classement final d'une partie terminée, ou l'avancement de la question
+// d'une partie en cours, reprise comme après un rechargement (décisions #346 et #350).
 const expectSync: Expectation = (session, example) => {
   expect(session.service.buzzersKnown()).toBe(true);
   expect(session.service.connectedBuzzers()).toEqual(example['connected_buzzers']);
   if (example['status'] === 'COMPLETED') expect(state(session).finalRanking).toEqual(example['ranking']);
+  for (const [field, expectField] of Object.entries(PROGRESS)) {
+    if (Object.hasOwn(example, field)) expectField(session, example[field]);
+  }
+};
+
+const PROGRESS: Record<string, (session: Session, value: unknown) => void> = {
+  remaining_seconds: (session, value) => expect(state(session).remainingSeconds).toBe(value),
+  player_answers: (session, value) => expect(state(session).playerAnswers).toEqual(value),
+  all_answered: (session, value) => expect(state(session).allAnswered).toBe(value),
+  buzz_holder: (session, value) => expect(state(session).currentBuzzer?.order ?? null).toBe((value as Record<string, unknown> | null)?.['participant_order'] ?? null),
+  invalidated_orders: (session, value) => expect(state(session).invalidatedOrders).toEqual(value),
+  question_result_summary: (session, value) => expectResultSummary(session, value as Record<string, unknown>),
 };
 
 const expectResultSummary: Expectation = (session, example) => {

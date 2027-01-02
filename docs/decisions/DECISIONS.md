@@ -1369,3 +1369,11 @@ US-ANG-010 CA-8 : le refresh qui suit un `4002` est tenté 3 fois au plus, 5 s e
 **Choix de l'agent, à challenger.** (1) Les pages 2 et suivantes partent ensemble : plus rapide, mais avec 1 000 questions, dix des 100 requêtes par minute que le hub accepte par défaut. (2) Une page en échec renvoie à la liste des quiz, comme un échec de la première (CA-4). (3) La ligne sans titre reste comme garde-fou, renommée « Question introuvable » : une question que le hub n'a pas listée n'est toujours pas retirée en silence.
 
 **Variantes écartées.** Lire une à une les questions du quiz qui manquent (`GET /questions/:id`) : leurs titres reviendraient, mais les autres resteraient impossibles à cocher. (`fix(quizzes): reach questions beyond the first hundred`)
+
+## #362 — fix(buzzers): clear the account when its section is folded
+
+**Constat.** Replier le volet « Compte » de « Ajouter un buzzer » gardait sa saisie, comme l'écrivait US-ANG-012 CA-6 : elle partait au buzzer suivant sans que rien ne le montre, et un buzzer déjà configuré pouvait recevoir le compte du précédent.
+
+**Décision.** Replier le volet vide le nom et le mot de passe du compte. US-ANG-012 CA-6 et CA-7 sont réécrits. **Choix d'Olivier** (carte, 2027-01-02) : vider. Écartés : garder la saisie sans l'envoyer (un mot de passe caché reste en mémoire) ; ne rien changer.
+
+**Choix de l'agent, à challenger.** (1) Un volet laissé ouvert garde son compte, qui part encore au buzzer suivant : il est à l'écran. (2) Un message d'erreur du compte survit au repli et réapparaît sous le champ vidé, jusqu'au clic suivant, comme le veut CA-8. (3) Le dépliage d'un compte fautif disparaît du code : un compte replié est vide, donc jamais fautif. (`fix(buzzers): clear the account when its section is folded`)

@@ -76,6 +76,12 @@ interface Buzzer {
     name: string;
 }
 
+// Le buzzeur, tel que le disent `buzz_locked` et le `buzz_holder` d'un sync.
+interface BuzzHolder {
+    participant_order: number;
+    participant_name: string;
+}
+
 export interface PlayerAnswer {
     participant_order: number;
     participant_name: string;
@@ -222,7 +228,7 @@ export class GameStateService {
         ['buzzer_disconnected', data => this.onBuzzerEvent(data, username => this.removeBuzzer(username))],
         ['question_title', this.inGame(data => this.when(data, isQuestionTitle, message => this.openTitle(message)))],
         ['question_open', this.inGame(data => this.when(data, isQuestionOpen, message => this.openSpeed(message)))],
-        ['buzz_locked', this.inGame(data => this.when(data, isBuzzLocked, message => this.lockOn(message)))],
+        ['buzz_locked', this.inGame(data => this.when(data, isBuzzHolder, message => this.lockOn(message)))],
         ['buzz_unlocked', this.inGame(data => this.when(data, hasTimeLeft, message => this.reopen(message)))],
         ['timer_tick', this.inGame(data => this.when(data, hasTimeLeft, message => this.resynchronize(message)))],
         ['question_choices', this.inGame(data => this.when(data, isQuestionChoices, message => this.openChoices(message)))],
@@ -254,11 +260,9 @@ export class GameStateService {
         if (isValid(message)) apply(message);
     }
 
-    // Le hub envoie le même type de message pour un MCQ (avec `results`) et pour une SPEED (avec `winner`) : la forme dit lequel c'est.
     private onResultSummary(data: string): void {
         const message: unknown = JSON.parse(data);
-        if (isMcqCorrection(message)) this.closeQuestion(message);
-        else if (isSpeedSummary(message)) this.closeSpeedQuestion(message);
+        this.state.update(state => withCorrection(state, message));
     }
 
     private onBuzzerEvent(data: string, apply: (username: string) => void): void {
@@ -364,11 +368,11 @@ export class GameStateService {
         }));
     }
 
-    private lockOn(message: { participant_order: number; participant_name: string }): void {
+    private lockOn(message: BuzzHolder): void {
         this.state.update(state => ({
             ...state,
             status: 'QUESTION_BUZZED',
-            currentBuzzer: { order: message.participant_order, name: message.participant_name },
+            currentBuzzer: buzzerOf(message),
         }));
     }
 
@@ -394,29 +398,6 @@ export class GameStateService {
 
     private recordAnswer(message: PlayerAnswer): void {
         this.state.update(state => ({ ...state, playerAnswers: [...state.playerAnswers, message] }));
-    }
-
-    private closeQuestion(message: McqSummary & { ranking: RankingEntry[] }): void {
-        this.state.update(state => ({
-            ...state,
-            status: 'QUESTION_CLOSED',
-            lastSummaryMcq: { correct_answer: message.correct_answer, results: message.results },
-            participants: withScoresOf(message.ranking, state.participants),
-            standing: standingOf(state, message.ranking),
-            questionDetails: withDetail(state, { type: 'MCQ', results: message.results }),
-        }));
-    }
-
-    private closeSpeedQuestion(message: SpeedSummary & { ranking: RankingEntry[] }): void {
-        const winner = message.winner && { participant_order: message.winner.participant_order, participant_name: message.winner.participant_name, points_earned: message.winner.points_earned };
-        this.state.update(state => ({
-            ...state,
-            status: 'QUESTION_CLOSED',
-            lastSummarySpeed: { winner },
-            participants: withScoresOf(message.ranking, state.participants),
-            standing: standingOf(state, message.ranking),
-            questionDetails: withDetail(state, { type: 'SPEED', winner }),
-        }));
     }
 
     private complete(message: { ranking: RankingEntry[] }): void {
@@ -493,20 +474,20 @@ export class GameStateService {
         this.state.update(state => {
             if (!isQuestionInPlay(state.status) || state.questionType !== null || state.questionIndex !== question.questionIndex) return state;
             const choicesShown = question.type === 'MCQ' && (state.status === 'QUESTION_OPEN' || state.status === 'QUESTION_CLOSED');
-            return {
+            return withDetail({
                 ...state,
                 questionType: question.type,
                 questionTitle: question.title,
                 timeLimit: state.timeLimit ?? question.timeLimit,
                 choices: choicesShown ? question.choices : [],
-            };
+            });
         });
     }
 
     // Rien de la partie d'avant ne survit : la partie reprise n'a que ce que porte le sync. Il ne dit ni le type, ni le titre, ni les propositions de la question en cours : `describeQuestion` les pose.
     private resume(sync: FullSync): void {
         const remaining = this.remainingSecondsOf(sync);
-        this.state.set({
+        this.state.set(withProgressOf(sync, {
             ...INITIAL_STATE,
             gameId: sync.game_id,
             status: sync.status,
@@ -518,10 +499,10 @@ export class GameStateService {
             remainingSeconds: remaining,
             timerEnded: sync.status === 'QUESTION_OPEN' && remaining === 0,
             resumedAt: sync.question_index,
-        });
+        }));
     }
 
-    // Les secondes que le hub donne d'une SPEED (son chrono s'arrête au buzz), sinon celles qui restent depuis l'ouverture de la question, arrondies au supérieur comme le hub.
+    // Les secondes que le hub donne (le chrono d'une SPEED s'arrête au buzz), sinon celles qui restent depuis l'ouverture de la question, arrondies au supérieur comme le hub.
     private remainingSecondsOf(sync: FullSync): number | null {
         if (typeof sync.remaining_seconds === 'number') return sync.remaining_seconds;
         if (sync.started_at === undefined || sync.time_limit === undefined) return null;
@@ -634,8 +615,14 @@ interface FullSync {
     connected_buzzers: string[];
     started_at?: string;
     time_limit?: number;
-    // Les secondes restantes d'une SPEED : lues seulement quand c'est un nombre, un autre type n'invalide pas le sync (décision #191 point 3).
+    // Les secondes restantes de la question ouverte : lues seulement quand c'est un nombre, un autre type n'invalide pas le sync (décision #191 point 3).
     remaining_seconds?: unknown;
+    // L'avancement de la question (hub US-019 CA-55 à CA-57), lu de même : voir `withProgressOf`.
+    player_answers?: unknown;
+    all_answered?: unknown;
+    buzz_holder?: unknown;
+    invalidated_orders?: unknown;
+    question_result_summary?: unknown;
 }
 
 function isFullSync(sync: Record<string, unknown>): sync is Record<string, unknown> & FullSync {
@@ -705,25 +692,77 @@ function withScoresOf(ranking: RankingEntry[], participants: ParticipantState[])
     });
 }
 
+// La correction d'une question, du message `question_result_summary` ou du sync (hub US-019 CA-57) : la question est close, les scores, les rangs et le classement suivent.
+// Le hub envoie la même forme pour un MCQ (avec `results`) et pour une SPEED (avec `winner`) : les champs disent lequel c'est. Une autre forme est ignorée.
+function withCorrection(state: GameState, summary: unknown): GameState {
+    if (isMcqCorrection(summary)) return closed(state, summary.ranking, { lastSummaryMcq: { correct_answer: summary.correct_answer, results: summary.results } });
+    if (isSpeedSummary(summary)) return closed(state, summary.ranking, { lastSummarySpeed: { winner: summary.winner && winnerOf(summary.winner) } });
+    return state;
+}
+
+function winnerOf({ participant_order, participant_name, points_earned }: SpeedWinner): SpeedWinner {
+    return { participant_order, participant_name, points_earned };
+}
+
+function closed(state: GameState, ranking: RankingEntry[], summary: Partial<Pick<GameState, 'lastSummaryMcq' | 'lastSummarySpeed'>>): GameState {
+    return withDetail({
+        ...state,
+        ...summary,
+        status: 'QUESTION_CLOSED',
+        participants: withScoresOf(ranking, state.participants),
+        standing: standingOf(state, ranking),
+    });
+}
+
+// L'avancement de la question, que le hub ne dit qu'à l'administrateur (hub US-019 CA-55 à CA-57, décision #350). Un champ absent ou mal typé laisse l'état tel quel.
+function withProgressOf(sync: FullSync, state: GameState): GameState {
+    return withCorrection(
+        {
+            ...state,
+            ...(isListOf(sync.player_answers, isPlayerAnswer) && { playerAnswers: sync.player_answers }),
+            ...(typeof sync.all_answered === 'boolean' && { allAnswered: sync.all_answered }),
+            ...(sync.buzz_holder === null && { currentBuzzer: null }),
+            ...(isBuzzHolder(sync.buzz_holder) && { currentBuzzer: buzzerOf(sync.buzz_holder) }),
+            ...(isListOf(sync.invalidated_orders, isNumber) && { invalidatedOrders: sync.invalidated_orders }),
+        },
+        sync.question_result_summary,
+    );
+}
+
+function buzzerOf({ participant_order, participant_name }: BuzzHolder): Buzzer {
+    return { order: participant_order, name: participant_name };
+}
+
 // Le classement reçu vaut après la question de l'état, par son numéro (`questionIndex + 1`) ; le hub n'en envoie pas avant la première question.
 function standingOf(state: GameState, entries: IntermediateRankingEntry[]): Standing {
     return { entries, afterQuestion: (state.questionIndex ?? 0) + 1 };
 }
 
 // Le résumé n'a pas de `question_index` : la question est celle de l'état, sans elle (index ou titre `null`) rien n'est ajouté (décision #257).
-// Une entrée par question, la dernière reçue l'emporte, triées par index.
-function withDetail(state: GameState, detail: DetailOfSummary): QuestionDetail[] {
+// Une entrée par question, la dernière reçue l'emporte, triées par index. Après un rechargement, le titre n'est connu qu'une fois la question relue (`describeQuestion`).
+function withDetail(state: GameState): GameState {
     const { questionIndex, questionTitle } = state;
-    if (questionIndex === null || questionTitle === null) return state.questionDetails;
+    const detail = detailOf(state);
+    if (questionIndex === null || questionTitle === null || detail === null) return state;
     const entry: QuestionDetail = { questionIndex, title: questionTitle, ...detail };
-    return [...state.questionDetails.filter(({ questionIndex }) => questionIndex !== entry.questionIndex), entry].sort((a, b) => a.questionIndex - b.questionIndex);
+    const others = state.questionDetails.filter(({ questionIndex }) => questionIndex !== entry.questionIndex);
+    return { ...state, questionDetails: [...others, entry].sort((a, b) => a.questionIndex - b.questionIndex) };
+}
+
+function detailOf({ lastSummaryMcq, lastSummarySpeed }: GameState): DetailOfSummary | null {
+    if (lastSummaryMcq !== null) return { type: 'MCQ', results: lastSummaryMcq.results };
+    return lastSummarySpeed === null ? null : { type: 'SPEED', winner: lastSummarySpeed.winner };
 }
 
 function isQuestionOpen(message: unknown): message is QuestionOpening {
     return isRecord(message) && isQuestionTitle(message) && message['question_type'] === 'SPEED';
 }
 
-function isBuzzLocked(message: unknown): message is { participant_order: number; participant_name: string } {
+function isNumber(value: unknown): value is number {
+    return typeof value === 'number';
+}
+
+function isBuzzHolder(message: unknown): message is BuzzHolder {
     return hasFieldsOf(message, { participant_order: 'number', participant_name: 'string' });
 }
 

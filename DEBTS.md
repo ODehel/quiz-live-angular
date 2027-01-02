@@ -1215,3 +1215,9 @@ La légende « Propositions » a disparu avec `feat(questions): align the questi
 
 - **Deux listes déroulantes demandent encore de recharger la page** 🟡 : « Quiz » de « Nouvelle partie » (US-ANG-006 CA-31) et « Thème » du formulaire de question (US-ANG-003 CA-59) ; recharger y efface la saisie. Réouverture : un échec vu en usage ; pas séparé : un « Réessayer » sous le champ.
 - **`ThemeList` tient son propre signal `loading`** 🟡 : la liste des thèmes, sans pages, n'utilise pas `pagedLoading` et répète sa règle « une demande est en vol ». Réouverture : une deuxième liste sans pages ; pas séparé : une lecture simple partagée, ou `ThemeList` sur `pagedLoading`.
+
+## Mesurées pendant `chore(release): publish a SemVer version at each release`
+
+- **`CHANGELOG.md` de release-please non contrôlé** 🟡 : aucun outil du dépôt (Sonar, knip, lint) ne le vérifie. Condition de réouverture : premier CHANGELOG généré qui fait échouer un de ces outils, ou qui contient des lignes illisibles.
+- **PR de release sans CI** 🟡 : créée avec `GITHUB_TOKEN`, elle ne déclenche pas la CI (décision alignée sur le hub, `main` non protégée). Condition de réouverture : protection de `main` exigeant la CI, ou version publiée cassée ; il faudrait alors un jeton dédié.
+- **Action `release-please-action` à `@v4`** 🟡 : tag mobile, pas de SHA épinglé, avec `contents: write` et `pull-requests: write`. Condition de réouverture : durcissement de la chaîne d'approvisionnement des workflows.

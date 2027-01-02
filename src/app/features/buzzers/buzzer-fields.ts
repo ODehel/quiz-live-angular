@@ -47,7 +47,7 @@ export function invalidFields(values: BuzzerFieldValues): TypedField[] {
 
 // Ce que l'écran écrit dans `configuration` : le Wi-Fi, le compte s'il est rempli (US-ANG-012 CA-11), toujours l'empreinte du hub (US-ANG-013 CA-5),
 // puis le personnage seulement s'il a été choisi (CA-19) : `identity` ne dit pas le réglage du buzzer, l'omettre le laisse tel quel.
-export function configurationOf(values: BuzzerFieldValues, hubFingerprint: string, character: Character | null = null): BuzzerConfiguration {
+export function configurationOf(values: BuzzerFieldValues, hubFingerprint: string, character: Character | null): BuzzerConfiguration {
     const { wifiSsid, wifiPassword, accountName, accountPassword } = values;
     const configuration: BuzzerConfiguration = hasAccount(values) ? { wifiSsid, wifiPassword, accountName, accountPassword, hubFingerprint } : { wifiSsid, wifiPassword, hubFingerprint };
     return character === null ? configuration : { ...configuration, character };

@@ -16,15 +16,11 @@ export class ToastService {
     readonly notifications = signal<ToastNotification[]>([]);
 
     add(notification: ToastNotification): boolean {
-        if (this.notifications().length < 5) {
-            this.notifications.update(current => [...current, notification]);
-            if (notification.duration !== undefined) {
-                this.timer.schedule(() => { this.remove(notification) }, notification.duration);
-            }
-            return true;
-        } else {
-            return false;
+        this.notifications.update(current => [...current.slice(-4), notification]);
+        if (notification.duration !== undefined) {
+            this.timer.schedule(() => { this.remove(notification) }, notification.duration);
         }
+        return true;
     }
 
     error(message: string, options?: { action: ToastNotification['action'] }): boolean {
